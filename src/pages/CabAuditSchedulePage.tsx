@@ -62,6 +62,7 @@ import {
 import { ROUTES, cabAuditExecutionPath, cabBuildAuditPlanPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 const WEEKDAYS = [
   { key: 'sun', label: 'Sun' },
@@ -716,12 +717,7 @@ export function CabAuditSchedulePage() {
                             </p>
                             <div className="mt-2 flex flex-wrap gap-1">
                               {plan.standards.map((std) => (
-                                <span
-                                  key={std}
-                                  className="rounded-[4px] bg-[#e8edfc] px-2 py-0.5 text-[10px] font-medium text-primary"
-                                >
-                                  {std}
-                                </span>
+                                <StandardChip key={std} name={std} />
                               ))}
                             </div>
                             <div className="mt-3 flex w-full items-center justify-between border-t border-[#ececec] pt-2 text-[11px] text-neutral-500">
@@ -795,12 +791,7 @@ export function CabAuditSchedulePage() {
                               {plan.standards?.length > 0 && (
                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                                   {plan.standards.map((std) => (
-                                    <span
-                                      key={std}
-                                      className="inline-flex items-center rounded-[4px] bg-[#e8edfc] px-2.5 py-0.5 text-[11px] font-medium text-primary"
-                                    >
-                                      {std}
-                                    </span>
+                                    <StandardChip key={std} name={std} />
                                   ))}
                                 </div>
                               )}

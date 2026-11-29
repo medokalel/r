@@ -3,13 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
-import {
-  AUDIT_PLANNING_CLIENTS,
-  AVAILABLE_AUDITORS_POOL,
-  fetchAuditPlans,
-  saveAuditPlan,
-  type AuditPlan,
-} from '@/lib/api/cabAuditPlanningApi'
+import { createAuditPlan, fetchAuditPlans, type AuditPlan, type AuditPlanningClient } from '@/lib/api/cabAuditPlanningApi'
+import { listAuditPlanningClients } from '@/lib/api/auditPlanningClients'
+import { planErrorMessage } from '@/lib/api/auditPlanErrors'
+import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
+import { RecommendedTeamLeaders } from '@/components/cab/auditPlanning/RecommendedTeamLeaders'
+import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import { BreadcrumbChevron, IsoDateField, auditStageLabel, auditStatusLabel } from '@/components/cab/auditPlanning/shared'
 import { SelectField } from '@/components/ui/Select'
 import {
@@ -21,6 +20,7 @@ import {
 import { ROUTES, cabBuildAuditPlanPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 const DATE_ERROR_DEFAULTS: Record<AuditDateError, string> = {
   startRequired: 'Choose the start date.',
@@ -49,12 +49,30 @@ export function CabNewAuditPlanPage() {
   const [today] = useState(() => todayIsoDate())
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [leadAuditor, setLeadAuditor] = useState('Omar Hassan')
+  const [leadAuditorId, setLeadAuditorId] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [clients, setClients] = useState<AuditPlanningClient[] | null>(null)
+  const auditors = useAuditors()
+  const leadAuditors = useMemo(() => auditors.filter((a) => a.role === 'Lead Auditor'), [auditors])
+
+  useEffect(() => {
+    let active = true
+    listAuditPlanningClients()
+      .then((list) => active && setClients(list))
+      .catch(() => {
+        if (!active) return
+        setClients([])
+        toast.error(t('cab.auditPlanning.create.loadError', 'The clients could not be loaded. Try again.'))
+      })
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loaded once when the page opens
+  }, [])
 
   const selectedClient = useMemo(
-    () => AUDIT_PLANNING_CLIENTS.find((c) => c.code === selectedClientCode) || null,
-    [selectedClientCode],
+    () => clients?.find((c) => c.code === selectedClientCode) || null,
+    [clients, selectedClientCode],
   )
 
   const selectedOption = useMemo(
@@ -76,7 +94,10 @@ export function CabNewAuditPlanPage() {
           if (cancelled) return
           setExistingPlan(
             plans.find(
-              (plan) => plan.clientCode === selectedClient.code && plan.stage === selectedOption.stage,
+              (plan) =>
+                plan.organizationId === selectedClient.organizationId &&
+                plan.applicationNumber === selectedOption.applicationNumber &&
+                plan.stage === selectedOption.stage,
             ) || null,
           )
         })
@@ -114,7 +135,7 @@ export function CabNewAuditPlanPage() {
     selectedClient &&
       selectedOption &&
       !dateError &&
-      leadAuditor &&
+      leadAuditorId &&
       (!isSpecialAudit || specialReason.trim().length > 0),
   )
 
@@ -124,35 +145,26 @@ export function CabNewAuditPlanPage() {
 
     setIsSubmitting(true)
     try {
-      const leadMember =
-        AVAILABLE_AUDITORS_POOL.find((a) => a.name === leadAuditor) ||
-        AVAILABLE_AUDITORS_POOL[0]
-
-      const created = await saveAuditPlan({
-        clientName: selectedClient.name,
-        clientCode: selectedClient.code,
-        country: selectedClient.country,
+      const created = await createAuditPlan({
+        organizationId: selectedClient.organizationId,
+        applicationId: selectedOption.applicationId,
         stage: selectedOption.stage,
-        applicationNumber: selectedOption.applicationNumber,
-        standardName: selectedOption.standardName,
-        standards: selectedOption.standards,
+        startDate,
+        endDate,
+        leadAuditorId,
+        ...(isSpecialAudit ? { specialAuditReason: specialReason.trim() } : {}),
         reviewedDurationDays: selectedOption.reviewedDurationDays,
-        siteCode: selectedOption.siteCode,
-        siteName: selectedOption.siteName,
-        siteAddress: selectedOption.siteAddress,
-        primaryContactName: selectedClient.primaryContactName,
-        primaryContactEmail: selectedClient.primaryContactEmail,
-        primaryContactPhone: selectedClient.primaryContactPhone,
-        proposedStartDate: startDate,
-        proposedEndDate: endDate,
-        leadAuditor,
-        auditTeam: [leadAuditor],
-        teamMembers: [leadMember],
+        site: {
+          applicationBranchId: selectedOption.branchId,
+          siteName: selectedOption.siteName,
+          siteAddress: selectedOption.siteAddress,
+          siteCode: selectedOption.siteCode,
+        },
+        agreement: { id: selectedClient.agreementId, active: selectedClient.agreementActive },
         auditObjectives: isSpecialAudit
           ? t('cab.auditPlanning.create.generated.specialObjectives', 'Special audit: {{reason}}', { reason: specialReason.trim() })
           : t('cab.auditPlanning.create.generated.objectives', 'Evaluate conformity and implementation for {{stage}} ({{standard}}).', { stage: auditStageLabel(t, selectedOption.stage), standard: selectedOption.standardName }),
         scopeSummary: t('cab.auditPlanning.create.generated.scope', 'Integrated Management System and operational processes at {{site}} ({{code}}).', { site: selectedOption.siteName, code: selectedOption.siteCode }),
-        status: 'Draft',
       })
 
       navigate(`/cab/audit-planning/build/${created.planNumber}`)
@@ -161,10 +173,8 @@ export function CabNewAuditPlanPage() {
           number: created.planNumber,
         }),
       )
-    } catch {
-      toast.error(
-        t('cab.auditPlanning.create.error', 'The audit plan could not be created. Try again.'),
-      )
+    } catch (error) {
+      toast.error(planErrorMessage(error, t))
     } finally {
       setIsSubmitting(false)
     }
@@ -216,13 +226,19 @@ export function CabNewAuditPlanPage() {
                 </label>
                 <SelectField
                   value={selectedClientCode}
-                  placeholder={t('cab.auditPlanning.create.selectClient', 'Select a client')}
+                  placeholder={
+                    clients === null
+                      ? t('common.loading', 'Loading...')
+                      : clients.length
+                        ? t('cab.auditPlanning.create.selectClient', 'Select a client')
+                        : t('cab.auditPlanning.create.noClients', 'No client has an accepted quotation yet')
+                  }
                   onChange={(code) => {
                     setSelectedClientCode(code)
-                    const client = AUDIT_PLANNING_CLIENTS.find((c) => c.code === code)
+                    const client = clients?.find((c) => c.code === code)
                     setSelectedOptionId(client?.options[0]?.id || '')
                   }}
-                  options={AUDIT_PLANNING_CLIENTS.map((c) => ({
+                  options={(clients ?? []).map((c) => ({
                     value: c.code,
                     label: `${c.name} (${c.code})`,
                   }))}
@@ -277,6 +293,8 @@ export function CabNewAuditPlanPage() {
                 </div>
               )}
 
+              <AgreementGateNotice organizationId={selectedClient.organizationId} stage={selectedOption.stage} />
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{t('cab.auditSchedule.client', 'Client')}</p>
@@ -292,12 +310,7 @@ export function CabNewAuditPlanPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{t('cab.auditSchedule.standard', 'Standard')}</p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {selectedOption.standards.map((std) => (
-                      <span
-                        key={std}
-                        className="rounded-[4px] border border-[#c7d7fa] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1236a3]"
-                      >
-                        {std}
-                      </span>
+                      <StandardChip key={std} name={std} />
                     ))}
                   </div>
                 </div>
@@ -397,16 +410,27 @@ export function CabNewAuditPlanPage() {
                   {t('cab.auditSchedule.leadAuditor', 'Lead auditor')} <span className="text-error-500">*</span>
                 </label>
                 <SelectField
-                  value={leadAuditor}
-                  placeholder={t('cab.auditPlanning.create.selectLead', 'Select the lead auditor')}
-                  onChange={setLeadAuditor}
-                  options={AVAILABLE_AUDITORS_POOL.filter((a) => a.role === 'Lead Auditor').map((a) => ({
-                    value: a.name,
-                    label: `${a.name} (${a.schemes.join(', ')})`,
-                  }))}
+                  value={leadAuditorId}
+                  placeholder={
+                    auditors.length && !leadAuditors.length
+                      ? t('cab.auditPlanning.create.noLead', 'No lead auditor in the personnel register')
+                      : t('cab.auditPlanning.create.selectLead', 'Select the lead auditor')
+                  }
+                  onChange={setLeadAuditorId}
+                  options={leadAuditors.map((a) => ({ value: a.id, label: a.name }))}
                   className="h-11"
                 />
               </div>
+
+              {selectedOption.applicationId && (
+                <RecommendedTeamLeaders
+                  applicationId={selectedOption.applicationId}
+                  startDate={dateError ? undefined : startDate}
+                  endDate={dateError ? undefined : endDate}
+                  selectedId={leadAuditorId}
+                  onUse={setLeadAuditorId}
+                />
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f0f0] pt-4">
                 <span className="text-[12px] text-neutral-400">

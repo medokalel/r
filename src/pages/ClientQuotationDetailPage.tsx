@@ -8,6 +8,8 @@ import {
 } from '@/components/dashboard/ClientQuotationDecisionDialog'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
 import { AppIcon, DocumentTextOutlineIcon } from '@/components/icons'
+import { QuotationComments } from '@/components/dashboard/QuotationComments'
+import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { AppLayout } from '@/components/layout/AppLayout'
 import {
   acceptClientQuotation,
@@ -18,7 +20,9 @@ import {
   type ClientQuotationRecord,
 } from '@/lib/api/clientQuotationsApi'
 import { formatQuotationDate, formatQuotationMoney } from '@/lib/clientQuotationFormat'
+import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES } from '@/lib/routes'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
@@ -66,9 +70,14 @@ export function ClientQuotationDetailPage() {
     formatQuotationMoney(value, quotation?.currency ?? 'USD', i18n.language)
   const date = (value: string | null | undefined) => formatQuotationDate(value, i18n.language)
 
-  const applyDecision = (updated: ClientQuotationRecord | null) => {
-    if (updated) setRecord(updated)
-    setDecisionMode(null)
+  /** Runs the decision; on failure the dialog stays open and the reason is shown. */
+  const decide = async (action: () => Promise<ClientQuotationRecord>) => {
+    try {
+      setRecord(await action())
+      setDecisionMode(null)
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    }
   }
 
   return (
@@ -144,6 +153,13 @@ export function ClientQuotationDetailPage() {
               </div>
             )}
 
+            {quotation.notes && (
+              <div className="rounded-[12px] border border-[#d6e2ff] bg-[#f4f7ff] px-4 py-3 text-[13px]">
+                <p className="font-semibold text-neutral-900">{t('clientQuotations.detail.cabNote', 'Note from your certification body')}</p>
+                <p dir="auto" className="mt-1 whitespace-pre-line text-start leading-[1.6] text-neutral-800">{quotation.notes}</p>
+              </div>
+            )}
+
             <Section title={t('clientQuotations.detail.sections.summary')}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[18px] font-bold text-neutral-900">
@@ -173,57 +189,8 @@ export function ClientQuotationDetailPage() {
 
             {quotation.events.length > 0 && (
               <Section title={t('clientQuotations.detail.sections.programme')}>
-                <ul className="flex flex-col gap-3 sm:hidden">
-                  {[...quotation.events]
-                    .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
-                    .map((event) => (
-                      <li key={event.id} className="rounded-[12px] border border-[#ececec] p-3 text-[13px]">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-neutral-900"><bdi>{event.standardCode.replaceAll('_', ' ')}</bdi></span>
-                          <span className="text-neutral-600">{t(`cab.quotationFlow.event.${event.auditEventType}`)}</span>
-                        </div>
-                        <dl className="mt-2 grid grid-cols-3 gap-2">
-                          <div>
-                            <dt className="text-[11px] text-neutral-500">{t('clientQuotations.detail.programme.days')}</dt>
-                            <dd className="font-medium"><bdi>{Number(event.auditDays)}</bdi></dd>
-                          </div>
-                          <div>
-                            <dt className="text-[11px] text-neutral-500">{t('clientQuotations.detail.programme.dailyRate')}</dt>
-                            <dd className="font-medium"><bdi>{money(event.dailyRate)}</bdi></dd>
-                          </div>
-                          <div>
-                            <dt className="text-[11px] text-neutral-500">{t('clientQuotations.detail.programme.fee')}</dt>
-                            <dd className="font-semibold"><bdi>{money(event.auditFee)}</bdi></dd>
-                          </div>
-                        </dl>
-                      </li>
-                    ))}
-                </ul>
-                <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full min-w-[480px] border-collapse text-start text-[13px]">
-                    <thead className="bg-[#f3f6fd] text-neutral-600">
-                      <tr>
-                        {['standard', 'stage', 'days', 'dailyRate', 'fee'].map((column) => (
-                          <th key={column} scope="col" className="px-2 py-2.5 sm:px-3 text-start font-medium">
-                            {t(`clientQuotations.detail.programme.${column}`)}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...quotation.events]
-                        .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
-                        .map((event) => (
-                          <tr key={event.id} className="border-b border-[#ececec] last:border-b-0">
-                            <td className="px-2 py-2.5 sm:px-3"><bdi>{event.standardCode.replaceAll('_', ' ')}</bdi></td>
-                            <td className="px-2 py-2.5 sm:px-3">{t(`cab.quotationFlow.event.${event.auditEventType}`)}</td>
-                            <td className="px-2 py-2.5 sm:px-3"><bdi>{Number(event.auditDays)}</bdi></td>
-                            <td className="px-2 py-2.5 sm:px-3"><bdi>{money(event.dailyRate)}</bdi></td>
-                            <td className="px-2 py-2.5 sm:px-3 font-medium"><bdi>{money(event.auditFee)}</bdi></td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-5">
+                  <QuotationProgrammeCards quotation={quotation} money={money} />
                 </div>
               </Section>
             )}
@@ -259,6 +226,8 @@ export function ClientQuotationDetailPage() {
                 </div>
               </dl>
             </Section>
+
+            <QuotationComments scope="client" quotationId={record.quotationId} canPost={state === 'pending' || state === 'expired'} />
           </>
         )}
       </div>
@@ -268,10 +237,8 @@ export function ClientQuotationDetailPage() {
           mode={decisionMode}
           quotationNumber={quotationReference(record)}
           onClose={() => setDecisionMode(null)}
-          onAccept={async () => applyDecision(await acceptClientQuotation(record.quotationId))}
-          onReject={async (reason) =>
-            applyDecision(await rejectClientQuotation(record.quotationId, reason))
-          }
+          onAccept={() => decide(() => acceptClientQuotation(record.quotationId))}
+          onReject={(reason) => decide(() => rejectClientQuotation(record.quotationId, reason))}
         />
       )}
     </AppLayout>

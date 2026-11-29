@@ -10,12 +10,15 @@ import { AuditTravelCostsPanel } from '@/components/dashboard/cab/travelPolicy/A
 import {
   fetchAuditPlanById,
   saveAuditPlan,
-  AVAILABLE_AUDITORS_POOL,
   type AuditPlan,
   type AgendaActivity,
   type AuditStageType,
 } from '@/lib/api/cabAuditPlanningApi'
 import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
+import { evaluateAgreementGate } from '@/lib/api/auditPlanGate'
+import { planErrorMessage } from '@/lib/api/auditPlanErrors'
+import { travelNotesFromEstimate } from '@/lib/travelNotes'
+import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
   confirmPlanTeam,
   decideTeamException,
@@ -76,6 +79,7 @@ export function CabBuildAuditPlanPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const tourSteps = useBuildAuditPlanTourSteps()
+  const auditors = useAuditors()
 
   const [plan, setPlan] = useState<AuditPlan | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -123,8 +127,8 @@ export function CabBuildAuditPlanPage() {
   const [proposedEndDate, setProposedEndDate] = useState('2026-12-07')
   const [auditObjectives, setAuditObjectives] = useState('')
   const [scopeSummary, setScopeSummary] = useState('')
-  const [availabilityConfirmed, setAvailabilityConfirmed] = useState(true)
-  const [noConflictsDeclared, setNoConflictsDeclared] = useState(true)
+  const [availabilityConfirmed, setAvailabilityConfirmed] = useState(false)
+  const [noConflictsDeclared, setNoConflictsDeclared] = useState(false)
 
   const [isChangeModalOpen, setIsChangeModalOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -132,7 +136,7 @@ export function CabBuildAuditPlanPage() {
   useEffect(() => {
     async function load() {
       setIsLoading(true)
-      const data = await fetchAuditPlanById(planId || 'AUD-0310')
+      const data = await fetchAuditPlanById(planId || '')
       if (data) {
         const planTeam = await fetchPlanTeam(data.id)
         setPlan(data)
@@ -160,8 +164,8 @@ export function CabBuildAuditPlanPage() {
         setProposedEndDate(data.proposedEndDate)
         setAuditObjectives(data.auditObjectives)
         setScopeSummary(data.scopeSummary)
-        setAvailabilityConfirmed(data.teamDeclarations?.availabilityConfirmed ?? true)
-        setNoConflictsDeclared(data.teamDeclarations?.noConflictsDeclared ?? true)
+        setAvailabilityConfirmed(data.teamDeclarations?.availabilityConfirmed ?? false)
+        setNoConflictsDeclared(data.teamDeclarations?.noConflictsDeclared ?? false)
         setActDate(data.proposedStartDate)
         setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
       }
@@ -213,8 +217,9 @@ export function CabBuildAuditPlanPage() {
 
   const totalEffort = agenda.reduce((acc, cur) => acc + (cur.durationHours || 0), 0)
 
-  const persistPlan = async (overrides?: Partial<AuditPlan>) => {
-    if (!plan) return
+  /** Saves the plan; shows the service's message and returns false when the save is refused. */
+  const persistPlan = async (overrides?: Partial<AuditPlan>): Promise<boolean> => {
+    if (!plan) return false
     setIsSaving(true)
     try {
       const allTeamNames = teamMembers.filter((m) => m.role !== 'Observer').map((m) => m.name)
@@ -253,6 +258,10 @@ export function CabBuildAuditPlanPage() {
         ...overrides,
       })
       setPlan(updated)
+      return true
+    } catch (error) {
+      toast.error(planErrorMessage(error, t))
+      return false
     } finally {
       setIsSaving(false)
     }
@@ -270,11 +279,15 @@ export function CabBuildAuditPlanPage() {
           ...agenda,
           { id: `act-${Date.now()}`, date: actDate, startTime: actStartTime, endTime: actEndTime, activity: actTitle, auditors: [actAuditor], durationHours: actDuration },
         ]
+    const previousAgenda = agenda
     setAgenda(nextAgenda)
     setIsActivityModalOpen(false)
     setEditingActivity(null)
-    await persistPlan({ agendaActivities: nextAgenda })
-    showToast(t('cab.buildAuditPlan.toast.activitySaved', 'Agenda activity saved.'))
+    if (await persistPlan({ agendaActivities: nextAgenda })) {
+      showToast(t('cab.buildAuditPlan.toast.activitySaved', 'Agenda activity saved.'))
+    } else {
+      setAgenda(previousAgenda)
+    }
   }
 
   const handleImportTemplate = async () => {
@@ -284,9 +297,13 @@ export function CabBuildAuditPlanPage() {
       { id: `act-${Date.now()}-3`, date: proposedStartDate, startTime: '14:00', endTime: '17:00', activity: t('cab.buildAuditPlan.template.siteTour', 'Site tour, legal compliance & Stage 2 readiness check'), auditors: teamMembers.map((m) => m.name), durationHours: 3.0 },
       { id: `act-${Date.now()}-4`, date: proposedEndDate, startTime: '09:00', endTime: '10:00', activity: t('cab.buildAuditPlan.template.closing', 'Closing meeting & Stage 1 conclusions'), auditors: [leadAuditor], durationHours: 1.0 },
     ]
+    const previousAgenda = agenda
     setAgenda(template)
-    await persistPlan({ agendaActivities: template })
-    showToast(t('cab.buildAuditPlan.toast.templateImported', 'Standard iCASCO audit agenda template imported.'))
+    if (await persistPlan({ agendaActivities: template })) {
+      showToast(t('cab.buildAuditPlan.toast.templateImported', 'Standard iCASCO audit agenda template imported.'))
+    } else {
+      setAgenda(previousAgenda)
+    }
   }
 
   if (isLoading || !plan) {
@@ -378,8 +395,7 @@ export function CabBuildAuditPlanPage() {
               <button
                 type="button"
                 onClick={async () => {
-                  await persistPlan({ status: 'Draft' })
-                  showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
+                  if (await persistPlan({ status: 'Draft' })) showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
                 }}
                 disabled={isSaving}
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50"
@@ -421,11 +437,12 @@ export function CabBuildAuditPlanPage() {
           endDate={proposedEndDate}
           onClose={() => setIsChangeModalOpen(false)}
           onConfirm={async (start, end, reason) => {
-            await persistPlan({
+            const saved = await persistPlan({
               proposedStartDate: start,
               proposedEndDate: end,
               events: [...(plan.events ?? []), createPlanEvent('plan.rescheduled', reason)],
             })
+            if (!saved) return
             setProposedStartDate(start)
             setProposedEndDate(end)
             setIsChangeModalOpen(false)
@@ -503,7 +520,12 @@ export function CabBuildAuditPlanPage() {
                 setTeamEvents(result.events)
                 setOnSitePersonnel(result.members.filter((member) => member.role !== 'OBSERVER').map((member) => member.name))
                 const refreshed = await fetchAuditPlanById(plan.id)
-                if (refreshed) setPlan(refreshed)
+                if (refreshed) {
+                  setPlan(refreshed)
+                  // Confirming the team also confirms its availability and impartiality: keep the page in step so the next save does not undo it.
+                  setAvailabilityConfirmed(refreshed.teamDeclarations.availabilityConfirmed)
+                  setNoConflictsDeclared(refreshed.teamDeclarations.noConflictsDeclared)
+                }
                 setActiveStep(2)
                 showToast(t('cab.auditPlanning.team.panel.confirmed', 'Audit team confirmed. The CAB and the assigned people were notified.'))
               } catch (error) {
@@ -642,7 +664,7 @@ export function CabBuildAuditPlanPage() {
                       showToast(t('cab.buildAuditPlan.warn.addActivityBeforeContinue', 'Please add at least one agenda activity before continuing.'), 'warning')
                       return
                     }
-                    await persistPlan()
+                    if (!(await persistPlan())) return
                     setActiveStep(3)
                     showToast(t('cab.buildAuditPlan.toast.agendaSaved', 'Agenda saved. Moving to Site & logistics.'))
                   }}
@@ -670,7 +692,7 @@ export function CabBuildAuditPlanPage() {
                   type="button"
                   onClick={async () => {
                     if (isEditingSite) {
-                      await persistPlan()
+                      if (!(await persistPlan())) return
                       showToast(t('cab.buildAuditPlan.toast.siteSaved', 'Site allocation saved.'))
                     }
                     setIsEditingSite((prev) => !prev)
@@ -733,7 +755,7 @@ export function CabBuildAuditPlanPage() {
                             setOnSitePersonnel((prev) => [...prev, val])
                           }
                         }}
-                        options={AVAILABLE_AUDITORS_POOL.filter(
+                        options={auditors.filter(
                           (a) => !onSitePersonnel.includes(a.name),
                         ).map((a) => ({ value: a.name, label: `${a.name} (${a.role})` }))}
                         className="h-9"
@@ -781,7 +803,7 @@ export function CabBuildAuditPlanPage() {
                     type="button"
                     onClick={async () => {
                       if (isEditingRemote) {
-                        await persistPlan()
+                        if (!(await persistPlan())) return
                         showToast(t('cab.buildAuditPlan.toast.remoteSaved', 'Remote activities saved.'))
                       }
                       setIsEditingRemote((prev) => !prev)
@@ -827,7 +849,7 @@ export function CabBuildAuditPlanPage() {
                   type="button"
                   onClick={async () => {
                     if (isEditingTravel) {
-                      await persistPlan()
+                      if (!(await persistPlan())) return
                       showToast(t('cab.buildAuditPlan.toast.travelSaved', 'Travel & logistics saved.'))
                     }
                     setIsEditingTravel((prev) => !prev)
@@ -860,8 +882,10 @@ export function CabBuildAuditPlanPage() {
                   remoteEnabled={remoteEnabled}
                   saved={plan.travelEstimate}
                   onSave={async (travelEstimate) => {
-                    const updated = await saveAuditPlan({ id: plan.id, travelEstimate })
-                    setPlan(updated)
+                    // The notes carry the policy-based costs; hand-written notes stay below them.
+                    const details = travelNotesFromEstimate(travelEstimate, travelNotes, t, i18n.language)
+                    setPlan(await saveAuditPlan({ id: plan.id, travelEstimate, travelNotes: { details } }))
+                    setTravelNotes(details)
                   }}
                 />
             </section>
@@ -874,7 +898,7 @@ export function CabBuildAuditPlanPage() {
                     showToast(t('cab.buildAuditPlan.warn.siteBeforeContinue', 'Please complete site code and site address before continuing.'), 'warning')
                     return
                   }
-                  await persistPlan()
+                  if (!(await persistPlan())) return
                   setActiveStep(4)
                   showToast(t('cab.buildAuditPlan.toast.siteLogisticsSaved', 'Site & logistics saved. Moving to Review & send.'))
                 }}
@@ -912,7 +936,7 @@ export function CabBuildAuditPlanPage() {
                 showToast(t('cab.buildAuditPlan.warn.completeAllFirst', 'Complete Audit team, Agenda, Site & logistics, and Team declarations first.'), 'warning')
                 return
               }
-              await persistPlan()
+              if (!(await persistPlan())) return
               navigate(cabAuditExecutionPath(plan.planNumber))
             }}
             onOpenChangeModal={() => setIsChangeModalOpen(true)}
@@ -921,12 +945,14 @@ export function CabBuildAuditPlanPage() {
             onChangeAvailability={setAvailabilityConfirmed}
             onChangeNoConflicts={setNoConflictsDeclared}
             onChangeTimezone={async (timezone) => {
-              const updated = await saveAuditPlan({ id: plan.id, timezone })
-              setPlan(updated)
+              try {
+                setPlan(await saveAuditPlan({ id: plan.id, timezone }))
+              } catch (error) {
+                toast.error(planErrorMessage(error, t))
+              }
             }}
             onSaveDraft={async () => {
-              await persistPlan({ status: 'Draft' })
-              showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
+              if (await persistPlan({ status: 'Draft' })) showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
             }}
             onSendToClient={async () => {
               if (!teamReady) {
@@ -945,14 +971,24 @@ export function CabBuildAuditPlanPage() {
                 showToast(t('cab.buildAuditPlan.warn.confirmDeclarations', 'Please confirm all team declarations before sending.'), 'warning')
                 return
               }
-              await persistPlan({
+              // The CAB's audit plan gate: Stage 1, Stage 2 and recertification need an active agreement.
+              const gate = plan.organizationId
+                ? await evaluateAgreementGate(plan.organizationId, auditStage).catch(() => null)
+                : null
+              const missingAgreement = Boolean(gate && !gate.satisfied)
+              if (missingAgreement && gate?.mode === 'block') {
+                showToast(t('cab.auditPlanning.gate.sendBlocked', 'The plan was not sent: the client has no active certification agreement.'), 'warning')
+                return
+              }
+              const sent = await persistPlan({
                 status: 'Planned',
                 events: [...(plan.events ?? []), createPlanEvent('plan.sent')],
                 execution: {
                   ...plan.execution,
                   preparation: {
                     ...plan.execution.preparation,
-                    agreementActive: true,
+                    agreementActive: gate?.active ?? plan.execution.preparation.agreementActive,
+                    agreementId: gate?.agreement || plan.execution.preparation.agreementId,
                     planSentToClient: true,
                     // Sending only hands the plan to the client; the status stays
                     // "pending client" until the client confirms it (phase 2).
@@ -964,7 +1000,11 @@ export function CabBuildAuditPlanPage() {
                   },
                 },
               })
+              if (!sent) return
               showToast(t('cab.buildAuditPlan.toast.sent', 'Audit plan sent to client.'))
+              if (missingAgreement) {
+                showToast(t('cab.auditPlanning.gate.sentWithWarning', 'The plan was sent, but the client has no active certification agreement.'), 'warning')
+              }
             }}
           />
         )}

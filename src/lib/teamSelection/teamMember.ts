@@ -1,6 +1,7 @@
 import type { AuditTeamMember } from '@/lib/api/cabAuditPlanningApi'
 import type { TeamRole } from './catalog'
-import { PERSONNEL_SEED, type PersonnelSeedEntry } from './personnelSeed'
+import type { PersonnelSeedEntry } from './personnelSeed'
+import { findPersonById, getRegister } from './personnelRegister'
 import type { PlanAssignment } from './personnel'
 
 /** Role label stored on a plan's team member list. */
@@ -11,6 +12,11 @@ export const TEAM_MEMBER_ROLE: Record<TeamRole, AuditTeamMember['role']> = {
   TRAINEE: 'Trainee Auditor',
   OBSERVER: 'Observer',
 }
+
+/** The team role behind a role label (the inverse of TEAM_MEMBER_ROLE). */
+export const TEAM_ROLE_OF_LABEL: Record<string, TeamRole> = Object.fromEntries(
+  (Object.entries(TEAM_MEMBER_ROLE) as [TeamRole, string][]).map(([role, label]) => [label, role]),
+)
 
 const initialsOf = (name: string): string =>
   name
@@ -37,7 +43,7 @@ export function personToTeamMember(person: PersonnelSeedEntry, role: AuditTeamMe
 /** The plan's team list entry for a team assignment (people outside the register keep only their name). */
 export function assignmentToTeamMember(assignment: PlanAssignment): AuditTeamMember {
   const role = TEAM_MEMBER_ROLE[assignment.role]
-  const person = PERSONNEL_SEED.find((candidate) => candidate.id === assignment.personId)
+  const person = findPersonById(assignment.personId)
   return person
     ? personToTeamMember(person, role)
     : {
@@ -52,7 +58,8 @@ export function assignmentToTeamMember(assignment: PlanAssignment): AuditTeamMem
       }
 }
 
-/** Everyone in the register who can audit, for places that still list auditors by name. */
-export const AUDITOR_REGISTER: AuditTeamMember[] = PERSONNEL_SEED.filter((person) =>
-  ['Lead Auditor', 'Auditor', 'Technical Expert'].includes(person.competenceRole),
-).map((person) => personToTeamMember(person, person.competenceRole as AuditTeamMember['role']))
+/** Everyone in the register who can audit, for places that list auditors by name. */
+export const getAuditorRegister = (): AuditTeamMember[] =>
+  getRegister()
+    .people.filter((person) => ['Lead Auditor', 'Auditor', 'Technical Expert'].includes(person.competenceRole))
+    .map((person) => personToTeamMember(person, person.competenceRole as AuditTeamMember['role']))

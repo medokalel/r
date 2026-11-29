@@ -112,7 +112,6 @@ export function getDashboardTasks(): Promise<DashboardTask[]> {
 export async function getDashboardActivities(): Promise<DashboardActivity[]> {
   const notifications = await listClientPlanNotifications()
   const planActivities: DashboardActivity[] = notifications
-    .filter((notification) => notification.kind !== 'quotationIssued')
     .map((notification) => ({
       id: notification.id,
       type: notification.kind === 'planSent' ? 'auditPlanSent' : 'auditPlanRescheduled',

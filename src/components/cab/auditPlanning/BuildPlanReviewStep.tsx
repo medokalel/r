@@ -13,6 +13,7 @@ import {
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { AuditPlanLifecycleBar } from '@/components/cab/auditPlanning/AuditPlanLifecycleBar'
+import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
 import type { TourStepConfig } from '@/context/TourContext'
 import type { AuditPlan, AuditStageType, AuditTeamMember } from '@/lib/api/cabAuditPlanningApi'
 import { auditDateLocale, auditStageLabel, isolateDate } from '@/components/cab/auditPlanning/shared'
@@ -378,6 +379,8 @@ export function BuildPlanReviewStep({
           </label>
         </div>
       </section>
+
+      {plan.organizationId && <AgreementGateNotice organizationId={plan.organizationId} stage={auditStage} />}
 
       {/* Bottom Action Bar: ← Back & Send to client (Matches Screenshot) */}
       <section className="flex items-center justify-between rounded-[16px] border border-[#ececec] bg-white px-5 py-4">

@@ -48,6 +48,17 @@ function load(file) {
   return exports
 }
 
+// The personnel register is filled from the API in the app; the tests fill it with the demo people.
+stubs['@/lib/teamSelection/personnelRegisterApi'] = { loadPersonnelRegister: async () => {} }
+const seedPeople = load(resolve(SRC, "lib/teamSelection/personnelSeed.ts")).PERSONNEL_SEED
+const seedRecords = load(resolve(SRC, "lib/teamSelection/registerSeed.ts"))
+load(resolve(SRC, "lib/teamSelection/personnelRegister.ts")).setRegister({
+  people: seedPeople,
+  unavailability: seedRecords.UNAVAILABILITY_SEED,
+  relationships: seedRecords.RELATIONSHIPS_SEED,
+  annualDeclarations: Object.fromEntries(seedPeople.map((person) => [person.id, seedRecords.ANNUAL_DECLARATION_VALID_UNTIL])),
+})
+
 const api = load(`${SRC}/lib/api/teamSelectionApi.ts`)
 const view = load(`${SRC}/lib/teamRulesView.ts`)
 

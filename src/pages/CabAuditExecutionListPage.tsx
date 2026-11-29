@@ -11,6 +11,7 @@ import {
 } from '@/components/cab/auditPlanning/shared'
 import { fetchAuditPlans, type AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { ROUTES, cabAuditExecutionPath } from '@/lib/routes'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 export function CabAuditExecutionListPage() {
   const { t } = useTranslation()
@@ -97,12 +98,7 @@ export function CabAuditExecutionListPage() {
                       <span>{plan.standardName}</span>
                       <div className="flex flex-wrap gap-1">
                         {plan.standards.map((std) => (
-                          <span
-                            key={std}
-                            className="rounded-[4px] bg-[#e8edfc] px-2 py-0.5 text-[11px] font-medium text-primary"
-                          >
-                            {std}
-                          </span>
+                          <StandardChip key={std} name={std} />
                         ))}
                       </div>
                     </div>

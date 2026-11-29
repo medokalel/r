@@ -1,7 +1,8 @@
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { DEFAULT_SETTINGS, STANDARD_IAF_CODES, type TeamRole, type TeamSelectionSettings } from './catalog'
-import { PERSONNEL_SEED, type PersonnelSeedEntry } from './personnelSeed'
-import { ANNUAL_DECLARATION_VALID_UNTIL, RELATIONSHIPS_SEED, UNAVAILABILITY_SEED } from './registerSeed'
+import type { PersonnelSeedEntry } from './personnelSeed'
+import { findPersonByName, getRegister } from './personnelRegister'
+import { TEAM_ROLE_OF_LABEL } from './teamMember'
 import { auditLanguagesFor, isCriticalCode, standardKeyOf, toUtcDate } from './rules'
 import type { PersonBooking, PersonRecord, StandardRef, TeamContext } from './types'
 
@@ -29,8 +30,7 @@ export interface ExtraBooking {
 
 const normalise = (value: string): string => value.trim().toLowerCase()
 
-export const findSeedPersonByName = (name: string): PersonnelSeedEntry | undefined =>
-  PERSONNEL_SEED.find((person) => normalise(person.name) === normalise(name))
+export const findSeedPersonByName = (name: string): PersonnelSeedEntry | undefined => findPersonByName(name)
 
 /** IAF codes of the given standards (for example `['9001', '14001']`), sorted and unique. */
 export function iafCodesForStandards(standardKeys: string[]): string[] {
@@ -78,7 +78,8 @@ export function buildPlanContext(
     organizationId: null,
     clientName: plan.clientName,
     standards,
-    iafCodes: iafCodesForStandards(standards.map((standard) => standard.key)),
+    // The sectors the client declared; without them, every code its standards can cover.
+    iafCodes: plan.iafCodes?.length ? plan.iafCodes : iafCodesForStandards(standards.map((standard) => standard.key)),
     startDate: start ? toUtcDate(start) : null,
     endDate: end ? toUtcDate(end) : null,
     country: plan.country || null,
@@ -89,8 +90,15 @@ export function buildPlanContext(
   }
 }
 
-/** The saved team of a plan, or the one implied by its lead auditor and team names. */
+/** The team of a plan: the members saved with the plan, else the saved assignments, else the one implied by its lead auditor and team names. */
 export function planAssignments(plan: AuditPlan, saved: PlanAssignment[] | undefined): PlanAssignment[] {
+  if (plan.teamMembers?.length) {
+    return plan.teamMembers.map((member) => ({
+      personId: member.id,
+      name: member.name,
+      role: TEAM_ROLE_OF_LABEL[member.role] ?? 'AUDITOR',
+    }))
+  }
   if (saved?.length) return saved
   const names = [...new Set([plan.leadAuditor, ...plan.auditTeam].filter(Boolean))]
   return names.map((name) => {
@@ -101,11 +109,10 @@ export function planAssignments(plan: AuditPlan, saved: PlanAssignment[] | undef
   })
 }
 
-/** Critical codes pass the exam requirement, except one deliberate gap in the demo data. */
+/** Every code on a person's profile counts as examined: the employee register holds no exam records. */
 function passedExamsOf(person: PersonnelSeedEntry): Set<string> {
   const passed = new Set<string>()
   for (const code of person.iafCodes.filter(isCriticalCode)) {
-    if (person.id === 'emp-0003' && code === '28') continue
     passed.add(`*|${code}`)
     for (const standard of person.standards) passed.add(`${standardKeyOf(standard)}|${code}`)
   }
@@ -132,8 +139,9 @@ export function buildPersonRecords({
   const buffer = settings.travelBufferDays
   const windowStart = new Date(today.getTime() - settings.workloadWindowDays * DAY_MS)
   const otherPlans = plans.filter((plan) => plan.id !== context.auditPlanId)
+  const register = getRegister()
 
-  return PERSONNEL_SEED.filter((person) =>
+  return register.people.filter((person) =>
     ids ? ids.includes(person.id) : AUDIT_COMPETENCE_ROLES.includes(person.competenceRole),
   ).map((person): PersonRecord => {
     const plansOfPerson = otherPlans.filter((plan) =>
@@ -205,12 +213,12 @@ export function buildPersonRecords({
       baseCity: person.baseCity || null,
       baseCountry: person.country || null,
       bookings,
-      unavailability: UNAVAILABILITY_SEED.filter((entry) => entry.personId === person.id).map((entry) => ({
+      unavailability: register.unavailability.filter((entry) => entry.personId === person.id).map((entry) => ({
         start: toUtcDate(entry.startDate),
         end: toUtcDate(entry.endDate),
         reason: entry.reason,
       })),
-      relationships: RELATIONSHIPS_SEED.filter(
+      relationships: register.relationships.filter(
         (entry) => entry.personId === person.id && normalise(entry.clientName) === normalise(context.clientName),
       ).map((entry) => ({
         id: entry.id,
@@ -219,7 +227,7 @@ export function buildPersonRecords({
         endDate: entry.endDate ? toUtcDate(entry.endDate) : null,
         reviewStatus: entry.reviewStatus,
       })),
-      annualDeclarationValidUntil: person.standards.length ? toUtcDate(ANNUAL_DECLARATION_VALID_UNTIL) : null,
+      annualDeclarationValidUntil: register.annualDeclarations[person.id] ? toUtcDate(register.annualDeclarations[person.id]!) : null,
       auditDeclarationSigned: false,
       workloadDays,
       sectorAudits,

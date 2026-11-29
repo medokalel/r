@@ -20,8 +20,8 @@ import {
   type PlanAssignment,
 } from '@/lib/teamSelection/personnel'
 import { rankCandidates, suggestRole, toIsoDate, validateTeam, isCriticalCode } from '@/lib/teamSelection/rules'
-import { PERSONNEL_SEED } from '@/lib/teamSelection/personnelSeed'
-import { UNAVAILABILITY_SEED } from '@/lib/teamSelection/registerSeed'
+import { getRegister } from '@/lib/teamSelection/personnelRegister'
+import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
 import { assignmentToTeamMember } from '@/lib/teamSelection/teamMember'
 import { getAuthSession } from '@/lib/authStorage'
 import { validateRulesDraft } from '@/lib/teamRulesView'
@@ -35,9 +35,9 @@ import type {
 } from '@/lib/teamSelection/types'
 
 /**
- * Audit team selection API. Runs on the local demo backend (personnel register,
- * audit plans and a small store kept in localStorage) with the same calls and
- * results the real service will provide.
+ * Audit team selection API. The people, their availability and impartiality records, and the
+ * audit plans come from the API; the confirmations, exceptions and settings are kept in
+ * localStorage until the service has endpoints for them.
  */
 
 // ---------------------------------------------------------------- types
@@ -287,6 +287,7 @@ const toRefs = (exceptions: TeamSelectionException[]) =>
 
 async function loadSelectionData(plan: AuditPlan, overrides: TeamDateOverrides = {}) {
   const store = loadStore()
+  await loadPersonnelRegister()
   const plans = await fetchAuditPlans()
   const context = buildPlanContext(plan, store.settings, overrides)
   const pool = buildPersonRecords({
@@ -642,10 +643,11 @@ export interface TeamAvailabilityData {
  */
 export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
   const store = loadStore()
+  const register = await loadPersonnelRegister()
   const plans = await fetchAuditPlans()
-  const people = PERSONNEL_SEED.filter((person) =>
-    ['Lead Auditor', 'Auditor', 'Technical Expert'].includes(person.competenceRole),
-  ).map((person) => ({ id: person.id, name: person.name, role: person.competenceRole }))
+  const people = register.people
+    .filter((person) => ['Lead Auditor', 'Auditor', 'Technical Expert'].includes(person.competenceRole))
+    .map((person) => ({ id: person.id, name: person.name, role: person.competenceRole }))
 
   const bookings: TeamAvailabilityData['bookings'] = []
   for (const plan of plans) {
@@ -677,7 +679,7 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
   return {
     people,
     bookings,
-    unavailability: UNAVAILABILITY_SEED.map((entry) => ({
+    unavailability: getRegister().unavailability.map((entry) => ({
       personId: entry.personId,
       start: entry.startDate,
       end: entry.endDate,

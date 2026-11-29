@@ -1,0 +1,152 @@
+/**
+ * Notifications for the bell in the header, for the CAB and for the audit client.
+ *
+ * The backend derives them from real events (GET /notifications): offers waiting for a decision,
+ * comments, agreements to sign or countersign, requests approved or pending review, information
+ * requested or supplied, audit plans sent or acknowledged. Read state is kept per user in this browser.
+ */
+
+import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { listClientPlanNotifications } from '@/lib/api/clientNotificationsApi'
+import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
+import {
+  ROUTES,
+  cabApplicationInformationRequiredPath,
+  cabApplicationQuotationPath,
+  cabApplicationReviewPath,
+  cabCertificationAgreementDetailsPath,
+  cabBuildAuditPlanPath,
+  clientAgreementDetailsPath,
+  clientAuditPlanPath,
+  clientQuotationPath,
+} from '@/lib/routes'
+
+export type NotificationKind =
+  // audit client
+  | 'quotationIssued'
+  | 'agreementSent'
+  | 'agreementActive'
+  | 'applicationApproved'
+  | 'applicationRejected'
+  | 'informationRequested'
+  | 'auditPlanSent'
+  | 'planSent'
+  | 'planRescheduled'
+  // CAB
+  | 'applicationSubmitted'
+  | 'quotationAccepted'
+  | 'quotationRejected'
+  | 'agreementSigned'
+  | 'informationResponded'
+  | 'auditPlanAcknowledged'
+  // both
+  | 'quotationComment'
+
+interface NotificationDto {
+  id: string
+  kind: NotificationKind
+  /** The thing it is about: quotation id, agreement number, application or request id. */
+  entityId: string
+  applicationId?: string
+  reference: string
+  occurredAt: string
+  /** Still waits for the reader to act. */
+  pending: boolean
+}
+
+export interface AppNotification {
+  id: string
+  kind: NotificationKind
+  /** Offer, agreement or request number shown in the sentence. */
+  reference: string
+  occurredAt: string
+  pending: boolean
+  targetPath: string
+  /** ISO timestamp of when the reader saw it; null while unread. */
+  readAt: string | null
+}
+
+/** Where tapping a notification goes. */
+export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 'applicationId'>, isClient: boolean): string {
+  if (isClient) {
+    if (n.kind === 'quotationIssued' || n.kind === 'quotationComment') return clientQuotationPath(n.entityId)
+    if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
+    if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
+    return ROUTES.certificationRequests
+  }
+  switch (n.kind) {
+    case 'applicationSubmitted':
+      return cabApplicationReviewPath(n.entityId)
+    case 'agreementSigned':
+      return cabCertificationAgreementDetailsPath(n.entityId)
+    case 'informationResponded':
+      return cabApplicationInformationRequiredPath(n.applicationId)
+    case 'auditPlanAcknowledged':
+      return cabBuildAuditPlanPath(n.entityId)
+    default:
+      return cabApplicationQuotationPath(n.applicationId)
+  }
+}
+
+const readKey = () => `icasco_notifications_read_v2:${getAuthSession()?.user?.id ?? 'anonymous'}`
+
+function loadRead(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(readKey()) ?? '{}')
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveRead(state: Record<string, string>): void {
+  try {
+    localStorage.setItem(readKey(), JSON.stringify(state))
+  } catch {
+    // Storage can be blocked; the notification then simply stays unread.
+  }
+}
+
+/** Every notification for the signed-in user, newest first. */
+export async function listNotifications(): Promise<AppNotification[]> {
+  const isClient = isAuditClientSession()
+  const [rows, plans] = await Promise.all([
+    authorizedRequest<NotificationDto[]>('/notifications'),
+    isClient ? listClientPlanNotifications().catch(() => []) : Promise.resolve([]),
+  ])
+  const read = loadRead()
+  const fromApi: AppNotification[] = rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    reference: row.reference,
+    occurredAt: row.occurredAt,
+    pending: row.pending,
+    targetPath: notificationPath(row, isClient),
+    readAt: read[row.id] ?? null,
+  }))
+  // The service reports sent plans itself (auditPlanSent); only reschedules come from the plan history.
+  const fromPlans: AppNotification[] = plans.filter((plan) => plan.kind === 'planRescheduled').map((plan) => ({
+    id: plan.id,
+    kind: plan.kind as NotificationKind,
+    reference: plan.reference,
+    occurredAt: plan.occurredAt,
+    pending: plan.kind === 'planSent',
+    targetPath: plan.targetPath,
+    readAt: read[plan.id] ?? null,
+  }))
+  return [...fromApi, ...fromPlans].sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
+}
+
+export function markNotificationRead(id: string): void {
+  const state = loadRead()
+  if (state[id]) return
+  state[id] = new Date().toISOString()
+  saveRead(state)
+}
+
+export function markAllNotificationsRead(notifications: AppNotification[]): void {
+  const state = loadRead()
+  const now = new Date().toISOString()
+  for (const n of notifications) if (!state[n.id]) state[n.id] = now
+  saveRead(state)
+}

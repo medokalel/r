@@ -17,6 +17,8 @@ import {
 } from '@/lib/travelPolicyForm'
 
 interface TravelPolicyRulesSectionProps {
+  /** The currency comes from the CAB pricing settings and cannot be edited here. */
+  lockCurrency?: boolean
   draft: TravelPolicyDraft
   getError: (key: string) => string | undefined
   onDraftChange: (patch: Partial<Omit<TravelPolicyDraft, 'settings'>>) => void
@@ -25,6 +27,7 @@ interface TravelPolicyRulesSectionProps {
 
 /** Currency, cabin and yes/no rules, then every numeric rule grouped by topic. */
 export function TravelPolicyRulesSection({
+  lockCurrency = false,
   draft,
   getError,
   onDraftChange,
@@ -48,7 +51,13 @@ export function TravelPolicyRulesSection({
               onChange={(currency) => onDraftChange({ currency })}
               options={currencyOptions}
               searchPlaceholder={t('common.search')}
+              disabled={lockCurrency}
             />
+            {lockCurrency && (
+              <p className="mt-2 text-small-light text-neutral-500">
+                {t('cab.travelPolicy.currencyFromProfile', 'Set by the currency in your CAB pricing settings.')}
+              </p>
+            )}
             {getError('currency') && (
               <p role="alert" className="mt-2 text-small-light text-error-500">
                 {getError('currency')}

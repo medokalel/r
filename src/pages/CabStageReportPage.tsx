@@ -10,7 +10,7 @@ import {
   type AuditExecutionData,
   type AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
-import { AUDITOR_REGISTER } from '@/lib/teamSelection/teamMember'
+import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import { applyLifecycleAction, createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { listFindingRecords, type FindingRecord } from '@/lib/api/cabAuditReportingApi'
 import { StageReportDocument, STAGE_REPORT_PRINT_CSS } from '@/components/cab/stageReport/StageReportDocument'
@@ -91,6 +91,7 @@ const TEXTAREA =
 
 export function CabStageReportPage() {
   const { t } = useTranslation()
+  const auditors = useAuditors()
   const { planId } = useParams<{ planId: string }>()
   const [plan, setPlan] = useState<AuditPlan | null>(null)
   const [loading, setLoading] = useState(true)
@@ -296,7 +297,7 @@ export function CabStageReportPage() {
     toast.success(t('stageReport.toast.issued') as string)
   }
 
-  const reviewerOptions = AUDITOR_REGISTER.map((person) => ({
+  const reviewerOptions = auditors.map((person) => ({
     name: person.name,
     eligible: isReviewerEligible(person.name, plan),
   }))

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { AppIcon, NotificationIcon, LogoutIcon, TourGuideIcon } from '@/components/icons'
+import { AppIcon, LogoutIcon, TourGuideIcon } from '@/components/icons'
+import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -17,6 +18,7 @@ function HeaderDivider({ className }: { className?: string }) {
 interface CabHeaderProps {
   title?: string
   subtitle?: string
+  /** Ignored: the bell loads the real notifications itself. Kept so existing pages still compile. */
   notificationCount?: number
   logoClassName?: string
 }
@@ -25,7 +27,6 @@ interface CabHeaderProps {
 export function CabHeader({
   title,
   subtitle,
-  notificationCount = 0,
   logoClassName = 'h-10 w-auto object-contain sm:h-12',
 }: CabHeaderProps) {
   const { t, i18n } = useTranslation()
@@ -106,18 +107,7 @@ export function CabHeader({
           </>
         )}
 
-        <button
-          type="button"
-          className="relative flex size-10 items-center justify-center text-neutral-600 hover:text-primary"
-          aria-label={t('cab.header.notifications')}
-        >
-          <AppIcon icon={NotificationIcon} size={30} />
-          {notificationCount > 0 && (
-            <span className="absolute end-1 top-0.5 flex size-[18px] items-center justify-center rounded-full bg-[#1236a3] px-2.5 py-2.5 text-[11px] font-semibold leading-none text-white">
-              {notificationCount}
-            </span>
-          )}
-        </button>
+        <NotificationsBell />
 
         <HeaderDivider className="hidden min-[400px]:block" />
 

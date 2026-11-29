@@ -31,6 +31,7 @@ const asDate = (iso: string) => (iso ? new Date(`${iso}T00:00:00`) : undefined)
 const COMPLEXITY_OPTIONS: Record<string, string[]> = {
   ISO_14001: ['HIGH', 'MEDIUM', 'LOW', 'LIMITED'],
   ISO_45001: ['HIGH', 'MEDIUM', 'LOW'],
+  ISO_50001: ['HIGH', 'MEDIUM', 'LOW'],
 }
 const FOOD_CATEGORIES = ['AI', 'AII', 'BI', 'BII', 'BIII', 'CO', 'CI', 'CII', 'CIII', 'CIV', 'D', 'E', 'FI', 'FII', 'G', 'H', 'I', 'J', 'K']
 
@@ -39,7 +40,7 @@ interface ChargeRow { id: string; name: string; cost: string }
 /** ISO standards present on the application that need extra quotation inputs. */
 function standardCodesOf(application: CabApplicationQuotation['application']): string[] {
   const text = (application.certificates ?? []).map((c) => `${c.certificateName ?? ''} ${c.certificateCode ?? ''}`).join(' ')
-  return [...new Set([...text.matchAll(/\b(9001|14001|45001|22000)\b/g)].map((match) => `ISO_${match[1]}`))]
+  return [...new Set([...text.matchAll(/\b(9001|14001|45001|50001|22000)\b/g)].map((match) => `ISO_${match[1]}`))]
 }
 
 function QuotationEditor({ applicationId }: { applicationId: string }) {
@@ -336,7 +337,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           </section>
         )}
         {quotation ? (
-          <QuotationView key={`${quotation.id}-${quotation.updatedAt}-${quotation.status}`} quotation={quotation} client={{ applicationId: application.id, applicationNumber, clientName: application.organization?.name || application.legalInfo?.organizationName || '', organizationId: application.organization?.id ?? application.organizationId ?? '' }} onChange={(next) => setQuotation(next.status === 'CANCELLED' ? null : next)} />
+          <QuotationView key={`${quotation.id}-${quotation.updatedAt}-${quotation.status}`} quotation={quotation} onChange={(next) => setQuotation(next.status === 'CANCELLED' ? null : next)} />
         ) : (
           <>
             {progress}

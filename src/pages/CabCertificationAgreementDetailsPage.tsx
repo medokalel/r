@@ -333,7 +333,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
             <span className="text-[12px] text-neutral-500" dir="ltr">ISO/IEC 17021-1 · 5.1.2</span>
           </div>
 
-          <ol className="flex w-full items-start">
+          <ol className="flex w-full items-stretch">
             {STEPS.map((step, idx) => {
               const isLast = idx === STEPS.length - 1
               const isCompleted = idx < currentStepIndex || agreement.status === 'active'
@@ -348,8 +348,10 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
                   </span>
                   <p className="mt-2.5 text-[13px] font-semibold text-neutral-900">{isAr ? step.labelAr : step.labelEn}</p>
                   <p className="mt-0.5 max-w-[160px] text-[11px] text-neutral-500">{isAr ? step.subAr : step.subEn}</p>
-                  <span className={cn('mt-2 rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium', isCompleted && 'bg-[#dcfce7] text-[#15803d]', isCurrent && 'bg-[#e8edfc] text-primary', !isCompleted && !isCurrent && 'bg-[#f1f5f9] text-[#475569]')}>
-                    {isCompleted ? (isAr ? 'مكتمل' : 'Completed') : isCurrent ? (isAr ? 'المرحلة الحالية' : 'Current stage') : (isAr ? 'قادم' : 'Pending')}
+                  <span className="mt-auto pt-2">
+                    <span className={cn('rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium', isCompleted && 'bg-[#dcfce7] text-[#15803d]', isCurrent && 'bg-[#e8edfc] text-primary', !isCompleted && !isCurrent && 'bg-[#f1f5f9] text-[#475569]')}>
+                      {isCompleted ? (isAr ? 'مكتمل' : 'Completed') : isCurrent ? (isAr ? 'المرحلة الحالية' : 'Current stage') : (isAr ? 'قادم' : 'Pending')}
+                    </span>
                   </span>
                 </li>
               )

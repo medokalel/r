@@ -459,6 +459,28 @@ export function listCabEmployeeImpartialityRelationships(
   )
 }
 
+/** DELETE /cab-employees/{id}/impartiality/relationships/{relationshipId} */
+export function deleteCabEmployeeImpartialityRelationship(
+  employeeId: string,
+  relationshipId: string,
+): Promise<{ message: string }> {
+  return authorizedRequest<{ message: string }>(
+    `${CAB_EMPLOYEES_PATH}/${employeeId}/impartiality/relationships/${relationshipId}`,
+    { method: 'DELETE' },
+  )
+}
+
+/** DELETE /cab-employees/{id}/impartiality/declarations/{declarationId} */
+export function deleteCabEmployeeImpartialityDeclaration(
+  employeeId: string,
+  declarationId: string,
+): Promise<{ message: string }> {
+  return authorizedRequest<{ message: string }>(
+    `${CAB_EMPLOYEES_PATH}/${employeeId}/impartiality/declarations/${declarationId}`,
+    { method: 'DELETE' },
+  )
+}
+
 /**
  * PATCH /cab-employees/{id}/impartiality/relationships/{relationshipId}
  * Patch-style update of a declared relationship (endDate and/or description).
@@ -481,6 +503,15 @@ export function updateCabEmployeeImpartialityRelationship(
  * GET /cab/impartiality-register
  * Returns the complete Impartiality Register for the authenticated CAB.
  */
+export interface CabAvailabilityRegisterPeriod extends CabAvailabilityPeriod {
+  employeeId: string
+}
+
+/** Every availability period of every employee, in one call. */
+export function getCabAvailabilityRegister(): Promise<{ periods: CabAvailabilityRegisterPeriod[] }> {
+  return authorizedRequest('/cab/availability-register')
+}
+
 export function getCabImpartialityRegister(): Promise<CabImpartialityRegisterResponse> {
   return authorizedRequest<CabImpartialityRegisterResponse>('/cab/impartiality-register')
 }

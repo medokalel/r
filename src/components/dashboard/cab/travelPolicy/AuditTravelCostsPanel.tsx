@@ -11,12 +11,14 @@ import { TextField } from '@/components/ui/TextField'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { getCabProfile } from '@/lib/api/cabApi'
 import { getTravelPolicy } from '@/lib/api/cabTravelPolicyApi'
+import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import type { AuditTravelEstimate } from '@/lib/api/cabAuditPlanningApi'
 import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { estimateAuditTravel, type AuditTravelMode, type AuditTravelResult, type TravelPlace } from '@/lib/travelCostEstimate'
 import { findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
+import { findPersonByName } from '@/lib/teamSelection/personnelRegister'
 import type { TravelPolicyInput } from '@/lib/travelPolicyTypes'
 import { useTravelCityOptions } from '@/lib/useTravelCityOptions'
 
@@ -132,6 +134,22 @@ export function AuditTravelCostsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs for the rows present at mount and for added sites
   }, [sites.length, country])
 
+  // Each auditor travels from the base on their employee profile, unless a base is already chosen.
+  useEffect(() => {
+    let active = true
+    team.forEach((member) => {
+      const person = member.baseKey ? undefined : findPersonByName(member.name)
+      if (!person?.baseCity) return
+      findTravelCityByName(person.baseCity, toIsoCountry(person.country)).then((place) => {
+        if (active && place) setTeam((rows) => rows.map((row) => (row.key === member.key && !row.baseKey ? { ...row, baseKey: place.key } : row)))
+      })
+    })
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs for the rows present at mount and for added auditors
+  }, [team.length])
+
   // "Located in <city>" for every site that has one.
   const cityKeys = sites.map((site) => site.cityKey).join('|')
   useEffect(() => {
@@ -205,6 +223,8 @@ export function AuditTravelCostsPanel({
         savedAt: new Date().toISOString(),
       })
       toast.success(t('cab.travelCosts.saved'))
+    } catch (error) {
+      toast.error(planErrorMessage(error, t))
     } finally {
       setBusy(null)
     }

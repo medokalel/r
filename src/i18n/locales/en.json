@@ -1,14 +1,4 @@
 {
-  "clientNotifications": {
-    "title": "Notifications",
-    "markAllRead": "Mark all as read",
-    "empty": "No notifications yet",
-    "items": {
-      "planSent": "Audit plan {{planNumber}} is waiting for your confirmation",
-      "planRescheduled": "Audit plan {{planNumber}} was rescheduled",
-      "quotationIssued": "Offer {{reference}} is waiting for your decision"
-    }
-  },
   "clientQuotations": {
     "pageTitle": "Offers",
     "subtitle": "Offers sent to you by the certification body.",
@@ -88,7 +78,8 @@
         "days": "Days",
         "dailyRate": "Price per day",
         "fee": "Fee"
-      }
+      },
+      "cabNote": "Note from your certification body"
     },
     "dialog": {
       "acceptTitle": "Accept the offer",
@@ -4071,7 +4062,26 @@
       "checklists": {
         "matched": "Matched {{count}} checklist(s) for {{standard}} ({{stage}})."
       },
+      "gate": {
+        "blockTitle": "This client has no active certification agreement",
+        "blockBody": "The plan cannot be sent until the agreement is active.",
+        "warnTitle": "This client has no active certification agreement",
+        "warnBody": "The plan can still be sent, but the agreement should be made active.",
+        "openAgreements": "Open agreements",
+        "sendBlocked": "The plan was not sent: the client has no active certification agreement.",
+        "sentWithWarning": "The plan was sent, but the client has no active certification agreement."
+      },
       "create": {
+        "loadError": "The clients could not be loaded. Try again.",
+        "noClients": "No client has an accepted quotation yet",
+        "noLead": "No lead auditor in the personnel register",
+        "recommended": {
+          "title": "Recommended team leaders",
+          "checked": "Checked on the selected dates",
+          "approved": "Approved for {{standards}} of {{standardsTotal}} standards and {{codes}} of {{codesTotal}} IAF codes",
+          "use": "Use",
+          "selected": "Selected"
+        },
         "created": "Audit plan {{number}} created.",
         "error": "The audit plan could not be created. Try again.",
         "errors": {
@@ -5334,6 +5344,11 @@
         "descriptionPlaceholder": "e.g. Provided ISO 9001 consultancy in 2023...",
         "recordRelationship": "Record relationship",
         "updateRelationship": "Update / Close",
+        "deleteRelationship": "Delete relationship",
+        "deleteRelationshipTitle": "Delete this relationship?",
+        "deleteDeclarationTitle": "Delete this declaration?",
+        "deleteDescription": "The record is removed permanently and the team selection checks will no longer take it into account.",
+        "deleteFailed": "Could not delete the record.",
         "noRelationships": "No client conflict-of-interest relationships declared.",
         "clientRequired": "Please select a client organisation.",
         "startDateRequired": "Please select a relationship start date.",
@@ -9367,6 +9382,7 @@
       },
       "rules": "Rules",
       "currency": "Policy currency",
+      "currencyFromProfile": "Set by the currency in your CAB pricing settings.",
       "group": {
         "transport": "Transport",
         "trip": "Trip planning",
@@ -11460,6 +11476,42 @@
       "changed": "The agreement changed after you opened it. Reload the page and review it again.",
       "delivery": "The code email could not be delivered. Try again shortly.",
       "already": "This agreement was already signed."
+    }
+  },
+  "quotationComments": {
+    "title": "Comments",
+    "subtitleClient": "Questions or changes for your certification body? Write them here.",
+    "subtitleCab": "Reply to the client or add a note. The client sees every comment.",
+    "empty": "No comments yet.",
+    "cab": "Certification body",
+    "client": "Client",
+    "placeholder": "Write a comment…",
+    "send": "Send",
+    "sending": "Sending…",
+    "closed": "Comments are closed because this offer has been decided."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "pending": "Pending",
+    "items": {
+      "quotationIssued": "Offer {{reference}} is waiting for your decision",
+      "quotationComment": "New comment on offer {{reference}}",
+      "agreementSent": "Agreement {{reference}} is waiting for your signature",
+      "agreementActive": "Agreement {{reference}} is signed by both parties and active",
+      "applicationApproved": "Your request {{reference}} was approved",
+      "applicationRejected": "Your request {{reference}} was rejected",
+      "informationRequested": "Information was requested for your request {{reference}}",
+      "planSent": "Audit plan {{reference}} is waiting for your confirmation",
+      "planRescheduled": "Audit plan {{reference}} was rescheduled",
+      "applicationSubmitted": "New request {{reference}} is pending review",
+      "quotationAccepted": "The client accepted quotation {{reference}}",
+      "quotationRejected": "The client rejected quotation {{reference}}",
+      "agreementSigned": "The client signed agreement {{reference}}: waiting for your countersignature",
+      "informationResponded": "The client responded to the information request on {{reference}}",
+      "auditPlanSent": "Audit plan {{reference}} is waiting for your confirmation",
+      "auditPlanAcknowledged": "The client confirmed audit plan {{reference}}"
     }
   }
 }

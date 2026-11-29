@@ -25,6 +25,13 @@ interface ApiErrorResponse {
 
 type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse
 
+/** The validation middleware answers `{ message, validationArr: [[{ message, path }]] }` instead of `errors[]`. */
+function validationLines(body: unknown): string[] | undefined {
+  const rows = (body as { validationArr?: { message?: string }[][] } | null)?.validationArr
+  const lines = Array.isArray(rows) ? rows.flat().map((row) => row?.message).filter((line): line is string => Boolean(line)) : []
+  return lines.length ? lines : undefined
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   let body: ApiResponse<T> | null = null
 
@@ -39,7 +46,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
       body && 'message' in body && body.message
         ? body.message
         : response.statusText || 'Request failed'
-    const errors = body && 'errors' in body ? body.errors : undefined
+    const errors = (body && 'errors' in body ? body.errors : undefined) ?? validationLines(body)
     throw new ApiError(message, response.status, errors)
   }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, MailIcon, LogoutIcon, TourGuideIcon } from '@/components/icons'
-import { ClientNotificationsBell } from '@/components/dashboard/ClientNotificationsBell'
+import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -158,8 +158,7 @@ export function AccreditationHeader({
           </>
         )}
 
-        {/* Real planning notifications (plan sent / rescheduled) — replaces the old static placeholder bell. */}
-        <ClientNotificationsBell />
+        <NotificationsBell />
 
         <HeaderDivider className="hidden xs:block" />
 

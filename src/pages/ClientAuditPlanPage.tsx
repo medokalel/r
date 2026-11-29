@@ -24,6 +24,7 @@ import {
 } from '@/lib/clientAuditResults'
 import { clientAuditReportPath, ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 function formatAuditDate(value: string, language: string): string {
   const date = new Date(`${value}T00:00:00`)
@@ -200,12 +201,7 @@ export function ClientAuditPlanPage() {
                   {plan.planNumber}
                 </span>
                 {plan.standards.map((standard) => (
-                  <span
-                    key={standard}
-                    className="rounded-full border border-[#c7d4f7] bg-[#eef2fd] px-3 py-0.5 text-[12px] font-medium text-primary"
-                  >
-                    {standard}
-                  </span>
+                  <StandardChip key={standard} name={standard} />
                 ))}
               </div>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

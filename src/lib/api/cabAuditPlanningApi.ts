@@ -1,4 +1,17 @@
-import { AUDITOR_REGISTER } from '@/lib/teamSelection/teamMember'
+import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { isAuditClientSession } from '@/lib/authStorage'
+import { getCountryOptions } from '@/lib/countries'
+import {
+  changedFields,
+  extrasOfPatch,
+  payloadFromPlan,
+  planFromBackend,
+  STAGE_TO_BACKEND,
+  type BackendPlan,
+  type BackendPlanList,
+  type PlanContext,
+  type PlanExtras,
+} from './auditPlanMapping'
 import type { StageReportState } from './stageReport'
 
 export type AuditStageType =
@@ -38,6 +51,8 @@ export interface SiteAllocation {
   siteName: string
   onSitePersonnel: string[]
   siteAddress: string
+  /** The application branch this site is, when it was taken from the application. */
+  applicationBranchId?: string | null
 }
 
 export interface RemoteActivities {
@@ -200,6 +215,8 @@ export interface AuditPlanEvent {
 export interface AuditPlan {
   id: string
   planNumber: string
+  /** The audit client (organization) the plan is for. */
+  organizationId?: string
   clientName: string
   clientCode: string
   country: string
@@ -207,6 +224,8 @@ export interface AuditPlan {
   applicationNumber: string
   standardName: string
   standards: string[]
+  /** IAF codes of the sectors the client declared for the audit; empty when unknown. */
+  iafCodes?: string[]
   reviewedDurationCode: string
   reviewedDurationDays: number
   totalEffortHours: number
@@ -250,6 +269,10 @@ export interface AuditPlan {
 
 export interface ClientApplicationOption {
   id: string
+  /** The certification application this audit belongs to. */
+  applicationId: string | null
+  /** The application branch that is the audit site. */
+  branchId: string | null
   type: 'application' | 'cycle' | 'special'
   label: string
   stage: AuditStageType
@@ -263,6 +286,7 @@ export interface ClientApplicationOption {
 }
 
 export interface AuditPlanningClient {
+  organizationId: string
   code: string
   name: string
   country: string
@@ -273,101 +297,6 @@ export interface AuditPlanningClient {
   agreementActive: boolean
   options: ClientApplicationOption[]
 }
-
-export const AUDIT_PLANNING_CLIENTS: AuditPlanningClient[] = [
-  {
-    code: 'C1A00011',
-    name: 'ISSC',
-    country: 'Egypt',
-    primaryContactName: 'Khalid Al-Harbi',
-    primaryContactEmail: 'khalid.harbi@issc.example',
-    primaryContactPhone: '+20 1002103344',
-    agreementId: 'AGR-0001 v1',
-    agreementActive: false,
-    options: [
-      {
-        id: 'app-issc-s1',
-        type: 'application',
-        label: 'APP-0310 · Stage 1 — Integrated Management System (ISO 9001, ISO 14001, ISO 45001)',
-        stage: 'Stage 1',
-        applicationNumber: 'ISSC',
-        standardName: 'Integrated Management System',
-        standards: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-        reviewedDurationDays: 2.5,
-        siteCode: 'SITE-1101',
-        siteName: 'ISSC Head Office',
-        siteAddress: 'ISSC Head Office, New Cairo, Cairo, Egypt',
-      },
-      {
-        id: 'app-issc-s2',
-        type: 'cycle',
-        label: 'CYC-0310 · Stage 2 — Integrated Management System (2.5 days)',
-        stage: 'Stage 2',
-        applicationNumber: 'ISSC',
-        standardName: 'Integrated Management System',
-        standards: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-        reviewedDurationDays: 2.5,
-        siteCode: 'SITE-1101',
-        siteName: 'ISSC Head Office',
-        siteAddress: 'ISSC Head Office, New Cairo, Cairo, Egypt',
-      },
-      {
-        id: 'special-audit',
-        type: 'special',
-        label: 'None: special audit (reason required)',
-        stage: 'Special Audit',
-        applicationNumber: 'ISSC',
-        standardName: 'Special Audit',
-        standards: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-        reviewedDurationDays: 1.0,
-        siteCode: 'SITE-1101',
-        siteName: 'ISSC',
-        siteAddress: 'ISSC Head Office, New Cairo, Cairo, Egypt',
-      },
-    ],
-  },
-  {
-    code: 'CL-0001',
-    name: 'Al Noor Food Industries',
-    country: 'Saudi Arabia',
-    primaryContactName: 'Sara Ali',
-    primaryContactEmail: 'sara@alnoor.example',
-    primaryContactPhone: '+966 50 123 4567',
-    agreementId: 'AGR-0002 v1',
-    agreementActive: true,
-    options: [
-      {
-        id: 'app-alnoor-s1',
-        type: 'application',
-        label: 'APP-0024 · Stage 1 — Food Safety & Quality (ISO 9001, ISO 22000)',
-        stage: 'Stage 1',
-        applicationNumber: 'APP-0024',
-        standardName: 'Food Safety Management System',
-        standards: ['ISO 9001:2015', 'ISO 22000:2018'],
-        reviewedDurationDays: 3.0,
-        siteCode: 'SITE-001',
-        siteName: 'Riyadh Main Plant',
-        siteAddress: 'Al Noor Food Industries, Second Industrial City, Riyadh 14334, Saudi Arabia',
-      },
-      {
-        id: 'special-audit',
-        type: 'special',
-        label: 'None: special audit (reason required)',
-        stage: 'Special Audit',
-        applicationNumber: 'APP-0024',
-        standardName: 'Special Audit',
-        standards: ['ISO 9001:2015', 'ISO 22000:2018'],
-        reviewedDurationDays: 1.0,
-        siteCode: 'SITE-001',
-        siteName: 'Riyadh Main Plant',
-        siteAddress: 'Al Noor Food Industries, Second Industrial City, Riyadh 14334, Saudi Arabia',
-      },
-    ],
-  },
-]
-
-/** Everyone who can audit, taken from the personnel register. */
-export const AVAILABLE_AUDITORS_POOL: AuditTeamMember[] = AUDITOR_REGISTER
 
 export function buildDefaultChecklists(leadAuditor = 'Omar Hassan'): AuditChecklistSection[] {
   const stage1Items: ChecklistItem[] = [
@@ -936,7 +865,7 @@ export const LIBRARY_EXTRA_CHECKLISTS: Array<{ id: string; title: string; itemsC
   { id: 'lib-stage1', title: 'Stage 1 readiness review', itemsCount: 13, clausePrefix: '17021-1' },
 ]
 
-function buildDefaultExecution(leadAuditor = 'Omar Hassan', agreementId = 'AGR-0001 v1', agreementActive = false): AuditExecutionData {
+export function buildDefaultExecution(leadAuditor = '', agreementId = '', agreementActive = false): AuditExecutionData {
   return {
     started: false,
     activeStep: 1,
@@ -981,148 +910,67 @@ function buildDefaultExecution(leadAuditor = 'Omar Hassan', agreementId = 'AGR-0
   }
 }
 
-const STORAGE_KEY = 'icasco_cab_audit_plans_v3'
+// ---------------------------------------------------------------- audit plan service
 
-const initialAuditPlans: AuditPlan[] = [
-  {
-    id: 'plan-0310',
-    planNumber: 'AUD-0310',
-    clientName: 'ISSC',
-    clientCode: 'C1A00011',
-    country: 'Egypt',
-    stage: 'Stage 1',
-    applicationNumber: 'ISSC',
-    standardName: 'Integrated Management System',
-    standards: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-    reviewedDurationCode: 'DUR-0310',
-    reviewedDurationDays: 2.5,
-    totalEffortHours: 20.0,
-    siteCode: 'SITE-1101',
-    siteName: 'ISSC Head Office',
-    siteAddress: 'ISSC Head Office, New Cairo, Cairo, Egypt',
-    primaryContactName: 'Khalid Al-Harbi',
-    primaryContactEmail: 'khalid.harbi@issc.example',
-    primaryContactPhone: '+20 1002103344',
-    proposedStartDate: '2026-12-05',
-    proposedEndDate: '2026-12-07',
-    durationDays: 3,
-    timezone: 'Asia/Riyadh',
-    leadAuditor: 'Omar Hassan',
-    auditTeam: ['Omar Hassan'],
-    teamMembers: [
-      {
-        id: 'aud-omar',
-        name: 'Omar Hassan',
-        initials: 'OH',
-        role: 'Lead Auditor',
-        passesChecks: true,
-        schemes: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-        iafCodes: ['EA 18', 'EA 28', 'EA 35'],
-        country: 'Egypt',
-      },
-      {
-        id: 'aud-mostafa',
-        name: 'Mostafa Adel',
-        initials: 'MA',
-        role: 'Auditor',
-        passesChecks: true,
-        schemes: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-        iafCodes: ['EA 18', 'EA 29'],
-        country: 'Egypt',
-      },
-    ],
-    auditTrailNote: 'Agreed with the technical manager.',
-    teamConfirmed: true,
-    auditObjectives:
-      'Evaluate the client management system documented information, site-specific conditions, and readiness for Stage 2 in accordance with ISO/IEC 17021-1 clause 9.3.1.2.',
-    scopeSummary:
-      'Integrated Management System covering engineering consultancy, facility operations, and project management at ISSC Head Office.',
-    status: 'Draft',
-    version: 1,
-    siteAllocation: {
-      siteCode: 'SITE-1101',
-      siteName: 'ISSC Head Office',
-      onSitePersonnel: ['Omar Hassan', 'Mostafa Adel'],
-      siteAddress: 'ISSC Head Office\nNew Cairo, Cairo\nEgypt',
-    },
-    remoteActivities: {
-      enabled: false,
-      activities: ['Document review'],
-      platform: 'Microsoft Teams',
-      notes: 'On-site audit at ISSC Head Office; remote ICT backup available if needed.',
-    },
-    travelNotes: {
-      details: 'Local audit team based in Cairo. Direct arrival at ISSC Head Office by 08:45 AM.',
-    },
-    teamDeclarations: {
-      availabilityConfirmed: true,
-      noConflictsDeclared: true,
-      conflictNotes: 'All team members declared zero conflict of interest with ISSC.',
-    },
-    agendaActivities: [
-      {
-        id: 'act-310-1',
-        date: '2026-12-05',
-        startTime: '09:00',
-        endTime: '09:30',
-        activity: 'Opening meeting & confirmation of audit plan',
-        auditors: ['Omar Hassan'],
-        durationHours: 0.5,
-      },
-      {
-        id: 'act-310-2',
-        date: '2026-12-05',
-        startTime: '09:30',
-        endTime: '13:00',
-        activity: 'Documented information review (Scope, Policy, Objectives, Manual)',
-        auditors: ['Omar Hassan'],
-        durationHours: 3.5,
-      },
-      {
-        id: 'act-310-3',
-        date: '2026-12-06',
-        startTime: '09:00',
-        endTime: '13:00',
-        activity: 'Site tour, legal compliance & operational preparedness evaluation',
-        auditors: ['Omar Hassan'],
-        durationHours: 4.0,
-      },
-      {
-        id: 'act-310-4',
-        date: '2026-12-07',
-        startTime: '09:00',
-        endTime: '12:00',
-        activity: 'Internal audits, management review & Stage 2 resource planning',
-        auditors: ['Omar Hassan'],
-        durationHours: 3.0,
-      },
-    ],
-    execution: buildDefaultExecution('Omar Hassan', 'AGR-0001 v1', false),
-    createdAt: '2026-11-18T10:00:00Z',
-    updatedAt: '2026-11-18T17:20:00Z',
-  },
-]
+/**
+ * Audit plans come from the audit plan service: the CAB's own plans for a CAB user, the plans
+ * sent to the organization for an audit client. What the service has no field for (the audit
+ * execution, report, history, notes) is kept in this browser, per plan: see `PlanExtras`.
+ */
 
-function getStoredPlans(): AuditPlan[] {
+const EXTRAS_KEY = 'icasco_audit_plan_extras_v1'
+const CACHE_MS = 30_000
+
+function readExtras(): Record<string, PlanExtras> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialAuditPlans))
-      return initialAuditPlans
-    }
-    const parsed = JSON.parse(raw) as AuditPlan[]
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialAuditPlans
+    return JSON.parse(localStorage.getItem(EXTRAS_KEY) || '{}') as Record<string, PlanExtras>
   } catch {
-    return initialAuditPlans
+    return {}
   }
 }
 
-function saveStoredPlans(plans: AuditPlan[]): void {
+function writeExtras(planId: string, changes: Partial<PlanExtras>): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(plans))
-  } catch (err) {
-    console.error('Failed to save audit plans to storage', err)
+    const all = readExtras()
+    all[planId] = { ...all[planId], ...changes }
+    localStorage.setItem(EXTRAS_KEY, JSON.stringify(all))
+  } catch {
+    // Storage can be unavailable (private mode, quota); the saved plan still loads from the service.
   }
+}
+
+let countryNames: Map<string, string> | null = null
+const planContext: PlanContext = {
+  buildExecution: (leadAuditor) => buildDefaultExecution(leadAuditor, '', false),
+  countryName: (code) => {
+    if (!code) return ''
+    countryNames ??= new Map(getCountryOptions('en').map((option) => [option.code, option.name]))
+    return countryNames.get(code.toUpperCase()) ?? code
+  },
+}
+
+const servicePath = () => (isAuditClientSession() ? '/audit-plans' : '/cab/audit-plans')
+
+let cache: { path: string; at: number; plans: AuditPlan[] } | null = null
+let loading: Promise<AuditPlan[]> | null = null
+const forgetCache = () => {
+  cache = null
+}
+
+/** Every plan of the signed-in CAB (or sent to the signed-in client), newest first, in one request. ponytail: the newest 100; page through the service when a CAB has more. */
+async function loadPlans(): Promise<AuditPlan[]> {
+  const path = servicePath()
+  if (cache && cache.path === path && Date.now() - cache.at < CACHE_MS) return cache.plans
+  loading ??= (async () => {
+    const list = await authorizedRequest<BackendPlanList>(`${path}?limit=100&details=true`)
+    const extras = readExtras()
+    const plans = list.items.map((plan) => planFromBackend(plan, extras[plan.id] ?? {}, planContext))
+    cache = { path, at: Date.now(), plans }
+    return plans
+  })().finally(() => {
+    loading = null
+  })
+  return loading
 }
 
 export interface AuditPlanFilters {
@@ -1133,8 +981,7 @@ export interface AuditPlanFilters {
 }
 
 export async function fetchAuditPlans(filters?: AuditPlanFilters): Promise<AuditPlan[]> {
-  await new Promise((r) => setTimeout(r, 40))
-  let plans = getStoredPlans()
+  let plans = await loadPlans()
 
   if (filters) {
     if (filters.search && filters.search.trim()) {
@@ -1163,16 +1010,8 @@ export async function fetchAuditPlans(filters?: AuditPlanFilters): Promise<Audit
 }
 
 export async function fetchAuditPlanById(idOrNumber: string): Promise<AuditPlan | null> {
-  await new Promise((r) => setTimeout(r, 40))
-  const plans = getStoredPlans()
-  const found = plans.find((p) => p.id === idOrNumber || p.planNumber === idOrNumber)
-  if (found && !found.execution) {
-    found.execution = buildDefaultExecution(found.leadAuditor, 'AGR-0001 v1', false)
-  }
-  if (found) {
-    found.execution = normalizeExecution(found.execution)
-  }
-  return found || null
+  const found = (await loadPlans()).find((p) => p.id === idOrNumber || p.planNumber === idOrNumber)
+  return found ? { ...found, execution: normalizeExecution(found.execution) } : null
 }
 
 /** Older stored executions predate the start screen: treat them as started. */
@@ -1181,115 +1020,109 @@ function normalizeExecution(execution: AuditExecutionData): AuditExecutionData {
   return { ...execution, started: execution.completedSteps.length > 0 }
 }
 
-function calcDaysBetween(start: string, end: string): number {
-  const s = new Date(start)
-  const e = new Date(end)
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 1
-  const diff = Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1
-  return Math.max(1, diff)
-}
+/**
+ * Saves changes to a plan. The fields the service stores are sent in one update (only the ones
+ * that changed); setting the status to "Planned" sends the plan to the client; everything else
+ * is kept in this browser. Rejects with the service's message when it refuses a change.
+ */
+export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string }): Promise<AuditPlan> {
+  const key = patch.id ?? patch.planNumber
+  const existing = key ? await fetchAuditPlanById(key) : null
+  if (!existing) throw new Error('Audit plan not found.')
 
-export async function saveAuditPlan(plan: Partial<AuditPlan> & { id?: string }): Promise<AuditPlan> {
-  await new Promise((r) => setTimeout(r, 60))
-  const plans = getStoredPlans()
-
-  if (plan.id || plan.planNumber) {
-    const index = plans.findIndex(
-      (p) => (plan.id && p.id === plan.id) || (plan.planNumber && p.planNumber === plan.planNumber),
-    )
-    if (index >= 0) {
-      const existing = plans[index]
-      const start = plan.proposedStartDate ?? existing.proposedStartDate
-      const end = plan.proposedEndDate ?? existing.proposedEndDate
-      const updated: AuditPlan = {
-        ...existing,
-        ...plan,
-        durationDays: plan.durationDays ?? calcDaysBetween(start, end),
-        updatedAt: new Date().toISOString(),
-      }
-      plans[index] = updated
-      saveStoredPlans(plans)
-      return updated
+  if (!isAuditClientSession()) {
+    const changes = changedFields(payloadFromPlan({ ...existing, ...patch } as AuditPlan), payloadFromPlan(existing))
+    if (Object.keys(changes).length) {
+      await authorizedRequest(`/cab/audit-plans/${existing.id}`, { method: 'PATCH', body: JSON.stringify(changes) })
+    }
+    if (patch.status === 'Planned' && (existing.status === 'Draft' || existing.status === 'Planned')) {
+      await authorizedRequest(`/cab/audit-plans/${existing.id}/send`, { method: 'POST', body: '{}' })
     }
   }
+  const extras = extrasOfPatch(patch)
+  if (Object.keys(extras).length) writeExtras(existing.id, extras)
 
-  const maxNum = plans.reduce((acc, p) => {
-    const m = p.planNumber.match(/AUD-(\d+)/)
-    const n = m ? parseInt(m[1], 10) : 310
-    return Math.max(acc, n)
-  }, 310)
-  const newNumber = plan.planNumber || `AUD-${String(maxNum + 1).padStart(4, '0')}`
-  const start = plan.proposedStartDate || '2026-11-18'
-  const end = plan.proposedEndDate || '2026-11-30'
-  const lead = plan.leadAuditor || 'Omar Hassan'
+  forgetCache()
+  return (await fetchAuditPlanById(existing.id))!
+}
 
-  const leadMember =
-    AVAILABLE_AUDITORS_POOL.find((a) => a.name === lead) || AVAILABLE_AUDITORS_POOL[0]
+export interface NewAuditPlan {
+  organizationId: string
+  applicationId: string | null
+  stage: AuditStageType
+  startDate: string
+  endDate: string
+  /** CabEmployeeProfile.id of the lead auditor. */
+  leadAuditorId: string
+  specialAuditReason?: string
+  reviewedDurationDays?: number
+  auditObjectives: string
+  scopeSummary: string
+  site?: { applicationBranchId: string | null; siteName: string; siteAddress: string; siteCode?: string }
+  agreement: { id: string; active: boolean }
+}
 
-  const newPlan: AuditPlan = {
-    id: `plan-${Date.now()}`,
-    planNumber: newNumber,
-    clientName: plan.clientName || 'ISSC',
-    clientCode: plan.clientCode || 'C1A00011',
-    country: plan.country || 'Egypt',
-    stage: plan.stage || 'Special Audit',
-    applicationNumber: plan.applicationNumber || 'ISSC',
-    standardName: plan.standardName || 'Integrated Management System',
-    standards: plan.standards || ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-    // Like the artifact: a special audit has no reviewed-duration code from earlier stages,
-    // so the agenda total row stays empty; other plans keep the repo's generated code.
-    reviewedDurationCode:
-      plan.reviewedDurationCode ||
-      (plan.stage === 'Special Audit' ? '' : `DUR-${String(maxNum + 1).padStart(4, '0')}`),
-    reviewedDurationDays: plan.reviewedDurationDays ?? 1.0,
-    totalEffortHours: plan.totalEffortHours ?? 0,
-    siteCode: plan.siteCode || 'SITE-1101',
-    siteName: plan.siteName || 'ISSC Head Office',
-    siteAddress: plan.siteAddress || 'ISSC Head Office, New Cairo, Cairo, Egypt',
-    primaryContactName: plan.primaryContactName || 'Khalid Al-Harbi',
-    primaryContactEmail: plan.primaryContactEmail || 'khalid.harbi@issc.example',
-    primaryContactPhone: plan.primaryContactPhone || '+20 1002103344',
-    proposedStartDate: start,
-    proposedEndDate: end,
-    durationDays: plan.durationDays ?? calcDaysBetween(start, end),
-    timezone: plan.timezone || 'Asia/Riyadh',
-    leadAuditor: lead,
-    auditTeam: plan.auditTeam || [lead],
-    teamMembers: plan.teamMembers || [leadMember],
-    auditTrailNote: plan.auditTrailNote || '',
-    teamConfirmed: plan.teamConfirmed ?? true,
-    auditObjectives: plan.auditObjectives || '',
-    scopeSummary:
-      plan.scopeSummary ||
-      'Integrated Management System covering operations and processes at the client facility.',
-    status: plan.status || 'Draft',
-    version: 1,
-    siteAllocation: plan.siteAllocation || {
-      siteCode: plan.siteCode || 'SITE-1101',
-      siteName: plan.siteName || 'ISSC Head Office',
-      onSitePersonnel: plan.auditTeam || [lead],
-      siteAddress: plan.siteAddress || 'ISSC Head Office, New Cairo, Cairo, Egypt',
-    },
-    remoteActivities: plan.remoteActivities || {
-      enabled: false,
-      activities: ['Document review'],
-      platform: 'Microsoft Teams',
-      notes: '',
-    },
-    travelNotes: plan.travelNotes || { details: '' },
-    teamDeclarations: plan.teamDeclarations || {
-      availabilityConfirmed: true,
-      noConflictsDeclared: true,
-    },
-    agendaActivities: plan.agendaActivities || [],
-    execution: plan.execution || buildDefaultExecution(lead, 'AGR-0001 v1', false),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }
+/** Creates a draft plan with its lead auditor as the first team member. */
+export async function createAuditPlan(input: NewAuditPlan): Promise<AuditPlan> {
+  const created = await authorizedRequest<BackendPlan>('/cab/audit-plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      organizationId: input.organizationId,
+      applicationId: input.applicationId,
+      auditStage: STAGE_TO_BACKEND[input.stage],
+      startDate: input.startDate,
+      endDate: input.endDate,
+      leadAuditorId: input.leadAuditorId,
+      ...(input.specialAuditReason ? { specialAuditReason: input.specialAuditReason } : {}),
+      ...(input.reviewedDurationDays ? { reviewedDurationDays: input.reviewedDurationDays } : {}),
+      auditObjectives: input.auditObjectives,
+      scopeSummary: input.scopeSummary,
+      teamMembers: [{ employeeProfileId: input.leadAuditorId, role: 'TEAM_LEADER' }],
+      ...(input.site
+        ? {
+            sites: [
+              {
+                applicationBranchId: input.site.applicationBranchId,
+                siteName: input.site.siteName,
+                siteAddress: input.site.siteAddress || null,
+                isHeadOffice: true,
+                onSiteEmployeeProfileIds: [input.leadAuditorId],
+              },
+            ],
+          }
+        : {}),
+    }),
+  })
+  const draft = planFromBackend(created, {}, planContext)
+  const execution = buildDefaultExecution(draft.leadAuditor, input.agreement.id, input.agreement.active)
+  writeExtras(created.id, {
+    execution: { ...execution, checklists: checklistsFor(draft, execution.checklists) },
+    ...(input.site?.siteCode ? { siteCode: input.site.siteCode } : {}),
+  })
+  forgetCache()
+  return (await fetchAuditPlanById(created.id))!
+}
 
-  plans.unshift(newPlan)
-  saveStoredPlans(plans)
-  return newPlan
+/** The default checklist sections that apply to a plan: its stage and its standards. */
+function checklistsFor(plan: AuditPlan, sections: AuditChecklistSection[]): AuditChecklistSection[] {
+  const numbers = new Set(plan.standards.map((standard) => standard.match(/\d{4,5}/)?.[0]).filter(Boolean))
+  return sections.filter((section) => {
+    const own = section.title.match(/^ISO(?:\/IEC)? (\d{4,5})/)?.[1]
+    if (own) return numbers.has(own)
+    if (/readiness/i.test(section.title)) return plan.stage === 'Stage 1'
+    if (/integrated/i.test(section.title)) return numbers.size > 1
+    return true
+  })
+}
+
+/** The audit client confirms a plan the CAB sent. */
+export async function acknowledgeAuditPlan(planId: string, notes?: string): Promise<AuditPlan> {
+  await authorizedRequest(`/audit-plans/${planId}/acknowledge`, {
+    method: 'POST',
+    body: JSON.stringify(notes?.trim() ? { clientAcknowledgementNotes: notes.trim() } : {}),
+  })
+  forgetCache()
+  return (await fetchAuditPlanById(planId))!
 }
 
 export function exportAuditPlansToFormat(plans: AuditPlan[], format: 'csv' | 'json' | 'excel'): void {

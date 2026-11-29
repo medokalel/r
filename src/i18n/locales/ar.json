@@ -1,14 +1,4 @@
 {
-  "clientNotifications": {
-    "title": "الإشعارات",
-    "markAllRead": "تحديد الكل كمقروء",
-    "empty": "لا توجد إشعارات بعد",
-    "items": {
-      "planSent": "خطة التدقيق {{planNumber}} بانتظار تأكيدك",
-      "planRescheduled": "تمت إعادة جدولة خطة التدقيق {{planNumber}}",
-      "quotationIssued": "العرض {{reference}} بانتظار قرارك"
-    }
-  },
   "clientQuotations": {
     "pageTitle": "العروض",
     "subtitle": "العروض المرسلة إليك من جهة التصديق.",
@@ -88,7 +78,8 @@
         "days": "الأيام",
         "dailyRate": "سعر اليوم",
         "fee": "الرسوم"
-      }
+      },
+      "cabNote": "ملاحظة من جهة المنح"
     },
     "dialog": {
       "acceptTitle": "قبول العرض",
@@ -4096,7 +4087,26 @@
       "checklists": {
         "matched": "تمت مطابقة {{count}} من قوائم التحقق لـ {{standard}} ({{stage}})."
       },
+      "gate": {
+        "blockTitle": "لا توجد اتفاقية اعتماد سارية لهذا العميل",
+        "blockBody": "لا يمكن إرسال الخطة قبل تفعيل الاتفاقية.",
+        "warnTitle": "لا توجد اتفاقية اعتماد سارية لهذا العميل",
+        "warnBody": "يمكن إرسال الخطة، لكن يجب تفعيل الاتفاقية.",
+        "openAgreements": "فتح الاتفاقيات",
+        "sendBlocked": "لم تُرسل الخطة: لا توجد اتفاقية اعتماد سارية للعميل.",
+        "sentWithWarning": "أُرسلت الخطة، لكن لا توجد اتفاقية اعتماد سارية للعميل."
+      },
       "create": {
+        "loadError": "تعذّر تحميل العملاء. حاول مرة أخرى.",
+        "noClients": "لا يوجد عميل لديه عرض سعر مقبول بعد",
+        "noLead": "لا يوجد مدقق رئيسي في سجل الأفراد",
+        "recommended": {
+          "title": "قادة الفريق الموصى بهم",
+          "checked": "تم الفحص على التواريخ المحددة",
+          "approved": "معتمد في {{standards}} من {{standardsTotal}} معايير و{{codes}} من {{codesTotal}} رموز IAF",
+          "use": "اختيار",
+          "selected": "تم الاختيار"
+        },
         "created": "تم إنشاء خطة التدقيق {{number}}.",
         "error": "تعذّر إنشاء خطة التدقيق. حاول مرة أخرى.",
         "errors": {
@@ -5359,6 +5369,11 @@
         "descriptionPlaceholder": "مثال: تقديم استشارات ISO 9001 في عام 2023...",
         "recordRelationship": "تسجيل العلاقة",
         "updateRelationship": "تحديث / إغلاق",
+        "deleteRelationship": "حذف العلاقة",
+        "deleteRelationshipTitle": "هل تريد حذف هذه العلاقة؟",
+        "deleteDeclarationTitle": "هل تريد حذف هذا الإقرار؟",
+        "deleteDescription": "سيتم حذف السجل نهائيًا ولن تأخذه فحوصات اختيار الفريق في الاعتبار بعد ذلك.",
+        "deleteFailed": "تعذّر حذف السجل.",
         "noRelationships": "لا توجد علاقات تضارب مصالح مصرح بها مع العملاء.",
         "clientRequired": "يرجى اختيار منشأة العميل.",
         "startDateRequired": "يرجى تحديد تاريخ بدء العلاقة.",
@@ -9411,6 +9426,7 @@
       },
       "rules": "القواعد",
       "currency": "عملة السياسة",
+      "currencyFromProfile": "تحددها العملة في إعدادات التسعير الخاصة بجهة المنح.",
       "group": {
         "transport": "النقل",
         "trip": "تخطيط الرحلة",
@@ -11540,6 +11556,42 @@
       "changed": "تغيّرت الاتفاقية بعد فتحها. أعد تحميل الصفحة وراجعها مجدداً.",
       "delivery": "تعذّر إرسال رمز البريد الإلكتروني. حاول مجدداً بعد قليل.",
       "already": "تم توقيع هذه الاتفاقية مسبقاً."
+    }
+  },
+  "quotationComments": {
+    "title": "التعليقات",
+    "subtitleClient": "لديك أسئلة أو تعديلات لجهة المنح؟ اكتبها هنا.",
+    "subtitleCab": "ردّ على العميل أو أضف ملاحظة. يرى العميل كل التعليقات.",
+    "empty": "لا توجد تعليقات بعد.",
+    "cab": "جهة المنح",
+    "client": "العميل",
+    "placeholder": "اكتب تعليقاً…",
+    "send": "إرسال",
+    "sending": "جارٍ الإرسال…",
+    "closed": "التعليقات مغلقة لأنه تم البت في هذا العرض."
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "markAllRead": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات بعد",
+    "pending": "قيد الانتظار",
+    "items": {
+      "quotationIssued": "العرض {{reference}} بانتظار قرارك",
+      "quotationComment": "تعليق جديد على العرض {{reference}}",
+      "agreementSent": "الاتفاقية {{reference}} بانتظار توقيعك",
+      "agreementActive": "الاتفاقية {{reference}} موقّعة من الطرفين وسارية",
+      "applicationApproved": "تمت الموافقة على طلبك {{reference}}",
+      "applicationRejected": "تم رفض طلبك {{reference}}",
+      "informationRequested": "طُلبت معلومات إضافية لطلبك {{reference}}",
+      "planSent": "خطة التدقيق {{reference}} بانتظار تأكيدك",
+      "planRescheduled": "تمت إعادة جدولة خطة التدقيق {{reference}}",
+      "applicationSubmitted": "طلب جديد {{reference}} بانتظار المراجعة",
+      "quotationAccepted": "وافق العميل على عرض السعر {{reference}}",
+      "quotationRejected": "رفض العميل عرض السعر {{reference}}",
+      "agreementSigned": "وقّع العميل الاتفاقية {{reference}}: بانتظار توقيعك المشترك",
+      "informationResponded": "ردّ العميل على طلب المعلومات الخاص بالطلب {{reference}}",
+      "auditPlanSent": "خطة التدقيق {{reference}} بانتظار تأكيدك",
+      "auditPlanAcknowledged": "أكّد العميل خطة التدقيق {{reference}}"
     }
   }
 }

@@ -1,16 +1,13 @@
 /**
  * Audit-client side of Audit Planning.
  *
- * Demo wiring only: the CAB and the audit client run inside the same demo
- * frontend, so this module reads the SAME localStorage source the CAB writes
- * (`icasco_cab_audit_plans_v3`, owned by `cabAuditPlanningApi`). A plan becomes
- * visible to the client the moment the CAB marks it sent
- * (`execution.preparation.planSentToClient`). This is NOT real cross-account
- * delivery — that needs a backend API later, at which point only the bodies of
- * these functions change, not the pages.
+ * The plans come from the audit plan service, scoped to the client's organization: a plan is
+ * visible once the CAB sends it, and the client confirms it with the service's acknowledge call.
+ * An objection to a team member has no service call yet: it is kept in this browser.
  */
 
 import {
+  acknowledgeAuditPlan,
   fetchAuditPlanById,
   fetchAuditPlans,
   saveAuditPlan,
@@ -32,16 +29,12 @@ function normalizeName(value: string | null | undefined): string {
   return (value ?? '').trim().toLowerCase()
 }
 
-/**
- * Demo scoping: the demo frontend has no real accounts on the CAB side, so a
- * client sees the plans whose client name matches their own organization name
- * from the login session. Real per-account delivery (a client id on the plan,
- * enforced by the backend) replaces this once the API exists.
- */
+/** Whether the plan is for the signed-in client's organization (the service already scopes the list). */
 export function isPlanForSessionClient(plan: AuditPlan): boolean {
-  const orgName = normalizeName(getAuthSession()?.organization?.name)
-  if (!orgName) return false
-  return normalizeName(plan.clientName) === orgName
+  const organization = getAuthSession()?.organization
+  if (!organization) return false
+  if (plan.organizationId) return plan.organizationId === organization.id
+  return normalizeName(plan.clientName) === normalizeName(organization.name)
 }
 
 /** The client's current decision state on a sent plan. An explicit objection
@@ -68,33 +61,17 @@ export function getClientPlanObjection(
 /** Minimum reason length for an objection, mirroring the CAB team-exception rule. */
 export const OBJECTION_REASON_MIN_LENGTH = 10
 
-/**
- * The client approves the plan as scheduled. Demo wiring only: writes to the
- * same localStorage store the CAB reads, records a `client.confirmed` history
- * event, and flips the preparation flag the CAB readiness step watches.
- */
-export async function confirmClientAuditPlan(idOrNumber: string): Promise<AuditPlan | null> {
+/** The client approves the plan as scheduled: the service records the acknowledgement for the CAB. */
+export async function confirmClientAuditPlan(idOrNumber: string, notes?: string): Promise<AuditPlan | null> {
   const plan = await getClientAuditPlan(idOrNumber)
   if (!plan) return null
-  return saveAuditPlan({
-    id: plan.id,
-    planNumber: plan.planNumber,
-    events: [...(plan.events ?? []), createPlanEvent('client.confirmed')],
-    execution: {
-      ...plan.execution,
-      preparation: {
-        ...plan.execution.preparation,
-        planConfirmedByClient: true,
-        clientResponse: { decision: 'confirmed', at: new Date().toISOString() },
-      },
-    },
-  })
+  return acknowledgeAuditPlan(plan.id, notes)
 }
 
 /**
  * The client objects to one team member with a reason. The plan stays
- * unconfirmed, the objection is stored for the CAB, and a `client.objection`
- * history event records the member and reason.
+ * unconfirmed and a `client.objection` history event records the member and reason.
+ * ponytail: kept in this browser (the service has no objection call); add one when the CAB must see it.
  */
 export async function objectToClientAuditPlan(
   idOrNumber: string,

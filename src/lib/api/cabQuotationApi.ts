@@ -60,6 +60,8 @@ export interface Quotation {
   events: QuotationEvent[]
   createdAt: string
   updatedAt: string
+  /** The CAB's message to the client; only present on the client's copy. */
+  notes?: string | null
 }
 
 export interface QuotationList {

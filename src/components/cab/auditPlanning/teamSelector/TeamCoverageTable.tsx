@@ -3,6 +3,7 @@ import { ROLE_LABELS } from '@/lib/teamSelection/catalog'
 import type { TeamCoverage } from '@/lib/teamSelection/types'
 import { cn } from '@/lib/utils'
 import { useTeamLanguage } from './teamSelectorUtils'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 /** Which team member covers each standard and IAF code (A = auditor, E = technical expert). */
 export function TeamCoverageTable({ coverage }: { coverage: TeamCoverage }) {
@@ -56,7 +57,7 @@ export function TeamCoverageTable({ coverage }: { coverage: TeamCoverage }) {
             {rows.map((row) => (
               <tr key={row.key} className="border-t border-neutral-50">
                 <th scope="row" className="whitespace-nowrap px-3 py-2 text-start font-medium text-neutral-800" dir="ltr">
-                  {row.label}
+                  <StandardChip name={row.label} />
                   {row.critical && (
                     <span className="ms-1 rounded-[4px] bg-[#fffbeb] px-1 text-[11px] text-[#92400e]">
                       {t('cab.auditPlanning.team.coverage.critical', 'critical')}

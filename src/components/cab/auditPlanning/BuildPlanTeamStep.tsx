@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { ROUTES } from '@/lib/routes'
 import type { TeamEvent, TeamSelectionException, TeamValidationResult } from '@/lib/api/teamSelectionApi'
 import type { PlanAssignment } from '@/lib/teamSelection/personnel'
-import { PERSONNEL_SEED } from '@/lib/teamSelection/personnelSeed'
+import { findPersonById } from '@/lib/teamSelection/personnelRegister'
 import type { TeamIssue } from '@/lib/teamSelection/types'
 import { TeamExceptionsList } from './teamSelector/TeamExceptionsList'
 import { TeamSelector } from './teamSelector/TeamSelector'
@@ -78,7 +78,7 @@ export function BuildPlanTeamStep({
   const hasLeader = team.some((member) => member.role === 'TEAM_LEADER')
   const canConfirm = Boolean(validation?.canConfirm) && hasLeader && !isValidating && !readOnly
 
-  const personName = (personId: string): string => PERSONNEL_SEED.find((person) => person.id === personId)?.name ?? ''
+  const personName = (personId: string): string => findPersonById(personId)?.name ?? ''
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' })
 

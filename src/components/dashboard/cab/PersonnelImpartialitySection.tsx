@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AddCircleIcon, AppIcon, EditIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { SelectField } from '@/components/ui/Select'
@@ -16,6 +17,8 @@ import {
   CAB_RELATIONSHIP_TYPES,
   createCabEmployeeImpartialityDeclaration,
   createCabEmployeeImpartialityRelationship,
+  deleteCabEmployeeImpartialityDeclaration,
+  deleteCabEmployeeImpartialityRelationship,
   getRelationshipTypeLabel,
   updateCabEmployeeImpartialityRelationship,
   type CabDeclarationAnswer,
@@ -288,6 +291,32 @@ export function PersonnelImpartialitySection({
       setRelDescription('')
       setRelEndDate('')
       setRelIsOngoing(true)
+    }
+  }
+
+  /** The record the person asked to delete, until they confirm. Unsaved (staged) records are only dropped from the list. */
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'declaration' | 'relationship'; id: string; staged: boolean } | null>(null)
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return
+    const { kind, id, staged } = pendingDelete
+    onError('', [])
+    try {
+      if (!staged && savedEmployeeId) {
+        if (kind === 'relationship') await deleteCabEmployeeImpartialityRelationship(savedEmployeeId, id)
+        else await deleteCabEmployeeImpartialityDeclaration(savedEmployeeId, id)
+      }
+      if (kind === 'relationship') {
+        onChangeRelationships((prev) => prev.filter((item) => item.id !== id))
+        setEditingRelId(null)
+      } else {
+        onChangeDeclarations((prev) => prev.filter((item) => item.id !== id))
+      }
+    } catch (err) {
+      if (err instanceof ApiError) onError(err.message, err.errors ?? [])
+      else onError(t('cab.competence.impartiality.deleteFailed', 'Could not delete the record.'))
+    } finally {
+      setPendingDelete(null)
     }
   }
 
@@ -599,20 +628,16 @@ export function PersonnelImpartialitySection({
                         <td className="px-3 py-3 text-neutral-700 whitespace-nowrap" dir="ltr">
                           <div className="flex items-center justify-center gap-2">
                             <span>{formatDisplayDate(decl.validUntil)}</span>
-                            {decl.isStaged && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onChangeDeclarations((prev) =>
-                                    prev.filter((d) => d.id !== decl.id),
-                                  )
-                                }
-                                className="rounded-[6px] p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600"
-                                title={t('common.delete', 'Delete')}
-                              >
-                                <AppIcon icon={TrashIcon} size={15} />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => setPendingDelete({ kind: 'declaration', id: decl.id, staged: Boolean(decl.isStaged) })}
+                              className="rounded-[6px] p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                              title={t('common.delete', 'Delete')}
+                              aria-label={t('common.delete', 'Delete')}
+                            >
+                              <AppIcon icon={TrashIcon} size={15} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -836,11 +861,7 @@ export function PersonnelImpartialitySection({
                           {rel.isStaged && (
                             <button
                               type="button"
-                              onClick={() =>
-                                onChangeRelationships((prev) =>
-                                  prev.filter((r) => r.id !== rel.id),
-                                )
-                              }
+                              onClick={() => setPendingDelete({ kind: 'relationship', id: rel.id, staged: true })}
                               className="rounded-[6px] p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600"
                               title={t('common.delete', 'Delete')}
                             >
@@ -904,7 +925,18 @@ export function PersonnelImpartialitySection({
                             </label>
                           </div>
 
-                          <div className="flex justify-end gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={updatingRelId === rel.id || disabled}
+                              icon={<AppIcon icon={TrashIcon} size={14} />}
+                              onClick={() => setPendingDelete({ kind: 'relationship', id: rel.id, staged: Boolean(rel.isStaged) })}
+                              className="me-auto text-red-600 hover:bg-red-50"
+                            >
+                              {t('cab.competence.impartiality.deleteRelationship', 'Delete relationship')}
+                            </Button>
                             <Button
                               type="button"
                               variant="outline"
@@ -942,6 +974,23 @@ export function PersonnelImpartialitySection({
           </div>
         </div>
       </SectionHeading>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        destructive
+        title={
+          pendingDelete?.kind === 'relationship'
+            ? t('cab.competence.impartiality.deleteRelationshipTitle', 'Delete this relationship?')
+            : t('cab.competence.impartiality.deleteDeclarationTitle', 'Delete this declaration?')
+        }
+        description={t(
+          'cab.competence.impartiality.deleteDescription',
+          'The record is removed permanently and the team selection checks will no longer take it into account.',
+        )}
+        confirmLabel={t('common.delete', 'Delete')}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

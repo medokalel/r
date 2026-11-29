@@ -19,7 +19,8 @@ import {
 } from '@/lib/api/certificationApplicationApi'
 import {
   getClientQuotationState,
-  getRequestQuotationRecord,
+  listClientQuotations,
+  type ClientQuotationRecord,
 } from '@/lib/api/clientQuotationsApi'
 import { clearAuthSession } from '@/lib/authStorage'
 import { certificationRequestFormPath, clientQuotationPath, ROUTES } from '@/lib/routes'
@@ -69,10 +70,13 @@ const QUOTATION_OVERLAY_STATUSES: ApplicationStatus[] = [
 /** The request status as the client should read it: the quotation the CAB
  *  issued (and the client's own decision on it) wins over the backend's
  *  generic "under review". */
-function resolveRequestStatus(app: ApplicationResponse): { status: RequestStatus; quotationId?: string } {
+function resolveRequestStatus(
+  app: ApplicationResponse,
+  quotations: ClientQuotationRecord[],
+): { status: RequestStatus; quotationId?: string } {
   const base = API_STATUS_TO_UI[app.status] ?? 'underConstruction'
   if (!QUOTATION_OVERLAY_STATUSES.includes(app.status)) return { status: base }
-  const record = getRequestQuotationRecord(app.id)
+  const record = quotations.find((item) => item.applicationId === app.id) // newest first
   if (!record) return { status: base }
   const state = getClientQuotationState(record)
   const status: RequestStatus =
@@ -276,7 +280,11 @@ export function CertificationRequestsPage() {
     setIsRateLimited(false)
     ;(async () => {
       try {
-        const applications = await listApplications()
+        // A failed offers lookup must not hide the requests themselves.
+        const [applications, quotations] = await Promise.all([
+          listApplications(),
+          listClientQuotations().catch(() => [] as ClientQuotationRecord[]),
+        ])
         if (cancelled) return
         setRequests(
           applications.map((app: ApplicationResponse) => ({
@@ -286,7 +294,7 @@ export function CertificationRequestsPage() {
               app.legalInfo?.representativeName ||
               app.legalInfo?.organizationName ||
               '—',
-            ...resolveRequestStatus(app),
+            ...resolveRequestStatus(app, quotations),
           }))
         )
       } catch (err) {

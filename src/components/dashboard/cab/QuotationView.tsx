@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { QuotationComments } from '@/components/dashboard/QuotationComments'
+import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { Button } from '@/components/ui/Button'
 import { FormField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -14,13 +16,6 @@ import {
   type QuotationStatus,
   type QuotationTransition,
 } from '@/lib/api/cabQuotationApi'
-import {
-  effectiveQuotationStatus,
-  getQuotationClientRecord,
-  syncQuotationToClient,
-  type ClientQuotationContext,
-  type ClientQuotationRecord,
-} from '@/lib/api/clientQuotationsApi'
 import { cn } from '@/lib/utils'
 
 const card = 'rounded-[10px] border border-[#ececec] bg-white p-5'
@@ -48,15 +43,11 @@ export function QuotationStatusBadge({ status }: { status: QuotationStatus }) {
 export function QuotationView({
   quotation,
   onChange,
-  client,
 }: {
   quotation: Quotation
   onChange: (next: Quotation) => void
-  /** Where the quotation belongs; lets the CAB publish it to the client demo bridge. */
-  client?: ClientQuotationContext
 }) {
   const { t, i18n } = useTranslation()
-  const [clientRecord, setClientRecord] = useState<ClientQuotationRecord | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -68,18 +59,11 @@ export function QuotationView({
   const [offerEnd, setOfferEnd] = useState(quotation.offerEndDate?.slice(0, 10) ?? '')
   const [notes, setNotes] = useState('')
 
-  // Demo bridge: publish an issued quotation to the client copy, then read the
-  // client's decision back. Re-read when the CAB returns to this window.
-  useEffect(() => {
-    if (client) syncQuotationToClient(quotation, client)
-    const refresh = () => setClientRecord(getQuotationClientRecord(quotation.id))
-    refresh()
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [quotation, client])
-
-  const decision = clientRecord?.decision ?? null
-  const shownStatus = effectiveQuotationStatus(quotation.status, clientRecord)
+  // An issued quotation is already in the client's Offers page; their decision is the quotation's status.
+  const decision =
+    quotation.status === 'ACCEPTED' || quotation.status === 'REJECTED'
+      ? { decision: quotation.status === 'ACCEPTED' ? ('accepted' as const) : ('rejected' as const), at: quotation.updatedAt }
+      : null
   const editable = quotation.status === 'CREATED'
   const money = (value: string | number) =>
     new Intl.NumberFormat(i18n.language, { style: 'currency', currency: quotation.currency, currencyDisplay: 'code' }).format(Number(value))
@@ -91,8 +75,6 @@ export function QuotationView({
     setError(null)
     try {
       const next = await action()
-      if (client) syncQuotationToClient(next, client)
-      setClientRecord(getQuotationClientRecord(next.id))
       onChange(next)
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t('errors.generic'))
@@ -145,7 +127,7 @@ export function QuotationView({
             <button type="button" disabled={busy} onClick={() => void run(() => getQuotation(quotation.id))} className="text-[12px] font-semibold text-primary hover:underline">
               {t('cab.quotationFlow.refresh')}
             </button>
-            <QuotationStatusBadge status={shownStatus} />
+            <QuotationStatusBadge status={quotation.status} />
           </div>
         </div>
         {quotation.isProvisional && (
@@ -168,9 +150,7 @@ export function QuotationView({
           >
             {decision
               ? t(`cab.quotationFlow.clientDecision.${decision.decision}`)
-              : clientRecord
-                ? t('cab.quotationFlow.clientDecision.awaiting')
-                : t('cab.quotationFlow.clientDecision.notPublished')}
+              : t('cab.quotationFlow.clientDecision.awaiting')}
           </p>
           {decision && (
             <dl className="mt-3 space-y-2 text-[13px]">
@@ -178,16 +158,13 @@ export function QuotationView({
                 <dt className="text-neutral-500">{t('cab.quotationFlow.clientDecision.at')}:</dt>
                 <dd className="font-medium"><bdi>{new Date(decision.at).toLocaleString(i18n.language)}</bdi></dd>
               </div>
-              {decision.reason && (
-                <div className="flex flex-wrap gap-2">
-                  <dt className="text-neutral-500">{t('cab.quotationFlow.clientDecision.reason')}:</dt>
-                  <dd dir="auto" className="font-medium">{decision.reason}</dd>
-                </div>
-              )}
             </dl>
           )}
-          <p className="mt-3 text-[12px] text-neutral-500">{t('cab.quotationFlow.clientDecision.demoNote')}</p>
         </section>
+      )}
+
+      {quotation.status !== 'CREATED' && quotation.status !== 'CANCELLED' && (
+        <QuotationComments scope="cab" quotationId={quotation.id} canPost />
       )}
 
       <section className="overflow-hidden rounded-[16px] border border-[#ececec] bg-white">
@@ -197,67 +174,15 @@ export function QuotationView({
         </div>
         <div className="space-y-5 p-5">
           {editable && <p className="text-[12px] text-neutral-500">{t('cab.quotationFlow.daysSaveHint', 'Edit surveillance days, then leave the field to save and recalculate the quotation totals. Stage 1 and Stage 2 use the combined initial-audit duration.')}</p>}
-          {quotation.standardCodesUsed.map((code) => {
-            const events = quotation.events.filter((event) => event.standardCode === code)
-            const breakdown = quotation.standardBreakdown?.find((row) => row.standardCode === code)
-            const initial = events.filter((event) => ['STAGE_1', 'STAGE_2'].includes(event.auditEventType))
-            const initialFee = breakdown?.initialAuditFee ?? (quotation.standardCodesUsed.length === 1 ? quotation.initialAuditFee : null)
-            const initialDays = breakdown?.initialAuditDays ?? (quotation.standardCodesUsed.length === 1 ? quotation.initialAuditDays : null)
-            const combinedInitial = Number(initialDays) > 0 && initial.length > 0 && initial.every((event) => Number(event.auditDays) === 0 && Number(event.auditFee) === 0)
-            const phases = [
-              { title: t('cab.quotationFlow.initialCertification', 'Initial certification'), hint: t('cab.quotationFlow.initialHint', 'Stage 1 + Stage 2, before the certificate'), events: initial },
-              { title: t('cab.quotationFlow.event.SURVEILLANCE_1'), hint: t('cab.quotationFlow.surveillance1Hint', 'Year 1, within 12 months of the decision'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_1') },
-              { title: t('cab.quotationFlow.event.SURVEILLANCE_2'), hint: t('cab.quotationFlow.surveillance2Hint', 'Year 2'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_2') },
-              { title: t('cab.quotationFlow.event.RECERTIFICATION'), hint: t('cab.quotationFlow.recertificationHint', 'Year 3, before the certificate expires'), events: events.filter((event) => event.auditEventType === 'RECERTIFICATION') },
-            ]
-            return (
-              <div key={code} className="overflow-hidden rounded-[16px] border border-[#cbd5ff]">
-                <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-3 bg-[#1636aa] px-4 py-2 text-[14px] leading-5 text-white">
-                  <h3 className="rounded-[8px] border border-[#cbd5ff] bg-[#f5f7ff] px-2.5 py-1 text-[12px] font-medium leading-4 text-black">{code.replaceAll('_', ' ')}</h3>
-                  {breakdown && <span>{Number(breakdown.totalAuditDays)} {t('cab.quotationFlow.dayUnit', 'days')} · <strong>{money(breakdown.totalAuditFee)}</strong></span>}
-                </div>
-                <div className="grid grid-cols-1 divide-y divide-[#ececec] md:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
-                  {phases.map((phase, index) => (
-                    <div key={phase.title} className="flex min-w-0 flex-col px-4 py-4 text-[14px] leading-5">
-                      {phase.events.length > 0 && <>
-                      <div className="mb-3 flex items-start gap-3">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e8edfc] font-bold text-primary">{index + 1}</span>
-                        <div><h4 className="text-[14px] font-semibold leading-5">{phase.title}</h4><p className="text-[12px] font-normal leading-4 text-neutral-600">{phase.hint}</p></div>
-                      </div>
-                      <div className="mb-3 flex-1 space-y-2">
-                        {index === 0 && combinedInitial ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-neutral-600">{t('cab.quotationFlow.combinedStages', 'Stage 1 + Stage 2')}</span>
-                            <span className="flex shrink-0 items-center gap-2"><strong>{Number(initialDays)}</strong><span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', 'days')}</span></span>
-                          </div>
-                        ) : phase.events.map((event) => {
-                          const included = Number(quotation.initialAuditDays) > 0 && index === 0 && Number(event.auditFee) === 0
-                          return (
-                            <div key={event.id}>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="whitespace-nowrap text-neutral-600">{index === 0 ? t(`cab.quotationFlow.event.${event.auditEventType}`) : t('cab.quotationEditor.auditDays')}</span>
-                                <span className="flex shrink-0 items-center gap-2">
-                                  {editable && !included ? <input type="number" min="0" step="0.5" disabled={busy} aria-label={`${code} ${phase.title} ${t('cab.quotationFlow.dayUnit', 'days')}`} className="h-6 w-12 rounded border border-transparent bg-transparent px-1 text-end font-semibold hover:border-neutral-200 focus:border-primary focus:outline-none" value={days[event.id] ?? String(Number(event.auditDays))} onChange={(e) => setDays((prev) => ({ ...prev, [event.id]: e.target.value }))} onBlur={() => commitDays(event.id, event.auditDays)} /> : <strong>{Number(event.auditDays)}</strong>}
-                                  <span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', 'days')}</span>
-                                </span>
-                              </div>
-                              {!included && event.policyVerificationStatus !== 'VERIFIED' && <p className="text-[10px] text-[#92400e]">{event.policyVerificationStatus}</p>}
-                              {event.manualOverride && <p className="text-[12px] font-normal leading-4 text-neutral-600">{t('cab.quotationFlow.overridden')}</p>}
-                            </div>
-                          )
-                        })}
-                      </div>
-                      <div className="border-t border-dashed border-[#ececec] pt-2">
-                        <p className="text-[16px] font-bold leading-6">{phase.events.length ? money(index === 0 && initialFee != null ? initialFee : phase.events.reduce((sum, event) => sum + Number(event.auditFee), 0)) : '—'}</p>
-                        {phase.events.length > 0 && <p className="text-[12px] font-normal leading-4 text-neutral-600">{money(phase.events[0].dailyRate)} / {t('cab.quotationFlow.singleDay', 'day')}</p>}
-                      </div>
-                      </>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
+          <QuotationProgrammeCards
+            quotation={quotation}
+            money={money}
+            renderDays={({ event, included, code, phaseTitle }) =>
+              editable && !included ? (
+                <input type="number" min="0" step="0.5" disabled={busy} aria-label={`${code} ${phaseTitle} ${t('cab.quotationFlow.dayUnit', 'days')}`} className="h-6 w-12 rounded border border-transparent bg-transparent px-1 text-end font-semibold hover:border-neutral-200 focus:border-primary focus:outline-none" value={days[event.id] ?? String(Number(event.auditDays))} onChange={(e) => setDays((prev) => ({ ...prev, [event.id]: e.target.value }))} onBlur={() => commitDays(event.id, event.auditDays)} />
+              ) : null
+            }
+          />
         </div>
       </section>
 

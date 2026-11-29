@@ -34,6 +34,7 @@ import {
 import { clientAuditPlanPath } from '@/lib/routes'
 import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 function formatAuditDate(value: string, language: string): string {
   const date = new Date(`${value}T00:00:00`)
@@ -59,11 +60,7 @@ const stageBtnClass =
   'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] border border-[#B6D0FF] bg-[#E6EFFF] px-3 py-1.5 text-[10px] font-medium leading-none text-[#0D55D2]'
 
 function SpecificationTag({ name }: { name: string }) {
-  return (
-    <span className="inline-flex min-w-[88px] max-w-full items-center justify-center whitespace-nowrap rounded-[4px] bg-[#E8EDFC] px-3.5 py-2 font-sans text-sm font-medium leading-none text-[#1236A3]">
-      <bdi>{name}</bdi>
-    </span>
-  )
+  return <StandardChip name={name} />
 }
 
 function ConfirmationPill({ confirmation, label }: { confirmation: ClientPlanConfirmation; label: string }) {

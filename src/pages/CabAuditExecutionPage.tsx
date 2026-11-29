@@ -39,6 +39,7 @@ import {
   ExecutionReportStep,
 } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
 import { ROUTES } from '@/lib/routes'
+import { StandardChip } from '@/components/ui/StandardChip'
 
 type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -339,9 +340,7 @@ export function CabAuditExecutionPage() {
               <p className="mt-0.5 text-[13px] text-neutral-500">{plan.standardName}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {plan.standards.map((std) => (
-                  <span key={std} className="rounded-[6px] border border-[#dce4f5] bg-[#f8faff] px-2.5 py-0.5 text-[11px] font-medium text-neutral-700">
-                    {std}
-                  </span>
+                  <StandardChip key={std} name={std} />
                 ))}
               </div>
             </div>

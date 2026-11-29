@@ -11,6 +11,7 @@ import { AppIcon, CorrectiveActionIcon } from '@/components/icons'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { Button } from '@/components/ui/Button'
 import { getTravelPolicyMock } from '@/lib/api/travelPolicyMockData'
+import { getCabCurrency } from '@/lib/api/cabCurrency'
 import { getTravelPolicy, saveTravelPolicy } from '@/lib/api/cabTravelPolicyApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
@@ -44,6 +45,21 @@ export function CabTravelPolicyPage() {
   const [showErrors, setShowErrors] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [cabCurrency, setCabCurrency] = useState<string | null>(null)
+
+  // The policy is in the currency the CAB chose in its profile.
+  useEffect(() => {
+    let active = true
+    getCabCurrency().then((currency) => {
+      if (!active || !currency) return
+      setCabCurrency(currency)
+      setDraft((current) => ({ ...current, currency }))
+      setBaseline((current) => current.replace(/"currency":"[A-Za-z]{3}"/, `"currency":"${currency}"`))
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Show what the CAB saved; sample values only until it saves a policy.
   useEffect(() => {
@@ -136,6 +152,7 @@ export function CabTravelPolicyPage() {
 
         <TravelPricingProvidersSection currency={draft.currency} />
         <TravelPolicyRulesSection
+          lockCurrency={cabCurrency !== null}
           draft={draft}
           getError={getError}
           onDraftChange={patchDraft}
