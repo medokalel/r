@@ -20,16 +20,27 @@ runInNewContext(compile(read('src/lib/clientFindings.ts')), {
 })
 
 const state = { session: null }
-const api = {}
-runInNewContext(compile(read('src/lib/api/clientFindingsApi.ts')), {
-  exports: api,
-  Promise,
-  require: (d) => {
-    if (d === '@/lib/authStorage') return { getAuthSession: () => state.session }
-    if (d === '@/lib/clientFindings') return lib
-    return {}
-  },
-})
+const mockSrc = read('src/lib/api/clientFindingsMock.ts')
+const loadApi = (flag) => {
+  const mock = {}
+  runInNewContext(compile(mockSrc.replace('USE_CLIENT_FINDINGS_MOCK = true', `USE_CLIENT_FINDINGS_MOCK = ${flag}`)), {
+    exports: mock, Date, String, require: () => ({}),
+  })
+  const api = {}
+  runInNewContext(compile(read('src/lib/api/clientFindingsApi.ts')), {
+    exports: api,
+    Promise,
+    require: (d) => {
+      if (d === '@/lib/authStorage') return { getAuthSession: () => state.session }
+      if (d === '@/lib/clientFindings') return lib
+      if (d === '@/lib/api/clientFindingsMock') return mock
+      return {}
+    },
+  })
+  return api
+}
+const api = loadApi(false)
+const mockApi = loadApi(true)
 
 const nc = (n, over = {}) => ({
   id: `nc-${n}`, ncId: `NC-${n}`, findingId: `F-${n}`, auditId: `AUD-${n}`,
@@ -47,12 +58,24 @@ test('findings are scoped to the signed-in client by organization id or name', (
   assert.equal(lib.scopeFindingsToClient(items, {}).length, 0)
 })
 
-test('the client feed has no source yet: it is empty for every client, never demo rows', async () => {
+test('with the preview mock off the client feed is empty for every client, never demo rows', async () => {
   for (const organization of [{ id: 'org-1', name: 'Al Noor Food Industries' }, { id: 'CL-0001', name: 'Al Noor Food Industries' }, null]) {
     state.session = { organization }
     assert.equal((await api.listClientFindings()).length, 0)
   }
   assert.equal(await api.getClientFinding('NC-0024'), null)
+})
+
+test('preview mock (explicitly requested): hardcoded rows cover every status and class, more than one page', async () => {
+  state.session = { organization: null }
+  const items = await mockApi.listClientFindings()
+  assert.ok(items.length > 10)
+  for (const status of ['open', 'in_progress', 'overdue', 'submitted', 'closed']) assert.ok(items.some((i) => i.status === status), status)
+  for (const c of ['critical', 'major', 'minor', 'observation']) assert.ok(items.some((i) => i.classification === c), c)
+  assert.equal(new Set(items.map((i) => i.ncId)).size, items.length)
+  assert.ok(items.some((i) => i.history.length > 2) && items.some((i) => i.attachments.length > 0))
+  assert.equal((await mockApi.getClientFinding('nc-0001')).ncId, 'NC-0001')
+  assert.match(mockSrc, /export const USE_CLIENT_FINDINGS_MOCK = true/)
 })
 
 test('awaiting count covers open, in progress and overdue only', () => {
