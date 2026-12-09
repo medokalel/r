@@ -43,6 +43,10 @@ export const ClientCertificatesPage = lazyNamed(
   () => import('@/pages/ClientCertificatesPage'),
   'ClientCertificatesPage',
 )
+export const ClientCertificateDetailsPage = lazyNamed(
+  () => import('@/pages/ClientCertificateDetailsPage'),
+  'ClientCertificateDetailsPage',
+)
 export const ClientFindingResponsePage = lazyNamed(
   () => import('@/pages/ClientFindingResponsePage'),
   'ClientFindingResponsePage',

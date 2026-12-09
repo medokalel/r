@@ -283,6 +283,15 @@
     }
   },
   "clientCertificates": {
+    "open": "عرض",
+    "actions": "إجراءات",
+    "backToList": "رجوع إلى الشهادات",
+    "print": "طباعة أو حفظ PDF",
+    "notFoundTitle": "الشهادة غير موجودة",
+    "notFoundSubtitle": "هذه الشهادة غير متاحة لمنشأتك.",
+    "documentUnavailableTitle": "ملف الشهادة لم يُنشر بعد",
+    "documentUnavailableBody": "الشهادة مسجّلة هنا، لكن ملفها لم يُرسل إلى بوابتك بعد. سيظهر بمجرد نشر جهة التصديق له.",
+    "details": { "standard": "المعيار", "scope": "النطاق", "status": "الحالة" },
     "pageTitle": "الشهادات",
     "navLabel": "الشهادات",
     "subtitle": "الشهادات التي أصدرتها جهة التصديق لمنشأتك.",

@@ -20,6 +20,7 @@ export const ROUTES = {
   findings: "/findings",
   findingDetails: "/findings/:ncId",
   certificates: "/certificates",
+  certificateDetails: "/certificates/:certificateId",
   auditPlanDetails: "/audits/:planId",
   auditReport: "/audits/:planId/report",
   quotations: "/offers",
@@ -181,6 +182,11 @@ export function cabApplicationReceiptPath(
 
 export function cabDecisionPath(decisionId?: string): string {
   return decisionId ? `/cab/decisions/${decisionId}` : ROUTES.cabDecisions;
+}
+
+/** Client portal: one issued certificate, with the document the client can open. */
+export function clientCertificatePath(certificateId: string): string {
+  return `/certificates/${encodeURIComponent(certificateId)}`;
 }
 
 export function clientFindingPath(ncId: string): string {

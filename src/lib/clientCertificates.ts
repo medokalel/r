@@ -49,6 +49,19 @@ export function scopeCertificatesToClient(
   )
 }
 
+/** The certificate the client opened, matched by id or by number (case-insensitive).
+ *  Null means it is not in the client's own list, so the page can say it is unavailable. */
+export function findClientCertificate(
+  items: ClientCertificateItem[],
+  certificateId: string,
+): ClientCertificateItem | null {
+  const key = (certificateId ?? '').trim().toLowerCase()
+  if (!key) return null
+  return (
+    items.find((item) => item.id.toLowerCase() === key || item.certificateNumber.toLowerCase() === key) ?? null
+  )
+}
+
 /** i18n key for a status badge: register keys where they exist, the client block for SUPERSEDED. */
 export function clientCertificateStatusLabelKey(status: ClientCertificateStatus): string {
   if (status === 'SUPERSEDED') return 'clientCertificates.status.superseded'

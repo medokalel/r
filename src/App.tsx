@@ -96,6 +96,7 @@ import {
   ClientFindingsPage,
   ClientFindingResponsePage,
   ClientCertificatesPage,
+  ClientCertificateDetailsPage,
   ClientAuditsPage,
   ClientAuditPlanPage,
   ClientAuditReportPage,
@@ -983,6 +984,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <ClientCertificatesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+                path={ROUTES.certificateDetails}
+              element={
+                <RequireAuth>
+                  <ClientCertificateDetailsPage />
                 </RequireAuth>
               }
             />

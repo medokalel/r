@@ -18,7 +18,7 @@ import {
   type ClientCertificateItem,
   type ClientCertificateStatus,
 } from '@/lib/clientCertificates'
-import { ROUTES } from '@/lib/routes'
+import { ROUTES, clientCertificatePath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
 const thClass = 'p-4 text-center text-[13px] font-medium text-white'
@@ -104,6 +104,7 @@ export function ClientCertificatesPage() {
     setReload((value) => value + 1)
   }
   const formatDate = (value: string | null | undefined) => formatCertificateDate(value, i18n.language)
+  const open = (item: ClientCertificateItem) => navigate(clientCertificatePath(item.id))
 
   return (
     <AppLayout>
@@ -166,24 +167,32 @@ export function ClientCertificatesPage() {
                       <th className={thClass}>{t('clientCertificates.issueDate')}</th>
                       <th className={thClass}>{t('clientCertificates.expiryDate')}</th>
                       <th className={thClass}>{t('cab.certificateRegister.table.status')}</th>
+                      <th className={thClass}>{t('clientCertificates.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-[13px] text-neutral-500">
+                        <td colSpan={7} className="px-4 py-8 text-[13px] text-neutral-500">
                           {t('common.loading')}
                         </td>
                       </tr>
                     ) : noMatch ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-[13px] text-neutral-500">
+                        <td colSpan={7} className="px-4 py-8 text-[13px] text-neutral-500">
                           {t('clientCertificates.noMatch')}
                         </td>
                       </tr>
                     ) : (
                       rows.map((item, index) => (
-                        <tr key={item.id} className={cn(index % 2 === 1 && 'bg-[#eef1f6]')}>
+                        <tr
+                          key={item.id}
+                          onClick={() => open(item)}
+                          className={cn(
+                            'cursor-pointer transition-colors hover:bg-[#f3f6fd]',
+                            index % 2 === 1 && 'bg-[#eef1f6]',
+                          )}
+                        >
                           <td className="whitespace-nowrap px-4 py-4 text-[14px] font-semibold text-primary" dir="ltr">
                             {item.certificateNumber}
                           </td>
@@ -201,6 +210,16 @@ export function ClientCertificatesPage() {
                           </td>
                           <td className="px-4 py-4">
                             <CertificateStatusBadge status={item.status} />
+                          </td>
+                          <td className="px-4 py-4" onClick={(event) => event.stopPropagation()}>
+                            <Button
+                              variant="outline"
+                              className="h-9 px-4 text-[12px]"
+                              data-testid={`client-certificate-open-${item.certificateNumber}`}
+                              onClick={() => open(item)}
+                            >
+                              {t('clientCertificates.open')}
+                            </Button>
                           </td>
                         </tr>
                       ))
@@ -242,6 +261,14 @@ export function ClientCertificatesPage() {
                           </p>
                         </div>
                       </div>
+                      <Button
+                        variant="outline"
+                        className="mt-3 h-10 w-full text-[13px]"
+                        data-testid={`client-certificate-open-mobile-${item.certificateNumber}`}
+                        onClick={() => open(item)}
+                      >
+                        {t('clientCertificates.open')}
+                      </Button>
                     </div>
                   ))
                 )}

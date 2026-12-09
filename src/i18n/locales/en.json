@@ -283,6 +283,15 @@
     }
   },
   "clientCertificates": {
+    "open": "Open",
+    "actions": "Actions",
+    "backToList": "Back to certificates",
+    "print": "Print or save as PDF",
+    "notFoundTitle": "Certificate not found",
+    "notFoundSubtitle": "This certificate is not available for your organization.",
+    "documentUnavailableTitle": "The certificate document is not published yet",
+    "documentUnavailableBody": "The certificate is recorded here, but its document has not been sent to your portal yet. It appears as soon as your certification body publishes it.",
+    "details": { "standard": "Standard", "scope": "Scope", "status": "Status" },
     "pageTitle": "Certificates",
     "navLabel": "Certificates",
     "subtitle": "Certificates the certification body has issued to your organization.",
