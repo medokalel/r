@@ -61,9 +61,12 @@ export interface ClientCertificate {
  * the client only once the backend exists. Until then this returns nothing, so a
  * client never sees another client's records or demo rows presented as theirs.
  * Replace the body with the real request when the endpoint lands.
+ *
+ * PREVIEW ONLY: while USE_CLIENT_CERTIFICATES_PREVIEW is true (see
+ * clientCertificatesPreviewMock.ts) it returns hardcoded demo rows instead, so the
+ * client screens can be reviewed. Set that flag to false to get the empty feed back.
  */
 async function loadCertificatesSource(): Promise<ClientCertificateItem[]> {
-  // Preview only, dev builds: demo rows so the client screens can be reviewed.
   if (USE_CLIENT_CERTIFICATES_PREVIEW) return buildPreviewClientCertificates()
   return []
 }

@@ -15,7 +15,7 @@ import {
   lifecycleActionLabel,
   lifecycleBlockMessage,
 } from '@/lib/auditPlanLifecycleCopy'
-import { ROUTES } from '@/lib/routes'
+import { cabAuditReportingPath } from '@/lib/routes'
 
 interface AuditPlanLifecycleBarProps {
   plan: AuditPlan
@@ -103,7 +103,7 @@ export function AuditPlanLifecycleBar({
 
           {hasAuditReport(plan) && (
             <Button asChild variant="tertiary" className="h-11 px-3 text-[13px]">
-              <Link to={ROUTES.cabAuditWorkspace}>
+              <Link to={cabAuditReportingPath(plan.planNumber)}>
                 {t('cab.auditPlanning.lifecycle.openReport', 'Open audit report')}
               </Link>
             </Button>

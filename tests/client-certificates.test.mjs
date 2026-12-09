@@ -27,6 +27,15 @@ runInNewContext(compile(read('src/lib/api/clientCertificatesApi.ts')), {
   require: (d) => {
     if (d === '@/lib/authStorage') return { getAuthSession: () => state.session }
     if (d === '@/lib/clientCertificates') return lib
+    // The preview flag off: the feed stays empty and the demo module must never be read.
+    if (d === '@/lib/api/clientCertificatesPreviewMock') {
+      return {
+        USE_CLIENT_CERTIFICATES_PREVIEW: false,
+        buildPreviewClientCertificates: () => Promise.reject(new Error('preview rows loaded with the flag off')),
+        buildPreviewClientCertificateDocument: () =>
+          Promise.reject(new Error('preview document loaded with the flag off')),
+      }
+    }
     return {}
   },
 })
@@ -67,11 +76,14 @@ test('certificates are scoped to the signed-in client by organization id or name
   assert.equal(lib.scopeCertificatesToClient(items, {}).length, 0)
 })
 
-test('the client feed has no source yet: it is empty for every client, never demo rows', async () => {
+test('with the preview flag off the client feed is empty for every client, never demo rows', async () => {
   for (const organization of [{ id: 'CL-0001', name: 'Al Noor Food Industries' }, { id: 'CL-0002', name: 'Other Co' }, null]) {
     state.session = { organization }
     assert.equal((await api.listClientCertificates()).length, 0)
   }
+  // Nothing opens either, so a stale link cannot reach the demo rows.
+  state.session = { organization: { id: 'CL-0001', name: 'Al Noor Food Industries' } }
+  assert.equal(await api.getClientCertificate('31'), null)
 })
 
 test('draft certificates never reach the client view', () => {
@@ -267,4 +279,63 @@ test('with the preview feed on, a client opens its own issued certificate and ge
   // A draft never opens, even by its own id.
   assert.equal(await previewApi.getClientCertificate('cert-2'), null)
   assert.equal(await previewApi.getClientCertificate('cert-9'), null)
+})
+
+/* ── Preview mock: the demo certificates the client screens are reviewed with ── */
+
+const preview = {}
+runInNewContext(compile(read('src/lib/api/clientCertificatesPreviewMock.ts')), {
+  exports: preview,
+  require: () => ({}),
+})
+
+test('the preview mock is on by default and covers every client-facing status', async () => {
+  assert.equal(preview.USE_CLIENT_CERTIFICATES_PREVIEW, true)
+  const rows = Array.from(await preview.buildPreviewClientCertificates())
+  const numbers = (status) => rows.filter((row) => row.status === status).map((row) => row.certificateNumber)
+  assert.ok(numbers('ISSUED').length >= 2, `issued ${numbers('ISSUED').length}`)
+  assert.equal(numbers('SUSPENDED').length, 1)
+  assert.equal(numbers('WITHDRAWN').length, 1)
+  // A draft is in the demo set on purpose: the client view has to drop it.
+  assert.equal(numbers('DRAFT').length, 1)
+  assert.equal(
+    Array.from(lib.clientVisibleCertificates(rows)).some((row) => row.status === 'DRAFT'),
+    false,
+  )
+  for (const row of rows) {
+    assert.equal(row.clientName, 'Al Noor Food Industries')
+    assert.equal(row.clientId, 'CL-0001')
+  }
+})
+
+test('preview certificates with a published document open, the others say it is not published', async () => {
+  const rows = Array.from(await preview.buildPreviewClientCertificates())
+  const published = []
+  const unpublished = []
+  for (const row of rows) {
+    const document = await preview.buildPreviewClientCertificateDocument(row)
+    if (!document) {
+      unpublished.push(row.certificateNumber)
+      continue
+    }
+    published.push(row.certificateNumber)
+    assert.equal(document.certificateNumber, row.certificateNumber)
+    assert.equal(document.language, 'en')
+    assert.equal(document.issueDate, row.issuedAt.slice(0, 10))
+    assert.ok(document.standard.code.startsWith('ISO'))
+    assert.ok(document.standard.systemName.en.length > 0)
+    assert.equal(document.issuer.shortName, 'CASCO')
+    assert.ok(document.marks.length > 0)
+    assert.ok(document.content.scope.en.length > 0)
+  }
+  assert.ok(published.length >= 3, `published ${published.length}`)
+  // One issued certificate has no published document, so the "not published yet" state shows.
+  const issuedWithoutDocument = []
+  for (const number of unpublished) {
+    const row = rows.find((item) => item.certificateNumber === number)
+    if (row.status === 'ISSUED') issuedWithoutDocument.push(number)
+  }
+  assert.equal(issuedWithoutDocument.length, 1)
+  // Anything that is not one of the demo certificates has no document.
+  assert.equal(await preview.buildPreviewClientCertificateDocument(cert(99)), null)
 })
