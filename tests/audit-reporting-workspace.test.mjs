@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { fakeAuditStore } from './fake-audit-store.mjs'
 
 function load(path, extra = {}) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -172,7 +173,7 @@ test('the register, workspace and routes are wired to the audit', () => {
 })
 
 test('finding submit gates return stable, translatable codes', () => {
-  const rep = load('../src/lib/api/cabAuditReportingApi.ts')
+  const rep = load('../src/lib/api/cabAuditReportingApi.ts', { require: () => fakeAuditStore() })
   const bad = rep.validateFindingForSubmit({ findingType: '', classification: '', requirementRef: ' ', evidenceText: '', evidenceLinks: [], statement: '' })
   assert.equal(bad.ok, false)
   assert.deepEqual(plain(bad.errors), ['findingType', 'classification', 'requirementRef', 'statement', 'evidence'])
@@ -193,7 +194,7 @@ test('a reopened draft updates in place: same id, no duplicate, findings gate cl
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   }
-  const api = load('../src/lib/api/cabAuditReportingApi.ts', { localStorage })
+  const api = load('../src/lib/api/cabAuditReportingApi.ts', { localStorage, require: () => fakeAuditStore() })
   localStorage.setItem('icasco_auth_session', JSON.stringify({ cab: { id: 'cab-1' } }))
   const draft = {
     id: 'find-1', cabId: 'cab-1', findingCode: null, status: 'Draft', planId: 'plan-1', planNumber: 'AUD-1',

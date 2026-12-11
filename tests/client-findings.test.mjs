@@ -19,28 +19,17 @@ runInNewContext(compile(read('src/lib/clientFindings.ts')), {
   require: (d) => (d === '@/lib/tableTools' ? { matchesSearch } : {}),
 })
 
-const state = { session: null }
-const mockSrc = read('src/lib/api/clientFindingsMock.ts')
-const loadApi = (flag) => {
-  const mock = {}
-  runInNewContext(compile(mockSrc.replace('USE_CLIENT_FINDINGS_MOCK = true', `USE_CLIENT_FINDINGS_MOCK = ${flag}`)), {
-    exports: mock, Date, String, require: () => ({}),
-  })
-  const api = {}
-  runInNewContext(compile(read('src/lib/api/clientFindingsApi.ts')), {
-    exports: api,
-    Promise,
-    require: (d) => {
-      if (d === '@/lib/authStorage') return { getAuthSession: () => state.session }
-      if (d === '@/lib/clientFindings') return lib
-      if (d === '@/lib/api/clientFindingsMock') return mock
-      return {}
-    },
-  })
-  return api
-}
-const api = loadApi(false)
-const mockApi = loadApi(true)
+const state = { rows: [] }
+const api = {}
+runInNewContext(compile(read('src/lib/api/clientFindingsApi.ts')), {
+  exports: api,
+  Promise,
+  require: (d) => {
+    // The server returns only the signed-in client's organization's nonconformities.
+    if (d === '@/lib/api/cabNonconformitiesApi') return { syncNonconformitiesFromFindings: async () => state.rows, toItem: (row) => row }
+    return {}
+  },
+})
 
 const nc = (n, over = {}) => ({
   id: `nc-${n}`, ncId: `NC-${n}`, findingId: `F-${n}`, auditId: `AUD-${n}`,
@@ -58,24 +47,15 @@ test('findings are scoped to the signed-in client by organization id or name', (
   assert.equal(lib.scopeFindingsToClient(items, {}).length, 0)
 })
 
-test('with the preview mock off the client feed is empty for every client, never demo rows', async () => {
-  for (const organization of [{ id: 'org-1', name: 'Al Noor Food Industries' }, { id: 'CL-0001', name: 'Al Noor Food Industries' }, null]) {
-    state.session = { organization }
-    assert.equal((await api.listClientFindings()).length, 0)
-  }
+test('the client feed is what the server returns for the organization, and one finding opens by id or code', async () => {
+  state.rows = []
+  assert.equal((await api.listClientFindings()).length, 0)
   assert.equal(await api.getClientFinding('NC-0024'), null)
-})
-
-test('preview mock (explicitly requested): hardcoded rows cover every status and class, more than one page', async () => {
-  state.session = { organization: null }
-  const items = await mockApi.listClientFindings()
-  assert.ok(items.length > 10)
-  for (const status of ['open', 'in_progress', 'overdue', 'submitted', 'closed']) assert.ok(items.some((i) => i.status === status), status)
-  for (const c of ['critical', 'major', 'minor', 'observation']) assert.ok(items.some((i) => i.classification === c), c)
-  assert.equal(new Set(items.map((i) => i.ncId)).size, items.length)
-  assert.ok(items.some((i) => i.history.length > 2) && items.some((i) => i.attachments.length > 0))
-  assert.equal((await mockApi.getClientFinding('nc-0001')).ncId, 'NC-0001')
-  assert.match(mockSrc, /export const USE_CLIENT_FINDINGS_MOCK = true/)
+  state.rows = [nc(1), nc(2)]
+  assert.deepEqual(Array.from(await api.listClientFindings(), (i) => i.ncId), ['NC-1', 'NC-2'])
+  assert.equal((await api.getClientFinding('nc-2')).ncId, 'NC-2')
+  assert.equal((await api.getClientFinding(' NC-1 ')).id, 'nc-1')
+  assert.equal(await api.getClientFinding('NC-9'), null)
 })
 
 test('awaiting count covers open, in progress and overdue only', () => {
@@ -115,7 +95,7 @@ test('pages hold 10 rows and the page number is clamped', () => {
   assert.equal(lib.paginateFindings([], 1).totalPages, 1)
 })
 
-test('source checks: routes, nav, guard, no response persistence, CAB page untouched', () => {
+test('source checks: routes, nav, guard, the client sends its response, no reviewer actions', () => {
   const routes = read('src/lib/routes.ts')
   assert.match(routes, /findings: "\/findings"/)
   assert.match(routes, /findingDetails: "\/findings\/:ncId"/)
@@ -126,15 +106,16 @@ test('source checks: routes, nav, guard, no response persistence, CAB page untou
   assert.match(read('src/components/dashboard/DashboardSidebar.tsx'), /clientFindings\.navLabel[\s\S]*?ROUTES\.findings/)
   assert.match(read('src/components/dashboard/MobileBottomNav.tsx'), /clientFindings\.navLabel[\s\S]*?ROUTES\.findings/)
   const response = read('src/pages/ClientFindingResponsePage.tsx')
-  // Artifact client-mode layout: tabs, response form, evidence, more details, status rail, no reviewer actions.
+  // Same layout as the CAB response page: tabs, response form, evidence, more details, status rail.
   assert.match(response, /RESPONSE_TABS\.map/)
   assert.match(response, /EvidenceUploadField/)
   assert.match(response, /cab\.nonconformityResponse\.moreDetails/)
   assert.match(response, /cab\.nonconformityResponse\.effectivenessReview/)
   assert.match(response, /cab\.nonconformityResponse\.statusCard/)
+  // The client writes and sends the response; the reviewer's actions and the effectiveness review stay with the CAB.
+  assert.match(response, /saveResponseDraft\(ncId, draft\)/)
+  assert.match(response, /submitResponse\(ncId, draft\)/)
   assert.ok(!/reviewerAction|requestRevision|closeAfterVerification/.test(response))
-  assert.equal((response.match(/^\s+disabled$/gm) ?? []).length >= 8, true)
-  assert.match(response, /disabled\n\s+className="h-11 w-full text-\[14px\]"/)
-  assert.ok(!/saveResponseDraft|submitResponse\(|localStorage/.test(response))
+  assert.ok(!/localStorage/.test(response))
   assert.ok(!/localStorage|MOCK_REGISTER/.test(read('src/lib/api/clientFindingsApi.ts')))
 })

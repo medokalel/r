@@ -146,9 +146,11 @@ test('sending and the client\'s acknowledgement come from the service, not from 
 test('a save sends only what changed: nothing for overlay-only changes, the field for a real one', () => {
   const plan = toPage(backendPlan())
   const sameAfterOverlay = mapping.changedFields(mapping.payloadFromPlan({ ...plan, auditTrailNote: 'note', events: [{ id: 'e', at: 'x', action: 'x' }] }), mapping.payloadFromPlan(plan))
-  assert.deepEqual(sameAfterOverlay, {})
+  // Overlay-only changes (notes, events) travel in the one shared-execution field, never as plan fields.
+  assert.deepEqual(Object.keys(sameAfterOverlay), ['executionSharedData'])
   const moved = mapping.changedFields(mapping.payloadFromPlan({ ...plan, proposedEndDate: '2027-01-15', auditObjectives: '' }), mapping.payloadFromPlan(plan))
   assert.deepEqual(Object.keys(moved).sort(), ['auditObjectives', 'endDate'])
+  assert.equal(moved.executionSharedData, undefined)
   assert.equal(moved.endDate, '2027-01-15')
   assert.equal(moved.auditObjectives, null)
 })

@@ -19,6 +19,7 @@ export interface ClientQuotationRecord {
   applicationNumber: string
   clientName: string
   organizationId: string
+  version?: number
   /** ISO timestamp of when the CAB issued it to the client. */
   publishedAt: string
   /** The quotation as the CAB issued it (`notes` is the CAB's message to the client). */
@@ -79,6 +80,20 @@ export const acceptClientQuotation = (id: string) =>
 /** The client rejects the quotation with a reason (10+ characters). */
 export const rejectClientQuotation = (id: string, reason: string) =>
   authorizedRequest<ClientQuotationRecord>(`${clientPath(id)}/reject`, post({ note: reason.trim() }))
+
+/** Upload or re-upload payment receipt (PDF or image) for an accepted quotation. */
+export const uploadClientPaymentReceipt = (id: string, file: File) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return authorizedRequest<ClientQuotationRecord>(`${clientPath(id)}/receipt`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export function quotationVersion(record: ClientQuotationRecord): number {
+  return record.version ?? record.quotation.version ?? 1
+}
 
 // --- Comments: the same thread, read from either side ---
 

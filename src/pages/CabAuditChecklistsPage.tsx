@@ -12,25 +12,31 @@ import { AppIcon, CorrectiveActionIcon, SearchIcon } from '@/components/icons'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { TextField } from '@/components/ui/TextField'
 import {
-  loadAuditChecklistsMock,
-  saveCabChecklistsMock,
+  archiveAuditChecklist,
+  copyAuditChecklist,
+  createAuditChecklist,
+  deleteAuditChecklist,
+  fetchAuditChecklists,
+  fetchMyAuditChecklists,
+  restoreAuditChecklist,
+  saveAuditChecklist,
+  setDefaultAuditChecklist,
   type AuditChecklistsData,
-} from '@/lib/api/auditChecklistMockData'
+} from '@/lib/api/auditChecklistsApi'
 import {
   applyDraft,
-  copyChecklist,
-  createCustomChecklist,
+  checklistToDraft,
   filterChecklists,
   removeChecklist,
   replaceChecklist,
-  setDefaultChecklist,
   sortChecklists,
-  toggleArchived,
 } from '@/lib/auditChecklistForm'
 import type { AuditChecklist, AuditChecklistDraft, ChecklistSource } from '@/lib/auditChecklistTypes'
+import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 
 const CHECKLIST_PARAM = 'checklist'
@@ -51,12 +57,13 @@ export function CabAuditChecklistsPage() {
   // Bumped after a save so the detail panel starts again from the saved checklist.
   const [panelRevision, setPanelRevision] = useState(0)
   const [importOpen, setImportOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<AuditChecklist | null>(null)
 
   const selectedId = searchParams.get(CHECKLIST_PARAM)
 
   useEffect(() => {
     let active = true
-    loadAuditChecklistsMock()
+    fetchAuditChecklists()
       .then((result) => {
         if (!active) return
         setData(result)
@@ -98,62 +105,89 @@ export function CabAuditChecklistsPage() {
     )
 
   const updateMine = (update: (list: AuditChecklist[]) => AuditChecklist[]) =>
-    setData((current) => {
-      if (!current) return current
-      const nextMine = update(current.mine)
-      saveCabChecklistsMock(nextMine)
-      return { ...current, mine: nextMine }
-    })
+    setData((current) => (current ? { ...current, mine: update(current.mine) } : current))
+
+  const failed = (error: unknown) => toast.error(getUserErrorMessage(error, t))
 
   const openChecklist = (checklist: AuditChecklist) => {
     setSelectedId(checklist.id)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // TODO: replace the local updates below with the API calls once the checklist endpoints exist.
-  const handleCopy = (checklist: AuditChecklist) => {
-    const copy = copyChecklist(checklist, {
-      en: t('cab.auditChecklists.copySuffix', { lng: 'en' }),
-      ar: t('cab.auditChecklists.copySuffix', { lng: 'ar' }),
-    })
-    updateMine((list) => [...list, copy])
-    setTab('cab')
-    openChecklist(copy)
-    toast.success(t('cab.auditChecklists.copied'))
+  const handleCopy = async (checklist: AuditChecklist) => {
+    try {
+      const copy = await copyAuditChecklist(checklist.id, {
+        en: t('cab.auditChecklists.copySuffix', { lng: 'en' }),
+        ar: t('cab.auditChecklists.copySuffix', { lng: 'ar' }),
+      })
+      updateMine((list) => [...list, copy])
+      setTab('cab')
+      openChecklist(copy)
+      toast.success(t('cab.auditChecklists.copied'))
+    } catch (error) {
+      failed(error)
+    }
   }
 
-  const handleMakeDefault = (checklist: AuditChecklist) => {
-    updateMine((list) => setDefaultChecklist(list, checklist.id))
-    toast.success(t('cab.auditChecklists.defaultSet'))
+  const handleMakeDefault = async (checklist: AuditChecklist) => {
+    try {
+      await setDefaultAuditChecklist(checklist.id)
+      // The server cleared the previous default for this standard: take the whole list again.
+      const nextMine = await fetchMyAuditChecklists()
+      updateMine(() => nextMine)
+      toast.success(t('cab.auditChecklists.defaultSet'))
+    } catch (error) {
+      failed(error)
+    }
   }
 
-  const handleToggleArchive = (checklist: AuditChecklist) => {
-    updateMine((list) => toggleArchived(list, checklist.id))
-    toast.success(
-      checklist.status === 'ACTIVE' ? t('cab.auditChecklists.archivedDone') : t('cab.auditChecklists.restoredDone')
-    )
+  const handleToggleArchive = async (checklist: AuditChecklist) => {
+    const archiving = checklist.status === 'ACTIVE'
+    try {
+      const updated = await (archiving ? archiveAuditChecklist : restoreAuditChecklist)(checklist.id)
+      updateMine((list) => replaceChecklist(list, updated))
+      toast.success(archiving ? t('cab.auditChecklists.archivedDone') : t('cab.auditChecklists.restoredDone'))
+    } catch (error) {
+      failed(error)
+    }
   }
 
-  const handleDelete = (checklist: AuditChecklist) => {
-    if (!window.confirm(t('cab.auditChecklists.deleteConfirm', { name: checklist.name }))) return
-    updateMine((list) => removeChecklist(list, checklist.id))
-    if (selectedId === checklist.id) setSelectedId(null)
-    toast.success(t('cab.auditChecklists.deleted'))
+  const handleConfirmDelete = async () => {
+    const checklist = pendingDelete
+    if (!checklist) return
+    try {
+      await deleteAuditChecklist(checklist.id)
+      updateMine((list) => removeChecklist(list, checklist.id))
+      if (selectedId === checklist.id) setSelectedId(null)
+      toast.success(t('cab.auditChecklists.deleted'))
+    } catch (error) {
+      failed(error)
+    }
+    setPendingDelete(null)
   }
 
-  const handleCreate = (input: { name: string; standardCode: string }) => {
-    const checklist = createCustomChecklist(input)
-    updateMine((list) => [...list, checklist])
-    setTab('cab')
-    openChecklist(checklist)
-    toast.success(t('cab.auditChecklists.created'))
+  const handleCreate = async (input: { name: string; standardCode: string }) => {
+    try {
+      const checklist = await createAuditChecklist(input)
+      updateMine((list) => [...list, checklist])
+      setTab('cab')
+      openChecklist(checklist)
+      toast.success(t('cab.auditChecklists.created'))
+    } catch (error) {
+      failed(error)
+    }
   }
 
-  const handleSave = (draft: AuditChecklistDraft) => {
+  const handleSave = async (draft: AuditChecklistDraft) => {
     if (!selected) return
-    updateMine((list) => replaceChecklist(list, applyDraft(selected, draft)))
-    setPanelRevision((revision) => revision + 1)
-    toast.success(t('cab.auditChecklists.saved'))
+    try {
+      const saved = await saveAuditChecklist(selected.id, checklistToDraft(applyDraft(selected, draft)))
+      updateMine((list) => replaceChecklist(list, saved))
+      setPanelRevision((revision) => revision + 1)
+      toast.success(t('cab.auditChecklists.saved'))
+    } catch (error) {
+      failed(error)
+    }
   }
 
   const handleTabChange = (next: ChecklistSource) => {
@@ -259,7 +293,7 @@ export function CabAuditChecklistsPage() {
                               onCopy={() => handleCopy(checklist)}
                               onMakeDefault={() => handleMakeDefault(checklist)}
                               onToggleArchive={() => handleToggleArchive(checklist)}
-                              onDelete={() => handleDelete(checklist)}
+                              onDelete={() => setPendingDelete(checklist)}
                             />
                           </li>
                         ))}
@@ -284,6 +318,15 @@ export function CabAuditChecklistsPage() {
           </>
         )}
       </main>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        destructive
+        title={t('cab.auditChecklists.deleteTitle')}
+        description={t('cab.auditChecklists.deleteBody', { name: pendingDelete?.name ?? '' })}
+        confirmLabel={t('cab.auditChecklists.delete')}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
     </CabLayout>
   )
 }

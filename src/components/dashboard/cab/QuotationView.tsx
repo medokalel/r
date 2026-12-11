@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
+import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
+import { downloadRemoteFile } from '@/lib/downloadRemoteFile'
 import { Button } from '@/components/ui/Button'
 import { FormField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -10,8 +12,10 @@ import { ApiError } from '@/lib/api/client'
 import {
   getQuotation,
   overrideEventDays,
+  reviewPaymentReceipt,
   transitionQuotation,
   updateQuotation,
+  type PaymentReceiptStatus,
   type Quotation,
   type QuotationStatus,
   type QuotationTransition,
@@ -22,11 +26,18 @@ const card = 'rounded-[10px] border border-[#ececec] bg-white p-5'
 
 const STATUS_STYLE: Record<QuotationStatus, string> = {
   CREATED: 'bg-[#e8edfc] text-primary',
-  DRAFT: 'bg-[#f3f4f6] text-neutral-600',
+  DRAFT: 'bg-[#e8edfc] text-primary',
   ISSUED: 'bg-[#fff7e6] text-[#92400e]',
   ACCEPTED: 'bg-[#eafaf1] text-[#16a34a]',
   REJECTED: 'bg-[#fde8e8] text-[#e74c3c]',
   CANCELLED: 'bg-[#f3f4f6] text-neutral-500',
+}
+
+const RECEIPT_STATUS_STYLE: Record<PaymentReceiptStatus, string> = {
+  NONE: 'bg-[#f3f4f6] text-neutral-600',
+  PENDING_REVIEW: 'bg-[#fff7e6] text-[#92400e]',
+  APPROVED: 'bg-[#eafaf1] text-[#16a34a]',
+  REJECTED: 'bg-[#fde8e8] text-[#e74c3c]',
 }
 
 const asDate = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : undefined)
@@ -34,8 +45,31 @@ const asDate = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:0
 export function QuotationStatusBadge({ status }: { status: QuotationStatus }) {
   const { t } = useTranslation()
   return (
-    <span className={cn('rounded px-2 py-1 text-[11px] font-semibold', STATUS_STYLE[status])}>
+    <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold', STATUS_STYLE[status])}>
       {t(`cab.quotationFlow.status.${status}`)}
+    </span>
+  )
+}
+
+const PAYMENT_BADGE_STYLE: Record<PaymentReceiptStatus, string> = {
+  NONE: 'border border-[#e2e8f0] bg-[#f8fafc] text-[#475569]',
+  PENDING_REVIEW: 'border border-[#fde68a] bg-[#fffbeb] text-[#b45309]',
+  APPROVED: 'border border-[#bbf7d0] bg-[#dcfce7] text-[#15803d]',
+  REJECTED: 'border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]',
+}
+
+export function getQuotationReceiptStatus(quotation: Pick<Quotation, 'paymentReceipt' | 'receiptStatus'>): PaymentReceiptStatus {
+  return quotation.paymentReceipt?.status ?? quotation.receiptStatus ?? 'NONE'
+}
+
+export function QuotationPaymentBadge({ quotation }: { quotation: Pick<Quotation, 'status' | 'paymentReceipt' | 'receiptStatus'> }) {
+  const { t } = useTranslation()
+  if (quotation.status !== 'ACCEPTED') return null
+  const receiptStatus = getQuotationReceiptStatus(quotation)
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold', PAYMENT_BADGE_STYLE[receiptStatus])}>
+      {receiptStatus === 'APPROVED' && <span aria-hidden>✓</span>}
+      {t(`cab.quotationFlow.paymentBadge.${receiptStatus}`)}
     </span>
   )
 }
@@ -43,28 +77,49 @@ export function QuotationStatusBadge({ status }: { status: QuotationStatus }) {
 export function QuotationView({
   quotation,
   onChange,
+  onCreateNew,
 }: {
   quotation: Quotation
   onChange: (next: Quotation) => void
+  onCreateNew?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [receiptNote, setReceiptNote] = useState('')
+  const [receiptError, setReceiptError] = useState<string | null>(null)
   const [days, setDays] = useState<Record<string, string>>({})
   const [travel, setTravel] = useState(String(Number(quotation.travelExpenses)))
+  const [discount, setDiscount] = useState(Number(quotation.discountPercent ?? 0) > 0 ? String(Number(quotation.discountPercent)) : '')
+  const [finalTotal, setFinalTotal] = useState('')
+  const [discountMode, setDiscountMode] = useState<'percent' | 'total'>('percent')
   const [items, setItems] = useState<Array<{ key: string; name: string; cost: string }>>(
     quotation.additionalItems.map((item) => ({ key: crypto.randomUUID(), name: item.name, cost: String(item.cost) })),
   )
   const [offerEnd, setOfferEnd] = useState(quotation.offerEndDate?.slice(0, 10) ?? '')
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(quotation.notes ?? '')
+
+  const version = quotation.version ?? 1
+  const rejectionReason = quotation.rejectionReason ?? quotation.lastRejection?.reason ?? null
+  const rejectionAt = quotation.rejectedAt ?? quotation.lastRejection?.at ?? quotation.updatedAt
+  const receiptStatus: PaymentReceiptStatus = quotation.paymentReceipt?.status ?? quotation.receiptStatus ?? 'NONE'
+  const receiptUrl = quotation.paymentReceipt?.fileUrl ?? quotation.receiptFileUrl ?? null
+  const receiptName = quotation.paymentReceipt?.originalName ?? quotation.receiptFileName ?? null
+  const receiptUploadedAt = quotation.paymentReceipt?.uploadedAt ?? quotation.receiptUploadedAt ?? null
+  const receiptReviewNote = quotation.paymentReceipt?.reviewNote ?? quotation.receiptReviewNote ?? null
+  const receiptReviewedAt = quotation.paymentReceipt?.reviewedAt ?? quotation.receiptReviewedAt ?? null
 
   // An issued quotation is already in the client's Offers page; their decision is the quotation's status.
   const decision =
     quotation.status === 'ACCEPTED' || quotation.status === 'REJECTED'
-      ? { decision: quotation.status === 'ACCEPTED' ? ('accepted' as const) : ('rejected' as const), at: quotation.updatedAt }
+      ? {
+          decision: quotation.status === 'ACCEPTED' ? ('accepted' as const) : ('rejected' as const),
+          at: quotation.status === 'REJECTED' ? rejectionAt : quotation.updatedAt,
+          reason: quotation.status === 'REJECTED' ? rejectionReason : null,
+        }
       : null
-  const editable = quotation.status === 'CREATED'
+  const editable = quotation.status === 'CREATED' || quotation.status === 'DRAFT'
   const money = (value: string | number) =>
     new Intl.NumberFormat(i18n.language, { style: 'currency', currency: quotation.currency, currencyDisplay: 'code' }).format(Number(value))
   const date = (value: string | null) =>
@@ -85,15 +140,36 @@ export function QuotationView({
 
   const itemsValid = items.every((item) => item.name.trim() && Number(item.cost) >= 0 && item.cost.trim() !== '')
   const travelValid = travel.trim() !== '' && Number(travel) >= 0
-  const save = () =>
-    run(() =>
-      updateQuotation(quotation.id, {
-        travelExpenses: Number(travel),
-        additionalItems: items.map((item) => ({ name: item.name.trim(), cost: Number(item.cost) })),
-        offerEndDate: offerEnd || null,
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-      }),
-    )
+  // The discount is optional: an empty field means no discount.
+  // The CAB can type either the percentage or the final total; the other value is derived.
+  const round2 = (value: number) => Math.round(value * 100) / 100
+  const taxFactor = 1 + Number(quotation.taxRate)
+  const baseSubtotal =
+    Number(quotation.totalAuditFee) + (Number(travel) || 0) + items.reduce((sum, item) => sum + (Number(item.cost) || 0), 0)
+  const totalBeforeDiscount = round2(baseSubtotal * taxFactor)
+  const discountNumber =
+    discountMode === 'total'
+      ? finalTotal.trim() === '' || totalBeforeDiscount === 0
+        ? 0
+        : round2(100 - (Number(finalTotal) / totalBeforeDiscount) * 100)
+      : discount.trim() === '' ? 0 : Number(discount)
+  const finalTotalNumber =
+    discountMode === 'total' && finalTotal.trim() !== ''
+      ? Number(finalTotal)
+      : round2(baseSubtotal * (1 - discountNumber / 100) * taxFactor)
+  const discountValid = Number.isFinite(discountNumber) && discountNumber >= 0 && discountNumber <= 100
+  const discountInputValue = discountMode === 'total' ? (discountNumber > 0 ? String(discountNumber) : '') : discount
+  const totalInputValue = discountMode === 'percent' ? (discount.trim() === '' ? '' : String(finalTotalNumber)) : finalTotal
+  const formValid = travelValid && itemsValid && discountValid
+  const hasDiscount = Number(quotation.discountPercent ?? 0) > 0
+  const editPayload = () => ({
+    travelExpenses: Number(travel),
+    discountPercent: discountNumber,
+    additionalItems: items.map((item) => ({ name: item.name.trim(), cost: Number(item.cost) })),
+    offerEndDate: offerEnd || null,
+    notes: notes.trim() || null,
+  })
+  const save = () => run(() => updateQuotation(quotation.id, editPayload()))
 
   const commitDays = (eventId: string, current: string) => {
     const value = days[eventId]
@@ -102,34 +178,71 @@ export function QuotationView({
   }
 
   const transition = (action: QuotationTransition) => {
-    if (action !== 'issue' && !window.confirm(t(`cab.quotationFlow.confirm.${action}`))) return
-    void run(() => transitionQuotation(quotation.id, action, note))
+    if (action !== 'issue' && action !== 'reopen' && !window.confirm(t(`cab.quotationFlow.confirm.${action}`))) return
+    void run(async () => {
+      if (action === 'issue' && editable && formValid) {
+        await updateQuotation(quotation.id, editPayload())
+      }
+      return transitionQuotation(quotation.id, action, note)
+    })
     setNote('')
   }
 
+  const handleReceiptReview = (status: 'APPROVED' | 'REJECTED') => {
+    setReceiptError(null)
+    if (status === 'REJECTED' && receiptNote.trim().length < 3) {
+      setReceiptError(t('cab.quotationFlow.receipt.rejectNoteRequired'))
+      return
+    }
+    void run(async () => {
+      const next = await reviewPaymentReceipt(quotation.id, { status, note: receiptNote })
+      setReceiptNote('')
+      return next
+    })
+  }
+
   const actions: QuotationTransition[] =
-    quotation.status === 'CREATED' ? ['issue', 'cancel'] : quotation.status === 'ISSUED' && !decision ? ['cancel'] : []
+    editable ? ['issue', 'cancel'] : quotation.status === 'ISSUED' && !decision ? ['cancel'] : []
 
   return (
     <div className="space-y-5">
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[18px] font-bold text-primary">
-              {t('cab.quotationFlow.quotationNo')} {quotation.quotationNumber ?? quotation.id.slice(0, 8).toUpperCase()}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-[18px] font-bold text-primary">
+                {t('cab.quotationFlow.quotationNo')} {quotation.quotationNumber ?? quotation.id.slice(0, 8).toUpperCase()}
+              </h2>
+              <span className="inline-flex items-center rounded bg-[#e8edfc] px-2 py-0.5 text-[12px] font-semibold text-primary">
+                <bdi>v{version}</bdi>
+              </span>
+            </div>
             <p className="mt-1 text-[13px] text-neutral-500">
               {t('cab.quotationFlow.startDate')}: {date(quotation.startDate)} · {t('cab.quotationFlow.offerEnd')}: {date(quotation.offerEndDate)} ·{' '}
               {quotation.standardCodesUsed.join(', ')}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" disabled={busy} onClick={() => void run(() => getQuotation(quotation.id))} className="text-[12px] font-semibold text-primary hover:underline">
               {t('cab.quotationFlow.refresh')}
             </button>
             <QuotationStatusBadge status={quotation.status} />
+            <QuotationPaymentBadge quotation={quotation} />
           </div>
         </div>
+        {quotation.status === 'DRAFT' && version > 1 && (
+          <div className="mt-4 rounded-[8px] border border-[#d6e2ff] bg-[#f4f7ff] p-3 text-[13px] text-neutral-800">
+            <p className="font-semibold text-primary">
+              {t('cab.quotationFlow.editingNewVersionBanner', { version })}
+            </p>
+            {rejectionReason && (
+              <p dir="auto" className="mt-1 text-start text-[12px] text-neutral-600">
+                <span className="font-semibold text-[#b91c1c]">{t('cab.quotationFlow.previousRejectionReason')}:</span>{' '}
+                {rejectionReason}
+              </p>
+            )}
+          </div>
+        )}
         {quotation.isProvisional && (
           <p role="alert" className="mt-4 rounded-[8px] bg-[#fff7e6] p-3 text-[13px] text-[#92400e]">
             {quotation.provisionalDisclaimer ?? t('cab.quotationFlow.provisional')}
@@ -137,7 +250,7 @@ export function QuotationView({
         )}
       </section>
 
-      {quotation.status !== 'CREATED' && quotation.status !== 'CANCELLED' && (
+      {quotation.status !== 'CREATED' && quotation.status !== 'DRAFT' && quotation.status !== 'CANCELLED' && (
         <section className={card} aria-live="polite">
           <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationFlow.clientDecision.title')}</h2>
           <p
@@ -158,12 +271,161 @@ export function QuotationView({
                 <dt className="text-neutral-500">{t('cab.quotationFlow.clientDecision.at')}:</dt>
                 <dd className="font-medium"><bdi>{new Date(decision.at).toLocaleString(i18n.language)}</bdi></dd>
               </div>
+              {decision.reason && (
+                <div className="rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5">
+                  <dt className="text-[12px] font-semibold text-[#b91c1c]">{t('cab.quotationFlow.clientDecision.reason')}:</dt>
+                  <dd dir="auto" className="mt-0.5 whitespace-pre-line text-start text-[13px] text-[#7f1d1d]">{decision.reason}</dd>
+                </div>
+              )}
             </dl>
+          )}
+          {quotation.status === 'REJECTED' && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#ececec] pt-4">
+              <Button
+                type="button"
+                variant="primary"
+                disabled={busy}
+                onClick={() => transition('reopen')}
+              >
+                {t('cab.quotationFlow.reopenForNewVersion', { version: version + 1 })}
+              </Button>
+              {onCreateNew && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={onCreateNew}
+                >
+                  + {t('cab.quotationFlow.createBrandNewQuotation')}
+                </Button>
+              )}
+            </div>
           )}
         </section>
       )}
 
-      {quotation.status !== 'CREATED' && quotation.status !== 'CANCELLED' && (
+      {quotation.status === 'ACCEPTED' && (
+        <section className={card} aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationFlow.receipt.title')}</h2>
+            <span className={cn('rounded px-2.5 py-1 text-[11px] font-semibold', RECEIPT_STATUS_STYLE[receiptStatus])}>
+              {t(`cab.quotationFlow.receipt.status.${receiptStatus}`)}
+            </span>
+          </div>
+
+          {!receiptUrl || receiptStatus === 'NONE' ? (
+            <p className="mt-3 rounded-[8px] bg-[#f8faff] px-3 py-2.5 text-[13px] text-neutral-600">
+              {t('cab.quotationFlow.receipt.awaitingUpload')}
+            </p>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#ececec] bg-[#fafbfd] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fd] text-primary">
+                    <AppIcon icon={DocumentTextOutlineIcon} size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <p dir="auto" className="truncate text-[13px] font-semibold text-neutral-900">
+                      {receiptName ?? t('cab.quotationFlow.receipt.defaultFileName')}
+                    </p>
+                    {receiptUploadedAt && (
+                      <p className="text-[12px] text-neutral-500">
+                        {t('cab.quotationFlow.receipt.uploadedAt')}:{' '}
+                        <bdi>{new Date(receiptUploadedAt).toLocaleString(i18n.language)}</bdi>
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[12px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
+                  >
+                    <AppIcon icon={EyeIcon} size={15} />
+                    <span>{t('cab.quotationFlow.receipt.previewFile', 'Preview')}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void downloadRemoteFile(receiptUrl, receiptName ?? 'payment-receipt')}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#f3f6fd] px-3.5 text-[12px] font-semibold text-primary transition-colors hover:bg-[#e8edfc]"
+                  >
+                    <AppIcon icon={DownloadTrayIcon} size={15} />
+                    <span>{t('cab.quotationFlow.receipt.downloadFile', 'Download')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {receiptStatus === 'APPROVED' && (
+                <div className="rounded-[8px] border border-[#bbe5c8] bg-[#eafaf1] px-3.5 py-2.5 text-[13px] text-[#16a34a]">
+                  <p className="font-semibold">{t('cab.quotationFlow.receipt.approvedBanner')}</p>
+                  {receiptReviewedAt && (
+                    <p className="mt-0.5 text-[12px]">
+                      <bdi>{new Date(receiptReviewedAt).toLocaleString(i18n.language)}</bdi>
+                    </p>
+                  )}
+                  {receiptReviewNote && (
+                    <p dir="auto" className="mt-1 text-start text-[12px] text-neutral-700">{receiptReviewNote}</p>
+                  )}
+                </div>
+              )}
+
+              {receiptStatus === 'REJECTED' && (
+                <div className="rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13px] text-[#b91c1c]">
+                  <p className="font-semibold">{t('cab.quotationFlow.receipt.rejectedBanner')}</p>
+                  {receiptReviewNote && (
+                    <p dir="auto" className="mt-1 text-start text-[12px]">{receiptReviewNote}</p>
+                  )}
+                </div>
+              )}
+
+              {receiptStatus === 'PENDING_REVIEW' && (
+                <div className="space-y-3 border-t border-[#ececec] pt-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="receipt-review-note" className="text-[13px] font-medium text-neutral-800">
+                      {t('cab.quotationFlow.receipt.noteLabel')}
+                    </label>
+                    <Textarea
+                      id="receipt-review-note"
+                      rows={2}
+                      maxLength={1000}
+                      placeholder={t('cab.quotationFlow.receipt.notePlaceholder')}
+                      value={receiptNote}
+                      onChange={(e) => {
+                        setReceiptNote(e.target.value)
+                        if (receiptError) setReceiptError(null)
+                      }}
+                    />
+                    {receiptError && <p role="alert" className="text-[12px] text-[#e74c3c]">{receiptError}</p>}
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      disabled={busy}
+                      onClick={() => handleReceiptReview('APPROVED')}
+                    >
+                      {t('cab.quotationFlow.receipt.approveButton')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => handleReceiptReview('REJECTED')}
+                      className="border-[#fecaca] text-[#b91c1c] hover:bg-[#fef2f2]"
+                    >
+                      {t('cab.quotationFlow.receipt.rejectButton')}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {(quotation.status !== 'CREATED' || version > 1) && quotation.status !== 'CANCELLED' && (
         <QuotationComments scope="cab" quotationId={quotation.id} canPost />
       )}
 
@@ -201,12 +463,30 @@ export function QuotationView({
               <dt>{item.name}</dt><dd className="font-semibold">{money(item.cost)}</dd>
             </div>
           ))}
+          {hasDiscount && (
+            <>
+              <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3">
+                <dt>{t('cab.quotationDiscount.subtotalBefore')}</dt>
+                <dd className="font-semibold">{money(quotation.subtotalBeforeDiscount ?? 0)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 text-[#e74c3c]">
+                <dt>{t('cab.quotationDiscount.discount')} ({Number(quotation.discountPercent)}%)</dt>
+                <dd className="font-semibold">- {money(quotation.discountAmount ?? 0)}</dd>
+              </div>
+            </>
+          )}
           <div className="flex justify-between gap-3">
             <dt>{t('cab.quotationEditor.taxes')} ({Math.round(Number(quotation.taxRate) * 10000) / 100}%)</dt>
             <dd className="font-semibold">{money(quotation.taxAmount)}</dd>
           </div>
+          {hasDiscount && (
+            <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-neutral-500">
+              <dt>{t('cab.quotationDiscount.totalBefore')}</dt>
+              <dd className="font-semibold line-through">{money(quotation.totalBeforeDiscount ?? 0)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-[18px] font-bold text-primary">
-            <dt>{t('cab.quotationEditor.total')}</dt><dd>{money(quotation.totalAmount)}</dd>
+            <dt>{hasDiscount ? t('cab.quotationDiscount.totalAfter') : t('cab.quotationEditor.total')}</dt><dd>{money(quotation.totalAmount)}</dd>
           </div>
         </dl>
       </section>
@@ -225,6 +505,31 @@ export function QuotationView({
             <FormField label={t('cab.quotationFlow.offerEnd')}>
               <DatePicker value={asDate(offerEnd || null)} onChange={(d) => setOfferEnd(toIsoDate(d))} />
             </FormField>
+            <div className="space-y-1.5 sm:col-span-2">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  id="edit-discount"
+                  label={t('cab.quotationDiscount.label')}
+                  type="number" min="0" max="100" step="0.01"
+                  placeholder={t('cab.quotationDiscount.placeholder')}
+                  value={discountInputValue}
+                  onChange={(e) => { setDiscountMode('percent'); setDiscount(e.target.value) }}
+                />
+                <TextField
+                  id="edit-final-total"
+                  label={`${t('cab.quotationDiscount.finalTotalLabel')} (${quotation.currency})`}
+                  type="number" min="0" step="0.01"
+                  placeholder={String(totalBeforeDiscount)}
+                  value={totalInputValue}
+                  onChange={(e) => { setDiscountMode('total'); setFinalTotal(e.target.value) }}
+                />
+              </div>
+              <p className={discountValid ? 'text-[12px] text-neutral-500' : 'text-[12px] text-[#e74c3c]'}>
+                {discountValid
+                  ? t('cab.quotationDiscount.hint', { total: money(totalBeforeDiscount) })
+                  : t('cab.quotationDiscount.invalid', { total: money(totalBeforeDiscount) })}
+              </p>
+            </div>
           </div>
           <div className="mt-5 space-y-3">
             {items.map((item, index) => (
@@ -256,7 +561,7 @@ export function QuotationView({
             <label htmlFor="edit-notes" className="text-[14px] font-medium">{t('cab.quotationFlow.notes')}</label>
             <Textarea id="edit-notes" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
-          <Button type="button" className="mt-5" disabled={busy || !travelValid || !itemsValid} onClick={() => void save()}>
+          <Button type="button" className="mt-5" disabled={busy || !formValid} onClick={() => void save()}>
             {t('cab.quotationFlow.saveChanges')}
           </Button>
         </section>
@@ -276,10 +581,12 @@ export function QuotationView({
                 key={action}
                 type="button"
                 variant={action === 'issue' || action === 'accept' ? 'primary' : 'outline'}
-                disabled={busy}
+                disabled={busy || (action === 'issue' && (!travelValid || !itemsValid))}
                 onClick={() => transition(action)}
               >
-                {t(`cab.quotationFlow.action.${action}`)}
+                {action === 'issue' && version > 1
+                  ? t('cab.quotationFlow.action.reissue', { version })
+                  : t(`cab.quotationFlow.action.${action}`)}
               </Button>
             ))}
           </div>

@@ -14,6 +14,10 @@ import { attachFindingToItem, nextFindingCode } from '@/lib/api/auditExecutionGa
 import { canAddFinding, nextRegisterFindingCode } from '@/lib/api/auditReportingWorkspace'
 import { normalizeClassification } from '@/lib/api/nonconformityRegister'
 import { CARD, GHOST_BTN, INPUT, PRIMARY_BTN, Toast } from '@/components/cab/auditReporting/shared'
+import { hydrateAuditStore } from '@/lib/api/auditStore'
+import { syncNonconformitiesFromFindings } from '@/lib/api/cabNonconformitiesApi'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { toast as appToast } from '@/lib/toast'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
@@ -36,11 +40,18 @@ export function CabAddFindingPage() {
   // Reopening a draft: the record carries the binding, so it cannot be detached
   // from its audit or item by editing the URL. Only drafts reopen; submitted
   // findings are fixed records. CAB-scoped: another organization's id finds nothing.
-  const [existing] = useState<FindingRecord | null>(() =>
-    findingId
-      ? (listFindingRecords().find((r) => r.id === findingId && r.status === 'Draft') ?? null)
-      : null,
-  )
+  const findDraft = () =>
+    findingId ? (listFindingRecords().find((r) => r.id === findingId && r.status === 'Draft') ?? null) : null
+  const [existing, setExisting] = useState<FindingRecord | null>(findDraft)
+  // After a reload the findings are not loaded yet: wait for them before judging whether the draft exists.
+  const [findingsReady, setFindingsReady] = useState(!findingId || existing !== null)
+  useEffect(() => {
+    if (findingsReady) return
+    void hydrateAuditStore()
+      .then(() => setExisting(findDraft()))
+      .finally(() => setFindingsReady(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findingsReady])
   // Strict binding: with findingId the record alone decides, including its nulls —
   // URL params can only bind a NEW finding, never rebind a reopened one.
   const planId = findingId ? (existing?.planId ?? '') : searchParams.get('planId') || ''
@@ -60,8 +71,8 @@ export function CabAddFindingPage() {
   // A findingId that resolves to no draft is always sent back, even if the URL
   // also carries a planId (which only binds new findings).
   useEffect(() => {
-    if ((findingId && !existing) || !isBound) navigate(returnTo || ROUTES.cabAuditReporting, { replace: true })
-  }, [findingId, existing, isBound, returnTo, navigate])
+    if (findingsReady && ((findingId && !existing) || !isBound)) navigate(returnTo || ROUTES.cabAuditReporting, { replace: true })
+  }, [findingsReady, findingId, existing, isBound, returnTo, navigate])
 
   useEffect(() => {
     let active = true
@@ -154,14 +165,26 @@ export function CabAddFindingPage() {
 
   // A draft keeps the entered fields but is never attached to the checklist
   // item, so it does not clear the NC-without-finding blocker.
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
     if (locked) return
-    void saveFindingRecord(buildRecord('Draft', null))
+    try {
+      setExisting(await saveFindingRecord(buildRecord('Draft', null)))
+    } catch (error) {
+      appToast.error(getUserErrorMessage(error, t))
+      return
+    }
     setIsDirty(false)
     setErrors([])
     show(tr('cab.auditReporting.findingDraftSaved', 'Finding draft saved - incomplete later-stage data allowed in draft.'))
   }
   const handleSubmit = async (e: React.FormEvent) => {
+    try {
+      await submitFinding(e)
+    } catch (error) {
+      appToast.error(getUserErrorMessage(error, t))
+    }
+  }
+  const submitFinding = async (e: React.FormEvent) => {
     e.preventDefault()
     if (locked) return
     const res = validateFindingForSubmit({ findingType, classification, requirementRef, evidenceText, evidenceLinks, statement })
@@ -188,12 +211,14 @@ export function CabAddFindingPage() {
           execution: attachFindingToItem(boundPlan.execution, itemId, code),
         })
       }
-      await saveFindingRecord(buildRecord('Submitted', code))
+      setExisting(await saveFindingRecord(buildRecord('Submitted', code)))
+      await syncNonconformitiesFromFindings()
       show(tr('cab.auditReporting.findingSubmitted', 'Finding submitted. Classification follows configured scheme rules.'))
       window.setTimeout(() => navigate(fallbackTarget), 1100)
       return
     }
     await saveFindingRecord(buildRecord('Submitted', null))
+    await syncNonconformitiesFromFindings()
     show(tr('cab.auditReporting.findingSubmitted', 'Finding submitted. Classification follows configured scheme rules.'))
     window.setTimeout(() => navigate(fallbackTarget), 1100)
   }
@@ -402,7 +427,7 @@ export function CabAddFindingPage() {
               </ul>
               <div className="flex flex-col gap-2 border-t border-neutral-100 pt-4">
                 <button type="button" onClick={handleCancel} className={GHOST_BTN}>{tr('common.cancel', 'Cancel')}</button>
-                <button type="button" onClick={handleSaveDraft} disabled={locked} className={GHOST_BTN}>{tr('common.saveDraft', 'Save as Draft')}</button>
+                <button type="button" onClick={() => void handleSaveDraft()} disabled={locked} className={GHOST_BTN}>{tr('common.saveDraft', 'Save as Draft')}</button>
                 <button type="submit" disabled={locked} className={PRIMARY_BTN} data-testid="submit-finding">{tr('cab.auditReporting.submitFinding', 'Submit finding')}</button>
               </div>
             </aside>

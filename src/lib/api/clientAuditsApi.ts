@@ -8,17 +8,18 @@
 
 import {
   acknowledgeAuditPlan,
+  confirmAuditReportReceipt,
   fetchAuditPlanById,
   fetchAuditPlans,
-  saveAuditPlan,
+  objectAuditPlan,
   type AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
-import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { getAuthSession } from '@/lib/authStorage'
 import { acknowledgeReport, type StageReportResult } from '@/lib/api/stageReport'
 import { getClientReportStatus } from '@/lib/clientAuditResults'
 
 export type ClientPlanConfirmation = 'pending' | 'confirmed' | 'objected'
+export type ClientObjectionTarget = 'PLAN' | 'TEAM_MEMBER'
 
 /** A plan is visible to the audit client only after the CAB sends it. */
 export function isPlanSentToClient(plan: AuditPlan): boolean {
@@ -49,11 +50,10 @@ export function getPlanConfirmation(plan: AuditPlan): ClientPlanConfirmation {
   return 'pending'
 }
 
-/** The recorded objection, when the client's latest decision objected to a
- *  team member. Null otherwise. */
+/** The recorded objection, when the client's latest decision objected to the plan or a team member. */
 export function getClientPlanObjection(
   plan: AuditPlan,
-): { memberName?: string; reason?: string } | null {
+): { objectionType?: ClientObjectionTarget; memberName?: string; reason?: string; at?: string } | null {
   const response = plan.execution?.preparation?.clientResponse
   return response?.decision === 'objection' ? response : null
 }
@@ -69,39 +69,35 @@ export async function confirmClientAuditPlan(idOrNumber: string, notes?: string)
 }
 
 /**
- * The client objects to one team member with a reason. The plan stays
- * unconfirmed and a `client.objection` history event records the member and reason.
- * ponytail: kept in this browser (the service has no objection call); add one when the CAB must see it.
+ * The client objects either to the overall plan/dates (`PLAN`) or to a specific
+ * team member (`TEAM_MEMBER`) with a reason, persisted on the backend so the CAB sees it immediately.
  */
 export async function objectToClientAuditPlan(
   idOrNumber: string,
-  memberName: string,
-  reason: string,
+  targetOrMemberName:
+    | { objectionType: ClientObjectionTarget; memberName?: string; reason: string }
+    | string,
+  legacyReason?: string,
 ): Promise<AuditPlan | null> {
   const plan = await getClientAuditPlan(idOrNumber)
   if (!plan) return null
-  const trimmedReason = reason.trim()
-  return saveAuditPlan({
-    id: plan.id,
-    planNumber: plan.planNumber,
-    events: [
-      ...(plan.events ?? []),
-      createPlanEvent('client.objection', `${memberName}: ${trimmedReason}`),
-    ],
-    execution: {
-      ...plan.execution,
-      preparation: {
-        ...plan.execution.preparation,
-        planConfirmedByClient: false,
-        clientResponse: {
-          decision: 'objection',
-          memberName,
-          reason: trimmedReason,
-          at: new Date().toISOString(),
-        },
-      },
-    },
-  })
+
+  const payload =
+    typeof targetOrMemberName === 'string'
+      ? {
+          objectionType: (targetOrMemberName.trim() ? 'TEAM_MEMBER' : 'PLAN') as ClientObjectionTarget,
+          ...(targetOrMemberName.trim() ? { memberName: targetOrMemberName.trim() } : {}),
+          reason: (legacyReason ?? '').trim(),
+        }
+      : {
+          objectionType: targetOrMemberName.objectionType,
+          ...(targetOrMemberName.objectionType === 'TEAM_MEMBER' && targetOrMemberName.memberName
+            ? { memberName: targetOrMemberName.memberName.trim() }
+            : {}),
+          reason: targetOrMemberName.reason.trim(),
+        }
+
+  return objectAuditPlan(plan.id, payload)
 }
 
 function byStartDateAsc(a: AuditPlan, b: AuditPlan): number {
@@ -168,10 +164,6 @@ export async function acknowledgeClientAuditReport(
   if (!plan || !plan.stageReport) return { ok: false, error: 'notFound' }
   const result = acknowledgeReport(plan.stageReport, input, new Date().toISOString())
   if (!result.ok || !result.next) return { ok: false, error: result.error ?? 'wrongState' }
-  const saved = await saveAuditPlan({
-    id: plan.id,
-    planNumber: plan.planNumber,
-    stageReport: result.next,
-  })
+  const saved = await confirmAuditReportReceipt(plan.id, input)
   return { ok: true, plan: saved }
 }

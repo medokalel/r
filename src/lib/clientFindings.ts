@@ -42,7 +42,8 @@ export function awaitingResponseCount(items: NonconformityItem[]): number {
 }
 
 /** "ISO 22000 8.5.1: text" splits into clause and text; any other description has no clause. */
-export function splitFindingDescription(description: string): { clause: string; text: string } {
+export function splitFindingDescription(raw: string | null | undefined): { clause: string; text: string } {
+  const description = raw ?? ''
   const match = /^([^:]{1,60}\d[^:]{0,40}):\s*([\s\S]+)$/.exec(description.trim())
   if (match) return { clause: match[1].trim(), text: match[2].trim() }
   return { clause: '', text: description.trim() }

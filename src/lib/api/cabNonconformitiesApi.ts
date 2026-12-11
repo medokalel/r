@@ -116,7 +116,8 @@ export const NONCONFORMITY_STATUSES: NonconformityStatus[] = [
 
 import { currentFindingsOwner, listFindingRecords } from '@/lib/api/cabAuditReportingApi'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
-import { getAuthSession } from '@/lib/authStorage'
+import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
+import { getNonconformities as getStored, hydrateAuditStore, saveNonconformities, sendClientResponse } from '@/lib/api/auditStore'
 import {
   buildFromFinding,
   buildFromImport,
@@ -135,8 +136,6 @@ import {
   submitBlockers,
 } from '@/lib/api/nonconformityRegister'
 
-const STORAGE_KEY = 'icasco_cab_nonconformities_v1'
-
 function owner(): string {
   return currentFindingsOwner() ?? 'local'
 }
@@ -146,35 +145,24 @@ export function currentActor(): string {
   return user?.name || user?.fullName || user?.email || 'CAB user'
 }
 
-function readAll(): StoredNonconformity[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? (parsed as StoredNonconformity[]) : []
-  } catch {
-    return []
-  }
+const isClient = () => isAuditClientSession()
+
+/** Writes the changed nonconformities to the server. */
+async function writeOwn(list: StoredNonconformity[]): Promise<void> {
+  await saveNonconformities(list)
 }
 
-function writeOwn(list: StoredNonconformity[]): void {
-  const id = owner()
-  const others = readAll().filter((nc) => nc.cabId !== id)
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...others, ...list]))
-  } catch {
-    // Browser storage is full: say so instead of pretending the change was saved.
-    throw new Error('NC_STORAGE_FULL')
-  }
-}
-
+/** The nonconformities this user may see: the CAB's own, or the audit client's (the server scopes them). */
 export function listStoredNonconformities(): StoredNonconformity[] {
   const id = owner()
-  return readAll().filter((nc) => nc.cabId === id)
+  return getStored().filter((nc) => isClient() || nc.cabId === id)
 }
 
 /** Raises a register entry for every submitted nonconformity finding that has none, and refreshes the others. */
 export async function syncNonconformitiesFromFindings(): Promise<StoredNonconformity[]> {
+  await hydrateAuditStore()
   const stored = listStoredNonconformities()
+  if (isClient()) return stored
   const records = listFindingRecords()
   const plans = await fetchAuditPlans()
   const planOf = (r: { planId: string | null; planNumber: string | null }) =>
@@ -194,7 +182,7 @@ export async function syncNonconformitiesFromFindings(): Promise<StoredNonconfor
     )
     changed = true
   }
-  if (changed) writeOwn(next)
+  if (changed) await writeOwn(next)
   return next
 }
 
@@ -347,19 +335,25 @@ export async function updateNonconformity(
     : event?.code === 'revision' && current.status !== 'submitted' ? (['notSubmitted'] as const)
     : []
   if (blockers.length) throw new NcRuleError([...blockers])
+  // The audit client can only send its response; the CAB side can also request a revision or close.
+  if (isClient()) {
+    if (merged.status === 'closed' || event?.code === 'revision') throw new NcRuleError(['notSubmitted'])
+    return sendClientResponse(merged)
+  }
   stored[index] = merged
-  writeOwn(stored)
+  await writeOwn(stored)
   return stored[index]
 }
 
-/** Replaces the evidence kept with a nonconformity. Throws NC_STORAGE_FULL when the browser cannot keep it. */
+/** Replaces the evidence kept with a nonconformity. The server refuses a file it cannot keep. */
 export async function setNonconformityEvidence(id: string, evidence: StoredEvidence[]): Promise<StoredNonconformity | null> {
   const stored = listStoredNonconformities()
   const index = stored.findIndex((nc) => nc.id === id || nc.ncId === id)
   if (index < 0) return null
   if (stored[index].status === 'closed') throw new NcRuleError(['closed'])
   stored[index] = { ...stored[index], evidence }
-  writeOwn(stored)
+  if (isClient()) return sendClientResponse(stored[index])
+  await writeOwn(stored)
   return stored[index]
 }
 
@@ -396,7 +390,7 @@ export async function importNonconformityRows(
     list.push(buildFromImport({ values: row.values, plans, cabId: owner(), existingCodes: list.map((n) => n.ncId), fileName, now, by: currentActor() }))
     created += 1
   }
-  writeOwn(list)
+  await writeOwn(list)
   return { created, updated }
 }
 

@@ -18,12 +18,16 @@ import {
   cabBuildAuditPlanPath,
   clientAgreementDetailsPath,
   clientAuditPlanPath,
+  clientAuditReportPath,
+  clientFindingPath,
   clientQuotationPath,
 } from '@/lib/routes'
 
 export type NotificationKind =
   // audit client
   | 'quotationIssued'
+  | 'receiptApproved'
+  | 'receiptRejected'
   | 'agreementSent'
   | 'agreementActive'
   | 'applicationApproved'
@@ -32,13 +36,18 @@ export type NotificationKind =
   | 'auditPlanSent'
   | 'planSent'
   | 'planRescheduled'
+  | 'nonconformityRaised'
+  | 'stageReportIssued'
   // CAB
   | 'applicationSubmitted'
   | 'quotationAccepted'
   | 'quotationRejected'
+  | 'receiptUploaded'
   | 'agreementSigned'
   | 'informationResponded'
   | 'auditPlanAcknowledged'
+  | 'auditPlanObjected'
+  | 'nonconformityResponded'
   // both
   | 'quotationComment'
 
@@ -69,9 +78,18 @@ export interface AppNotification {
 /** Where tapping a notification goes. */
 export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 'applicationId'>, isClient: boolean): string {
   if (isClient) {
-    if (n.kind === 'quotationIssued' || n.kind === 'quotationComment') return clientQuotationPath(n.entityId)
+    if (
+      n.kind === 'quotationIssued' ||
+      n.kind === 'quotationComment' ||
+      n.kind === 'receiptApproved' ||
+      n.kind === 'receiptRejected'
+    ) {
+      return clientQuotationPath(n.entityId)
+    }
     if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
     if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
+    if (n.kind === 'nonconformityRaised') return clientFindingPath(n.entityId)
+    if (n.kind === 'stageReportIssued') return clientAuditReportPath(n.entityId)
     return ROUTES.certificationRequests
   }
   switch (n.kind) {
@@ -81,7 +99,10 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
       return cabCertificationAgreementDetailsPath(n.entityId)
     case 'informationResponded':
       return cabApplicationInformationRequiredPath(n.applicationId)
+    case 'nonconformityResponded':
+      return ROUTES.cabNonconformities
     case 'auditPlanAcknowledged':
+    case 'auditPlanObjected':
       return cabBuildAuditPlanPath(n.entityId)
     default:
       return cabApplicationQuotationPath(n.applicationId)

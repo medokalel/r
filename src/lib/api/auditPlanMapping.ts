@@ -59,6 +59,19 @@ export interface BackendPlan {
   clientAcknowledged: boolean
   clientAcknowledgedAt: string | null
   clientAcknowledgementNotes: string | null
+  clientObjection?: {
+    objectionType: 'PLAN' | 'TEAM_MEMBER'
+    memberName: string | null
+    reason: string
+    objectedAt: string
+  } | null
+  objectionHistory?: {
+    objectionType: 'PLAN' | 'TEAM_MEMBER'
+    memberName: string | null
+    reason: string
+    objectedAt: string
+  }[]
+  executionSharedData?: Partial<PlanExtras> | null
   createdAt: string
   updatedAt: string
   organization?: { id: string; name: string; city?: string | null; address?: string | null } | null
@@ -156,12 +169,19 @@ const STAGE_FROM_BACKEND = Object.fromEntries(Object.entries(STAGE_TO_BACKEND).m
 const PLATFORM_TO_BACKEND: Record<string, string> = { 'Microsoft Teams': 'MICROSOFT_TEAMS', Zoom: 'ZOOM', 'Google Meet': 'GOOGLE_MEET' }
 const PLATFORM_FROM_BACKEND = Object.fromEntries(Object.entries(PLATFORM_TO_BACKEND).map(([label, code]) => [code, label])) as Record<string, string>
 
+function withAcknowledger(report: StageReportState | undefined): StageReportState | undefined {
+  const ack = report?.acknowledgement as (StageReportState['acknowledgement'] & { name?: string }) | undefined
+  if (!report || !ack || ack.by || !ack.name) return report
+  return { ...report, acknowledgement: { ...ack, by: ack.name } }
+}
+
 function statusOf(plan: BackendPlan, extras: PlanExtras): AuditPlanStatus {
-  const started = ['PLANNED', 'CLIENT_ACKNOWLEDGED', 'IN_PROGRESS', 'COMPLETED'].includes(plan.status)
+  const started = ['PLANNED', 'CLIENT_ACKNOWLEDGED', 'CLIENT_OBJECTED', 'IN_PROGRESS', 'COMPLETED'].includes(plan.status)
   if (started && extras.lifecycle) return extras.lifecycle
   switch (plan.status) {
     case 'PLANNED':
     case 'CLIENT_ACKNOWLEDGED':
+    case 'CLIENT_OBJECTED':
       return 'Planned'
     case 'IN_PROGRESS':
       return 'In progress'
@@ -224,31 +244,59 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
       durationHours: Number(item.durationHours ?? 0),
     }
   })
+  const mergedExtras: PlanExtras = {
+    ...extras,
+    ...(plan.executionSharedData ?? {}),
+  }
   const start = day(plan.startDate)
   const end = day(plan.endDate)
   const sent = Boolean(plan.sentToClientAt)
-  const base = extras.execution ?? context.buildExecution(leadAuditor)
+  const base = mergedExtras.execution ?? context.buildExecution(leadAuditor)
+  const serverObjection =
+    plan.status === 'CLIENT_OBJECTED' && plan.clientObjection
+      ? {
+          decision: 'objection' as const,
+          objectionType: plan.clientObjection.objectionType,
+          ...(plan.clientObjection.memberName ? { memberName: plan.clientObjection.memberName } : {}),
+          reason: plan.clientObjection.reason,
+          at: plan.clientObjection.objectedAt,
+        }
+      : null
   const execution: AuditExecutionData = {
     ...base,
     preparation: {
       ...base.preparation,
       planSentToClient: sent,
       planConfirmedByClient: plan.clientAcknowledged,
-      clientResponse: plan.clientAcknowledged
-        ? { decision: 'confirmed', at: plan.clientAcknowledgedAt ?? plan.updatedAt }
-        : sent
-          ? base.preparation.clientResponse
-          : null,
+      clientResponse: serverObjection
+        ? serverObjection
+        : plan.clientAcknowledged
+          ? { decision: 'confirmed', at: plan.clientAcknowledgedAt ?? plan.updatedAt }
+          : plan.status === 'PLANNED'
+            ? null
+            : sent
+              ? base.preparation.clientResponse
+              : null,
     },
   }
+  const objectionEvents: AuditPlanEvent[] = (plan.objectionHistory ?? []).map((entry, idx) => ({
+    id: `client-objection-${plan.id}-${idx}`,
+    at: entry.objectedAt,
+    action: 'client.objection',
+    detail:
+      entry.objectionType === 'TEAM_MEMBER' && entry.memberName
+        ? `${entry.memberName}: ${entry.reason}`
+        : entry.reason,
+  }))
   const derivedEvents: AuditPlanEvent[] = [
     ...(sent ? [{ id: `plan-sent-${plan.id}`, at: plan.sentToClientAt!, action: 'plan.sent' }] : []),
     ...(plan.clientAcknowledged
       ? [{ id: `client-confirmed-${plan.id}`, at: plan.clientAcknowledgedAt ?? plan.updatedAt, action: 'client.confirmed', ...(plan.clientAcknowledgementNotes ? { detail: plan.clientAcknowledgementNotes } : {}) }]
       : []),
+    ...objectionEvents,
   ]
-  const saved = extras.events ?? []
-  const events = [...saved, ...derivedEvents.filter((event) => !saved.some((own) => own.action === event.action))].sort((a, b) => a.at.localeCompare(b.at))
+  const saved = mergedExtras.events ?? []
+  const events = [...saved, ...derivedEvents.filter((event) => !saved.some((own) => own.id === event.id || (own.action === event.action && own.at === event.at)))].sort((a, b) => a.at.localeCompare(b.at))
   const snapshot = plan.travelEstimateSnapshot as Partial<AuditTravelEstimate> | null
   const special = plan.auditStage === 'SPECIAL'
 
@@ -267,7 +315,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     reviewedDurationCode: special ? '' : `DUR-${plan.planNumber.replace(/\D/g, '')}`,
     reviewedDurationDays: Number(plan.reviewedDurationDays ?? 0),
     totalEffortHours: agenda.reduce((total, item) => total + item.durationHours, 0),
-    siteCode: extras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
+    siteCode: mergedExtras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
     siteName,
     siteAddress,
     primaryContactName: application?.contact?.name ?? '',
@@ -280,14 +328,14 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     leadAuditor,
     auditTeam: members.filter((member) => member.role !== 'Observer').map((member) => member.name),
     teamMembers: members,
-    auditTrailNote: extras.auditTrailNote ?? '',
-    teamConfirmed: extras.teamConfirmed ?? plan.status !== 'DRAFT',
+    auditTrailNote: mergedExtras.auditTrailNote ?? '',
+    teamConfirmed: mergedExtras.teamConfirmed ?? plan.status !== 'DRAFT',
     auditObjectives: plan.auditObjectives ?? '',
     scopeSummary: plan.scopeSummary ?? '',
-    status: statusOf(plan, extras),
+    status: statusOf(plan, mergedExtras),
     agendaActivities: agenda,
     siteAllocation: {
-      siteCode: extras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
+      siteCode: mergedExtras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
       siteName,
       onSitePersonnel: (site?.onSiteTeamMemberIds ?? []).map(nameOfMemberRow).filter((name): name is string => Boolean(name)),
       siteAddress,
@@ -299,17 +347,18 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
       platform: PLATFORM_FROM_BACKEND[plan.remotePlatform ?? ''] ?? 'Microsoft Teams',
       notes: plan.remoteNotes ?? '',
     },
-    travelNotes: extras.travelNotes ?? { details: '' },
+    travelNotes: mergedExtras.travelNotes ?? { details: '' },
     ...(snapshot && snapshot.mode && snapshot.lines ? { travelEstimate: snapshot as AuditTravelEstimate } : {}),
     teamDeclarations: {
       availabilityConfirmed: plan.teamAvailabilityConfirmed,
       noConflictsDeclared: plan.teamImpartialityConfirmed,
     },
     events,
-    competenceLoggedFor: extras.competenceLoggedFor,
-    checklistIds: extras.checklistIds,
+    competenceLoggedFor: mergedExtras.competenceLoggedFor,
+    checklistIds: mergedExtras.checklistIds,
     execution,
-    stageReport: extras.stageReport,
+    // The service records the acknowledging person as `name`; the pages read `by`.
+    stageReport: withAcknowledger(mergedExtras.stageReport),
     version: 1,
     createdAt: plan.createdAt,
     updatedAt: plan.updatedAt,
@@ -340,6 +389,21 @@ export function payloadFromPlan(plan: AuditPlan): Record<string, unknown> {
     remoteNotes: plan.remoteActivities.notes || null,
     teamAvailabilityConfirmed: plan.teamDeclarations.availabilityConfirmed,
     teamImpartialityConfirmed: plan.teamDeclarations.noConflictsDeclared,
+    executionSharedData: {
+      execution: plan.execution,
+      stageReport: plan.stageReport,
+      travelNotes: plan.travelNotes,
+      events: plan.events,
+      competenceLoggedFor: plan.competenceLoggedFor,
+      checklistIds: plan.checklistIds,
+      auditTrailNote: plan.auditTrailNote,
+      teamConfirmed: plan.teamConfirmed,
+      siteCode: plan.siteCode,
+      agendaAuditors: plan.agendaActivities.map((item) => item.auditors),
+      ...(plan.status === 'In progress' || plan.status === 'Under review' || plan.status === 'Completed'
+        ? { lifecycle: plan.status }
+        : {}),
+    },
     teamMembers: team.map((member) => ({ employeeProfileId: member.id, role: TEAM_ROLE_OF_LABEL[member.role] ?? 'AUDITOR' })),
     agendaItems: plan.agendaActivities.map((item, index) => ({
       sequenceOrder: index + 1,

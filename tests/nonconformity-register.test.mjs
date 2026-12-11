@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { fakeAuditStore } from './fake-audit-store.mjs'
 
 function load(path, extra = {}) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -180,19 +181,19 @@ test('a closed item without a verification record does not show verification as 
 
 // ---- the mutator cannot go around the gates ----
 function loadApi(records = [], plans = [plan]) {
-  const store = new Map()
-  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v) }
+  const store = fakeAuditStore()
   const source = readFileSync(new URL('../src/lib/api/cabNonconformitiesApi.ts', import.meta.url), 'utf8')
   const exports = {}
   const mods = {
     '@/lib/api/nonconformityRegister': nc,
     '@/lib/api/cabAuditReportingApi': { currentFindingsOwner: () => 'cab', listFindingRecords: () => records },
     '@/lib/api/cabAuditPlanningApi': { fetchAuditPlans: async () => plans },
-    '@/lib/authStorage': { getAuthSession: () => null },
+    '@/lib/api/auditStore': store,
+    '@/lib/authStorage': { getAuthSession: () => null, isAuditClientSession: () => false },
   }
   runInNewContext(
     ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
-    { exports, require: (m) => mods[m], localStorage, Date, Math, Number, String, Array, Set, JSON, Promise, Map, Error },
+    { exports, require: (m) => mods[m], Date, Math, Number, String, Array, Set, JSON, Promise, Map, Error },
   )
   return { api: exports, store }
 }
@@ -200,12 +201,12 @@ function loadApi(records = [], plans = [plan]) {
 test('updateNonconformity refuses submit and close that skip the rules, even with no event', async () => {
   const { api, store } = loadApi()
   const base = { ...raise(), cabId: 'cab' }
-  store.set('icasco_cab_nonconformities_v1', JSON.stringify([base]))
+  store.state.ncs = [base]
   await assert.rejects(api.updateNonconformity(base.id, { status: 'closed' }), /notSubmitted/)
   await assert.rejects(api.updateNonconformity(base.id, { status: 'submitted' }, { code: 'submitted' }), /correction/)
   await assert.rejects(api.updateNonconformity(base.id, { status: 'closed' }, { code: 'closed' }), /notSubmitted/)
   await assert.rejects(api.updateNonconformity(base.id, {}, { code: 'revision' }), /notSubmitted/)
-  assert.equal(JSON.parse(store.get('icasco_cab_nonconformities_v1'))[0].status, 'open')
+  assert.equal(store.state.ncs[0].status, 'open')
   // fill everything, submit, then close
   await api.setNonconformityEvidence(base.id, complete().evidence)
   const fields = { correction: 'Fixed', rootCause: 'Gap', correctiveAction: 'Retrain', responsiblePerson: 'Sara', targetDate: '2026-12-01' }
@@ -221,7 +222,7 @@ test('updateNonconformity refuses submit and close that skip the rules, even wit
 test('evidence persists with the nonconformity and is kept across a reload', async () => {
   const { api, store } = loadApi()
   const base = { ...raise(), cabId: 'cab' }
-  store.set('icasco_cab_nonconformities_v1', JSON.stringify([base]))
+  store.state.ncs = [base]
   await api.setNonconformityEvidence(base.id, complete().evidence)
   assert.equal(api.listStoredNonconformities()[0].evidence[0].name, 'a.pdf')
 })

@@ -7,6 +7,7 @@ import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useDecisionsTourSteps } from '@/config/decisionsTourSteps'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
+import { SelectField } from '@/components/ui/Select'
 import { AppIcon, EyeIcon, SearchIcon, DownloadTrayIcon } from '@/components/icons'
 import { decisionsToCsv, downloadCsv, getDecisionQueue } from '@/lib/api/cabDecisionsApi'
 import type { DecisionQueueItem } from '@/lib/api/cabDecisionsApi'
@@ -18,7 +19,7 @@ function toIsoDate(date: Date | null): string | undefined {
 }
 
 export function CabDecisionQueuePage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const tourSteps = useDecisionsTourSteps()
   const [items, setItems] = useState<DecisionQueueItem[]>([])
@@ -84,30 +85,37 @@ export function CabDecisionQueuePage() {
     load({ search: '', country: 'all', status: 'all', period: emptyPeriod })
   }
 
+  const statusLabel = (reviewStatus: string, fallback: string) =>
+    t(`cab.decisions.statuses.${reviewStatus}`, fallback)
+  const countryLabel = (value: string) => t(`cab.decisions.countries.${value}`, value)
+  const formatDate = (raw: string | undefined, fallback: string) =>
+    raw ? new Date(`${raw.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+
   const getStatusBadge = (reviewStatus: string, label: string) => {
+    const text = statusLabel(reviewStatus, label)
     switch (reviewStatus) {
       case 'decided_granted':
         return (
           <span className="inline-flex items-center justify-center rounded-[4px] bg-[#dcfce7] px-3 py-1 text-[12px] font-medium text-[#15803d] whitespace-nowrap">
-            {label}
+            {text}
           </span>
         )
       case 'ready_for_decision':
         return (
           <span className="inline-flex items-center justify-center rounded-[4px] bg-[#e8edfc] px-3 py-1 text-[12px] font-medium text-primary whitespace-nowrap">
-            {label}
+            {text}
           </span>
         )
       case 'decided_refused':
         return (
           <span className="inline-flex items-center justify-center rounded-[4px] bg-[#fee2e2] px-3 py-1 text-[12px] font-medium text-[#dc2626] whitespace-nowrap">
-            {label}
+            {text}
           </span>
         )
       default:
         return (
           <span className="inline-flex items-center justify-center rounded-[4px] bg-[#fef9c3] px-3 py-1 text-[12px] font-medium text-[#a16207] whitespace-nowrap">
-            {label}
+            {text}
           </span>
         )
     }
@@ -166,7 +174,7 @@ export function CabDecisionQueuePage() {
                     <DateRangePicker
                       value={period}
                       onChange={setPeriod}
-                      placeholder="DD/MM/YYYY - DD/MM/YYYY"
+                      placeholder={t('cab.decisions.periodPlaceholder', 'DD/MM/YYYY - DD/MM/YYYY')}
                     />
                   </div>
 
@@ -175,16 +183,16 @@ export function CabDecisionQueuePage() {
                     <label className="text-[13px] font-medium text-neutral-800">
                       {t('cab.decisions.country', 'Country')}
                     </label>
-                    <select
+                    <SelectField
                       value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] text-neutral-800 focus:border-primary focus:outline-none"
-                    >
-                      <option value="all">{t('common.all', 'All')}</option>
-                      <option value="Saudi Arabia">Saudi Arabia</option>
-                      <option value="United Arab Emirates">United Arab Emirates</option>
-                      <option value="Egypt">Egypt</option>
-                    </select>
+                      onChange={setCountry}
+                      options={[
+                        { value: 'all', label: t('common.all', 'All') },
+                        { value: 'Saudi Arabia', label: countryLabel('Saudi Arabia') },
+                        { value: 'United Arab Emirates', label: countryLabel('United Arab Emirates') },
+                        { value: 'Egypt', label: countryLabel('Egypt') },
+                      ]}
+                    />
                   </div>
 
                   {/* Status */}
@@ -192,17 +200,18 @@ export function CabDecisionQueuePage() {
                     <label className="text-[13px] font-medium text-neutral-800">
                       {t('cab.decisions.status', 'Status')}
                     </label>
-                    <select
+                    <SelectField
                       value={status}
-                      onChange={(e) => setStatus(e.target.value)}
-                      className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] text-neutral-800 focus:border-primary focus:outline-none"
-                    >
-                      <option value="all">{t('common.all', 'All')}</option>
-                      <option value="awaiting_technical_review">{t('cab.decisions.statuses.awaiting_technical_review', 'Awaiting technical review')}</option>
-                      <option value="ready_for_decision">{t('cab.decisions.statuses.ready_for_decision', 'Ready for decision')}</option>
-                      <option value="decided_granted">{t('cab.decisions.statuses.decided_granted', 'Granted')}</option>
-                      <option value="decided_refused">{t('cab.decisions.statuses.decided_refused', 'Refused')}</option>
-                    </select>
+                      onChange={setStatus}
+                      options={[
+                        { value: 'all', label: t('common.all', 'All') },
+                        { value: 'awaiting_technical_review', label: t('cab.decisions.statuses.awaiting_technical_review', 'Awaiting technical review') },
+                        { value: 'ready_for_decision', label: t('cab.decisions.statuses.ready_for_decision', 'Ready for decision') },
+                        { value: 'decided_granted', label: t('cab.decisions.statuses.decided_granted', 'Granted') },
+                        { value: 'decided_deferred', label: t('cab.decisions.statuses.decided_deferred', 'Deferred') },
+                        { value: 'decided_refused', label: t('cab.decisions.statuses.decided_refused', 'Refused') },
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -302,7 +311,7 @@ export function CabDecisionQueuePage() {
                               )}
                             </td>
                             <td className="p-[18px] text-center text-[15px] text-neutral-700">{row.decisionMakerName}</td>
-                            <td className="p-[18px] text-center text-[15px] text-neutral-700">{row.dueDate}</td>
+                            <td className="p-[18px] text-center text-[15px] text-neutral-700"><bdi>{formatDate(row.dueDateRaw, row.dueDate)}</bdi></td>
                           </tr>
                         ))
                       )}
@@ -369,7 +378,7 @@ export function CabDecisionQueuePage() {
                       </div>
                       <div>
                         <p className="text-[13px] font-medium text-neutral-500">{t('cab.decisions.country', 'Country')}</p>
-                        <p className="text-[15px] font-bold text-neutral-900">{selected.country}</p>
+                        <p className="text-[15px] font-bold text-neutral-900">{countryLabel(selected.country)}</p>
                       </div>
                     </div>
 
@@ -381,11 +390,11 @@ export function CabDecisionQueuePage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <p className="text-[13px] font-medium text-neutral-500">{t('cab.decisions.received', 'Received')}</p>
-                        <p className="text-[15px] font-bold text-neutral-900">{selected.receivedDate}</p>
+                        <p className="text-[15px] font-bold text-neutral-900"><bdi>{formatDate(selected.receivedDateRaw, selected.receivedDate)}</bdi></p>
                       </div>
                       <div>
                         <p className="text-[13px] font-medium text-neutral-500">{t('cab.decisions.due', 'Due')}</p>
-                        <p className="text-[15px] font-bold text-neutral-900">{selected.dueDate}</p>
+                        <p className="text-[15px] font-bold text-neutral-900"><bdi>{formatDate(selected.dueDateRaw, selected.dueDate)}</bdi></p>
                       </div>
                     </div>
 
@@ -398,7 +407,16 @@ export function CabDecisionQueuePage() {
               </CabTourStep>
 
               {/* Action Button at bottom */}
-              <div className="pt-6 border-t border-neutral-100">
+              <div className="flex flex-col gap-2 pt-6 border-t border-neutral-100">
+                {selected.reviewStatus === 'awaiting_technical_review' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/cab/decisions/${selected.id}/review`)}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-[8px] border border-primary bg-white px-4 text-[15px] font-semibold text-primary hover:bg-[#e8edfc] transition-all active:scale-[0.99]"
+                  >
+                    <span>{t('cab.decisions.startTechnicalReview', 'Start technical review')}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate(`/cab/decisions/${selected.id}`)}

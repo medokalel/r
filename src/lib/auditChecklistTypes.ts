@@ -1,7 +1,7 @@
 /**
  * Types for the CAB audit checklists: a read-only library of ready checklists
- * and the CAB's own editable copies. The page currently runs on
- * `lib/api/auditChecklistMockData.ts`; there is no backend endpoint yet.
+ * and the CAB's own editable copies. Both come from `/cab/audit-checklists`
+ * (`lib/api/auditChecklistsApi.ts`) in the `AuditChecklist` shape below.
  */
 export type ChecklistKind = 'STANDARD' | 'IMS' | 'STAGE1_READINESS' | 'CUSTOM'
 export type ChecklistStatus = 'ACTIVE' | 'ARCHIVED'
@@ -20,33 +20,6 @@ export interface Localized {
 export interface LocalizedList {
   en: string[]
   ar: string[]
-}
-
-/** One requirement as it ships in the library files (English and Arabic side by side). */
-export interface LibraryChecklistItemFile {
-  code: string
-  clause: string
-  title: Localized
-  requirement: Localized
-  guidance: Localized
-  evidence: LocalizedList
-  sampling: Localized | null
-  stages: AuditStage[]
-  mandatory: boolean
-  common: boolean
-}
-
-/** A library checklist file (`lib/api/auditChecklistLibrary/*.json`). */
-export interface LibraryChecklistFile {
-  key: string
-  standardCode: string
-  kind: ChecklistKind
-  standard: string
-  name: Localized
-  version: string
-  status: ChecklistReviewStatus
-  reviewNote: Localized
-  items: LibraryChecklistItemFile[]
 }
 
 /** One requirement in the shape the page edits: English and Arabic as separate fields. */

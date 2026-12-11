@@ -81,6 +81,32 @@
       },
       "cabNote": "Note from your certification body"
     },
+    "receipt": {
+      "title": "Payment receipt",
+      "status": {
+        "NONE": "Not uploaded yet",
+        "PENDING_REVIEW": "Under CAB review",
+        "APPROVED": "Payment verified",
+        "REJECTED": "Rejected — re-upload required"
+      },
+      "banner": {
+        "NONE": "Please upload your bank transfer receipt (PDF or image) so the certification body can verify your payment.",
+        "PENDING_REVIEW": "Your payment receipt has been sent to the certification body and is currently under review.",
+        "APPROVED": "Your payment receipt has been verified and approved by the certification body.",
+        "REJECTED": "Your payment receipt was rejected by the certification body. Please check the reason below and upload a corrected receipt."
+      },
+      "rejectionReason": "Rejection note from CAB",
+      "uploadedAt": "Uploaded on",
+      "reviewedAt": "Reviewed on",
+      "viewFile": "View / download receipt",
+      "defaultFileName": "Payment receipt",
+      "selectFile": "Choose receipt file (PDF, PNG, JPG, WEBP — max 10 MB)",
+      "selectedFile": "Selected file",
+      "uploadButton": "Upload payment receipt",
+      "reuploadButton": "Upload new receipt",
+      "uploading": "Uploading...",
+      "uploadSuccess": "Payment receipt uploaded successfully."
+    },
     "dialog": {
       "acceptTitle": "Accept the offer",
       "acceptBody": "You accept offer {{quotation}} as issued. The certification body will see your decision.",
@@ -134,9 +160,10 @@
       "notFoundTitle": "Audit plan not available",
       "notFoundSubtitle": "This plan was not sent to your account or does not exist.",
       "banner": {
-        "pending": "This plan is waiting for your confirmation. Review it, then confirm it or object to a team member.",
+        "pending": "This plan is waiting for your confirmation. Review it, then confirm it or submit an objection.",
         "confirmed": "You have confirmed this audit plan.",
-        "objected": "You objected to {{member}}. The certification body will review your objection."
+        "objected": "You objected to {{member}}. The certification body will review your objection.",
+        "objectedPlan": "You submitted an objection regarding the audit plan / schedule. The certification body will review and update the plan."
       },
       "sections": {
         "schedule": "Schedule",
@@ -170,17 +197,23 @@
       "scheduleEmpty": "The schedule will appear here once the certification body adds the agenda.",
       "confirm": {
         "confirmButton": "Confirm audit plan",
-        "objectButton": "Object to a team member"
+        "objectButton": "Submit an objection"
       },
       "objectionReason": "Your objection",
       "dialog": {
         "confirmTitle": "Confirm the audit plan",
         "confirmBody": "You confirm audit plan {{plan}} as scheduled. The certification body will see your confirmation.",
         "confirmSubmit": "Confirm plan",
-        "objectionTitle": "Object to a team member",
-        "objectionBody": "Choose the team member you object to and explain why. The certification body will see your objection.",
+        "objectionTitle": "Submit an objection",
+        "objectionBody": "Choose whether your objection concerns the plan/dates as a whole or a specific team member, and explain the reason.",
+        "objectionTargetLabel": "Objection type",
+        "objectionTargets": {
+          "PLAN": "Plan / Audit dates",
+          "TEAM_MEMBER": "Specific team member"
+        },
         "memberLabel": "Team member",
         "reasonLabel": "Reason for the objection",
+        "planReasonPlaceholder": "Explain the scheduling conflict or issue with the audit plan...",
         "reasonPlaceholder": "Explain why you object to this team member...",
         "reasonTooShort": "Please write at least 10 characters.",
         "objectionSubmit": "Submit objection"
@@ -276,7 +309,10 @@
       "clientId": "Client ID",
       "originalFinding": "Original finding",
       "yourResponse": "Your response",
-      "responseUnavailable": "Submitting a corrective-action response is not available in this version.",
+      "saved": "Your response was saved.",
+      "submitted": "Your response was sent to the certification body.",
+      "responseWithCab": "Your response is with the certification body for review.",
+      "responseClosed": "This nonconformity is closed.",
       "actions": "Corrective actions",
       "attachments": "Attachments",
       "activity": "Activity log"
@@ -2832,6 +2868,7 @@
       "clientConfirmedYes": "The client confirmed the dates and the team.",
       "clientConfirmedNo": "Waiting for the client's confirmation.",
       "clientObjection": "Client objected to {{name}}: \"{{reason}}\"",
+      "clientPlanObjection": "Client objected to the plan / dates: \"{{reason}}\"",
       "teamMemberFallback": "a team member",
       "teamDeclared": "Team availability and impartiality declarations",
       "teamDeclaredYes": "Availability confirmed and no conflicts declared.",
@@ -4326,6 +4363,12 @@
       "subtitle": "Plan the audit, allocate resources and prepare the agenda.",
       "checkReadiness": "Check readiness",
       "sendToClient": "Send to client",
+      "clientObjection": {
+        "planTitle": "Client objected to the audit plan / schedule",
+        "memberTitle": "Client objected to team member: {{member}}",
+        "reasonLabel": "Client reason",
+        "hint": "Update the schedule, agenda, or audit team below, then resend the plan to the client from the Review & Send step."
+      },
       "tour": {
         "header": {
           "title": "Audit Plan Overview",
@@ -6764,7 +6807,8 @@
         "awaiting_technical_review": "Awaiting technical review",
         "ready_for_decision": "Ready for decision",
         "decided_granted": "Granted",
-        "decided_refused": "Refused"
+        "decided_refused": "Refused",
+        "decided_deferred": "Deferred"
       },
       "tour": {
         "header": {
@@ -6787,6 +6831,13 @@
           "title": "Selected Decision Summary",
           "description": "Inspect client information, due dates, assigned decision maker, and click Open Decision to finalize the grant."
         }
+      },
+      "startTechnicalReview": "Start technical review",
+      "periodPlaceholder": "DD/MM/YYYY - DD/MM/YYYY",
+      "countries": {
+        "Saudi Arabia": "Saudi Arabia",
+        "United Arab Emirates": "United Arab Emirates",
+        "Egypt": "Egypt"
       }
     },
     "decisionDetails": {
@@ -6882,6 +6933,101 @@
           "title": "Decision Maker & Context Summary",
           "description": "Select an authorized independent decision maker and review application lifecycle details and technical recommendations."
         }
+      },
+      "reviewPendingBanner": "The technical reviewer must check every item of the file before a decision can be recorded.",
+      "reviewReturnedBanner": "This file was returned to the audit team for correction. Re-open the technical review once corrections are submitted.",
+      "startTechnicalReview": "Start technical review",
+      "recordedBy": "Recorded by",
+      "nextStep": {
+        "title": "Next step",
+        "grant": "Certification granted. Prepare and issue the certificate.",
+        "defer": "Decision deferred. Collect the missing evidence, then open a controlled correction to decide again.",
+        "refuse": "Certification refused. Any linked certificate draft has been withdrawn.",
+        "certificates": "Certificates"
+      },
+      "loadError": "Failed to load decision.",
+      "saveFailed": "Save failed. Your values were preserved.",
+      "selectOutcomeBefore": "Select an outcome before recording the decision.",
+      "recordedGrantToast": "Decision recorded ({{label}}). Certificate issuance is now enabled for this client.",
+      "recordedToast": "Decision recorded ({{label}}).",
+      "conflictImmutable": "This outcome was already recorded elsewhere. The immutable record is shown — corrections require a controlled version.",
+      "recordFailed": "Failed to record the decision.",
+      "correctionOpened": "Controlled correction version v{{version}} opened — every change stays traceable.",
+      "correctionFailed": "Failed to open correction version.",
+      "outcomes": {
+        "grant": "Grant",
+        "defer": "Defer",
+        "refuse": "Refuse"
+      },
+      "blockers": {
+        "technicalReview": "Technical review is not complete.",
+        "findings": "Unresolved findings: Critical and Major findings must be closed, and each Minor finding needs an accepted corrective-action plan before a grant can be recorded.",
+        "selectMaker": "Select an authorized decision-maker.",
+        "makerNotAuthorized": "Selected user is not authorized as decision-maker.",
+        "makerNotIndependent": "Decision-maker must be independent from the audit team.",
+        "rationale": "Rationale is required.",
+        "scope": "Confirmed scope is required.",
+        "date": "Decision date is required.",
+        "outcome": "Outcome is required."
+      },
+      "docTypes": {
+        "audit_report": "Audit report",
+        "technical_review": "Technical review",
+        "audit_findings": "Audit findings",
+        "client_submission": "Client submission",
+        "other": "Other"
+      },
+      "docStatuses": {
+        "Final": "Final",
+        "Open": "Open",
+        "Partial": "Partial"
+      },
+      "severities": {
+        "Critical": "Critical",
+        "Major": "Major",
+        "Minor": "Minor"
+      },
+      "findingStatusLabel": "Status",
+      "findingStatuses": {
+        "Open": "Open",
+        "Closed": "Closed",
+        "Accepted": "Accepted"
+      },
+      "stages": {
+        "Certification decision": "Certification decision",
+        "Audit completed": "Audit completed",
+        "Audit completed · Technical review pending": "Audit completed · Technical review pending",
+        "Technical review completed": "Technical review completed",
+        "Decision recorded": "Decision recorded"
+      },
+      "activities": {
+        "auditCompleted": "Audit completed",
+        "assignedMaker": "Assigned to decision maker",
+        "technicalReviewCompleted": "Technical review completed",
+        "certificateDraftCreated": "Certificate draft created",
+        "decisionRecorded": "Decision recorded ({{outcome}}) — v{{version}}",
+        "correctionOpened": "Controlled correction opened — v{{version}}",
+        "returnedCorrection": "Returned for correction ({{count}} item(s))"
+      },
+      "mockEvidence": {
+        "ev-1": "Audit Report - APP-0024",
+        "ev-2": "Technical Review Report",
+        "ev-3": "Findings Register",
+        "ev-4": "Management Response",
+        "ev-5": "Supporting Evidence"
+      },
+      "mockFindings": {
+        "F-0012": {
+          "requirement": "7.2 Competence",
+          "description": "Training records incomplete for critical staff."
+        },
+        "F-0015": {
+          "requirement": "8.5.1 Control of production",
+          "description": "Environmental monitoring results missing for Aug 2024."
+        }
+      },
+      "mockRecommendation": {
+        "default": "Grant certification subject to closure of outstanding findings (F-0012, F-0015)."
       }
     },
     "clientRegister": {
@@ -9148,14 +9294,51 @@
       "actionsTitle": "Quotation status",
       "hint": {
         "CREATED": "Review the quotation, then issue it to send it to the audit client. Issued quotations can no longer be edited.",
+        "DRAFT": "Update audit days, expenses, validity date, or notes for this new version, then issue it to send to the client.",
         "ISSUED": "The quotation has been issued. It can still be cancelled."
       },
       "note": "Note (optional)",
       "action": {
         "issue": "Issue to client",
+        "reissue": "Issue & resend (v{{version}})",
+        "reopen": "Edit for new version & resend",
         "accept": "Client accepted",
         "reject": "Client rejected",
         "cancel": "Cancel quotation"
+      },
+      "reopenForNewVersion": "Edit for new version (v{{version}}) & resend",
+      "createBrandNewQuotation": "Create new quotation from scratch",
+      "creatingBrandNewBanner": "Preparing a brand-new quotation from scratch. The previous rejected quotation remains preserved in the register.",
+      "backToRejectedQuotation": "Back to previous quotation",
+      "editingNewVersionBanner": "Preparing new version (v{{version}}): update audit days, charges, validity date, or notes below, then issue to resend to the client.",
+      "previousRejectionReason": "Previous client rejection reason",
+      "paymentBadge": {
+        "NONE": "Awaiting payment",
+        "PENDING_REVIEW": "Receipt under review",
+        "APPROVED": "Paid",
+        "REJECTED": "Receipt rejected"
+      },
+      "receipt": {
+        "title": "Client payment receipt review",
+        "status": {
+          "NONE": "Awaiting client upload",
+          "PENDING_REVIEW": "Pending review",
+          "APPROVED": "Approved",
+          "REJECTED": "Rejected"
+        },
+        "awaitingUpload": "The client has accepted this quotation and has not uploaded the payment receipt yet.",
+        "defaultFileName": "Payment receipt",
+        "uploadedAt": "Uploaded on",
+        "viewFile": "Preview / Download",
+        "approvedBanner": "Payment receipt approved and verified.",
+        "rejectedBanner": "Payment receipt rejected — waiting for the client to upload a new receipt.",
+        "noteLabel": "Review / rejection note",
+        "notePlaceholder": "Add a note (required when rejecting the receipt)...",
+        "rejectNoteRequired": "Please enter the rejection reason (at least 3 characters) so the client can upload a corrected receipt.",
+        "approveButton": "Approve payment",
+        "rejectButton": "Reject receipt with note",
+        "previewFile": "Preview",
+        "downloadFile": "Download"
       },
       "confirm": {
         "accept": "Record that the client accepted this quotation?",
@@ -9510,7 +9693,8 @@
       "archive": "Archive",
       "restore": "Restore",
       "delete": "Delete",
-      "deleteConfirm": "Delete the checklist \"{{name}}\"? This cannot be undone.",
+      "deleteTitle": "Delete this checklist?",
+      "deleteBody": "\"{{name}}\" will be deleted permanently. This cannot be undone.",
       "discardConfirm": "You have unsaved changes. Close without saving?",
       "copied": "A copy was added to My checklists.",
       "defaultSet": "Default checklist updated.",
@@ -10138,48 +10322,6 @@
           "estimatedValue": "Estimated value (SAR)",
           "source": "Source",
           "owner": "Owner"
-        }
-      },
-      "agreementTerms": {
-        "title": "Agreement terms",
-        "subtitle": "The certification agreement your clients sign: bilingual sections with variables, filled for each client.",
-        "breadcrumbHub": "Application Hub",
-        "breadcrumbSettings": "Settings",
-        "restoreDefault": "Restore default text",
-        "save": "Save",
-        "saved": "Saved",
-        "bannerTitle": "Default text: draft for the product owner's review",
-        "bannerDesc": "The default text covers the obligations of ISO/IEC 17021-1 clause 5.1.2 in our own words. Have it reviewed by your legal adviser and adapt it to your rules before using it with clients.",
-        "versionMeta": "Version {{version}}, saved by {{savedBy}} on {{savedAt}}",
-        "gate": {
-          "title": "Audit plan gate",
-          "subtitle": "What happens when a Stage 1, Stage 2 or recertification plan is sent and the client has no active agreement.",
-          "blockTitle": "Block (recommended)",
-          "blockDesc": "The plan cannot be sent until the agreement is active.",
-          "warnTitle": "Warn",
-          "warnDesc": "The plan is sent and a warning is shown."
-        },
-        "sectionsTitle": "Sections",
-        "addSection": "Add section",
-        "untitledSection": "Untitled section",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
-        "deleteSection": "Delete section",
-        "titleEn": "Title (English)",
-        "titleAr": "Title (Arabic)",
-        "textEn": "Text (English)",
-        "textAr": "Text (Arabic)",
-        "variables": {
-          "title": "Variables",
-          "subtitle": "Click a variable to insert it where your cursor is. Each agreement fills it with the client's value.",
-          "selectClient": "Select a client",
-          "noClients": "No registered clients yet",
-          "fillWith": "Fill the variables with",
-          "sampleValues": "Sample values",
-          "showPreview": "Show preview",
-          "hidePreview": "Hide preview",
-          "previewTitle": "Live agreement preview",
-          "previewSubtitle": "Interpolated with the selected client preset"
         }
       },
       "certificationAgreements": {
@@ -11446,6 +11588,123 @@
           }
         }
       }
+    },
+    "agreementTerms": {
+      "title": "Agreement terms",
+      "subtitle": "The certification agreement your clients sign: bilingual sections with variables, filled for each client.",
+      "breadcrumbHub": "Application Hub",
+      "breadcrumbSettings": "Settings",
+      "restoreDefault": "Restore default text",
+      "save": "Save",
+      "saved": "Saved",
+      "bannerTitle": "Default text: draft for the product owner's review",
+      "bannerDesc": "The default text covers the obligations of ISO/IEC 17021-1 clause 5.1.2 in our own words. Have it reviewed by your legal adviser and adapt it to your rules before using it with clients.",
+      "versionMeta": "Version {{version}}, saved by {{savedBy}} on {{savedAt}}",
+      "gate": {
+        "title": "Audit plan gate",
+        "subtitle": "What happens when a Stage 1, Stage 2 or recertification plan is sent and the client has no active agreement.",
+        "blockTitle": "Block (recommended)",
+        "blockDesc": "The plan cannot be sent until the agreement is active.",
+        "warnTitle": "Warn",
+        "warnDesc": "The plan is sent and a warning is shown."
+      },
+      "sectionsTitle": "Sections",
+      "addSection": "Add section",
+      "untitledSection": "Untitled section",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "deleteSection": "Delete section",
+      "titleEn": "Title (English)",
+      "titleAr": "Title (Arabic)",
+      "textEn": "Text (English)",
+      "textAr": "Text (Arabic)",
+      "variables": {
+        "title": "Variables",
+        "subtitle": "Click a variable to insert it where your cursor is. Each agreement fills it with the client's value.",
+        "selectClient": "Select a client",
+        "noClients": "No registered clients yet",
+        "fillWith": "Fill the variables with",
+        "sampleValues": "Sample values",
+        "showPreview": "Show preview",
+        "hidePreview": "Hide preview",
+        "previewTitle": "Live agreement preview",
+        "previewSubtitle": "Interpolated with the selected client preset"
+      }
+    },
+    "decisionReview": {
+      "title": "Technical review",
+      "statusCompleted": "Completed",
+      "statusReturned": "Returned for correction",
+      "statusInProgress": "In progress",
+      "backToDecision": "Decision file",
+      "step1": "Technical review checklist",
+      "step2": "Certification decision",
+      "completedInfo": "Technical review completed by",
+      "goToDecision": "Go to decision",
+      "manualInfo": "Nothing on this page is verified automatically. The reviewer must mark each item as Satisfactory or Needs correction. Items that need correction require a comment and send the file back to the audit team.",
+      "cat": {
+        "evidence": "Evidence documents",
+        "findings": "Findings (nonconformities)",
+        "audit": "Audit conduct",
+        "scope": "Scope",
+        "recommendation": "Audit team recommendation"
+      },
+      "ok": "Satisfactory",
+      "needsCorrection": "Needs correction",
+      "pending": "Not reviewed",
+      "commentPlaceholder": "Describe what must be corrected…",
+      "reviewer": "Technical reviewer",
+      "selectReviewer": "Select reviewer…",
+      "reviewerNotIndependent": "Part of the audit team — cannot review this file",
+      "progress": "Review progress",
+      "complete": "Complete review & continue to decision",
+      "completing": "Completing…",
+      "return": "Return for correction",
+      "returning": "Returning…",
+      "markRemaining": "Mark remaining OK",
+      "save": "Save progress",
+      "saved": "Review progress saved.",
+      "returned": "File returned to the audit team for correction.",
+      "rules": "Completing requires every item marked Satisfactory and an independent reviewer. Returning requires a comment on each item that needs correction.",
+      "itemGuidance": {
+        "evidence": "Confirm the document is complete, final and consistent with the audit records.",
+        "findingMajor": "Major nonconformity: correction and corrective action must be verified as effective before granting.",
+        "findingMinor": "Minor nonconformity: an accepted corrective action plan or verified closure is required."
+      },
+      "items": {
+        "au_stages": {
+          "title": "Stage 1 and Stage 2 audits conducted as planned",
+          "guidance": "Audit programme, dates and duration match the approved audit plan."
+        },
+        "au_team": {
+          "title": "Audit team competence",
+          "guidance": "Team members were competent for the scheme and technical area, and impartial."
+        },
+        "au_coverage": {
+          "title": "All requirements and sites covered",
+          "guidance": "The audit covered every clause and site in scope, with sufficient objective evidence."
+        },
+        "sc_scope": {
+          "title": "Proposed scope is accurate",
+          "guidance": "The scope wording reflects the activities and sites actually audited."
+        },
+        "rc_consistent": {
+          "title": "Audit team recommendation is supported by evidence",
+          "guidance": "The recommendation is consistent with the findings and the audit conclusions."
+        }
+      }
+    },
+    "quotationDiscount": {
+      "label": "Discount (%) — optional",
+      "placeholder": "No discount",
+      "hint": "Enter the percentage or the final total — the other is calculated. Total before discount: {{total}} (VAT included). Leave both empty for no discount.",
+      "invalid": "The final total must be between 0 and {{total}} (discount 0–100%).",
+      "discount": "Discount",
+      "subtotalBefore": "Subtotal before discount",
+      "totalBefore": "Total before discount",
+      "totalAfter": "Total after discount",
+      "inclusiveTax": "Totals include VAT ({{rate}}%).",
+      "finalTotalLabel": "Final total after discount"
     }
   },
   "signAgreement": {
@@ -11520,7 +11779,14 @@
       "agreementSigned": "The client signed agreement {{reference}}: waiting for your countersignature",
       "informationResponded": "The client responded to the information request on {{reference}}",
       "auditPlanSent": "Audit plan {{reference}} is waiting for your confirmation",
-      "auditPlanAcknowledged": "The client confirmed audit plan {{reference}}"
+      "auditPlanAcknowledged": "The client confirmed audit plan {{reference}}",
+      "auditPlanObjected": "The client submitted an objection on audit plan {{reference}}",
+      "nonconformityRaised": "Nonconformity {{reference}} was raised: your corrective-action response is due",
+      "nonconformityResponded": "The client sent a corrective-action response for {{reference}}",
+      "stageReportIssued": "The stage report for audit {{reference}} was issued",
+      "receiptUploaded": "The client uploaded a payment receipt for quotation {{reference}}",
+      "receiptApproved": "Your payment receipt for offer {{reference}} has been approved",
+      "receiptRejected": "Your payment receipt for offer {{reference}} was rejected — please re-upload"
     }
   }
 }

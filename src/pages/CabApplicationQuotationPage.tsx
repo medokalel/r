@@ -8,7 +8,7 @@ import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgres
 import { buildCabWorkflowSteps } from '@/lib/workflowSteps'
 import { TravelEstimatePanel } from '@/components/dashboard/cab/travelPolicy/TravelEstimatePanel'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
-import { QuotationStatusBadge, QuotationView } from '@/components/dashboard/cab/QuotationView'
+import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView } from '@/components/dashboard/cab/QuotationView'
 import { AppIcon, DownloadIcon } from '@/components/icons'
 import { downloadExcelCsv } from '@/lib/tableTools'
 import { Button } from '@/components/ui/Button'
@@ -63,6 +63,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [studies, setStudies] = useState('1')
   const [fte, setFte] = useState('')
   const [creating, setCreating] = useState(false)
+  const [creatingNewAfterReject, setCreatingNewAfterReject] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const today = useMemo(() => toIsoDate(new Date()), [])
   const personnel = useMemo(() => getStoredPersonnel(), [])
@@ -153,6 +154,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           internalNotes: `${t('cab.applications.quotation.stats.auditTeam')}: ${auditors.join(', ')}${experts.length ? ` | ${t('cab.quotationEditor.technicalExperts')}: ${experts.join(', ')}` : ''}`,
         }),
       )
+      setCreatingNewAfterReject(false)
     } catch (failure) {
       setCreateError(failure instanceof ApiError ? failure.message : t('errors.generic'))
     } finally {
@@ -301,10 +303,15 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
       <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-[22px] font-bold text-black">{t('cab.applications.quotation.title')}</h1>
-              {quotation ? <QuotationStatusBadge status={quotation.status} /> : (
-                <span className="rounded bg-[#e8edfc] px-2 py-1 text-[11px] font-semibold text-primary">{t('cab.applications.quotation.status.inProgress')}</span>
+              {quotation && !creatingNewAfterReject ? (
+                <>
+                  <QuotationStatusBadge status={quotation.status} />
+                  <QuotationPaymentBadge quotation={quotation} />
+                </>
+              ) : (
+                <span className="rounded-full bg-[#e8edfc] px-2.5 py-1 text-[11px] font-semibold text-primary">{t('cab.applications.quotation.status.inProgress')}</span>
               )}
             </div>
             <p className="mt-2 text-[13px]">{t('cab.applications.quotation.subtitle')}</p>
@@ -330,16 +337,33 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           receivedOn={application.submittedAt || application.createdAt}
           statusLabel={t('cab.quotationEditor.status')}
         />
-        {quotation && (
+        {quotation && !creatingNewAfterReject && (
           <section className="rounded-[10px] border border-[#ececec] bg-white px-5 py-4">
             <h2 className="text-[14px] font-semibold">{t('cab.quotationFlow.internalApproval', 'Internal approval')} <span className="ms-2 rounded bg-neutral-100 px-2 py-1 text-[11px] font-normal text-neutral-500">{t('cab.quotationFlow.approvalUnavailable', 'Not available')}</span></h2>
             <p className="mt-1 text-[12px] text-neutral-500">{t('cab.quotationFlow.approvalNotProvided', 'Internal approval details are not provided for this quotation.')}</p>
           </section>
         )}
-        {quotation ? (
-          <QuotationView key={`${quotation.id}-${quotation.updatedAt}-${quotation.status}`} quotation={quotation} onChange={(next) => setQuotation(next.status === 'CANCELLED' ? null : next)} />
+        {quotation && !creatingNewAfterReject ? (
+          <QuotationView
+            key={`${quotation.id}-${quotation.updatedAt}-${quotation.status}`}
+            quotation={quotation}
+            onChange={(next) => setQuotation(next.status === 'CANCELLED' ? null : next)}
+            onCreateNew={() => {
+              setStep(1)
+              setCreateError(null)
+              setCreatingNewAfterReject(true)
+            }}
+          />
         ) : (
           <>
+            {creatingNewAfterReject && quotation && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#dbe6ff] bg-[#f4f7ff] px-4 py-3 text-[13px] text-neutral-800">
+                <p className="font-medium text-primary">{t('cab.quotationFlow.creatingBrandNewBanner')}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => setCreatingNewAfterReject(false)}>
+                  {t('cab.quotationFlow.backToRejectedQuotation')}
+                </Button>
+              </div>
+            )}
             {progress}
             {preparation}
           </>

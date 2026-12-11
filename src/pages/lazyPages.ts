@@ -204,3 +204,4 @@ export const CabCertificationAgreementsPage = lazyNamed(() => import('@/pages/Ca
 export const CabCertificationAgreementDetailsPage = lazyNamed(() => import('@/pages/CabCertificationAgreementDetailsPage'), 'CabCertificationAgreementDetailsPage')
 export const CabCertificationAgreementEditPage = lazyNamed(() => import('@/pages/CabCertificationAgreementEditPage'), 'CabCertificationAgreementEditPage')
 export const CabCertificationAgreementCountersignPage = lazyNamed(() => import('@/pages/CabCertificationAgreementCountersignPage'), 'CabCertificationAgreementCountersignPage')
+export const CabDecisionReviewPage = lazyNamed(() => import('@/pages/CabDecisionReviewPage'), 'CabDecisionReviewPage')

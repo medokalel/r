@@ -3,6 +3,19 @@ import { authorizedRequest } from '@/lib/api/authorizedClient'
 export const QUOTATION_CURRENCIES = ['SAR', 'USD', 'EGP', 'EUR', 'GBP'] as const
 
 export type QuotationStatus = 'CREATED' | 'DRAFT' | 'ISSUED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
+export type PaymentReceiptStatus = 'NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+
+export interface PaymentReceiptInfo {
+  status: PaymentReceiptStatus
+  fileUrl: string | null
+  fileName: string | null
+  originalName: string | null
+  mimeType: string | null
+  fileSize: number | null
+  uploadedAt: string | null
+  reviewNote: string | null
+  reviewedAt: string | null
+}
 
 export interface CabPricingConfig {
   id: string
@@ -35,7 +48,10 @@ export interface QuotationEvent {
 export interface Quotation {
   id: string
   applicationId: string
+  applicationNumber?: string | null
+  clientName?: string | null
   quotationNumber: string | null
+  version?: number
   status: QuotationStatus
   cabName: string | null
   standardCodesUsed: string[]
@@ -55,13 +71,33 @@ export interface Quotation {
   taxRate: string
   taxAmount: string
   totalAmount: string
+  /** Optional quotation-wide discount (CAB only; stripped from the client view). */
+  discountPercent?: string
+  discountAmount?: string
+  subtotalBeforeDiscount?: string
+  /** Tax-inclusive total before the discount — visible to the client. */
+  totalBeforeDiscount?: string
+  /** Client view only: whether a discount was applied. */
+  hasDiscount?: boolean
   isProvisional: boolean
   provisionalDisclaimer: string | null
   events: QuotationEvent[]
   createdAt: string
   updatedAt: string
-  /** The CAB's message to the client; only present on the client's copy. */
+  /** The CAB's message to the client. */
   notes?: string | null
+  rejectionReason?: string | null
+  rejectedAt?: string | null
+  lastRejection?: { reason: string | null; at: string } | null
+  paymentReceipt?: PaymentReceiptInfo
+  receiptStatus?: PaymentReceiptStatus
+  receiptFileUrl?: string | null
+  receiptFileName?: string | null
+  receiptMimeType?: string | null
+  receiptFileSize?: number | null
+  receiptUploadedAt?: string | null
+  receiptReviewNote?: string | null
+  receiptReviewedAt?: string | null
 }
 
 export interface QuotationList {
@@ -85,6 +121,8 @@ export interface CreateQuotationPayload {
 export interface UpdateQuotationPayload {
   travelExpenses?: number
   taxRate?: number
+  /** 0-100; 0 removes the discount. */
+  discountPercent?: number
   additionalItems?: QuotationItem[]
   offerEndDate?: string | null
   notes?: string | null
@@ -170,13 +208,23 @@ export function overrideEventDays(quotationId: string, eventId: string, appliedD
   })
 }
 
-export type QuotationTransition = 'issue' | 'accept' | 'reject' | 'cancel'
+export type QuotationTransition = 'issue' | 'accept' | 'reject' | 'cancel' | 'reopen'
 
-/** issue: CREATED→ISSUED · accept/reject: ISSUED→ACCEPTED/REJECTED · cancel: CREATED|ISSUED→CANCELLED. */
+/** issue: CREATED|DRAFT→ISSUED · reopen: REJECTED→DRAFT · accept/reject: ISSUED→ACCEPTED/REJECTED · cancel: →CANCELLED. */
 export function transitionQuotation(
   quotationId: string,
   action: QuotationTransition,
   note?: string,
 ): Promise<Quotation> {
   return authorizedRequest(`${quotationPath(quotationId)}/${action}`, json({ note: note?.trim() || null }))
+}
+
+export function reviewPaymentReceipt(
+  quotationId: string,
+  payload: { status: 'APPROVED' | 'REJECTED'; note?: string },
+): Promise<Quotation> {
+  return authorizedRequest(`${quotationPath(quotationId)}/receipt/review`, json({
+    status: payload.status,
+    note: payload.note?.trim() || null,
+  }))
 }

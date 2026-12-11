@@ -67,6 +67,7 @@ export const ROUTES = {
   cabQuotationApproval: "/cab/quotations/approval",
   cabDecisions: "/cab/decisions",
   cabDecisionDetails: "/cab/decisions/:decisionId",
+  cabDecisionReview: "/cab/decisions/:decisionId/review",
   cabCompetence: "/cab/competence",
   cabImpartiality: "/cab/impartiality",
   cabTeamAvailability: "/cab/team-availability",

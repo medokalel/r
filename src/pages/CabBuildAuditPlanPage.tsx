@@ -431,6 +431,38 @@ export function CabBuildAuditPlanPage() {
           />
         </CabTourStep>
 
+        {plan.execution?.preparation?.clientResponse?.decision === 'objection' && (
+          <div
+            role="alert"
+            className="rounded-[12px] border border-[#fecaca] bg-[#fef2f2] p-4 text-[13px] text-[#991b1b]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-[#b91c1c]">
+                {plan.execution.preparation.clientResponse.objectionType === 'PLAN' ||
+                !plan.execution.preparation.clientResponse.memberName
+                  ? t('cab.buildAuditPlan.clientObjection.planTitle')
+                  : t('cab.buildAuditPlan.clientObjection.memberTitle', {
+                      member: plan.execution.preparation.clientResponse.memberName,
+                    })}
+              </p>
+              {plan.execution.preparation.clientResponse.at && (
+                <span className="text-[12px] text-[#b91c1c]">
+                  <bdi>{new Date(plan.execution.preparation.clientResponse.at).toLocaleString(i18n.language)}</bdi>
+                </span>
+              )}
+            </div>
+            {plan.execution.preparation.clientResponse.reason && (
+              <p dir="auto" className="mt-1.5 whitespace-pre-line text-start text-[#7f1d1d]">
+                <span className="font-semibold">{t('cab.buildAuditPlan.clientObjection.reasonLabel')}:</span>{' '}
+                {plan.execution.preparation.clientResponse.reason}
+              </p>
+            )}
+            <p className="mt-2 text-[12px] text-[#991b1b]">
+              {t('cab.buildAuditPlan.clientObjection.hint')}
+            </p>
+          </div>
+        )}
+
         <RescheduleAuditPlanModal
           isOpen={isChangeModalOpen}
           startDate={proposedStartDate}

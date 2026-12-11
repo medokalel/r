@@ -4,12 +4,11 @@ import type {
   ChecklistFilters,
   ChecklistItem,
   ChecklistItemGroup,
-  LibraryChecklistFile,
 } from '@/lib/auditChecklistTypes'
 
 /**
- * Pure helpers behind the audit checklists page: mapping the library files,
- * copying, filtering, grouping and validating. Kept free of React and of
+ * Pure helpers behind the audit checklists page: filtering, grouping,
+ * editing and validating. Kept free of React and of
  * value imports so it can be unit-tested on its own.
  */
 
@@ -54,43 +53,6 @@ export function listToLines(list: string[]): string {
   return list.join('\n')
 }
 
-/** Maps a library file (bilingual objects) to the flat shape the page works with. */
-export function libraryFileToChecklist(file: LibraryChecklistFile): AuditChecklist {
-  return {
-    id: file.key,
-    source: 'library',
-    kind: file.kind,
-    status: 'ACTIVE',
-    isDefault: false,
-    reviewStatus: file.status,
-    reviewNote: file.reviewNote,
-    standardCode: file.standardCode,
-    standardLabel: file.standard,
-    name: file.name.en,
-    nameAr: file.name.ar,
-    description: '',
-    version: file.version,
-    items: file.items.map((item) => ({
-      id: `${file.key}:${item.code}`,
-      code: item.code,
-      clause: item.clause,
-      title: item.title.en,
-      titleAr: item.title.ar,
-      requirement: item.requirement.en,
-      requirementAr: item.requirement.ar,
-      guidance: item.guidance.en,
-      guidanceAr: item.guidance.ar,
-      evidencePrompts: [...item.evidence.en],
-      evidencePromptsAr: [...item.evidence.ar],
-      samplingHint: item.sampling?.en ?? '',
-      samplingHintAr: item.sampling?.ar ?? '',
-      stages: [...item.stages],
-      mandatory: item.mandatory,
-      common: item.common,
-    })),
-  }
-}
-
 export function createBlankItem(): ChecklistItem {
   return {
     id: createLocalId('item'),
@@ -112,53 +74,6 @@ export function createBlankItem(): ChecklistItem {
   }
 }
 
-export function createCustomChecklist(input: {
-  name: string
-  standardCode: string
-  standardLabel?: string
-}): AuditChecklist {
-  return {
-    id: createLocalId('checklist'),
-    source: 'cab',
-    kind: 'CUSTOM',
-    status: 'ACTIVE',
-    isDefault: false,
-    reviewStatus: null,
-    reviewNote: null,
-    standardCode: normalizeStandardCode(input.standardCode.trim()),
-    standardLabel: input.standardLabel?.trim() ?? '',
-    name: input.name.trim(),
-    nameAr: '',
-    description: '',
-    version: '1',
-    items: [],
-  }
-}
-
-/** An editable copy (library or CAB checklist) with fresh ids; never the default. */
-export function copyChecklist(source: AuditChecklist, suffix: { en: string; ar: string }): AuditChecklist {
-  const id = createLocalId('checklist')
-  return {
-    ...source,
-    id,
-    source: 'cab',
-    status: 'ACTIVE',
-    isDefault: false,
-    reviewStatus: null,
-    reviewNote: null,
-    version: '1',
-    name: `${source.name} ${suffix.en}`.trim(),
-    nameAr: source.nameAr ? `${source.nameAr} ${suffix.ar}`.trim() : '',
-    items: source.items.map((item, index) => ({
-      ...item,
-      id: `${id}:${index + 1}`,
-      stages: [...item.stages],
-      evidencePrompts: [...item.evidencePrompts],
-      evidencePromptsAr: [...item.evidencePromptsAr],
-    })),
-  }
-}
-
 /** Active default first, then by name. */
 export function sortChecklists(list: AuditChecklist[]): AuditChecklist[] {
   return [...list].sort((a, b) => {
@@ -175,27 +90,6 @@ export function filterChecklists(list: AuditChecklist[], filters: ChecklistFilte
     return `${checklist.name} ${checklist.nameAr} ${checklist.standardCode} ${checklist.standardLabel}`
       .toLowerCase()
       .includes(query)
-  })
-}
-
-/** Marks one active checklist as the default for its standard and clears the others. */
-export function setDefaultChecklist(list: AuditChecklist[], id: string): AuditChecklist[] {
-  const target = list.find((checklist) => checklist.id === id)
-  if (!target || target.status !== 'ACTIVE') return list
-  return list.map((checklist) => {
-    if (checklist.id === id) return { ...checklist, isDefault: true }
-    if (checklist.standardCode === target.standardCode && checklist.isDefault) return { ...checklist, isDefault: false }
-    return checklist
-  })
-}
-
-/** Archiving also drops the default flag, so an archived checklist is never the default. */
-export function toggleArchived(list: AuditChecklist[], id: string): AuditChecklist[] {
-  return list.map((checklist) => {
-    if (checklist.id !== id) return checklist
-    return checklist.status === 'ACTIVE'
-      ? { ...checklist, status: 'ARCHIVED', isDefault: false }
-      : { ...checklist, status: 'ACTIVE' }
   })
 }
 

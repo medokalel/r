@@ -72,6 +72,8 @@ export interface StageReportState {
   snapshot?: StageReportSnapshot
   /** Set once by the audit client after issue. It never changes the report itself. */
   acknowledgement?: StageReportAcknowledgement
+  /** The report kept by the audit execution service, which enforces the review and issue steps. */
+  serverReportId?: string
 }
 
 export type StageReportBlockerCode =

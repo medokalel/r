@@ -2,11 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, TrashIcon } from '@/components/icons'
-import {
-  LIBRARY_EXTRA_CHECKLISTS,
-  type AuditExecutionData,
-  type AuditPlan,
-} from '@/lib/api/cabAuditPlanningApi'
+import type { AuditExecutionData, AuditPlan } from '@/lib/api/cabAuditPlanningApi'
+import { sectionIdOf } from '@/lib/auditExecutionChecklists'
 import { getStepBlockers } from '@/lib/api/auditExecutionGates'
 import type { AuditChecklist } from '@/lib/auditChecklistTypes'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -18,7 +15,8 @@ import { cn } from '@/lib/utils'
 interface ExecutionPreparationStepProps {
   plan: AuditPlan
   execution: AuditExecutionData
-  /** The CAB's own active checklists, offered in the add-checklist picker. */
+  /** The platform library and the CAB's own active checklists, offered in the add-checklist picker. */
+  libraryChecklists: AuditChecklist[]
   ownChecklists: AuditChecklist[]
   onUpdateExecution: (next: AuditExecutionData) => void
   onAddChecklist: (sourceRef: string) => void
@@ -70,6 +68,7 @@ function ReadinessRow({
 export function ExecutionPreparationStep({
   plan,
   execution,
+  libraryChecklists,
   ownChecklists,
   onUpdateExecution,
   onAddChecklist,
@@ -141,10 +140,14 @@ export function ExecutionPreparationStep({
             title={t('execution.preparation.clientConfirmed')}
             subtitle={
               preparation.clientResponse?.decision === 'objection'
-                ? t('execution.preparation.clientObjection', {
-                    name: preparation.clientResponse.memberName ?? t('execution.preparation.teamMemberFallback'),
-                    reason: preparation.clientResponse.reason ?? '',
-                  })
+                ? preparation.clientResponse.objectionType === 'PLAN' || !preparation.clientResponse.memberName
+                  ? t('execution.preparation.clientPlanObjection', {
+                      reason: preparation.clientResponse.reason ?? '',
+                    })
+                  : t('execution.preparation.clientObjection', {
+                      name: preparation.clientResponse.memberName ?? t('execution.preparation.teamMemberFallback'),
+                      reason: preparation.clientResponse.reason ?? '',
+                    })
                 : t(
                     preparation.planConfirmedByClient
                       ? 'execution.preparation.clientConfirmedYes'
@@ -278,12 +281,12 @@ export function ExecutionPreparationStep({
                 )}
                 onChange={setSelectedExtraChecklist}
                 options={[
-                  ...LIBRARY_EXTRA_CHECKLISTS.map((lib) => ({
-                    value: lib.id,
-                    label: lib.title,
+                  ...libraryChecklists.map((lib) => ({
+                    value: sectionIdOf(lib),
+                    label: lib.name,
                   })),
                   ...ownChecklists.map((own) => ({
-                    value: `cab:${own.id}`,
+                    value: sectionIdOf(own),
                     label: `${own.name} (${t('execution.preparation.ours', 'ours')})`,
                   })),
                 ]}

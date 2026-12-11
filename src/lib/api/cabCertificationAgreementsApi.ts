@@ -54,6 +54,7 @@ export interface AgreementSignRecord {
   method?: 'draw' | 'type' | 'upload'
   signatureDataUrl?: string
   typedSignature?: string
+  otpVerified?: boolean
   ipAddress?: string
   device?: string
 }

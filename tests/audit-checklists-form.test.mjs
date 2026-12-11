@@ -12,9 +12,6 @@ runInNewContext(
 )
 const form = exports
 
-const readJson = (name) =>
-  JSON.parse(readFileSync(new URL(`../src/lib/api/auditChecklistLibrary/${name}`, import.meta.url), 'utf8'))
-
 // Results come from another realm; normalise before deep comparisons.
 const plain = (value) => JSON.parse(JSON.stringify(value))
 
@@ -43,59 +40,6 @@ const checklist = (id, standardCode, extra = {}) => ({
   version: '1',
   items: [],
   ...extra,
-})
-
-test('library files map to flat checklists with bilingual fields', () => {
-  const iso = form.libraryFileToChecklist(readJson('iso-9001.json'))
-  assert.equal(iso.id, 'iso-9001')
-  assert.equal(iso.source, 'library')
-  assert.equal(iso.items.length, 65)
-  assert.equal(new Set(iso.items.map((entry) => entry.id)).size, 65)
-  assert.ok(iso.name && iso.nameAr)
-  assert.ok(iso.items.every((entry) => entry.title && entry.titleAr && entry.requirement && entry.requirementAr))
-
-  const stage1 = form.libraryFileToChecklist(readJson('stage1-readiness.json'))
-  assert.equal(stage1.kind, 'STAGE1_READINESS')
-  assert.equal(stage1.items.length, 13)
-  assert.deepEqual([...new Set(stage1.items.flatMap((entry) => entry.stages))], ['stage1'])
-})
-
-test('copyChecklist makes an independent, non-default copy with new ids', () => {
-  const original = checklist('a', 'ISO_9001', {
-    isDefault: true,
-    reviewStatus: 'approved',
-    nameAr: 'اسم',
-    items: [item('a:1', '4.1', { stages: ['stage1'], evidencePrompts: ['x'] })],
-  })
-  const copy = form.copyChecklist(original, { en: '(copy)', ar: '(نسخة)' })
-  assert.notEqual(copy.id, original.id)
-  assert.equal(copy.source, 'cab')
-  assert.equal(copy.isDefault, false)
-  assert.equal(copy.reviewStatus, null)
-  assert.equal(copy.name, 'Checklist a (copy)')
-  assert.equal(copy.nameAr, 'اسم (نسخة)')
-  assert.notEqual(copy.items[0].id, 'a:1')
-  copy.items[0].stages.push('stage2')
-  copy.items[0].evidencePrompts.push('y')
-  assert.deepEqual(plain(original.items[0].stages), ['stage1'])
-  assert.deepEqual(plain(original.items[0].evidencePrompts), ['x'])
-})
-
-test('only one active default per standard; archiving drops the default', () => {
-  const list = [
-    checklist('a', 'ISO_9001', { isDefault: true }),
-    checklist('b', 'ISO_9001'),
-    checklist('c', 'HALAL', { isDefault: true }),
-    checklist('d', 'ISO_9001', { status: 'ARCHIVED' }),
-  ]
-  const next = form.setDefaultChecklist(list, 'b')
-  assert.deepEqual(plain(next.map((entry) => entry.isDefault)), [false, true, true, false])
-  assert.equal(form.setDefaultChecklist(list, 'd'), list)
-
-  const archived = form.toggleArchived(next, 'b')
-  assert.equal(archived[1].status, 'ARCHIVED')
-  assert.equal(archived[1].isDefault, false)
-  assert.equal(form.toggleArchived(archived, 'b')[1].status, 'ACTIVE')
 })
 
 test('filterChecklists hides archived unless asked and searches names and standards', () => {
@@ -192,16 +136,6 @@ test('standard codes are normalised and applyDraft trims text', () => {
   assert.equal(saved.standardLabel, 'ISO')
   assert.equal(saved.items[0].clause, '4.2')
   assert.equal(saved.items[0].title, 'T')
-})
-
-test('createCustomChecklist starts empty, active and not default', () => {
-  const created = form.createCustomChecklist({ name: ' Halal ', standardCode: 'halal' })
-  assert.equal(created.name, 'Halal')
-  assert.equal(created.standardCode, 'HALAL')
-  assert.equal(created.kind, 'CUSTOM')
-  assert.equal(created.status, 'ACTIVE')
-  assert.equal(created.isDefault, false)
-  assert.equal(created.items.length, 0)
 })
 
 test('pickLocalized and line helpers', () => {

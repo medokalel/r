@@ -64,6 +64,7 @@ import {
   CabAddFindingPage,
   CabDecisionQueuePage,
   CabDecisionDetailsPage,
+  CabDecisionReviewPage,
   CabPersonnelRegisterPage,
   CabPersonnelProfilePage,
   CabCompetenceEvaluationPage,
@@ -774,6 +775,14 @@ export default function App() {
                 element={
                   <RequireAuth>
                     <CabDecisionDetailsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.cabDecisionReview}
+                element={
+                  <RequireAuth>
+                    <CabDecisionReviewPage />
                   </RequireAuth>
                 }
               />

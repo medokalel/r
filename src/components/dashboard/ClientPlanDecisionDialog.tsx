@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { OBJECTION_REASON_MIN_LENGTH } from '@/lib/api/clientAuditsApi'
+import { OBJECTION_REASON_MIN_LENGTH, type ClientObjectionTarget } from '@/lib/api/clientAuditsApi'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { cn } from '@/lib/utils'
 
@@ -12,13 +12,16 @@ interface ClientPlanDecisionDialogProps {
   plan: AuditPlan
   onClose: () => void
   onConfirmPlan: () => void | Promise<void>
-  onSubmitObjection: (memberName: string, reason: string) => void | Promise<void>
+  onSubmitObjection: (payload: {
+    objectionType: ClientObjectionTarget
+    memberName?: string
+    reason: string
+  }) => void | Promise<void>
 }
 
 /**
- * The client's decision on a sent audit plan (phase 2): approve the plan as
- * scheduled, or object to one team member with a reason. Styled after the
- * CAB reschedule modal, RTL aware.
+ * The client's decision on a sent audit plan: approve the plan as scheduled,
+ * or submit an objection to either the plan/dates as a whole or a specific team member.
  */
 export function ClientPlanDecisionDialog({
   isOpen,
@@ -29,12 +32,11 @@ export function ClientPlanDecisionDialog({
   onSubmitObjection,
 }: ClientPlanDecisionDialogProps) {
   const { t } = useTranslation()
+  const [objectionType, setObjectionType] = useState<ClientObjectionTarget>('PLAN')
   const [memberName, setMemberName] = useState('')
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // The parent renders this dialog only while it is open, so local state
-  // always starts empty on mount; no reset effect needed.
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -47,8 +49,9 @@ export function ClientPlanDecisionDialog({
   if (!isOpen) return null
 
   const reasonValid = reason.trim().length >= OBJECTION_REASON_MIN_LENGTH
+  const targetValid = objectionType === 'PLAN' || Boolean(memberName)
   const canSubmit =
-    mode === 'confirm' ? !submitting : Boolean(memberName) && reasonValid && !submitting
+    mode === 'confirm' ? !submitting : targetValid && reasonValid && !submitting
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -57,7 +60,11 @@ export function ClientPlanDecisionDialog({
       if (mode === 'confirm') {
         await onConfirmPlan()
       } else {
-        await onSubmitObjection(memberName, reason.trim())
+        await onSubmitObjection({
+          objectionType,
+          ...(objectionType === 'TEAM_MEMBER' ? { memberName } : {}),
+          reason: reason.trim(),
+        })
       }
     } finally {
       setSubmitting(false)
@@ -102,44 +109,71 @@ export function ClientPlanDecisionDialog({
         {mode === 'objection' && (
           <>
             <div className="mt-4">
-              <p className="mb-1.5 block text-[13px] font-medium text-neutral-800">
-                {t('clientAudits.plan.dialog.memberLabel')} <span className="text-red-600">*</span>
+              <p className="mb-2 block text-[13px] font-medium text-neutral-800">
+                {t('clientAudits.plan.dialog.objectionTargetLabel')} <span className="text-red-600">*</span>
               </p>
-              <ul className="flex max-h-[180px] flex-col gap-2 overflow-y-auto">
-                {plan.teamMembers.map((member) => (
-                  <li key={member.id}>
-                    <label
-                      className={cn(
-                        'flex cursor-pointer items-center gap-3 rounded-[8px] border px-3 py-2.5 text-[13px]',
-                        memberName === member.name
-                          ? 'border-primary bg-[#eef2fd]'
-                          : 'border-[#e2e2e2] bg-white hover:border-[#c7d4f7]'
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="objection-member"
-                        value={member.name}
-                        checked={memberName === member.name}
-                        onChange={() => setMemberName(member.name)}
-                        className="accent-primary"
-                      />
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e8edfc] text-[11px] font-semibold text-primary">
-                        {member.initials}
-                      </span>
-                      <span className="min-w-0">
-                        <span dir="auto" className="block truncate text-start font-medium text-neutral-900">
-                          {member.name}
-                        </span>
-                        <span className="block text-[12px] text-neutral-500">
-                          {t(`clientAudits.plan.roles.${member.role}`, member.role)}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup">
+                {(['PLAN', 'TEAM_MEMBER'] as ClientObjectionTarget[]).map((target) => (
+                  <button
+                    key={target}
+                    type="button"
+                    role="radio"
+                    aria-checked={objectionType === target}
+                    onClick={() => setObjectionType(target)}
+                    className={cn(
+                      'flex items-center justify-center rounded-[10px] border px-3 py-2.5 text-[13px] font-medium transition-colors',
+                      objectionType === target
+                        ? 'border-primary bg-[#eef2fd] text-primary font-semibold'
+                        : 'border-[#e2e2e2] bg-white text-neutral-700 hover:border-[#c7d4f7] hover:bg-[#f8faff]',
+                    )}
+                  >
+                    {t(`clientAudits.plan.dialog.objectionTargets.${target}`)}
+                  </button>
                 ))}
-              </ul>
+              </div>
             </div>
+
+            {objectionType === 'TEAM_MEMBER' && (
+              <div className="mt-4">
+                <p className="mb-1.5 block text-[13px] font-medium text-neutral-800">
+                  {t('clientAudits.plan.dialog.memberLabel')} <span className="text-red-600">*</span>
+                </p>
+                <ul className="flex max-h-[180px] flex-col gap-2 overflow-y-auto">
+                  {plan.teamMembers.map((member) => (
+                    <li key={member.id}>
+                      <label
+                        className={cn(
+                          'flex cursor-pointer items-center gap-3 rounded-[8px] border px-3 py-2.5 text-[13px]',
+                          memberName === member.name
+                            ? 'border-primary bg-[#eef2fd]'
+                            : 'border-[#e2e2e2] bg-white hover:border-[#c7d4f7]'
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="objection-member"
+                          value={member.name}
+                          checked={memberName === member.name}
+                          onChange={() => setMemberName(member.name)}
+                          className="accent-primary"
+                        />
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e8edfc] text-[11px] font-semibold text-primary">
+                          {member.initials}
+                        </span>
+                        <span className="min-w-0">
+                          <span dir="auto" className="block truncate text-start font-medium text-neutral-900">
+                            {member.name}
+                          </span>
+                          <span className="block text-[12px] text-neutral-500">
+                            {t(`clientAudits.plan.roles.${member.role}`, member.role)}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-4">
               <label
@@ -153,8 +187,12 @@ export function ClientPlanDecisionDialog({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
-                placeholder={t('clientAudits.plan.dialog.reasonPlaceholder')}
-                className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900"
+                placeholder={
+                  objectionType === 'PLAN'
+                    ? t('clientAudits.plan.dialog.planReasonPlaceholder')
+                    : t('clientAudits.plan.dialog.reasonPlaceholder')
+                }
+                className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900 focus:border-primary focus:outline-none"
               />
               {reason.trim().length > 0 && !reasonValid && (
                 <p className="mt-1 text-[12px] text-red-600">

@@ -16,7 +16,7 @@ export interface EvidenceDoc {
 }
 export interface DecisionFinding {
   id: string; requirement: string; description: string
-  severity: 'Major' | 'Minor'; status: 'Open' | 'Closed' | 'Accepted'
+  severity: 'Critical' | 'Major' | 'Minor'; status: 'Open' | 'Closed' | 'Accepted'
 }
 export interface DecisionMakerOption {
   id: string; name: string; authorized: boolean
@@ -28,6 +28,20 @@ export interface DecisionRecord {
   version: number; recordedAt: string | null
   recordedBy: string | null; immutable: boolean
 }
+/** Manual technical-review checklist — every item is marked by the reviewer, never auto-verified. */
+export type ReviewItemStatus = 'pending' | 'ok' | 'needs_correction'
+export type ReviewItemCategory = 'evidence' | 'findings' | 'audit' | 'scope' | 'recommendation'
+export interface ReviewChecklistItem {
+  id: string; category: ReviewItemCategory
+  title: string; guidance: string
+  refLabel?: string
+  status: ReviewItemStatus; comment: string
+}
+export interface TechnicalReviewState {
+  reviewerId: string; items: ReviewChecklistItem[]
+  completedAt: string | null; completedBy: string | null
+  returnedForCorrection: boolean
+}
 export interface DecisionDetail extends DecisionQueueItem {
   clientCountry: string; primaryContactName: string
   primaryContactEmail: string; primaryContactPhone: string
@@ -35,6 +49,7 @@ export interface DecisionDetail extends DecisionQueueItem {
   proposedScope: string; evidence: EvidenceDoc[]; findings: DecisionFinding[]
   recommendationBy: string; recommendationDate: string; recommendationText: string
   technicalReviewCompleted: boolean; record: DecisionRecord
+  technicalReview: TechnicalReviewState
   decisionMakers: DecisionMakerOption[]
   activity: Array<{ id: string; text: string; by: string; at: string }>
 }
@@ -71,10 +86,30 @@ const BASE_MAKERS: DecisionMakerOption[] = [
   { id: 'dm-khan', name: 'Mohammed Khan', authorized: true, independentFromAudit: true, roles: ['Decision maker'] },
   { id: 'dm-sara', name: 'Sara Ali', authorized: false, independentFromAudit: true, roles: ['Reviewer'] },
   { id: 'dm-omar', name: 'Omar Khalid', authorized: true, independentFromAudit: false, roles: ['Auditor', 'Decision maker'] },
+  { id: 'dm-samir', name: 'Samir Haddad', authorized: false, independentFromAudit: true, roles: ['Technical reviewer'] },
 ]
+/** People who may act as technical reviewer (must be independent from the audit team). */
+export function technicalReviewerOptions(d: DecisionDetail): DecisionMakerOption[] {
+  return d.decisionMakers.filter((m) => m.roles.some((r) => r === 'Technical reviewer' || r === 'Reviewer' || r === 'Auditor'))
+}
+function buildChecklist(evidence: EvidenceDoc[], findings: DecisionFinding[]): ReviewChecklistItem[] {
+  const base = (id: string, category: ReviewItemCategory, title: string, guidance: string, refLabel?: string): ReviewChecklistItem =>
+    ({ id, category, title, guidance, refLabel, status: 'pending', comment: '' })
+  return [
+    ...evidence.map((e) => base(`ev:${e.id}`, 'evidence', e.name, 'Confirm the document is complete, final and consistent with the audit records.', `${e.docTypeLabel} · v${e.version}`)),
+    ...findings.map((f) => base(`nc:${f.id}`, 'findings', `${f.id} — ${f.requirement}`, f.severity === 'Major'
+      ? 'Major nonconformity: correction and corrective action must be verified as effective before granting.'
+      : 'Minor nonconformity: an accepted corrective action plan or verified closure is required.', `${f.severity} · ${f.status}`)),
+    base('au:stages', 'audit', 'Stage 1 and Stage 2 audits conducted as planned', 'Audit programme, dates and duration match the approved audit plan.'),
+    base('au:team', 'audit', 'Audit team competence', 'Team members were competent for the scheme and technical area, and impartial.'),
+    base('au:coverage', 'audit', 'All requirements and sites covered', 'The audit covered every clause and site in scope, with sufficient objective evidence.'),
+    base('sc:scope', 'scope', 'Proposed scope is accurate', 'The scope wording reflects the activities and sites actually audited.'),
+    base('rc:consistent', 'recommendation', 'Audit team recommendation is supported by evidence', 'The recommendation is consistent with the findings and the audit conclusions.'),
+  ]
+}
 const SCOPE_EX = 'Manufacture of dairy products, juices and related food products at Riyadh production facility, Saudi Arabia.'
 function detailFor(q: DecisionQueueItem, extra: Partial<DecisionDetail>): DecisionDetail {
-  return {
+  const d = {
     ...q,
     clientCountry: q.country,
     primaryContactName: 'Sara Ali',
@@ -93,6 +128,7 @@ function detailFor(q: DecisionQueueItem, extra: Partial<DecisionDetail>): Decisi
     recommendationDate: '2024-11-16',
     recommendationText: 'Grant certification subject to closure of outstanding findings (F-0012, F-0015).',
     technicalReviewCompleted: false,
+    technicalReview: { reviewerId: '', items: [], completedAt: null, completedBy: null, returnedForCorrection: false },
     record: { outcome: null, rationale: '', decisionMakerId: '', decisionDate: '', confirmedScope: SCOPE_EX, version: 1, recordedAt: null, recordedBy: null, immutable: false },
     decisionMakers: BASE_MAKERS.map((m) => ({ ...m })),
     activity: [
@@ -101,6 +137,15 @@ function detailFor(q: DecisionQueueItem, extra: Partial<DecisionDetail>): Decisi
     ],
     ...extra,
   } as DecisionDetail
+  const reviewDone = d.technicalReviewCompleted
+  d.technicalReview = {
+    reviewerId: reviewDone ? 'dm-samir' : '',
+    items: buildChecklist(d.evidence, d.findings).map((i) => (reviewDone ? { ...i, status: 'ok' as const } : i)),
+    completedAt: reviewDone ? d.recommendationDate : null,
+    completedBy: reviewDone ? 'Samir Haddad' : null,
+    returnedForCorrection: false,
+  }
+  return d
 }
 const DETAILS: Record<string, DecisionDetail> = {
   'dec-0024': detailFor(MOCK_Q[0], { currentStageDetail: 'Audit completed · Technical review pending' }),
@@ -108,32 +153,56 @@ const DETAILS: Record<string, DecisionDetail> = {
   'dec-0026': detailFor(MOCK_Q[2], { technicalReviewCompleted: true, findings: [], currentStageDetail: 'Decision recorded', record: { outcome: 'grant', rationale: 'All gates satisfied. Scope confirmed.', decisionMakerId: 'dm-omar', decisionDate: '2024-02-18', confirmedScope: SCOPE_EX, version: 1, recordedAt: '2024-02-18, 14:00', recordedBy: 'Omar Khalid', immutable: true } }),
 }
 const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms))
+export type GateBlockerKey =
+  | 'technicalReview'
+  | 'findings'
+  | 'selectMaker'
+  | 'makerNotAuthorized'
+  | 'makerNotIndependent'
+  | 'rationale'
+  | 'scope'
+  | 'date'
+  | 'outcome'
 export interface GateResult {
   technicalReviewCompleted: boolean; findingsClosed: boolean
   makerAuthorized: boolean; makerIndependent: boolean
   scopeOk: boolean; rationaleOk: boolean; dateOk: boolean
-  canRecord: boolean; canGrant: boolean; blockers: string[]
+  canRecord: boolean; canGrant: boolean; blockers: string[]; blockerKeys: GateBlockerKey[]
 }
 export interface DraftInput {
   outcome: DecisionOutcome | null; rationale: string
   decisionMakerId: string; decisionDate: string; confirmedScope: string
 }
+/**
+ * Findings that block a decision. Only a grant requires resolved findings:
+ * Critical/Major must be Closed (verified); a Minor needs an accepted corrective-action plan or closure.
+ */
+export function blockingFindings(d: DecisionDetail, outcome: DecisionOutcome | null): DecisionFinding[] {
+  if (outcome && outcome !== 'grant') return []
+  return d.findings.filter((f) => (f.severity === 'Minor' ? f.status === 'Open' : f.status !== 'Closed'))
+}
+const nowStamp = () => new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 /** Certification-decision gates — distinct from application acceptance. */
 export function evaluateGates(d: DecisionDetail, draft: DraftInput): GateResult {
-  const open = d.findings.filter((f) => f.status === 'Open')
+  const open = blockingFindings(d, draft.outcome)
   const maker = d.decisionMakers.find((m) => m.id === draft.decisionMakerId) ?? null
   const blockers: string[] = []
-  if (!d.technicalReviewCompleted) blockers.push('Technical review is not complete.')
-  if (open.length > 0) blockers.push('There are unresolved findings. All findings must be closed or accepted before a decision can be recorded.')
-  if (!maker) blockers.push('Select an authorized decision-maker.')
-  else {
-    if (!maker.authorized) blockers.push('Selected user is not authorized as decision-maker.')
-    if (!maker.independentFromAudit) blockers.push('Decision-maker must be independent from the audit team.')
+  const blockerKeys: GateBlockerKey[] = []
+  const pushBlocker = (key: GateBlockerKey, text: string) => {
+    blockerKeys.push(key)
+    blockers.push(text)
   }
-  if (!draft.rationale.trim()) blockers.push('Rationale is required.')
-  if (!draft.confirmedScope.trim()) blockers.push('Confirmed scope is required.')
-  if (!draft.decisionDate) blockers.push('Decision date is required.')
-  if (!draft.outcome) blockers.push('Outcome is required.')
+  if (!d.technicalReviewCompleted) pushBlocker('technicalReview', 'Technical review is not complete.')
+  if (open.length > 0) pushBlocker('findings', 'Unresolved findings: Critical and Major findings must be closed, and each Minor finding needs an accepted corrective-action plan before a grant can be recorded.')
+  if (!maker) pushBlocker('selectMaker', 'Select an authorized decision-maker.')
+  else {
+    if (!maker.authorized) pushBlocker('makerNotAuthorized', 'Selected user is not authorized as decision-maker.')
+    if (!maker.independentFromAudit) pushBlocker('makerNotIndependent', 'Decision-maker must be independent from the audit team.')
+  }
+  if (!draft.rationale.trim()) pushBlocker('rationale', 'Rationale is required.')
+  if (!draft.confirmedScope.trim()) pushBlocker('scope', 'Confirmed scope is required.')
+  if (!draft.decisionDate) pushBlocker('date', 'Decision date is required.')
+  if (!draft.outcome) pushBlocker('outcome', 'Outcome is required.')
   return {
     technicalReviewCompleted: d.technicalReviewCompleted,
     findingsClosed: open.length === 0,
@@ -145,6 +214,7 @@ export function evaluateGates(d: DecisionDetail, draft: DraftInput): GateResult 
     canRecord: blockers.length === 0,
     canGrant: blockers.length === 0 && draft.outcome === 'grant',
     blockers,
+    blockerKeys,
   }
 }
 export async function getDecisionQueue(p?: DecisionFilterParams): Promise<DecisionQueueItem[]> {
@@ -193,11 +263,26 @@ export async function recordDecision(id: string, draft: DraftInput & { outcome: 
   const g = evaluateGates(cur, draft)
   if (!g.canRecord) throw new Error(g.blockers[0] ?? 'Gates not satisfied')
   const maker = cur.decisionMakers.find((m) => m.id === draft.decisionMakerId)
+  const outcomeMeta = {
+    grant: { status: 'decided_granted', label: 'Granted' },
+    defer: { status: 'decided_deferred', label: 'Deferred' },
+    refuse: { status: 'decided_refused', label: 'Refused' },
+  } as const
+  const meta = outcomeMeta[draft.outcome]
+  const at = nowStamp()
   const next: DecisionDetail = {
     ...cur,
-    reviewStatus: draft.outcome === 'grant' ? 'decided_granted' : draft.outcome === 'defer' ? 'ready_for_decision' : 'decided_refused',
-    reviewStatusLabel: draft.outcome === 'grant' ? 'Granted' : draft.outcome === 'defer' ? 'Deferred' : 'Refused',
-    record: { outcome: draft.outcome, rationale: draft.rationale, decisionMakerId: draft.decisionMakerId, decisionDate: draft.decisionDate, confirmedScope: draft.confirmedScope, version: cur.record.version, recordedAt: 'now', recordedBy: maker?.name ?? '', immutable: true },
+    reviewStatus: meta.status,
+    reviewStatusLabel: meta.label,
+    currentStageDetail: 'Decision recorded',
+    record: { outcome: draft.outcome, rationale: draft.rationale, decisionMakerId: draft.decisionMakerId, decisionDate: draft.decisionDate, confirmedScope: draft.confirmedScope, version: cur.record.version, recordedAt: at, recordedBy: maker?.name ?? '', immutable: true },
+    activity: [
+      ...cur.activity,
+      { id: `a${cur.activity.length + 1}`, text: `Decision recorded (${meta.label}) — v${cur.record.version}`, by: maker?.name ?? '', at },
+      ...(draft.outcome === 'grant'
+        ? [{ id: `a${cur.activity.length + 2}`, text: 'Certificate draft created', by: 'System', at }]
+        : []),
+    ],
   }
   const qi = MOCK_Q.findIndex((q) => q.id === k || q.decisionId === cur.decisionId)
   if (qi >= 0) MOCK_Q[qi] = { ...MOCK_Q[qi], reviewStatus: next.reviewStatus, reviewStatusLabel: next.reviewStatusLabel }
@@ -210,7 +295,88 @@ export async function openCorrectionVersion(id: string): Promise<DecisionDetail>
   const k = Object.keys(DETAILS).find((x) => x === id || DETAILS[x].decisionId === id)
   if (!k) throw new Error('Decision not found')
   const cur = DETAILS[k]
-  const next: DecisionDetail = { ...cur, reviewStatus: 'ready_for_decision', reviewStatusLabel: 'Correction v' + (cur.record.version + 1), record: { ...cur.record, version: cur.record.version + 1, immutable: false, recordedAt: null, recordedBy: null } }
+  if (!cur.record.immutable) throw new Error('Only a recorded decision can be corrected.')
+  const version = cur.record.version + 1
+  const backTo = cur.technicalReviewCompleted
+    ? { reviewStatus: 'ready_for_decision' as const, reviewStatusLabel: 'Ready for decision' }
+    : { reviewStatus: 'awaiting_technical_review' as const, reviewStatusLabel: 'Awaiting technical review' }
+  const next: DecisionDetail = {
+    ...cur,
+    ...backTo,
+    record: { ...cur.record, version, immutable: false, recordedAt: null, recordedBy: null },
+    activity: [...cur.activity, { id: `a${cur.activity.length + 1}`, text: `Controlled correction opened — v${version}`, by: 'CAB', at: nowStamp() }],
+  }
+  const qi = MOCK_Q.findIndex((q) => q.id === k)
+  if (qi >= 0) MOCK_Q[qi] = { ...MOCK_Q[qi], reviewStatus: next.reviewStatus, reviewStatusLabel: next.reviewStatusLabel }
+  DETAILS[k] = next
+  return JSON.parse(JSON.stringify(next)) as DecisionDetail
+}
+function findKey(id: string) {
+  const k = Object.keys(DETAILS).find((x) => x === id || DETAILS[x].decisionId.toLowerCase() === id.toLowerCase())
+  if (!k) throw new Error('Decision not found')
+  return k
+}
+export interface ReviewSummary { total: number; ok: number; needsCorrection: number; pending: number; missingComments: number }
+export function summarizeReview(items: ReviewChecklistItem[]): ReviewSummary {
+  return {
+    total: items.length,
+    ok: items.filter((i) => i.status === 'ok').length,
+    needsCorrection: items.filter((i) => i.status === 'needs_correction').length,
+    pending: items.filter((i) => i.status === 'pending').length,
+    missingComments: items.filter((i) => i.status === 'needs_correction' && !i.comment.trim()).length,
+  }
+}
+function assertReviewer(cur: DecisionDetail, reviewerId: string) {
+  const r = cur.decisionMakers.find((m) => m.id === reviewerId)
+  if (!r) throw new Error('Select a technical reviewer.')
+  if (!r.independentFromAudit) throw new Error('The technical reviewer must not be a member of the audit team.')
+  return r
+}
+/** Saves reviewer marks without completing the review. */
+export async function saveTechnicalReview(id: string, reviewerId: string, items: ReviewChecklistItem[]): Promise<DecisionDetail> {
+  await wait(250)
+  const k = findKey(id)
+  if (DETAILS[k].technicalReviewCompleted) throw new Error('Technical review already completed.')
+  DETAILS[k] = { ...DETAILS[k], technicalReview: { ...DETAILS[k].technicalReview, reviewerId, items } }
+  return JSON.parse(JSON.stringify(DETAILS[k])) as DecisionDetail
+}
+/** Server re-validates: every item marked OK, report final, reviewer independent. */
+export async function completeTechnicalReview(id: string, reviewerId: string, items: ReviewChecklistItem[]): Promise<DecisionDetail> {
+  await wait(350)
+  const k = findKey(id)
+  const cur = DETAILS[k]
+  const reviewer = assertReviewer(cur, reviewerId)
+  const s = summarizeReview(items)
+  if (s.total === 0 || s.ok !== s.total) throw new Error('Every checklist item must be marked as satisfactory before completing the technical review.')
+  if (cur.evidence.some((e) => e.docType === 'audit_report' && e.status !== 'Final')) throw new Error('The audit report is not final.')
+  const next: DecisionDetail = {
+    ...cur,
+    technicalReviewCompleted: true,
+    reviewStatus: 'ready_for_decision',
+    reviewStatusLabel: 'Ready for decision',
+    currentStageDetail: 'Technical review completed',
+    technicalReview: { reviewerId, items, completedAt: new Date().toISOString().slice(0, 10), completedBy: reviewer.name, returnedForCorrection: false },
+    activity: [...cur.activity, { id: `a${cur.activity.length + 1}`, text: 'Technical review completed', by: reviewer.name, at: new Date().toLocaleString() }],
+  }
+  const qi = MOCK_Q.findIndex((q) => q.id === k)
+  if (qi >= 0) MOCK_Q[qi] = { ...MOCK_Q[qi], reviewStatus: next.reviewStatus, reviewStatusLabel: next.reviewStatusLabel }
+  DETAILS[k] = next
+  return JSON.parse(JSON.stringify(next)) as DecisionDetail
+}
+/** Returns the file to the audit team; items marked "needs correction" (with comments) are sent back. */
+export async function returnForCorrection(id: string, reviewerId: string, items: ReviewChecklistItem[]): Promise<DecisionDetail> {
+  await wait(300)
+  const k = findKey(id)
+  const cur = DETAILS[k]
+  const reviewer = assertReviewer(cur, reviewerId)
+  const s = summarizeReview(items)
+  if (s.needsCorrection === 0) throw new Error('Mark at least one item as needing correction.')
+  if (s.missingComments > 0) throw new Error('Add a comment to every item that needs correction.')
+  const next: DecisionDetail = {
+    ...cur,
+    technicalReview: { ...cur.technicalReview, reviewerId, items, returnedForCorrection: true },
+    activity: [...cur.activity, { id: `a${cur.activity.length + 1}`, text: `Returned for correction (${s.needsCorrection} item(s))`, by: reviewer.name, at: new Date().toLocaleString() }],
+  }
   DETAILS[k] = next
   return JSON.parse(JSON.stringify(next)) as DecisionDetail
 }

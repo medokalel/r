@@ -6,6 +6,9 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useDecisionDetailsTourSteps } from '@/config/decisionDetailsTourSteps'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
+import { SelectField } from '@/components/ui/Select'
+import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import {
   AppIcon,
   ArrowRightIcon,
@@ -31,6 +34,8 @@ import {
 } from '@/lib/api/cabDecisionsApi'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+
+const asDate = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null)
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
 
@@ -79,7 +84,7 @@ function SummaryField({ label, value, icon }: { label: string; value: string; ic
 export function CabDecisionDetailsPage() {
   const { decisionId } = useParams<{ decisionId: string }>()
   const navigate = useNavigate()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const tourSteps = useDecisionDetailsTourSteps()
 
   const [detail, setDetail] = useState<DecisionDetail | null>(null)
@@ -122,7 +127,7 @@ export function CabDecisionDetailsPage() {
       setDirty(false)
       setSaveError('')
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Failed to load decision.')
+      setLoadError(e instanceof Error ? e.message : t('cab.decisionDetails.loadError', 'Failed to load decision.'))
     } finally {
       setLoading(false)
     }
@@ -171,7 +176,7 @@ export function CabDecisionDetailsPage() {
       showToast(t('cab.decisionDetails.draftSaved', 'Draft saved — your values are preserved.'))
     } catch (e) {
       // A failed save keeps the in-form values intact.
-      setSaveError(e instanceof Error ? e.message : 'Save failed. Your values were preserved.')
+      setSaveError(e instanceof Error ? e.message : t('cab.decisionDetails.saveFailed', 'Save failed. Your values were preserved.'))
       if ((e as Error & { code?: string }).code === 'CONFLICT_IMMUTABLE') {
         void load()
       }
@@ -180,13 +185,21 @@ export function CabDecisionDetailsPage() {
     }
   }
 
+  const translateBlocker = (key: string) =>
+    t(`cab.decisionDetails.blockers.${key}`, {
+      defaultValue: key,
+    })
+
+  const translateOutcome = (value: DecisionOutcome) =>
+    t(`cab.decisionDetails.outcomes.${value}`, DECISION_OUTCOME_OPTIONS.find((o) => o.value === value)?.label ?? value)
+
   const handleRecordDecision = async () => {
     if (!detail || !draft.outcome) {
       setSaveError(t('cab.decisionDetails.selectOutcomeBefore', 'Select an outcome before recording the decision.'))
       return
     }
     if (gates && !gates.canRecord) {
-      setSaveError(gates.blockers.join(' '))
+      setSaveError(gates.blockerKeys.map(translateBlocker).join(' '))
       return
     }
     setSaving('record')
@@ -196,19 +209,20 @@ export function CabDecisionDetailsPage() {
       const updated = await recordDecision(detail.id, { ...draft, outcome: draft.outcome as DecisionOutcome })
       setDetail(updated)
       setDirty(false)
-      const label = DECISION_OUTCOME_OPTIONS.find((o) => o.value === updated.record.outcome)?.label ?? updated.record.outcome ?? ''
+      const outcomeVal = updated.record.outcome as DecisionOutcome | null
+      const label = outcomeVal ? translateOutcome(outcomeVal) : ''
       showToast(
-        updated.record.outcome === 'grant'
-          ? `Decision recorded (${label}). Certificate issuance is now enabled for this client.`
-          : `Decision recorded (${label}).`,
+        outcomeVal === 'grant'
+          ? t('cab.decisionDetails.recordedGrantToast', { label, defaultValue: `Decision recorded (${label}). Certificate issuance is now enabled for this client.` })
+          : t('cab.decisionDetails.recordedToast', { label, defaultValue: `Decision recorded (${label}).` }),
       )
     } catch (e) {
       const code = (e as Error & { code?: string }).code
       if (code === 'CONFLICT_IMMUTABLE') {
-        setSaveError('This outcome was already recorded elsewhere. The immutable record is shown — corrections require a controlled version.')
+        setSaveError(t('cab.decisionDetails.conflictImmutable', 'This outcome was already recorded elsewhere. The immutable record is shown — corrections require a controlled version.'))
         void load()
       } else {
-        setSaveError(e instanceof Error ? e.message : 'Failed to record the decision.')
+        setSaveError(e instanceof Error ? e.message : t('cab.decisionDetails.recordFailed', 'Failed to record the decision.'))
       }
     } finally {
       setSaving(null)
@@ -223,9 +237,14 @@ export function CabDecisionDetailsPage() {
       const updated = await openCorrectionVersion(detail.id)
       setDetail(updated)
       setDirty(false)
-      showToast(`Controlled correction version v${updated.record.version} opened — every change stays traceable.`)
+      showToast(
+        t('cab.decisionDetails.correctionOpened', {
+          version: updated.record.version,
+          defaultValue: `Controlled correction version v${updated.record.version} opened — every change stays traceable.`,
+        }),
+      )
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Failed to open correction version.')
+      setSaveError(e instanceof Error ? e.message : t('cab.decisionDetails.correctionFailed', 'Failed to open correction version.'))
     } finally {
       setSaving(null)
     }
@@ -318,6 +337,27 @@ export function CabDecisionDetailsPage() {
 
   const selectedMaker = detail.decisionMakers.find((m) => m.id === decisionMakerId) ?? null
   const recordMaker = record?.decisionMakerId ? detail.decisionMakers.find((m) => m.id === record!.decisionMakerId) : null
+  const statusLabel = t(`cab.decisions.statuses.${detail.reviewStatus}`, detail.reviewStatusLabel)
+  const translateCountry = (c: string) => t(`cab.decisions.countries.${c}`, c)
+  const translateStage = (s: string) => t(`cab.decisionDetails.stages.${s}`, s)
+  const formatSummaryDate = (raw: string | undefined, fallback: string) =>
+    raw ? new Date(`${raw.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+  const translateActivity = (text: string) => {
+    if (text === 'Audit completed') return t('cab.decisionDetails.activities.auditCompleted', text)
+    if (text === 'Assigned to decision maker') return t('cab.decisionDetails.activities.assignedMaker', text)
+    if (text === 'Technical review completed') return t('cab.decisionDetails.activities.technicalReviewCompleted', text)
+    if (text === 'Certificate draft created') return t('cab.decisionDetails.activities.certificateDraftCreated', text)
+    const rec = text.match(/^Decision recorded \((.+)\) — v(\d+)$/)
+    if (rec) {
+      const outcomeKey = rec[1].toLowerCase() === 'granted' ? 'grant' : rec[1].toLowerCase() === 'deferred' ? 'defer' : 'refuse'
+      return t('cab.decisionDetails.activities.decisionRecorded', { outcome: translateOutcome(outcomeKey), version: rec[2], defaultValue: text })
+    }
+    const corr = text.match(/^Controlled correction opened — v(\d+)$/)
+    if (corr) return t('cab.decisionDetails.activities.correctionOpened', { version: corr[1], defaultValue: text })
+    const ret = text.match(/^Returned for correction \((\d+) item\(s\)\)$/)
+    if (ret) return t('cab.decisionDetails.activities.returnedCorrection', { count: ret[1], defaultValue: text })
+    return text
+  }
 
   return (
     <CabLayout sidebarVariant="decisions" tourId="cab-decision-details" tourSteps={tourSteps}>
@@ -344,8 +384,8 @@ export function CabDecisionDetailsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-[20px] font-bold leading-tight text-neutral-900">{detail.decisionId}</h1>
                     <StatusBadge
-                      label={immutable && record ? `${t('cab.decisionDetails.recordedTag', 'Recorded')} — v${record.version}` : detail.reviewStatusLabel}
-                      tone={immutable ? 'green' : detail.reviewStatus === 'awaiting_technical_review' ? 'amber' : detail.reviewStatus === 'decided_refused' ? 'red' : 'blue'}
+                      label={immutable && record ? `${t('cab.decisionDetails.recordedTag', 'Recorded')} — v${record.version}` : statusLabel}
+                      tone={immutable ? 'green' : detail.reviewStatus === 'awaiting_technical_review' || detail.reviewStatus === 'decided_deferred' ? 'amber' : detail.reviewStatus === 'decided_refused' ? 'red' : 'blue'}
                     />
                   </div>
                   <p className="mt-1 text-[13px] text-neutral-500">
@@ -398,9 +438,65 @@ export function CabDecisionDetailsPage() {
           </div>
         )}
 
+        {!detail.technicalReviewCompleted && !immutable && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#fde7b0] bg-[#fff7e6] px-4 py-3">
+            <div className="flex min-w-0 items-start gap-2 text-[13px] leading-relaxed text-[#92400e]">
+              <AppIcon icon={ShieldIcon} size={16} className="mt-0.5 shrink-0" />
+              <p>
+                {detail.technicalReview.returnedForCorrection
+                  ? t('cab.decisionDetails.reviewReturnedBanner', 'This file was returned to the audit team for correction. Re-open the technical review once corrections are submitted.')
+                  : t('cab.decisionDetails.reviewPendingBanner', 'The technical reviewer must check every item of the file before a decision can be recorded.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/cab/decisions/${detail.id}/review`)}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-primary px-4 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors"
+            >
+              <AppIcon icon={ShieldIcon} size={16} />
+              {t('cab.decisionDetails.startTechnicalReview', 'Start technical review')}
+            </button>
+          </div>
+        )}
+
         <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* LEFT column */}
           <div className="flex min-w-0 flex-col gap-5">
+            {/* Next step after a recorded decision */}
+            {immutable && record?.outcome && (
+              <section className={cn(cardClassName, 'flex flex-wrap items-center justify-between gap-3 px-5 py-4')}>
+                <div className="flex min-w-0 items-start gap-3">
+                  <span
+                    className={cn(
+                      'flex size-9 shrink-0 items-center justify-center rounded-[8px]',
+                      record.outcome === 'grant' ? 'bg-[#eafaf1] text-[#16a34a]' : record.outcome === 'defer' ? 'bg-[#fff7e6] text-[#d97706]' : 'bg-[#fde8e8] text-[#e74c3c]',
+                    )}
+                  >
+                    <AppIcon icon={record.outcome === 'grant' ? SuccessCircleIcon : InfoIcon} size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-neutral-500">{t('cab.decisionDetails.nextStep.title', 'Next step')}</p>
+                    <p className="mt-0.5 text-[14px] font-semibold text-neutral-900">
+                      {record.outcome === 'grant'
+                        ? t('cab.decisionDetails.nextStep.grant', 'Certification granted. Prepare and issue the certificate.')
+                        : record.outcome === 'defer'
+                          ? t('cab.decisionDetails.nextStep.defer', 'Decision deferred. Collect the missing evidence, then open a controlled correction to decide again.')
+                          : t('cab.decisionDetails.nextStep.refuse', 'Certification refused. Any linked certificate draft has been withdrawn.')}
+                    </p>
+                  </div>
+                </div>
+                {record.outcome === 'grant' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(ROUTES.cabCertificates)}
+                    className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-primary px-4 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors"
+                  >
+                    {t('cab.decisionDetails.nextStep.certificates', 'Certificates')}
+                    <AppIcon icon={ArrowRightIcon} size={14} className="rtl:rotate-180" />
+                  </button>
+                )}
+              </section>
+            )}
             {/* Readiness gates */}
             <CabTourStep steps={tourSteps} stepId="decision-details-gates">
               <section className={cn(cardClassName, 'overflow-hidden')}>
@@ -421,12 +517,12 @@ export function CabDecisionDetailsPage() {
                       <GateRow key={g.label} label={g.label} ok={g.ok} />
                     ))}
                   </div>
-                  {gates && gates.blockers.length > 0 && (
+                  {gates && gates.blockerKeys.length > 0 && (
                     <div className="mt-4 rounded-[8px] border border-[#fde2e2] bg-[#fff7f7] px-4 py-3">
                       <p className="text-[13px] font-semibold text-[#e74c3c]">{t('cab.decisionDetails.blockingGates', 'Blocking gates')}</p>
                       <ul className="mt-1.5 list-disc space-y-1 ps-4 text-[13px] text-[#7f1d1d]">
-                        {gates.blockers.map((b, i) => (
-                          <li key={i}>{b}</li>
+                        {gates.blockerKeys.map((key) => (
+                          <li key={key}>{translateBlocker(key)}</li>
                         ))}
                       </ul>
                     </div>
@@ -461,11 +557,11 @@ export function CabDecisionDetailsPage() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <SummaryField
                         label={t('cab.decisionDetails.outcome', 'Outcome')}
-                        value={record.outcome ? (DECISION_OUTCOME_OPTIONS.find((o) => o.value === record.outcome)?.label ?? record.outcome) : ''}
+                        value={record.outcome ? translateOutcome(record.outcome) : ''}
                       />
                       <SummaryField label={t('cab.decisionDetails.decisionMaker', 'Decision maker')} value={recordMaker?.name ?? record.decisionMakerId ?? ''} />
                       <SummaryField label={t('cab.decisionDetails.decisionDate', 'Decision date')} value={record.decisionDate || ''} />
-                      <SummaryField label={t('cab.decisionDetails.recommendedBy', 'Recorded by')} value={`${record.recordedBy ?? ''}${record.recordedAt ? ` · ${record.recordedAt}` : ''}`} />
+                      <SummaryField label={t('cab.decisionDetails.recordedBy', 'Recorded by')} value={`${record.recordedBy ?? ''}${record.recordedAt ? ` · ${record.recordedAt}` : ''}`} />
                       <div className="sm:col-span-2">
                         <SummaryField label={t('cab.decisionDetails.confirmedScope', 'Confirmed scope')} value={record.confirmedScope} />
                       </div>
@@ -481,41 +577,32 @@ export function CabDecisionDetailsPage() {
                 ) : (
                   <form className="px-5 py-4" onSubmit={(e) => { e.preventDefault(); void handleRecordDecision() }}>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
-                        {t('cab.decisionDetails.outcome', 'Outcome')}
-                        <select
-                          name={DECISION_FIELD_KEYS.outcome}
+                      <div className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
+                        <span>{t('cab.decisionDetails.outcome', 'Outcome')}</span>
+                        <SelectField
                           value={outcome}
-                          onChange={(e) => { setOutcome(e.target.value as DecisionOutcome | ''); setDirty(true); setSaveError('') }}
-                          className={cn(
-                            'h-11 w-full cursor-pointer rounded-[8px] border bg-white px-3 text-[14px] text-neutral-900 outline-none transition focus:border-primary',
-                            dirty && outcome === '' ? 'border-[#e74c3c]' : 'border-[#e2e2e2]',
-                          )}
-                        >
-                          <option value="">{t('cab.decisionDetails.selectOutcome', 'Select outcome…')}</option>
-                          {DECISION_OUTCOME_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => { setOutcome(val as DecisionOutcome | ''); setDirty(true); setSaveError('') }}
+                          placeholder={t('cab.decisionDetails.selectOutcome', 'Select outcome…')}
+                          options={DECISION_OUTCOME_OPTIONS.map((o) => ({
+                            value: o.value,
+                            label: translateOutcome(o.value),
+                          }))}
+                          className={dirty && outcome === '' ? 'border-[#e74c3c]' : undefined}
+                        />
                         {outcome === 'grant' && (
                           <span className="text-[12px] font-normal text-neutral-500">
                             {t('cab.decisionDetails.grantNote', 'Certificates become available only after this grant is recorded.')}
                           </span>
                         )}
-                      </label>
+                      </div>
 
-                      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
-                        {t('cab.decisionDetails.decisionDate', 'Decision date')}
-                        <input
-                          type="date"
-                          name={DECISION_FIELD_KEYS.decisionDate}
-                          value={decisionDate}
-                          onChange={(e) => { setDecisionDate(e.target.value); setDirty(true); setSaveError('') }}
-                          className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] text-neutral-900 outline-none focus:border-primary"
+                      <div className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
+                        <span>{t('cab.decisionDetails.decisionDate', 'Decision date')}</span>
+                        <DatePicker
+                          value={asDate(decisionDate)}
+                          onChange={(d) => { setDecisionDate(toIsoDate(d)); setDirty(true); setSaveError('') }}
                         />
-                      </label>
+                      </div>
 
                       <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
                         {t('cab.decisionDetails.confirmedScope', 'Confirmed scope')}
@@ -606,8 +693,8 @@ export function CabDecisionDetailsPage() {
                         detail.evidence.map((doc) => (
                           <li key={doc.id} className="flex items-start justify-between gap-3 rounded-[8px] border border-[#ececec] px-4 py-3">
                             <div className="min-w-0">
-                              <p className="text-[14px] font-semibold text-neutral-900">{doc.name}</p>
-                              <p className="mt-0.5 text-[13px] text-neutral-500">{doc.docTypeLabel} · v{doc.version} · {doc.date}</p>
+                              <p className="text-[14px] font-semibold text-neutral-900">{t(`cab.decisionDetails.mockEvidence.${doc.id}`, doc.name)}</p>
+                              <p className="mt-0.5 text-[13px] text-neutral-500">{t(`cab.decisionDetails.docTypes.${doc.docType}`, doc.docTypeLabel)} · v{doc.version} · {doc.date}</p>
                             </div>
                             <span
                               className={cn(
@@ -619,7 +706,7 @@ export function CabDecisionDetailsPage() {
                                     : 'bg-[#e8edfc] text-[#1236a3]',
                               )}
                             >
-                              {doc.status}
+                              {t(`cab.decisionDetails.docStatuses.${doc.status}`, doc.status)}
                             </span>
                           </li>
                         ))
@@ -637,18 +724,20 @@ export function CabDecisionDetailsPage() {
                         detail.findings.map((f) => (
                           <li key={f.id} className="rounded-[8px] border border-[#ececec] px-4 py-3">
                             <div className="flex items-center justify-between gap-3">
-                              <p className="text-[14px] font-semibold text-neutral-900">{f.requirement}</p>
+                              <p className="text-[14px] font-semibold text-neutral-900">{t(`cab.decisionDetails.mockFindings.${f.id}.requirement`, f.requirement)}</p>
                               <span
                                 className={cn(
                                   'inline-flex shrink-0 items-center rounded-[6px] px-2.5 py-1 text-[12px] font-medium',
-                                  f.severity === 'Major' ? 'bg-[#fde8e8] text-[#e74c3c]' : 'bg-[#fff7e6] text-[#d97706]',
+                                  f.severity !== 'Minor' ? 'bg-[#fde8e8] text-[#e74c3c]' : 'bg-[#fff7e6] text-[#d97706]',
                                 )}
                               >
-                                {f.severity}
+                                {t(`cab.decisionDetails.severities.${f.severity}`, f.severity)}
                               </span>
                             </div>
-                            <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{f.description}</p>
-                            <p className="mt-1.5 text-[12px] font-medium text-neutral-500">Status: {f.status}</p>
+                            <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{t(`cab.decisionDetails.mockFindings.${f.id}.description`, f.description)}</p>
+                            <p className="mt-1.5 text-[12px] font-medium text-neutral-500">
+                              {t('cab.decisionDetails.findingStatusLabel', 'Status')}: {t(`cab.decisionDetails.findingStatuses.${f.status}`, f.status)}
+                            </p>
                           </li>
                         ))
                       )}
@@ -666,7 +755,7 @@ export function CabDecisionDetailsPage() {
                           <li key={a.id} className="flex items-start gap-3">
                             <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
                             <div className="min-w-0">
-                              <p className="text-[13px] text-neutral-800">{a.text}</p>
+                              <p className="text-[13px] text-neutral-800">{translateActivity(a.text)}</p>
                               <p className="mt-0.5 text-[12px] text-neutral-400">{a.by} · {a.at}</p>
                             </div>
                           </li>
@@ -691,24 +780,18 @@ export function CabDecisionDetailsPage() {
                   {immutable ? (
                     <SummaryField label={t('cab.decisionDetails.decisionMaker', 'Decision maker')} value={recordMaker?.name ?? record?.decisionMakerId ?? '—'} />
                   ) : (
-                    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
-                      {t('cab.decisionDetails.decisionMaker', 'Decision maker')}
-                      <select
-                        name={DECISION_FIELD_KEYS.decisionMaker}
+                    <div className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
+                      <span>{t('cab.decisionDetails.decisionMaker', 'Decision maker')}</span>
+                      <SelectField
                         value={decisionMakerId}
-                        onChange={(e) => { setDecisionMakerId(e.target.value); setDirty(true); setSaveError('') }}
-                        className="h-11 w-full cursor-pointer rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] font-normal text-neutral-900 outline-none focus:border-primary"
-                      >
-                        <option value="">{t('cab.decisionDetails.selectDecisionMaker', 'Select decision maker…')}</option>
-                        {detail.decisionMakers.map((maker) => (
-                          <option key={maker.id} value={maker.id}>
-                            {maker.name}
-                            {maker.authorized ? ` — ${t('cab.decisionDetails.authorizedMaker', 'authorized')}` : ''}
-                            {maker.independentFromAudit ? '' : ` (${t('cab.decisionDetails.notIndependentMaker', 'audit team')})`}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        onChange={(val) => { setDecisionMakerId(val); setDirty(true); setSaveError('') }}
+                        placeholder={t('cab.decisionDetails.selectDecisionMaker', 'Select decision maker…')}
+                        options={detail.decisionMakers.map((maker) => ({
+                          value: maker.id,
+                          label: `${maker.name}${maker.authorized ? ` — ${t('cab.decisionDetails.authorizedMaker', 'authorized')}` : ''}${maker.independentFromAudit ? '' : ` (${t('cab.decisionDetails.notIndependentMaker', 'audit team')})`}`,
+                        }))}
+                      />
+                    </div>
                   )}
                   {selectedMaker && (
                     <span
@@ -742,11 +825,11 @@ export function CabDecisionDetailsPage() {
                 <SummaryField label={t('cab.decisionDetails.client', 'Client')} value={detail.clientName} />
                 <SummaryField label={t('cab.decisionDetails.application', 'Application')} value={detail.applicationId} />
                 <SummaryField label={t('cab.decisionDetails.scheme', 'Scheme')} value={detail.applicationScheme || detail.scheme} />
-                <SummaryField label={t('cab.decisionDetails.country', 'Country')} value={detail.clientCountry || detail.country} />
-                <SummaryField label={t('cab.decisionDetails.stage', 'Stage')} value={`${detail.currentStage}${detail.currentStageDetail ? ` — ${detail.currentStageDetail}` : ''}`} />
+                <SummaryField label={t('cab.decisionDetails.country', 'Country')} value={translateCountry(detail.clientCountry || detail.country)} />
+                <SummaryField label={t('cab.decisionDetails.stage', 'Stage')} value={`${translateStage(detail.currentStage)}${detail.currentStageDetail ? ` — ${translateStage(detail.currentStageDetail)}` : ''}`} />
                 <div className="grid grid-cols-2 gap-3">
-                  <SummaryField label={t('cab.decisionDetails.received', 'Received')} value={detail.receivedDate} />
-                  <SummaryField label={t('cab.decisionDetails.due', 'Due')} value={detail.dueDate} />
+                  <SummaryField label={t('cab.decisionDetails.received', 'Received')} value={formatSummaryDate(detail.receivedDateRaw, detail.receivedDate)} />
+                  <SummaryField label={t('cab.decisionDetails.due', 'Due')} value={formatSummaryDate(detail.dueDateRaw, detail.dueDate)} />
                 </div>
               </div>
             </section>
@@ -760,14 +843,18 @@ export function CabDecisionDetailsPage() {
                 </div>
                 <div className="space-y-3 px-5 py-4">
                   <SummaryField label={t('cab.decisionDetails.recommendedBy', 'Recommended by')} value={`${detail.recommendationBy}${detail.recommendationDate ? ` · ${detail.recommendationDate}` : ''}`} />
-                  <p className="text-[13px] leading-relaxed text-neutral-700">{detail.recommendationText}</p>
+                  <p className="text-[13px] leading-relaxed text-neutral-700">
+                    {detail.recommendationText.startsWith('Grant certification subject to closure')
+                      ? t('cab.decisionDetails.mockRecommendation.default', detail.recommendationText)
+                      : detail.recommendationText}
+                  </p>
                 </div>
               </section>
             )}
           </aside>
         </div>
         {toast && (
-          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-[12px] border border-[#d1fae5] bg-[#f0fdf6] px-4 py-3 text-[13px] font-medium text-[#166534] shadow-lg">
+          <div className="fixed bottom-6 end-6 z-50 flex items-center gap-2 rounded-[12px] border border-[#d1fae5] bg-[#f0fdf6] px-4 py-3 text-[13px] font-medium text-[#166534] shadow-lg">
             <AppIcon icon={SuccessCircleIcon} size={16} />
             {toast}
           </div>

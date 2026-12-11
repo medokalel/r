@@ -20,6 +20,7 @@ import {
   getClientQuotationState,
   listClientQuotations,
   quotationReference,
+  quotationVersion,
   type ClientQuotationRecord,
   type ClientQuotationState,
 } from '@/lib/api/clientQuotationsApi'
@@ -231,8 +232,11 @@ export function ClientQuotationsPage() {
                           className={cn('cursor-pointer hover:bg-[#f3f6fd]', index % 2 === 1 && 'bg-[#f9fafc]')}
                         >
                           <td className="px-4 py-4">
-                            <span className="text-[15px] font-semibold text-primary">
+                            <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary">
                               <bdi>{quotationReference(record)}</bdi>
+                              <span className="rounded-[6px] bg-[#e8edfc] px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                                <bdi>v{quotationVersion(record)}</bdi>
+                              </span>
                             </span>
                           </td>
                           <td className="px-4 py-4 text-[15px] font-medium text-neutral-900">
@@ -284,8 +288,11 @@ export function ClientQuotationsPage() {
                       className="w-full rounded-[12px] border border-[#ececec] bg-white p-4 text-start"
                     >
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="text-[15px] font-bold text-primary">
+                        <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-primary">
                           <bdi>{quotationReference(record)}</bdi>
+                          <span className="rounded-[6px] bg-[#e8edfc] px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                            <bdi>v{quotationVersion(record)}</bdi>
+                          </span>
                         </span>
                         <ClientQuotationStatusBadge state={getClientQuotationState(record)} />
                       </div>
@@ -354,6 +361,9 @@ export function ClientQuotationsPage() {
                             <span className="flex items-center gap-2 text-[14px] font-semibold text-primary">
                               <AppIcon icon={DocumentTextOutlineIcon} size={16} />
                               <bdi>{quotationReference(record)}</bdi>
+                              <span className="rounded-[6px] bg-[#e8edfc] px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                                <bdi>v{quotationVersion(record)}</bdi>
+                              </span>
                             </span>
                             <span className="text-[13px] font-medium text-neutral-900"><bdi>{money(record)}</bdi></span>
                             <span className="text-[12px] text-neutral-500">

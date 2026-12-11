@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
@@ -7,8 +7,8 @@ import { EvidenceUploadField } from '@/components/dashboard/cab/EvidenceUploadFi
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Button } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/Select'
-import { Textarea } from '@/components/ui/TextField'
-import { DatePicker } from '@/components/ui/DatePicker'
+import { Textarea, TextField } from '@/components/ui/TextField'
+import { DatePicker, formatDisplayDate } from '@/components/ui/DatePicker'
 import { FormLabel } from '@/components/ui/FormField'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { AppIcon, ArrowRightIcon, ExternalLinkIcon, HistoryIcon, LinkIcon, MoreIcon } from '@/components/icons'
@@ -18,11 +18,20 @@ import {
   EVIDENCE_MAX_BYTES,
   RESPONSE_TABS,
   RESPONSE_TEXT_LIMIT,
+  getNonconformityResponse,
+  isResponseComplete,
+  saveResponseDraft,
+  saveResponseEvidence,
+  submitResponse,
   type EvidenceFile,
+  type NonconformityResponse,
+  type ResponseDraftInput,
   type ResponseTab,
 } from '@/lib/api/cabNonconformityResponseApi'
-import type { NonconformityItem } from '@/lib/api/cabNonconformitiesApi'
-import { getClientFinding } from '@/lib/api/clientFindingsApi'
+import type { NonconformityItem, NonconformityStatus } from '@/lib/api/cabNonconformitiesApi'
+import { NcRuleError, NC_EVIDENCE_MAX_BYTES, todayIso } from '@/lib/api/nonconformityRegister'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { toast } from '@/lib/toast'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
@@ -107,28 +116,49 @@ function daysOpenOf(item: NonconformityItem): string {
 /**
  * Audit Client view of one finding. Same layout as the CAB response page
  * (header, tabs, response form, more details, status rail), minus the reviewer
- * actions. Every control is disabled until the response backend exists.
+ * actions. The client writes and sends the corrective-action response; it is read-only while the
+ * CAB reviews it and once the nonconformity is closed. The effectiveness review is the CAB's.
  */
 export function ClientFindingResponsePage() {
   const { ncId } = useParams<{ ncId: string }>()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [item, setItem] = useState<NonconformityItem | null>(null)
+  const [response, setResponse] = useState<NonconformityResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<ResponseTab>('corrective_action')
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [draft, setDraft] = useState<ResponseDraftInput | null>(null)
+  const [evidence, setEvidence] = useState<EvidenceFile[]>([])
+  const [status, setStatus] = useState<NonconformityStatus>('open')
+  const [lastSaved, setLastSaved] = useState<{ at: string; by: string } | null>(null)
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const [showErrors, setShowErrors] = useState(false)
+  const [notice, setNotice] = useState<string[]>([])
 
   useEffect(() => {
     if (!ncId) return
     let cancelled = false
-    getClientFinding(ncId)
-      .then((result) => {
-        if (!cancelled) setItem(result)
+    getNonconformityResponse(ncId)
+      .then((data) => {
+        if (cancelled || !data) return
+        setResponse(data)
+        setEvidence(data.evidence)
+        setStatus(data.nonconformity.status)
+        setLastSaved(data.lastSavedAt && data.lastSavedBy ? { at: data.lastSavedAt, by: data.lastSavedBy } : null)
+        setDraft({
+          correction: data.correction,
+          rootCause: data.rootCause,
+          correctiveAction: data.correctiveAction,
+          // The response falls back to the CAB's lead auditor: that is not who answers for the client.
+          responsiblePerson: data.responsiblePerson === data.nonconformity.ownerName ? '' : data.responsiblePerson,
+          targetDate: data.targetDate,
+          effectivenessReviewDate: data.effectivenessReviewDate,
+          effectivenessResult: data.effectivenessResult,
+          reviewerComments: data.reviewerComments,
+        })
       })
-      .catch(() => {
-        if (!cancelled) setItem(null)
-      })
+      .catch(() => undefined)
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
@@ -137,23 +167,98 @@ export function ClientFindingResponsePage() {
     }
   }, [ncId])
 
-  const evidence = useMemo<EvidenceFile[]>(
-    () =>
-      (item?.attachments ?? []).map((file) => ({
-        id: file.id,
-        name: file.name,
-        version: 1,
-        uploadedAt: file.uploadedAt,
-        sizeLabel: file.sizeLabel,
-        url: null,
-      })),
-    [item],
-  )
+  const item: NonconformityItem | null = response?.nonconformity ?? null
+  const patch = (changes: Partial<ResponseDraftInput>) => setDraft((previous) => (previous ? { ...previous, ...changes } : previous))
+  const busy = pendingAction !== null
+  // The response is the client's to write until it is sent; after that the CAB reviews it.
+  const locked = status === 'submitted' || status === 'closed'
+  const fieldError = (value: string) =>
+    showErrors && !value.trim() ? t('cab.nonconformityResponse.errors.required') : undefined
+  // Local dates both ways: toISOString() would shift the day in time zones ahead of UTC.
+  const parseDate = (value: string) => (value ? new Date(`${value}T00:00:00`) : undefined)
+  const toIso = (date: Date) => todayIso(date)
+
+  const fail = (error: unknown) => {
+    if (error instanceof NcRuleError) setNotice(error.blockers)
+    else toast.error(getUserErrorMessage(error, t))
+  }
+
+  const runAction = async (key: string, action: () => Promise<{ savedAt: string; savedBy: string; status: NonconformityStatus }>) => {
+    setPendingAction(key)
+    try {
+      const result = await action()
+      setLastSaved({ at: result.savedAt, by: result.savedBy })
+      setStatus(result.status)
+      setNotice([])
+      toast.success(t(key === 'submit' ? 'clientFindings.detail.submitted' : 'clientFindings.detail.saved'))
+    } catch (error) {
+      fail(error)
+    } finally {
+      setPendingAction(null)
+    }
+  }
+
+  const handleSaveDraft = () => {
+    if (ncId && draft) void runAction('save', () => saveResponseDraft(ncId, draft))
+  }
+
+  const handleSubmit = () => {
+    if (!ncId || !draft) return
+    if (!isResponseComplete(draft, evidence)) {
+      setShowErrors(true)
+      toast.error(t(evidence.length ? 'cab.nonconformityResponse.errors.required' : 'cab.nonconformityResponse.errors.evidenceRequired'))
+      return
+    }
+    setShowErrors(false)
+    void runAction('submit', () => submitResponse(ncId, draft))
+  }
+
+  const readAsDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(file)
+    })
+
+  const persistEvidence = async (next: EvidenceFile[]) => {
+    if (!ncId) return
+    try {
+      await saveResponseEvidence(ncId, next)
+      setEvidence(next)
+      setNotice([])
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  const handleAddEvidence = async (files: File[]) => {
+    const accepted = files.filter((file) => file.size <= NC_EVIDENCE_MAX_BYTES)
+    if (accepted.length < files.length) setNotice(['evidenceTooLarge'])
+    if (accepted.length === 0) return
+    try {
+      const next = [...evidence]
+      for (const file of accepted) {
+        next.push({
+          id: `ev-${Date.now()}-${next.length}`,
+          name: file.name,
+          version: next.filter((existing) => existing.name === file.name).length + 1,
+          uploadedAt: formatDisplayDate(new Date()),
+          sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+          url: await readAsDataUrl(file),
+        })
+      }
+      await persistEvidence(next)
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  const handleDeleteEvidence = (id: string) => void persistEvidence(evidence.filter((file) => file.id !== id))
 
   const statusLabel = (value: string) => t(`cab.nonconformities.status.${value}`)
-  const noop = () => undefined
 
-  if (loading || !item) {
+  if (loading || !item || !draft) {
     return (
       <AppLayout>
         <AccreditationHeader titleKey="clientFindings.pageTitle" />
@@ -173,7 +278,6 @@ export function ClientFindingResponsePage() {
     )
   }
 
-  const status = item.status
   const daysOpen = daysOpenOf(item)
   const related = [
     { id: 'rel-1', label: t('cab.nonconformityResponse.related.rel-1', { defaultValue: 'Audit finding' }), reference: item.findingId },
@@ -287,6 +391,17 @@ export function ClientFindingResponsePage() {
               ))}
             </div>
 
+            {notice.length > 0 && (
+              <div role="alert" className="rounded-[10px] border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+                <p className="font-medium">{t('cab.nonconformities.workflow.blockedTitle', { defaultValue: 'This action was not completed' })}</p>
+                <ul className="mt-1 list-disc ps-5">
+                  {notice.map((code) => (
+                    <li key={code}>{t(`cab.nonconformities.workflow.blocked.${code}`, { defaultValue: code })}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
               {tab === 'corrective_action' && (
                 <>
@@ -308,28 +423,31 @@ export function ClientFindingResponsePage() {
                       id="nc-correction"
                       label={t('cab.nonconformityResponse.fields.correction')}
                       required
-                      value=""
-                      disabled
+                      value={draft.correction}
+                      disabled={locked || busy}
+                      error={fieldError(draft.correction)}
                       placeholder={t('cab.nonconformityResponse.placeholders.correction')}
-                      onChange={noop}
+                      onChange={(value) => patch({ correction: value })}
                     />
                     <CountedTextarea
                       id="nc-root-cause"
                       label={t('cab.nonconformityResponse.fields.rootCause')}
                       required
-                      value=""
-                      disabled
+                      value={draft.rootCause}
+                      disabled={locked || busy}
+                      error={fieldError(draft.rootCause)}
                       placeholder={t('cab.nonconformityResponse.placeholders.rootCause')}
-                      onChange={noop}
+                      onChange={(value) => patch({ rootCause: value })}
                     />
                     <CountedTextarea
                       id="nc-corrective-action"
                       label={t('cab.nonconformityResponse.fields.correctiveAction')}
                       required
-                      value=""
-                      disabled
+                      value={draft.correctiveAction}
+                      disabled={locked || busy}
+                      error={fieldError(draft.correctiveAction)}
                       placeholder={t('cab.nonconformityResponse.placeholders.correctiveAction')}
-                      onChange={noop}
+                      onChange={(value) => patch({ correctiveAction: value })}
                     />
 
                     <EvidenceUploadField
@@ -338,9 +456,9 @@ export function ClientFindingResponsePage() {
                       accept={EVIDENCE_ACCEPT}
                       maxSizeBytes={EVIDENCE_MAX_BYTES}
                       hint={t('cab.nonconformityResponse.evidence.hint')}
-                      disabled
-                      onSelectFiles={noop}
-                      onDeleteFile={noop}
+                      disabled={locked || busy}
+                      onSelectFiles={(files) => void handleAddEvidence(files)}
+                      onDeleteFile={handleDeleteEvidence}
                     />
                   </section>
 
@@ -366,23 +484,26 @@ export function ClientFindingResponsePage() {
 
                     {detailsOpen && (
                       <div className="mt-5 space-y-5">
-                        <SelectField
-                          id="nc-responsible"
-                          label={t('cab.nonconformityResponse.fields.responsiblePerson')}
-                          required
-                          value=""
-                          disabled
-                          options={[]}
-                          placeholder={t('cab.nonconformityResponse.placeholders.responsiblePerson')}
-                          onChange={noop}
-                        />
+                        <div className="space-y-2">
+                          <FormLabel htmlFor="nc-responsible" required>
+                            {t('cab.nonconformityResponse.fields.responsiblePerson')}
+                          </FormLabel>
+                          <TextField
+                            id="nc-responsible"
+                            value={draft.responsiblePerson}
+                            disabled={locked || busy}
+                            maxLength={200}
+                            placeholder={t('cab.nonconformityResponse.placeholders.responsiblePerson')}
+                            onChange={(event) => patch({ responsiblePerson: event.target.value })}
+                          />
+                        </div>
 
                         <div className="space-y-2">
                           <FormLabel required>{t('cab.nonconformityResponse.fields.targetDate')}</FormLabel>
                           <DatePicker
-                            value={undefined}
-                            disabled
-                            onChange={noop}
+                            value={parseDate(draft.targetDate)}
+                            disabled={locked || busy}
+                            onChange={(date) => patch({ targetDate: date ? toIso(date) : '' })}
                             placeholder={t('cab.nonconformityResponse.placeholders.date')}
                           />
                         </div>
@@ -401,30 +522,30 @@ export function ClientFindingResponsePage() {
                           <div className="space-y-2">
                             <FormLabel>{t('cab.nonconformityResponse.fields.effectivenessReviewDate')}</FormLabel>
                             <DatePicker
-                              value={undefined}
+                              value={parseDate(draft.effectivenessReviewDate)}
                               disabled
-                              onChange={noop}
+                              onChange={() => undefined}
                               placeholder={t('cab.nonconformityResponse.placeholders.date')}
                             />
                           </div>
                           <SelectField
                             id="nc-effectiveness"
                             label={t('cab.nonconformityResponse.fields.effectivenessResult')}
-                            value="not_reviewed"
+                            value={draft.effectivenessResult}
                             disabled
                             options={EFFECTIVENESS_RESULTS.map((result) => ({
                               value: result,
                               label: t(`cab.nonconformityResponse.effectiveness.${result}`),
                             }))}
-                            onChange={noop}
+                            onChange={() => undefined}
                           />
                           <CountedTextarea
                             id="nc-comments"
                             label={t('cab.nonconformityResponse.fields.comments')}
-                            value=""
+                            value={draft.reviewerComments}
                             disabled
                             placeholder={t('cab.nonconformityResponse.placeholders.comments')}
-                            onChange={noop}
+                            onChange={() => undefined}
                           />
                         </div>
                       </div>
@@ -490,9 +611,9 @@ export function ClientFindingResponsePage() {
                     accept={EVIDENCE_ACCEPT}
                     maxSizeBytes={EVIDENCE_MAX_BYTES}
                     hint={t('cab.nonconformityResponse.evidence.hint')}
-                    disabled
-                    onSelectFiles={noop}
-                    onDeleteFile={noop}
+                    disabled={locked || busy}
+                    onSelectFiles={(files) => void handleAddEvidence(files)}
+                    onDeleteFile={handleDeleteEvidence}
                   />
                 </section>
               )}
@@ -530,7 +651,10 @@ export function ClientFindingResponsePage() {
             <section className={cn(cardClassName, 'p-5')}>
               <h2 className="text-[16px] font-medium text-neutral-900">{t('cab.nonconformityResponse.yourResponse')}</h2>
               <div className="mt-3">
-                <RailRow label={t('cab.nonconformityResponse.lastSaved')} value={t('cab.nonconformityResponse.neverSaved')} />
+                <RailRow
+                  label={t('cab.nonconformityResponse.lastSaved')}
+                  value={lastSaved ? `${lastSaved.at} · ${lastSaved.by}` : t('cab.nonconformityResponse.neverSaved')}
+                />
               </div>
               <div className="mt-4 flex flex-col gap-3">
                 <Button
@@ -546,10 +670,11 @@ export function ClientFindingResponsePage() {
                       />
                     </svg>
                   }
-                  disabled
+                  disabled={locked || busy}
+                  onClick={handleSaveDraft}
                   className="h-11 w-full text-[14px]"
                 >
-                  {t('cab.nonconformityResponse.saveDraft')}
+                  {pendingAction === 'save' ? t('common.loading') : t('cab.nonconformityResponse.saveDraft')}
                 </Button>
                 <Button
                   variant="outline"
@@ -564,14 +689,17 @@ export function ClientFindingResponsePage() {
                       />
                     </svg>
                   }
-                  disabled
+                  disabled={locked || busy}
+                  onClick={handleSubmit}
                   className="h-11 w-full text-[14px]"
                 >
-                  {t('cab.nonconformityResponse.submitResponse')}
+                  {pendingAction === 'submit' ? t('common.loading') : t('cab.nonconformityResponse.submitResponse')}
                 </Button>
-                <p role="status" className="text-[12px] text-neutral-600">
-                  {t('clientFindings.detail.responseUnavailable')}
-                </p>
+                {locked && (
+                  <p role="status" className="text-[12px] text-neutral-600">
+                    {t(status === 'closed' ? 'clientFindings.detail.responseClosed' : 'clientFindings.detail.responseWithCab')}
+                  </p>
+                )}
               </div>
             </section>
           </aside>

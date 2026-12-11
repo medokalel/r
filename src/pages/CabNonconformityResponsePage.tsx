@@ -6,7 +6,7 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useNonconformityResponseTourSteps } from '@/config/nonconformityResponseTourSteps'
 import { NonconformityStatusBadge } from '@/components/dashboard/cab/NonconformityStatusBadge'
-import { NcRuleError, NC_EVIDENCE_MAX_BYTES } from '@/lib/api/nonconformityRegister'
+import { NcRuleError, NC_EVIDENCE_MAX_BYTES, todayIso } from '@/lib/api/nonconformityRegister'
 import { EvidenceUploadField } from '@/components/dashboard/cab/EvidenceUploadField'
 import { Button } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/Select'
@@ -45,6 +45,7 @@ import {
 } from '@/lib/api/cabNonconformityResponseApi'
 import type { NonconformityStatus } from '@/lib/api/cabNonconformitiesApi'
 import { ROUTES } from '@/lib/routes'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
@@ -239,6 +240,7 @@ export function CabNonconformityResponsePage() {
     if (!ncId || !draft) return
     if (!complete) {
       setShowErrors(true)
+      toast.error(t(evidence.length ? 'cab.nonconformityResponse.errors.required' : 'cab.nonconformityResponse.errors.evidenceRequired'))
       return
     }
     setShowErrors(false)
@@ -307,8 +309,9 @@ export function CabNonconformityResponsePage() {
 
   const statusLabel = (value: NonconformityStatus) => t(`cab.nonconformities.status.${value}`)
 
-  const parseDate = (value: string) => (value ? new Date(value) : undefined)
-  const toIso = (date: Date) => date.toISOString().slice(0, 10)
+  // Local dates both ways: toISOString() would shift the day in time zones ahead of UTC.
+  const parseDate = (value: string) => (value ? new Date(`${value}T00:00:00`) : undefined)
+  const toIso = (date: Date) => todayIso(date)
 
   if (loading) {
     return (

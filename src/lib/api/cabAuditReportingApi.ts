@@ -58,6 +58,8 @@ export const SCHEME_RULES = {
   note: 'Classification and due dates follow the configured scheme rules for this audit. No universal major/minor deadline applies.',
 }
 
+import { getFindings, saveFinding } from '@/lib/api/auditStore'
+
 export interface SubmissionGate {
   id: string
   label: string
@@ -138,7 +140,7 @@ export function downloadFile(filename: string, content: string, mime: string) {
 }
 
 /**
- * Raised findings, stored locally (same local data layer as audit plans).
+ * Raised findings, kept on the server.
  * A Submitted finding raised from the conduct step carries its audit and
  * checklist item binding; a Draft keeps the entered fields but is not
  * attached to the item, so it never clears the NC-without-finding blocker.
@@ -166,8 +168,6 @@ export interface FindingRecord {
   createdAt: string
 }
 
-const FINDINGS_STORAGE_KEY = 'icasco_cab_findings_v1'
-
 /** The signed-in CAB organization; null when no session is available. */
 export function currentFindingsOwner(): string | null {
   try {
@@ -185,32 +185,17 @@ export function currentFindingsOwner(): string | null {
   }
 }
 
-function readAllFindingRecords(): FindingRecord[] {
-  try {
-    const raw = localStorage.getItem(FINDINGS_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as FindingRecord[]) : []
-  } catch {
-    return []
-  }
-}
-
-/** Findings of the current CAB only — never another organization's records. */
+/** Findings of the current CAB only. Loaded by `hydrateAuditStore`, which the audit pages call first. */
 export function listFindingRecords(): FindingRecord[] {
   const owner = currentFindingsOwner()
   if (!owner) return []
-  return readAllFindingRecords().filter((r) => r.cabId === owner)
+  return getFindings().filter((r) => r.cabId === owner)
 }
 
+/** Saves the finding on the server (a draft stays a draft). */
 export async function saveFindingRecord(
   record: Omit<FindingRecord, 'cabId'> & { cabId?: string | null },
 ): Promise<FindingRecord> {
   const stamped: FindingRecord = { ...record, cabId: record.cabId ?? currentFindingsOwner() }
-  const all = readAllFindingRecords()
-  const index = all.findIndex((r) => r.id === stamped.id)
-  if (index >= 0) all[index] = stamped
-  else all.push(stamped)
-  localStorage.setItem(FINDINGS_STORAGE_KEY, JSON.stringify(all))
-  return stamped
+  return saveFinding(stamped)
 }

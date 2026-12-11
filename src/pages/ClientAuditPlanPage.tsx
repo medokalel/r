@@ -163,9 +163,11 @@ export function ClientAuditPlanPage() {
               )}
             >
               {confirmation === 'objected'
-                ? t('clientAudits.plan.banner.objected', {
-                    member: objection?.memberName ?? '',
-                  })
+                ? objection?.objectionType === 'PLAN' || !objection?.memberName
+                  ? t('clientAudits.plan.banner.objectedPlan')
+                  : t('clientAudits.plan.banner.objected', {
+                      member: objection.memberName,
+                    })
                 : t(`clientAudits.plan.banner.${confirmation ?? 'pending'}`)}
               {confirmation === 'objected' && objection?.reason && (
                 <span dir="auto" className="mt-1 block text-start text-[12px] font-normal">
@@ -421,8 +423,8 @@ export function ClientAuditPlanPage() {
             plan={plan}
             onClose={() => setDecisionMode(null)}
             onConfirmPlan={async () => applyDecision(await confirmClientAuditPlan(plan.planNumber))}
-            onSubmitObjection={async (memberName, reason) =>
-              applyDecision(await objectToClientAuditPlan(plan.planNumber, memberName, reason))
+            onSubmitObjection={async (payload) =>
+              applyDecision(await objectToClientAuditPlan(plan.planNumber, payload))
             }
           />
         )}

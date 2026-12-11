@@ -7,7 +7,6 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import {
   fetchAuditPlanById,
   saveAuditPlan,
-  LIBRARY_EXTRA_CHECKLISTS,
   type AuditChecklistSection,
   type AuditExecutionData,
   type AuditPlan,
@@ -22,13 +21,15 @@ import {
   isAuditedResultValue,
   isNonconformingResult,
 } from '@/lib/api/auditExecutionGates'
-import { loadAuditChecklistsMock } from '@/lib/api/auditChecklistMockData'
+import { fetchAuditChecklists, fetchMatchingAuditChecklists } from '@/lib/api/auditChecklistsApi'
+import { sectionFromChecklist, sectionIdOf } from '@/lib/auditExecutionChecklists'
 import type { AuditChecklist } from '@/lib/auditChecklistTypes'
 import {
   AuditStatusBadge,
   BreadcrumbChevron,
   IcascoConnectedStepper,
 } from '@/components/cab/auditPlanning/shared'
+import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { ExecutionPreparationStep } from '@/components/cab/auditPlanning/ExecutionPreparationStep'
 import { ExecutionConductStep } from '@/components/cab/auditPlanning/ExecutionConductStep'
@@ -73,6 +74,7 @@ export function CabAuditExecutionPage() {
   const [execution, setExecution] = useState<AuditExecutionData | null>(null)
   const executionRef = useRef<AuditExecutionData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [libraryChecklists, setLibraryChecklists] = useState<AuditChecklist[]>([])
   const [ownChecklists, setOwnChecklists] = useState<AuditChecklist[]>([])
 
   useEffect(() => {
@@ -91,12 +93,16 @@ export function CabAuditExecutionPage() {
 
   useEffect(() => {
     let active = true
-    loadAuditChecklistsMock()
-      .then((data) => {
-        if (active) setOwnChecklists(data.mine.filter((c) => c.status === 'ACTIVE'))
+    fetchAuditChecklists()
+      .then(({ library, mine }) => {
+        if (!active) return
+        setLibraryChecklists(library)
+        setOwnChecklists(mine.filter((c) => c.status === 'ACTIVE'))
       })
       .catch(() => {
-        if (active) setOwnChecklists([])
+        if (!active) return
+        setLibraryChecklists([])
+        setOwnChecklists([])
       })
     return () => {
       active = false
@@ -118,13 +124,17 @@ export function CabAuditExecutionPage() {
     if (!plan) return
     executionRef.current = nextExecution
     setExecution(nextExecution)
-    const updated = await saveAuditPlan({
-      id: plan.id,
-      planNumber: plan.planNumber,
-      status: statusOverride ?? plan.status,
-      execution: nextExecution,
-    })
-    setPlan((prev) => (prev ? { ...prev, status: updated.status } : updated))
+    try {
+      const updated = await saveAuditPlan({
+        id: plan.id,
+        planNumber: plan.planNumber,
+        status: statusOverride ?? plan.status,
+        execution: nextExecution,
+      })
+      setPlan((prev) => (prev ? { ...prev, status: updated.status } : updated))
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    }
   }
 
   const { totalItems, auditedItems, nonconformingItems } = useMemo(() => {
@@ -171,75 +181,50 @@ export function CabAuditExecutionPage() {
 
   const startBlockers = execution ? getStartBlockers(execution) : []
 
-  const handleStart = () => {
-    if (!execution || startBlockers.length > 0) return
-    void persistExecution({ ...execution, started: true })
-    showToast(t('execution.start.started', 'Audit execution started.'))
+  /** The checklists for the plan's standards at its stage: the CAB's default, else the library one. */
+  const loadMatchedSections = async (current: AuditPlan): Promise<AuditChecklistSection[]> => {
+    const found = await Promise.all(
+      current.standards.map((standard) => fetchMatchingAuditChecklists(standard, current.stage)),
+    )
+    const sections: AuditChecklistSection[] = []
+    for (const checklist of found.flat()) {
+      const section = sectionFromChecklist(checklist, checklistTag(checklist), current.leadAuditor)
+      if (!sections.some((s) => s.id === section.id)) sections.push(section)
+    }
+    return sections
+  }
+
+  const checklistTag = (checklist: AuditChecklist) =>
+    checklist.source === 'cab'
+      ? t('execution.preparation.oursBadge', 'Our checklists')
+      : checklist.reviewStatus === 'draft'
+        ? 'iCASCO library, draft'
+        : 'iCASCO library, approved'
+
+  const handleStart = async () => {
+    if (!execution || !plan || startBlockers.length > 0) return
+    try {
+      const matched = await loadMatchedSections(plan)
+      await persistExecution({ ...execution, started: true, checklists: matched.length ? matched : execution.checklists })
+      showToast(t('execution.start.started', 'Audit execution started.'))
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    }
   }
 
   const handleAddChecklist = (sourceRef: string) => {
     if (!execution || !plan) return
-
-    if (sourceRef.startsWith('cab:')) {
-      const ownId = sourceRef.slice(4)
-      const own = ownChecklists.find((c) => c.id === ownId)
-      if (!own) return
-      const sectionId = `cab:${own.id}`
-      if (execution.checklists.some((c) => c.id === sectionId)) {
-        showToast(t('execution.preparation.checklistExists', 'This checklist is already assigned.'), 'warning')
-        return
-      }
-      const newSection: AuditChecklistSection = {
-        id: sectionId,
-        title: own.name,
-        libraryTag: t('execution.preparation.oursBadge', 'Our checklists'),
-        assignedAuditor: '',
-        items: own.items.map((item, index) => ({
-          id: `${sectionId}-${index + 1}`,
-          clauseRef: item.clause || item.code,
-          title: item.title,
-          mandatory: item.mandatory,
-          description: item.requirement,
-          whatToLookFor: item.guidance,
-          evidenceToAskFor: item.evidencePrompts,
-          result: '' as ChecklistResultValue,
-          evidenceNotes: '',
-          documentsSampled: '',
-          peopleInterviewed: '',
-        })),
-      }
-      void persistExecution({ ...execution, checklists: [...execution.checklists, newSection] })
-      showToast(t('execution.preparation.checklistAdded', { name: own.name }))
-      return
-    }
-
-    const lib = LIBRARY_EXTRA_CHECKLISTS.find((l) => l.id === sourceRef)
-    if (!lib) return
-    if (execution.checklists.some((c) => c.id === lib.id)) {
+    const checklist = [...libraryChecklists, ...ownChecklists].find((c) => sectionIdOf(c) === sourceRef)
+    if (!checklist) return
+    if (execution.checklists.some((c) => c.id === sourceRef)) {
       showToast(t('execution.preparation.checklistExists', 'This checklist is already assigned.'), 'warning')
       return
     }
-    const newSection: AuditChecklistSection = {
-      id: lib.id,
-      title: lib.title,
-      libraryTag: 'iCASCO library, approved',
-      assignedAuditor: '',
-      items: Array.from({ length: lib.itemsCount }).map((_, i) => ({
-        id: `${lib.id}-${i + 1}`,
-        clauseRef: `${lib.clausePrefix} ${4 + i}.1`,
-        title: `${lib.clausePrefix} requirement check ${i + 1}`,
-        mandatory: true,
-        description: `Verify implementation and documented evidence for ${lib.clausePrefix} clause ${4 + i}.1.`,
-        whatToLookFor: 'Confirm operational records and staff awareness.',
-        evidenceToAskFor: ['Operational records', 'Procedure document'],
-        result: '' as ChecklistResultValue,
-        evidenceNotes: '',
-        documentsSampled: '',
-        peopleInterviewed: '',
-      })),
-    }
-    void persistExecution({ ...execution, checklists: [...execution.checklists, newSection] })
-    showToast(t('execution.preparation.checklistAdded', { name: lib.title }))
+    void persistExecution({
+      ...execution,
+      checklists: [...execution.checklists, sectionFromChecklist(checklist, checklistTag(checklist), '')],
+    })
+    showToast(t('execution.preparation.checklistAdded', { name: checklist.name }))
   }
 
   const handleUpdateChecklistItem = (
@@ -448,7 +433,7 @@ export function CabAuditExecutionPage() {
                 type="button"
                 data-testid="start-execution"
                 disabled={startBlockers.length > 0 || plan.status === 'Completed'}
-                onClick={handleStart}
+                onClick={() => void handleStart()}
                 className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('execution.start.button', 'Start execution')}
@@ -472,6 +457,7 @@ export function CabAuditExecutionPage() {
               <ExecutionPreparationStep
                 plan={plan}
                 execution={execution}
+                libraryChecklists={libraryChecklists}
                 ownChecklists={ownChecklists}
                 onUpdateExecution={(next) => void persistExecution(next)}
                 onAddChecklist={handleAddChecklist}

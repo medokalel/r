@@ -12,6 +12,8 @@ import {
 } from '@/lib/api/cabAuditPlanningApi'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import { applyLifecycleAction, createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { issueReportOnServer, reviewReportOnServer, saveReportOnServer, sendReportToReview } from '@/lib/api/auditExecutionApi'
 import { listFindingRecords, type FindingRecord } from '@/lib/api/cabAuditReportingApi'
 import { StageReportDocument, STAGE_REPORT_PRINT_CSS } from '@/components/cab/stageReport/StageReportDocument'
 import {
@@ -244,6 +246,42 @@ export function CabStageReportPage() {
     toast.success(t('stageReport.regenerated'))
   }
 
+  /**
+   * Runs a step on the audit execution service first: it enforces the review and issue rules. The report's
+   * text is only written while the service still lets it be edited (when it is sent for review); later steps
+   * only act on it. A report that predates the service is brought to its current step first.
+   * Returns the state to keep, or null when the service refused.
+   */
+  const onServer = async (next: StageReportState, stage: 'submit' | 'review' | 'issue', step: (id: string) => Promise<void>) => {
+    try {
+      const reviewerId = auditors.find((person) => person.name === state.reviewer)?.id
+      const write = (id?: string) =>
+        saveReportOnServer(
+          plan.id,
+          {
+            serverReportId: id,
+            sections: next.sections,
+            executiveSummary: execution.report.executiveSummary,
+            recommendation: execution.report.recommendation,
+          },
+          reviewerId,
+        )
+      let id = state.serverReportId
+      if (stage === 'submit') {
+        id = await write(id)
+      } else if (!id) {
+        id = await write()
+        await sendReportToReview(id)
+        if (stage === 'issue') await reviewReportOnServer(id, true, '')
+      }
+      await step(id)
+      return { ...next, serverReportId: id }
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+      return null
+    }
+  }
+
   const handleSubmit = async () => {
     const result = submitForReview(plan, execution, state, new Date().toISOString(), draftFindings)
     if (!result.ok || !result.next) {
@@ -252,8 +290,10 @@ export function CabStageReportPage() {
       }
       return
     }
+    const next = await onServer(result.next, 'submit', async (id) => void (await sendReportToReview(id)))
+    if (!next) return
     await persist(
-      { stageReport: result.next, ...(plan.status === 'Completed' ? {} : { status: 'Under review' as const }) },
+      { stageReport: next, ...(plan.status === 'Completed' ? {} : { status: 'Under review' as const }) },
       'report.submitted',
       state.reviewer,
     )
@@ -268,8 +308,10 @@ export function CabStageReportPage() {
       else if (result.error === 'reviewerNotAllowed') toast.error(t('stageReport.blockers.reviewerOnTeam') as string)
       return
     }
+    const next = await onServer(result.next, 'review', async (id) => void (await reviewReportOnServer(id, decision === 'approve', reviewComment)))
+    if (!next) return
     await persist(
-      { stageReport: result.next, ...(decision === 'return' && plan.status !== 'Completed' ? { status: 'In progress' as const } : {}) },
+      { stageReport: next, ...(decision === 'return' && plan.status !== 'Completed' ? { status: 'In progress' as const } : {}) },
       decision === 'approve' ? 'report.approved' : 'report.returned',
       state.reviewer,
     )
@@ -280,9 +322,11 @@ export function CabStageReportPage() {
   const handleIssue = async () => {
     const result = issueReport(state, new Date().toISOString(), buildSnapshot(plan, execution, state, findings.length))
     if (!result.ok || !result.next) return
+    const issued = await onServer(result.next, 'issue', async (id) => void (await issueReportOnServer(id)))
+    if (!issued) return
     const saved = await persist(
       {
-        stageReport: result.next,
+        stageReport: issued,
         execution: { ...execution, report: { ...execution.report, reportFinalized: true } },
       },
       'report.issued',

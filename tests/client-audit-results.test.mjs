@@ -26,6 +26,12 @@ const saved = []
 const planning = {
   fetchAuditPlanById: async (id) => store.find((p) => p.id === id || p.planNumber === id) ?? null,
   fetchAuditPlans: async () => store,
+  confirmAuditReportReceipt: async (id, input) => {
+    const i = store.findIndex((p) => p.id === id)
+    store[i] = { ...store[i], stageReport: { ...store[i].stageReport, acknowledgement: { by: input.name, at: 'now', note: input.note } } }
+    saved.push({ id })
+    return store[i]
+  },
   saveAuditPlan: async (partial) => {
     const i = store.findIndex((p) => p.id === partial.id)
     store[i] = { ...store[i], ...partial }
