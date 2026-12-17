@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '@/lib/api/client'
 import { clearAuthSession } from '@/lib/authStorage'
-import { isNetworkError, logTechnicalError } from '@/lib/errorMessages'
+import {
+  getUserErrorMessage,
+  isNetworkError,
+  logTechnicalError,
+} from '@/lib/errorMessages'
 import {
   createCabClientCertificationApplication,
   getCabClientCertificationApplication,
@@ -36,11 +40,15 @@ import type { ApplicationFormContextValue } from '@/components/dashboard/entityD
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
+  documentUploadRejection,
   EMPTY_APPLICATION_FORM,
+  MAX_DOCUMENT_SIZE_MB,
   type ApplicationFormValues,
   type ApplicationNotification,
   type BranchFormValues,
+  type DocumentUploadRejection,
 } from '@/components/dashboard/entityData/applicationTypes'
+import { useUploadState } from '@/hooks/useUploadState'
 
 const NOTIFICATION_TIMEOUT_MS = 5000
 
@@ -57,7 +65,7 @@ export function useCabApplicationSubmissionState() {
   const [loading, setLoading] = useState(Boolean(searchParams.get('clientId') && searchParams.get('id')))
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const uploadState = useUploadState<string>()
   const [notification, setNotification] = useState<ApplicationNotification | null>(null)
   const [loadError, setLoadError] = useState<
     'rateLimit' | 'generic' | 'notFound' | 'forbidden' | 'network' | null
@@ -244,35 +252,67 @@ export function useCabApplicationSubmissionState() {
     }))
   }, [])
 
+  const uploadRejectionMessage = useCallback(
+    (reason: DocumentUploadRejection, file: File) =>
+      reason === 'tooLarge'
+        ? t('upload.errors.tooLarge', {
+            name: file.name,
+            maxSizeMb: MAX_DOCUMENT_SIZE_MB,
+          })
+        : t('upload.errors.unsupportedType', {
+            name: file.name,
+            formats: 'PDF, JPG, PNG',
+          }),
+    [t],
+  )
+
+  // The CAB-side submission screen uploads the same documents as the client
+  // draft, so it keeps the same per-slot state and the same pre-upload check.
   const uploadDocument = useCallback(
     async (slotId: string, file: File) => {
-      setUploading(true)
-      try {
-        const result = await uploadApplicationDocument(file)
-        setForm((previous) => ({
-          ...previous,
-          documents: [
-            {
-              localId: crypto.randomUUID(),
-              slotId,
-              documentType: DOCUMENT_SLOT_TYPES[slotId] ?? 'OTHER',
-              fileUrl: result.fileUrl,
-              filePath: result.filePath,
-              fileName: result.fileName,
-              originalName: file.name,
-              mimeType: result.mimeType,
-              fileSize: result.sizeBytes,
-            },
-            ...previous.documents,
-          ],
-        }))
-      } catch (error) {
-        handleApiError(error)
-      } finally {
-        setUploading(false)
+      const rejection = documentUploadRejection(file)
+      if (rejection) {
+        uploadState.setError(slotId, uploadRejectionMessage(rejection, file))
+        return
       }
+      uploadState.dismissError(slotId)
+      await uploadState.run(slotId, async () => {
+        try {
+          const result = await uploadApplicationDocument(file)
+          setForm((previous) => ({
+            ...previous,
+            documents: [
+              {
+                localId: crypto.randomUUID(),
+                slotId,
+                documentType: DOCUMENT_SLOT_TYPES[slotId] ?? 'OTHER',
+                fileUrl: result.fileUrl,
+                filePath: result.filePath,
+                fileName: result.fileName,
+                originalName: file.name,
+                mimeType: result.mimeType,
+                fileSize: result.sizeBytes,
+              },
+              ...previous.documents,
+            ],
+          }))
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) {
+            handleApiError(error)
+            return
+          }
+          uploadState.setError(slotId, getUserErrorMessage(error, t))
+        }
+      })
     },
-    [handleApiError],
+    [
+      handleApiError,
+      t,
+      uploadRejectionMessage,
+      uploadState.dismissError,
+      uploadState.run,
+      uploadState.setError,
+    ],
   )
 
   const removeDocument = useCallback(
@@ -297,17 +337,37 @@ export function useCabApplicationSubmissionState() {
 
   const uploadCommercialRegister = useCallback(
     async (file: File) => {
-      setUploading(true)
-      try {
-        const result = await uploadApplicationDocument(file)
-        setForm((previous) => ({ ...previous, commercialRegisterFile: result.fileUrl }))
-      } catch (error) {
-        handleApiError(error)
-      } finally {
-        setUploading(false)
+      const slotId = 'commercialRegister'
+      const rejection = documentUploadRejection(file)
+      if (rejection) {
+        uploadState.setError(slotId, uploadRejectionMessage(rejection, file))
+        return
       }
+      uploadState.dismissError(slotId)
+      await uploadState.run(slotId, async () => {
+        try {
+          const result = await uploadApplicationDocument(file)
+          setForm((previous) => ({
+            ...previous,
+            commercialRegisterFile: result.fileUrl,
+          }))
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) {
+            handleApiError(error)
+            return
+          }
+          uploadState.setError(slotId, getUserErrorMessage(error, t))
+        }
+      })
     },
-    [handleApiError],
+    [
+      handleApiError,
+      t,
+      uploadRejectionMessage,
+      uploadState.dismissError,
+      uploadState.run,
+      uploadState.setError,
+    ],
   )
 
   const syncClientProfile = useCallback(async () => {
@@ -462,7 +522,11 @@ export function useCabApplicationSubmissionState() {
       // The CAB-side submission page has no client status history to show.
       statusHistory: [],
       saving,
-      uploading,
+      uploading: uploadState.uploadingIds.length > 0,
+      uploadingSlots: uploadState.uploadingIds,
+      // Partial<Record<...>> is the same shape the context declares
+      documentUploadErrors: uploadState.errors as Record<string, string>,
+      dismissDocumentUploadError: uploadState.dismissError,
       notify,
       handleApiError,
       readOnly,
@@ -484,7 +548,9 @@ export function useCabApplicationSubmissionState() {
     updateBranch,
     uploadCommercialRegister,
     uploadDocument,
-    uploading,
+    uploadState.dismissError,
+    uploadState.errors,
+    uploadState.uploadingIds,
   ])
 
   return {

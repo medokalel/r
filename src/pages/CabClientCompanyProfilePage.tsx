@@ -30,11 +30,15 @@ import { ProfileLoadingSkeleton } from '@/components/dashboard/companyProfile/Pr
 import { CardHeader, Stepper } from '@/components/dashboard/companyProfile/Primitives'
 import {
   DOC_ACCEPT,
-  DOC_MAX_BYTES,
   DOC_TYPE_BY_KEY,
+  DOC_UPLOAD_LIMITS,
   getLocalizedSectorOptions,
   profileCardClassName,
 } from '@/components/dashboard/companyProfile/constants'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
+import { fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
+import { ApiError } from '@/lib/api/client'
 import {
   branchPayloadFrom,
   formValuesFromProfile,
@@ -314,25 +318,37 @@ function CabDocumentsStep({
   const { t, i18n } = useTranslation()
   const addDocRef = useRef<HTMLInputElement>(null)
   const [busyType, setBusyType] = useState<OrgDocumentType | null>(null)
+  const uploadState = useUploadState<OrgDocumentType>()
+  const rejectionMessage = useUploadRejectionMessage()
 
   const documentsOfType = (type: OrgDocumentType) =>
     documents.filter((document) => document.documentType === type)
 
+  // Same pre-upload check and the same per-type feedback as the organization
+  // profile; this screen is the CAB editing a client's documents.
   const upload = async (type: OrgDocumentType, file: File) => {
-    if (file.size > DOC_MAX_BYTES) {
-      notify({ type: 'error', message: t('validation.fileTooLarge', { size: 10 }) })
+    const rejection = fileUploadRejection(file, DOC_UPLOAD_LIMITS)
+    if (rejection) {
+      uploadState.setError(
+        type,
+        rejectionMessage(rejection, file, DOC_UPLOAD_LIMITS)
+      )
       return
     }
-    setBusyType(type)
-    try {
-      await uploadCabClientDocument(clientId, type, file)
-      await refresh()
-      notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setBusyType(null)
-    }
+    uploadState.dismissError(type)
+    await uploadState.run(type, async () => {
+      try {
+        await uploadCabClientDocument(clientId, type, file)
+        await refresh()
+        notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          handleError(error)
+          return
+        }
+        uploadState.setError(type, getUserErrorMessage(error, t))
+      }
+    })
   }
 
   const remove = async (id: string) => {
@@ -372,8 +388,11 @@ function CabDocumentsStep({
               required
               files={files}
               busy={busyType === type}
+              uploading={uploadState.isUploading(type)}
+              error={uploadState.errors[type]}
+              onDismissError={() => uploadState.dismissError(type)}
               accept={DOC_ACCEPT}
-              onSelectFile={(file) => upload(type, file)}
+              onSelectFile={(file) => void upload(type, file)}
               onDeleteFile={remove}
               onOpenFile={openDocumentUrl}
             />
@@ -435,7 +454,11 @@ function CabDocumentsStep({
           onClick={() => addDocRef.current?.click()}
           disabled={busyType === 'OTHER'}
         >
-          {busyType === 'OTHER' ? t('common.loading') : t('companyProfile.officialDocs.selectFile')}
+          {uploadState.isUploading('OTHER') ? (
+            <UploadingStatus />
+          ) : (
+            t('companyProfile.officialDocs.selectFile')
+          )}
         </Button>
         <input
           ref={addDocRef}
@@ -443,6 +466,11 @@ function CabDocumentsStep({
           className="hidden"
           accept={DOC_ACCEPT}
           onChange={(event) => void onOtherFileSelected(event)}
+        />
+        <UploadErrorBanner
+          message={uploadState.errors.OTHER}
+          onDismiss={() => uploadState.dismissError('OTHER')}
+          className="w-full max-w-[520px]"
         />
       </div>
     </div>
