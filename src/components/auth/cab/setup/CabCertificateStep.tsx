@@ -33,8 +33,8 @@ import { cn } from '@/lib/utils'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 const SIGNATORY_IMAGE_ACCEPT = 'image/png,image/jpeg,.png,.jpg,.jpeg'
-/** The signatory image is a small PNG or JPEG. */
-const SIGNATORY_IMAGE_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 2, [
+/** POST /uploads/onboarding-asset: 10 MB; the field takes a PNG or JPEG. */
+const SIGNATORY_IMAGE_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 10, [
   'image/png',
   'image/jpeg',
 ])

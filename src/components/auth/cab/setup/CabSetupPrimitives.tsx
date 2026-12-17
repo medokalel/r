@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, TrashIcon, UploadOutlineIcon } from '@/components/icons'
 import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
@@ -9,11 +9,26 @@ import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadStat
 import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
 
-/** POST /uploads/onboarding-asset takes one file up to 10 MB. */
-const SETUP_UPLOAD_MAX_MB = 10
+/** POST /uploads/onboarding-asset: 10 MB, PDF/PNG/JPEG/WebP/SVG/DOC/DOCX/XLS/XLSX. */
+const SETUP_ASSET_LIMITS = fileUploadLimits(
+  '.pdf,.png,.jpg,.jpeg,.webp,.svg,.doc,.docx,.xls,.xlsx',
+  10,
+  [
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/svg+xml',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]
+)
+/** The mark field renders its file as an image, so only images are taken there. */
 const SETUP_MARK_LIMITS = fileUploadLimits(
   '.svg,.png,.webp,.jpg,.jpeg',
-  SETUP_UPLOAD_MAX_MB,
+  10,
   ['image/svg+xml', 'image/png', 'image/webp', 'image/jpeg']
 )
 
@@ -237,10 +252,9 @@ export function SetupFileInput({
   const [displayName, setDisplayName] = useState('')
   const upload = useUploadState<'file'>()
   const rejectionMessage = useUploadRejectionMessage()
-  const limits = useMemo(
-    () => fileUploadLimits(accept, SETUP_UPLOAD_MAX_MB),
-    [accept]
-  )
+  // The picker suggests `accept`, but the check follows the endpoint, so a
+  // file the API would take is never blocked here.
+  const limits = SETUP_ASSET_LIMITS
   const uploading = upload.isUploading('file')
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {

@@ -16,13 +16,14 @@ import {
 import { cn } from '@/lib/utils'
 
 /**
- * The import sheet is an Excel workbook. The endpoint's own size limit still
- * applies; only the file type is checked before the request.
+ * POST /cab-clients/import/preview declares XLSX and no size limit, so only the
+ * type is checked here and the endpoint's own response is what reports size.
  */
-const IMPORT_LIMITS = fileUploadLimits('.xlsx,.xls', 1024, [
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.ms-excel',
-])
+const IMPORT_LIMITS = fileUploadLimits(
+  '.xlsx',
+  null,
+  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+)
 
 interface ClientImportModalProps {
   open: boolean

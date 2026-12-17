@@ -29,9 +29,9 @@ import {
 import { ProfileLoadingSkeleton } from '@/components/dashboard/companyProfile/ProfileLoadingSkeleton'
 import { CardHeader, Stepper } from '@/components/dashboard/companyProfile/Primitives'
 import {
+  CAB_CLIENT_DOC_UPLOAD_LIMITS,
   DOC_ACCEPT,
   DOC_TYPE_BY_KEY,
-  DOC_UPLOAD_LIMITS,
   getLocalizedSectorOptions,
   profileCardClassName,
 } from '@/components/dashboard/companyProfile/constants'
@@ -327,11 +327,11 @@ function CabDocumentsStep({
   // Same pre-upload check and the same per-type feedback as the organization
   // profile; this screen is the CAB editing a client's documents.
   const upload = async (type: OrgDocumentType, file: File) => {
-    const rejection = fileUploadRejection(file, DOC_UPLOAD_LIMITS)
+    const rejection = fileUploadRejection(file, CAB_CLIENT_DOC_UPLOAD_LIMITS)
     if (rejection) {
       uploadState.setError(
         type,
-        rejectionMessage(rejection, file, DOC_UPLOAD_LIMITS)
+        rejectionMessage(rejection, file, CAB_CLIENT_DOC_UPLOAD_LIMITS)
       )
       return
     }

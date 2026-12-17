@@ -514,8 +514,7 @@
     "uploading": "Uploading...",
     "errors": {
       "unsupportedType": "{{name}} was not uploaded. Only {{formats}} files are accepted.",
-      "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB.",
-      "notImage": "{{name}} was not added. Choose an image file."
+      "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB."
     }
   },
   "documentUpload": {

@@ -519,8 +519,7 @@
     "uploading": "جاري الرفع...",
     "errors": {
       "unsupportedType": "لم يتم رفع {{name}}. الصيغ المقبولة هي {{formats}} فقط.",
-      "tooLarge": "لم يتم رفع {{name}}. الحد الأقصى لحجم الملف {{maxSizeMb}} ميجابايت.",
-      "notImage": "لم تتم إضافة {{name}}. اختر ملف صورة."
+      "tooLarge": "لم يتم رفع {{name}}. الحد الأقصى لحجم الملف {{maxSizeMb}} ميجابايت."
     }
   },
   "documentUpload": {

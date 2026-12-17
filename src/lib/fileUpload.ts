@@ -11,8 +11,8 @@
 export type FileUploadRejection = 'unsupportedType' | 'tooLarge'
 
 export interface FileUploadLimits {
-  /** Limit shown in the message, in whole MB. */
-  maxSizeMb: number
+  /** Limit shown in the message, in whole MB; null when the endpoint declares none. */
+  maxSizeMb: number | null
   /** Extensions including the dot, e.g. ['.pdf', '.png']. */
   acceptedExtensions: string[]
   /** MIME types the API accepts. Empty means the extension decides. */
@@ -24,7 +24,7 @@ const UNTYPED_MIME_TYPES = ['', 'application/octet-stream', 'binary/octet-stream
 
 export function fileUploadLimits(
   accept: string,
-  maxSizeMb: number,
+  maxSizeMb: number | null,
   acceptedMimeTypes: string[] = []
 ): FileUploadLimits {
   return {
@@ -38,6 +38,7 @@ export function fileUploadLimits(
 }
 
 export function fileUploadMaxBytes(limits: FileUploadLimits): number {
+  if (limits.maxSizeMb === null) return Number.POSITIVE_INFINITY
   return Math.round(limits.maxSizeMb * 1024 * 1024)
 }
 

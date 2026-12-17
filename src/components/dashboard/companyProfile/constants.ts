@@ -79,15 +79,37 @@ export const LOGO_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg'
 export const DOC_MAX_BYTES = 10 * 1024 * 1024
 export const DOC_ACCEPT = '.pdf,.png,.jpg,.jpeg'
 
-/** Pre-upload limits of POST /organizations/profile/documents/upload. */
-export const DOC_UPLOAD_LIMITS = fileUploadLimits(DOC_ACCEPT, DOC_MAX_BYTES / (1024 * 1024), [
+/**
+ * Declared limits of the upload endpoints, per the API spec
+ * (/api-docs/swagger-ui-init.js). Each picker passes the one for its endpoint.
+ */
+/** POST /organizations/profile/documents/upload — PDF, PNG, JPG/JPEG, 10 MB. */
+export const DOC_UPLOAD_LIMITS = fileUploadLimits(DOC_ACCEPT, 10, [
   'application/pdf',
   'image/png',
   'image/jpeg',
 ])
 
-/** Pre-upload limits of the organization / CAB logo endpoints. */
-export const LOGO_UPLOAD_LIMITS = fileUploadLimits(LOGO_ACCEPT, LOGO_MAX_BYTES / (1024 * 1024), [
+/** POST /cab-clients/{clientId}/documents — PDF, PNG, JPEG, 10 MB. */
+export const CAB_CLIENT_DOC_UPLOAD_LIMITS = fileUploadLimits(
+  '.pdf,.png,.jpg,.jpeg',
+  10,
+  ['application/pdf', 'image/png', 'image/jpeg']
+)
+
+/** POST /organizations/profile/logo — PNG, JPG/JPEG, WEBP, SVG, 5 MB. */
+export const LOGO_UPLOAD_LIMITS = fileUploadLimits(LOGO_ACCEPT, 5, [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+])
+
+/**
+ * The CAB logo goes through POST /uploads/onboarding-asset (10 MB), but the
+ * field renders the file as an image, so only image types are offered here.
+ */
+export const CAB_LOGO_UPLOAD_LIMITS = fileUploadLimits('.png,.jpg,.jpeg,.webp,.svg', 10, [
   'image/png',
   'image/jpeg',
   'image/webp',

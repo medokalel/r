@@ -37,9 +37,11 @@ import {
   profilePayloadFromForm,
 } from '@/components/dashboard/entityData/applicationMappers'
 import type { ApplicationFormContextValue } from '@/components/dashboard/entityData/ApplicationFormContext'
+import { acceptedFormatsLabel } from '@/lib/fileUpload'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
+  DOCUMENT_UPLOAD_LIMITS,
   documentUploadRejection,
   EMPTY_APPLICATION_FORM,
   MAX_DOCUMENT_SIZE_MB,
@@ -261,7 +263,7 @@ export function useCabApplicationSubmissionState() {
           })
         : t('upload.errors.unsupportedType', {
             name: file.name,
-            formats: 'PDF, JPG, PNG',
+            formats: acceptedFormatsLabel(DOCUMENT_UPLOAD_LIMITS),
           }),
     [t],
   )

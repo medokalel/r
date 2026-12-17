@@ -9,6 +9,7 @@ import {
 } from '@/lib/api/organizationProfileApi'
 import { deleteCabLogo, getCabProfile, uploadCabLogo } from '@/lib/api/cabApi'
 import {
+  CAB_LOGO_UPLOAD_LIMITS,
   LOGO_ACCEPT,
   LOGO_UPLOAD_LIMITS,
 } from '@/components/dashboard/companyProfile/constants'
@@ -36,6 +37,10 @@ export function OnboardingLogoUpload({
   const logoUpload = useUploadState<'logo'>()
   const rejectionMessage = useUploadRejectionMessage()
   const uploadingLogo = logoUpload.isUploading('logo')
+  // /organizations/profile/logo is 5 MB; the CAB logo goes through
+  // /uploads/onboarding-asset, which declares 10 MB.
+  const limits =
+    target === 'cab' ? CAB_LOGO_UPLOAD_LIMITS : LOGO_UPLOAD_LIMITS
 
   useEffect(() => {
     let cancelled = false
@@ -63,12 +68,9 @@ export function OnboardingLogoUpload({
     event.target.value = ''
     if (!file) return
 
-    const rejection = fileUploadRejection(file, LOGO_UPLOAD_LIMITS)
+    const rejection = fileUploadRejection(file, limits)
     if (rejection) {
-      logoUpload.setError(
-        'logo',
-        rejectionMessage(rejection, file, LOGO_UPLOAD_LIMITS)
-      )
+      logoUpload.setError('logo', rejectionMessage(rejection, file, limits))
       return
     }
     logoUpload.dismissError('logo')

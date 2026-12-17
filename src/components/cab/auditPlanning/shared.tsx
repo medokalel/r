@@ -3,7 +3,15 @@ import { useRef, useState } from 'react'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { cn } from '@/lib/utils'
+
+/** POST /cab/audit-executions/.../photo: PNG/JPG up to 5 MB. */
+const AUDIT_PHOTO_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 5, [
+  'image/png',
+  'image/jpeg',
+])
 
 export function CheckmarkSvg({ size = 16 }: { size?: number }) {
   return (
@@ -153,14 +161,18 @@ export function IcascoFileDropzone({
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [rejectionError, setRejectionError] = useState<string | null>(null)
+  const rejectionMessage = useUploadRejectionMessage()
   const resolvedHint = hint ?? t('execution.dropzone.hintImage')
 
   // The input only offers images, but a drag-and-drop can carry anything
   const handleFiles = (files: FileList | null) => {
     const file = files?.[0]
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setRejectionError(t('upload.errors.notImage', { name: file.name }))
+    const rejection = fileUploadRejection(file, AUDIT_PHOTO_LIMITS)
+    if (rejection) {
+      setRejectionError(
+        rejectionMessage(rejection, file, AUDIT_PHOTO_LIMITS)
+      )
       return
     }
     setRejectionError(null)
