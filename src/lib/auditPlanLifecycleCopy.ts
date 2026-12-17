@@ -4,7 +4,12 @@ import { hasAuditReport, type LifecycleAction, type LifecycleBlock } from '@/lib
 
 /** User-facing wording for the audit plan lifecycle (labels, blocked reasons, confirmations, toasts). */
 
-export const LIFECYCLE_ACTIONS: readonly LifecycleAction[] = ['start', 'review', 'complete']
+/**
+ * The lifecycle actions the plan screens offer. Starting the audit is not one of them: it happens on
+ * the execution start screen, which checks the prerequisites and generates the checklists. Keeping it
+ * out of this list is what stops the build page from showing two different "start" buttons.
+ */
+export const LIFECYCLE_ACTIONS: readonly LifecycleAction[] = ['review', 'complete']
 
 const ACTION_LABEL_DEFAULTS: Record<LifecycleAction, string> = {
   start: 'Start audit',

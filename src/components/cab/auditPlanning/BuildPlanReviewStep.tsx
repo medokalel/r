@@ -38,6 +38,8 @@ interface BuildPlanReviewStepProps {
   siteReady: boolean
   declarationsReady: boolean
   sendBlockedReason: string | null
+  /** The client approved the plan: its content can no longer be changed here. */
+  readOnly?: boolean
   onGoToStep: (step: 1 | 2 | 3 | 4) => void
   onPlanChanged: (plan: AuditPlan) => void
   onStartExecution: () => void
@@ -79,6 +81,7 @@ export function BuildPlanReviewStep({
   siteReady,
   declarationsReady,
   sendBlockedReason,
+  readOnly = false,
   onGoToStep,
   onPlanChanged,
   onStartExecution,
@@ -141,7 +144,6 @@ export function BuildPlanReviewStep({
       {/* Audit lifecycle */}
       <AuditPlanLifecycleBar
         plan={plan}
-        planReady={teamReady && agendaReady && siteReady && declarationsReady}
         onChanged={onPlanChanged}
         onStartExecution={onStartExecution}
       />
@@ -250,7 +252,8 @@ export function BuildPlanReviewStep({
                     <button
                       type="button"
                       onClick={onOpenChangeModal}
-                      className="text-[12px] font-semibold text-[#1236a3] hover:underline"
+                      disabled={readOnly}
+                      className="text-[12px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {t('common.change', 'Change')}
                     </button>
@@ -266,7 +269,8 @@ export function BuildPlanReviewStep({
                     <button
                       type="button"
                       onClick={onOpenChangeModal}
-                      className="text-[12px] font-semibold text-[#1236a3] hover:underline"
+                      disabled={readOnly}
+                      className="text-[12px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {t('common.change', 'Change')}
                     </button>
@@ -299,7 +303,8 @@ export function BuildPlanReviewStep({
                   <select
                     value={plan.timezone}
                     onChange={(e) => onChangeTimezone(e.target.value)}
-                    className="mt-1 h-9 w-full max-w-xs rounded-[8px] border border-[#e2e2e2] bg-white px-2.5 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none"
+                    disabled={readOnly}
+                    className="mt-1 h-9 w-full max-w-xs rounded-[8px] border border-[#e2e2e2] bg-white px-2.5 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none disabled:bg-[#f9fafc] disabled:text-neutral-500"
                   >
                     {Array.from(
                       new Set([plan.timezone, 'Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo'].filter(Boolean)),
@@ -325,8 +330,9 @@ export function BuildPlanReviewStep({
                 <textarea
                   value={auditObjectives}
                   onChange={(e) => onChangeObjectives(e.target.value)}
+                  disabled={readOnly}
                   rows={2}
-                  className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none"
+                  className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none disabled:bg-[#f9fafc] disabled:text-neutral-600"
                 />
               </div>
 
@@ -335,8 +341,9 @@ export function BuildPlanReviewStep({
                 <textarea
                   value={scopeSummary}
                   onChange={(e) => onChangeScope(e.target.value)}
+                  disabled={readOnly}
                   rows={2}
-                  className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none"
+                  className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none disabled:bg-[#f9fafc] disabled:text-neutral-600"
                 />
               </div>
             </section>
@@ -351,7 +358,8 @@ export function BuildPlanReviewStep({
           <button
             type="button"
             onClick={onSaveDraft}
-            className="text-[13px] font-semibold text-[#1236a3] hover:underline"
+            disabled={readOnly}
+            className="text-[13px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
           >
             {t('common.edit', 'Edit')}
           </button>
@@ -361,6 +369,7 @@ export function BuildPlanReviewStep({
           <label className="flex cursor-pointer items-center gap-3">
             <Checkbox
               checked={availabilityConfirmed}
+              disabled={readOnly}
               onChange={() => onChangeAvailability(!availabilityConfirmed)}
             />
             <span className="text-[13px] font-medium text-neutral-800">
@@ -371,6 +380,7 @@ export function BuildPlanReviewStep({
           <label className="flex cursor-pointer items-center gap-3">
             <Checkbox
               checked={noConflictsDeclared}
+              disabled={readOnly}
               onChange={() => onChangeNoConflicts(!noConflictsDeclared)}
             />
             <span className="text-[13px] font-medium text-neutral-800">
@@ -400,7 +410,7 @@ export function BuildPlanReviewStep({
           <button
             type="button"
             onClick={onSendToClient}
-            disabled={Boolean(sendBlockedReason)}
+            disabled={Boolean(sendBlockedReason) || readOnly}
             title={sendBlockedReason ?? undefined}
             className="inline-flex h-11 items-center justify-center rounded-[8px] bg-[#1236a3] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
           >

@@ -19,42 +19,52 @@ import { cabAuditReportingPath } from '@/lib/routes'
 
 interface AuditPlanLifecycleBarProps {
   plan: AuditPlan
-  /** Team, agenda, site and declarations are all complete. */
-  planReady: boolean
   onChanged: (plan: AuditPlan) => void
   onStartExecution: () => void
 }
 
 const MAX_VISIBLE_EVENTS = 4
 
+function formatWhen(value: string | undefined, locale: string) {
+  if (!value) return ''
+  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
 /**
- * Start audit → Send for review → Mark completed, with the reason shown under
- * any action that is not available yet. Each step asks for confirmation.
+ * One place for the audit's lifecycle state: what the client was sent and decided, the two
+ * review/completion steps, and the single button that opens the execution workspace.
+ *
+ * Starting the audit is not a status change on the plan: it happens on the execution start
+ * screen, where the prerequisites (plan sent, client approval, declarations, agreement) are
+ * checked and the checklists are generated. This bar only offers that one entry, so the same
+ * screen never shows two different "start" buttons.
  */
 export function AuditPlanLifecycleBar({
   plan,
-  planReady,
   onChanged,
   onStartExecution,
 }: AuditPlanLifecycleBarProps) {
   const { t, i18n } = useTranslation()
   const [pending, setPending] = useState<LifecycleAction | null>(null)
 
+  const locale = i18n.language.startsWith('ar') ? 'ar-EG' : 'en-GB'
   const blockFor = (action: LifecycleAction): string | null => {
     const block = getLifecycleBlock(plan, action)
-    if (block) {
-      return lifecycleBlockMessage(t, block)
-    }
-    if (action === 'start' && !planReady) {
-      return t(
-        'cab.auditPlanning.lifecycle.block.notReady',
-        'Complete the team, agenda, site and declarations first.',
-      )
-    }
-    return null
+    return block ? lifecycleBlockMessage(t, block) : null
   }
 
+  const sentAt = plan.events?.find((event) => event.action === 'plan.sent')?.at
+  const clientDecision = plan.execution?.preparation?.clientResponse
+  const planSent = Boolean(plan.execution?.preparation?.planSentToClient)
+  const executionStarted = Boolean(plan.execution?.started)
   const events = (plan.events ?? []).slice(-MAX_VISIBLE_EVENTS).reverse()
+
+  const executionLabel =
+    plan.status === 'Completed'
+      ? t('cab.auditPlanning.lifecycle.viewExecution', 'View execution')
+      : executionStarted
+        ? t('cab.auditPlanning.lifecycle.continueExecution', 'Continue execution')
+        : t('cab.auditPlanning.lifecycle.startExecution', 'Start audit')
 
   return (
     <section className="space-y-4 rounded-[12px] border border-[#ececec] bg-white p-5 shadow-none">
@@ -63,10 +73,35 @@ export function AuditPlanLifecycleBar({
           <h3 className="text-[15px] font-bold text-neutral-900">
             {t('cab.auditPlanning.lifecycle.title', 'Audit lifecycle')}
           </h3>
-          <p className="mt-1 flex items-center gap-2 text-[13px] text-neutral-500">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-neutral-500">
             <span>{t('cab.auditPlanning.lifecycle.currentStatus', 'Current status')}</span>
             <AuditStatusBadge status={plan.status} />
           </p>
+          {(sentAt || clientDecision) && (
+            <div className="mt-2 space-y-0.5 text-[12px]">
+              {sentAt && (
+                <p className="text-neutral-500">
+                  {t('cab.auditPlanning.lifecycle.sentAt', 'Sent to the client')}
+                  {' · '}
+                  <bdi dir="ltr">{formatWhen(sentAt, locale)}</bdi>
+                </p>
+              )}
+              {clientDecision?.decision === 'confirmed' && (
+                <p className="font-medium text-[#15803d]">
+                  {t('cab.auditPlanning.lifecycle.clientApproved', 'Approved by the client')}
+                  {' · '}
+                  <bdi dir="ltr">{formatWhen(clientDecision.at, locale)}</bdi>
+                </p>
+              )}
+              {clientDecision?.decision === 'objection' && (
+                <p className="font-medium text-[#b91c1c]">
+                  {t('cab.auditPlanning.lifecycle.clientObjected', 'The client objected')}
+                  {' · '}
+                  <bdi dir="ltr">{formatWhen(clientDecision.at, locale)}</bdi>
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-start gap-2.5">
@@ -76,7 +111,7 @@ export function AuditPlanLifecycleBar({
               <div key={action} className="flex flex-col items-center">
                 <Button
                   type="button"
-                  variant={action === 'start' ? 'primary' : 'outline'}
+                  variant="outline"
                   className="h-11 px-5 text-[13px]"
                   disabled={Boolean(reason)}
                   onClick={() => setPending(action)}
@@ -90,16 +125,23 @@ export function AuditPlanLifecycleBar({
             )
           })}
 
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 px-5 text-[13px]"
-            onClick={onStartExecution}
-          >
-            {plan.status === 'Completed'
-              ? t('cab.auditPlanning.lifecycle.viewExecution', 'View execution')
-              : t('cab.auditPlanning.lifecycle.openExecution', 'Start / continue execution')}
-          </Button>
+          <div className="flex flex-col items-center">
+            <Button
+              type="button"
+              variant="primary"
+              className="h-11 px-5 text-[13px]"
+              disabled={!planSent}
+              title={!planSent ? lifecycleBlockMessage(t, 'notSent') : undefined}
+              onClick={onStartExecution}
+            >
+              {executionLabel}
+            </Button>
+            {!planSent && (
+              <span className="mt-1 max-w-[180px] text-center text-[11px] text-neutral-400">
+                {lifecycleBlockMessage(t, 'notSent')}
+              </span>
+            )}
+          </div>
 
           {hasAuditReport(plan) && (
             <Button asChild variant="tertiary" className="h-11 px-3 text-[13px]">
@@ -124,10 +166,7 @@ export function AuditPlanLifecycleBar({
                 </span>
                 {event.detail && <span className="text-neutral-500">{event.detail}</span>}
                 <span className="text-[12px] text-neutral-400" dir="ltr">
-                  {new Date(event.at).toLocaleString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-GB', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+                  {formatWhen(event.at, locale)}
                 </span>
               </li>
             ))}

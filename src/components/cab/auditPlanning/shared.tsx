@@ -3,15 +3,7 @@ import { useRef, useState } from 'react'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
-import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
-import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { cn } from '@/lib/utils'
-
-/** POST /cab/audit-executions/.../photo: PNG/JPG up to 5 MB. */
-const AUDIT_PHOTO_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 5, [
-  'image/png',
-  'image/jpeg',
-])
 
 export function CheckmarkSvg({ size = 16 }: { size?: number }) {
   return (
@@ -56,6 +48,19 @@ export interface WizardStepItem<TStep extends number = number> {
   id: TStep
   label: string
   completed: boolean
+  /** The plan is approved and this step can no longer be edited; the badge carries a lock. */
+  locked?: boolean
+  /** Replaces the default Completed / Current stage / Pending badge text. */
+  statusLabel?: string
+}
+
+function LockGlyph({ size = 11 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </svg>
+  )
 }
 
 export function IcascoConnectedStepper<TStep extends number>({
@@ -78,6 +83,14 @@ export function IcascoConnectedStepper<TStep extends number>({
           const isLast = idx === steps.length - 1
           const isCurrent = activeStep === step.id
           const isCompleted = step.completed
+          const isLocked = Boolean(step.locked)
+          const badgeText =
+            step.statusLabel ??
+            (isCompleted && !isCurrent
+              ? t('cab.auditPlanning.stepper.completed', 'Completed')
+              : isCurrent
+                ? t('cab.auditPlanning.stepper.current', 'Current stage')
+                : t('cab.auditPlanning.stepper.pending', 'Pending'))
           return (
             <li
               key={step.id}
@@ -95,6 +108,7 @@ export function IcascoConnectedStepper<TStep extends number>({
               <button
                 type="button"
                 onClick={() => onSelectStep(step.id)}
+                aria-current={isCurrent ? 'step' : undefined}
                 className="group relative z-10 flex flex-col items-center focus:outline-none"
               >
                 <span
@@ -123,17 +137,14 @@ export function IcascoConnectedStepper<TStep extends number>({
                 </span>
                 <span
                   className={cn(
-                    'mt-1.5 rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium',
-                    isCompleted && !isCurrent && 'bg-[#dcfce7] text-[#15803d]',
+                    'mt-1.5 inline-flex items-center gap-1 rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium',
+                    isCompleted && !isCurrent && (isLocked ? 'bg-[#f1f5f9] text-[#475569]' : 'bg-[#dcfce7] text-[#15803d]'),
                     isCurrent && 'bg-[#e8edfc] text-primary',
                     !isCompleted && !isCurrent && 'bg-[#f1f5f9] text-[#475569]',
                   )}
                 >
-                  {isCompleted && !isCurrent
-                    ? t('cab.auditPlanning.stepper.completed', 'Completed')
-                    : isCurrent
-                      ? t('cab.auditPlanning.stepper.current', 'Current stage')
-                      : t('cab.auditPlanning.stepper.pending', 'Pending')}
+                  {isLocked && <LockGlyph />}
+                  {badgeText}
                 </span>
               </button>
             </li>
@@ -161,18 +172,14 @@ export function IcascoFileDropzone({
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [rejectionError, setRejectionError] = useState<string | null>(null)
-  const rejectionMessage = useUploadRejectionMessage()
   const resolvedHint = hint ?? t('execution.dropzone.hintImage')
 
   // The input only offers images, but a drag-and-drop can carry anything
   const handleFiles = (files: FileList | null) => {
     const file = files?.[0]
     if (!file) return
-    const rejection = fileUploadRejection(file, AUDIT_PHOTO_LIMITS)
-    if (rejection) {
-      setRejectionError(
-        rejectionMessage(rejection, file, AUDIT_PHOTO_LIMITS)
-      )
+    if (!file.type.startsWith('image/')) {
+      setRejectionError(t('upload.errors.notImage', { name: file.name }))
       return
     }
     setRejectionError(null)

@@ -42,6 +42,7 @@ import {
   auditStageLabel,
   formatIcascoDate,
 } from '@/components/cab/auditPlanning/shared'
+import type { WizardStepItem } from '@/components/cab/auditPlanning/shared'
 import { SelectField } from '@/components/ui/Select'
 import { Toggle } from '@/components/ui/Toggle'
 import { toast } from '@/lib/toast'
@@ -168,6 +169,17 @@ export function CabBuildAuditPlanPage() {
         setNoConflictsDeclared(data.teamDeclarations?.noConflictsDeclared ?? false)
         setActDate(data.proposedStartDate)
         setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
+        // Open the step the plan is actually on, instead of always starting at the team step.
+        if (searchParams.get('tab') !== 'agenda') {
+          const sent = Boolean(data.execution?.preparation?.planSentToClient)
+          const teamDone = planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft')
+          const agendaDone = (data.agendaActivities?.length ?? 0) > 0
+          const siteDone = Boolean(
+            (data.siteAllocation?.siteCode || data.siteCode || '').trim() &&
+              (data.siteAllocation?.siteAddress || data.siteAddress || '').trim(),
+          )
+          setActiveStep(sent ? 4 : !teamDone ? 1 : !agendaDone ? 2 : !siteDone ? 3 : 4)
+        }
       }
       setIsLoading(false)
     }
@@ -318,8 +330,59 @@ export function CabBuildAuditPlanPage() {
 
   const teamConfirmed = savedConfirmed && teamSignature(team) === teamSignature(savedTeam)
   const teamReady = Boolean(teamConfirmed && teamCheck?.canConfirm)
+
+  // What the service holds for the plan, as opposed to what the form holds right now. The step bar
+  // reports saved work, so a step is never marked completed before its work was stored.
+  const savedSite = {
+    code: plan.siteAllocation?.siteCode || plan.siteCode || '',
+    name: plan.siteAllocation?.siteName || plan.siteName || '',
+    address: plan.siteAllocation?.siteAddress || plan.siteAddress || '',
+    personnel: plan.siteAllocation?.onSitePersonnel ?? [],
+  }
+  const savedAgendaReady = (plan.agendaActivities?.length ?? 0) > 0
+  const savedSiteReady = Boolean(savedSite.code.trim() && savedSite.address.trim())
+  const savedDeclarations = {
+    availability: Boolean(plan.teamDeclarations?.availabilityConfirmed),
+    conflicts: Boolean(plan.teamDeclarations?.noConflictsDeclared),
+  }
+  const planSent = Boolean(plan.execution?.preparation?.planSentToClient)
+  const clientApproved = Boolean(plan.execution?.preparation?.planConfirmedByClient)
+  /** The client approved the version that was sent: the service refuses plan edits from here on. */
+  const locked = clientApproved
+
+  // Order-independent signature of what the form holds, so the bar can say whether it was saved.
+  const agendaSignature = (items: AgendaActivity[]) =>
+    items.map((item) => [
+      item.date.slice(0, 10),
+      item.startTime.slice(0, 5),
+      item.endTime.slice(0, 5),
+      item.activity.trim(),
+      item.durationHours,
+    ])
+  const liveSignature = JSON.stringify({
+    team: teamSignature(team),
+    agenda: agendaSignature(agenda),
+    site: [siteCode, siteName, siteAddress, savedSite.personnel.length ? onSitePersonnel : []],
+    remote: [remoteEnabled, remotePlatform, remoteNotes],
+    travel: travelNotes,
+    declarations: [availabilityConfirmed, noConflictsDeclared],
+    objectives: auditObjectives,
+    scope: scopeSummary,
+  })
+  const savedSignature = JSON.stringify({
+    team: teamSignature(savedTeam),
+    agenda: agendaSignature(plan.agendaActivities ?? []),
+    site: [savedSite.code, savedSite.name, savedSite.address, savedSite.personnel.length ? savedSite.personnel : []],
+    remote: [plan.remoteActivities?.enabled ?? false, plan.remoteActivities?.platform || 'Microsoft Teams', plan.remoteActivities?.notes || ''],
+    travel: plan.travelNotes?.details || '',
+    declarations: [savedDeclarations.availability, savedDeclarations.conflicts],
+    objectives: plan.auditObjectives || '',
+    scope: plan.scopeSummary || '',
+  })
+  const hasUnsavedChanges = liveSignature !== savedSignature
   // Mirrors the artifact: the reason Send to client (and starting) is blocked, or null when sending is allowed.
   const sendBlockedReason = (() => {
+    if (locked) return t('cab.buildAuditPlan.blocked.approved', 'The client approved this plan, so it can no longer be changed or sent again.')
     if (isValidating || !teamCheck) return t('cab.buildAuditPlan.blocked.checking', 'Checking the audit team.')
     if (!teamCheck.canConfirm) {
       const count = Math.max(teamCheck.blockingCount, 1)
@@ -337,11 +400,25 @@ export function CabBuildAuditPlanPage() {
   const siteReady = Boolean(siteCode && siteAddress.trim())
   const declarationsReady = availabilityConfirmed && noConflictsDeclared
 
-  const stepsMeta = [
-    { id: 1 as BuildStep, label: t('cab.buildAuditPlan.steps.team', 'Audit team'), completed: teamReady },
-    { id: 2 as BuildStep, label: t('cab.buildAuditPlan.steps.agenda', 'Agenda'), completed: agendaReady },
-    { id: 3 as BuildStep, label: t('cab.buildAuditPlan.steps.site', 'Site & logistics'), completed: siteReady },
-    { id: 4 as BuildStep, label: t('cab.buildAuditPlan.steps.review', 'Review & send'), completed: teamReady && agendaReady && siteReady && declarationsReady },
+  const planReadyToSend = teamReady && savedAgendaReady && savedSiteReady && savedDeclarations.availability && savedDeclarations.conflicts
+  const stepsMeta: WizardStepItem<BuildStep>[] = [
+    { id: 1, label: t('cab.buildAuditPlan.steps.team', 'Audit team'), completed: teamReady, locked },
+    { id: 2, label: t('cab.buildAuditPlan.steps.agenda', 'Agenda'), completed: savedAgendaReady, locked },
+    { id: 3, label: t('cab.buildAuditPlan.steps.site', 'Site & logistics'), completed: savedSiteReady, locked },
+    {
+      id: 4,
+      label: t('cab.buildAuditPlan.steps.review', 'Review & send'),
+      // The step is done when the plan was sent, not when its data is complete: sending is the work.
+      completed: planSent,
+      locked,
+      statusLabel: clientApproved
+        ? t('cab.buildAuditPlan.stepState.approved', 'Approved by the client')
+        : planSent
+          ? t('cab.buildAuditPlan.stepState.sent', 'Sent to the client')
+          : planReadyToSend
+            ? t('cab.buildAuditPlan.stepState.readyToSend', 'Ready to send')
+            : undefined,
+    },
   ]
 
   return (
@@ -397,7 +474,8 @@ export function CabBuildAuditPlanPage() {
                 onClick={async () => {
                   if (await persistPlan({ status: 'Draft' })) showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
                 }}
-                disabled={isSaving}
+                disabled={isSaving || locked}
+                title={locked ? t('cab.buildAuditPlan.locked.title', 'The client approved this plan') : undefined}
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50"
               >
                 <span>{isSaving ? t('common.saving', 'Saving...') : t('cab.buildAuditPlan.saveDraft', 'Save as Draft')}</span>
@@ -406,6 +484,7 @@ export function CabBuildAuditPlanPage() {
               <button
                 type="button"
                 onClick={() => setIsChangeModalOpen(true)}
+                disabled={locked}
                 title={t('cab.buildAuditPlan.reschedule.tooltip', 'Reschedule plan')}
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50"
               >
@@ -423,13 +502,40 @@ export function CabBuildAuditPlanPage() {
             activeStep={activeStep}
             onSelectStep={setActiveStep}
             rightSlot={
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#15803d]">
-                <CheckmarkSvg size={15} />
-                <span>{t('cab.buildAuditPlan.saved', 'Saved')}</span>
-              </span>
+              locked ? (
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-500">
+                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  <span>{t('cab.buildAuditPlan.locked.badge', 'Approved, read-only')}</span>
+                </span>
+              ) : hasUnsavedChanges ? (
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#b45309]">
+                  <span className="size-2 rounded-full bg-[#f59e0b]" aria-hidden />
+                  <span>{t('cab.buildAuditPlan.unsaved', 'Unsaved changes')}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#15803d]">
+                  <CheckmarkSvg size={15} />
+                  <span>{t('cab.buildAuditPlan.saved', 'Saved')}</span>
+                </span>
+              )
             }
           />
         </CabTourStep>
+
+        {locked && (
+          <div role="status" className="rounded-[12px] border border-[#bbf7d0] bg-[#f0fdf4] p-4 text-[13px] text-[#166534]">
+            <p className="font-bold">{t('cab.buildAuditPlan.locked.title', 'The client approved this plan')}</p>
+            <p className="mt-1 text-[12px] leading-relaxed">
+              {t(
+                'cab.buildAuditPlan.locked.body',
+                'The version that was sent is the approved version, so the team, agenda, site and declarations can no longer be changed. A change would have to go out as a new version and be approved again.',
+              )}
+            </p>
+          </div>
+        )}
 
         {plan.execution?.preparation?.clientResponse?.decision === 'objection' && (
           <div
@@ -495,7 +601,7 @@ export function CabBuildAuditPlanPage() {
             confirmed={teamConfirmed}
             unsaved={teamSignature(team) !== teamSignature(savedTeam)}
             confirmation={confirmation}
-            readOnly={plan.status === 'Completed'}
+            readOnly={locked || plan.status === 'Completed'}
             auditTrailNote={auditTrailNote}
             events={teamEvents}
             refreshKey={validationTick}
@@ -587,7 +693,8 @@ export function CabBuildAuditPlanPage() {
                       setActDuration(1)
                       setIsActivityModalOpen(true)
                     }}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={locked}
                   >
                     <span>+</span>
                     <span>{t('cab.buildAuditPlan.agenda.add', 'Add activity')}</span>
@@ -595,7 +702,8 @@ export function CabBuildAuditPlanPage() {
                   <button
                     type="button"
                     onClick={handleImportTemplate}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50"
+                    disabled={locked}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span>{t('cab.buildAuditPlan.agenda.importTemplate', 'Import template')}</span>
                   </button>
@@ -668,7 +776,8 @@ export function CabBuildAuditPlanPage() {
                               setActDuration(item.durationHours)
                               setIsActivityModalOpen(true)
                             }}
-                            className="inline-flex size-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                            className="inline-flex size-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
+                            disabled={locked}
                           >
                             <AppIcon icon={MoreIcon} size={18} />
                           </button>
@@ -700,7 +809,8 @@ export function CabBuildAuditPlanPage() {
                     setActiveStep(3)
                     showToast(t('cab.buildAuditPlan.toast.agendaSaved', 'Agenda saved. Moving to Site & logistics.'))
                   }}
-                  className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80]"
+                  className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={locked}
                 >
                   {t('cab.buildAuditPlan.agenda.continue', 'Save & continue to Site & logistics →')}
                 </button>
@@ -729,7 +839,8 @@ export function CabBuildAuditPlanPage() {
                     }
                     setIsEditingSite((prev) => !prev)
                   }}
-                  className="text-[13px] font-semibold text-[#1236a3] hover:underline"
+                  disabled={locked}
+                  className="text-[13px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {isEditingSite ? t('common.save', 'Save') : t('common.edit', 'Edit')}
                 </button>
@@ -840,7 +951,8 @@ export function CabBuildAuditPlanPage() {
                       }
                       setIsEditingRemote((prev) => !prev)
                     }}
-                    className="text-[13px] font-semibold text-[#1236a3] hover:underline"
+                    disabled={locked}
+                    className="text-[13px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {isEditingRemote ? t('common.save', 'Save') : t('common.edit', 'Edit')}
                   </button>
@@ -886,7 +998,8 @@ export function CabBuildAuditPlanPage() {
                     }
                     setIsEditingTravel((prev) => !prev)
                   }}
-                  className="text-[13px] font-semibold text-[#1236a3] hover:underline"
+                  disabled={locked}
+                  className="text-[13px] font-semibold text-[#1236a3] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {isEditingTravel ? t('common.save', 'Save') : t('common.edit', 'Edit')}
                 </button>
@@ -934,7 +1047,8 @@ export function CabBuildAuditPlanPage() {
                   setActiveStep(4)
                   showToast(t('cab.buildAuditPlan.toast.siteLogisticsSaved', 'Site & logistics saved. Moving to Review & send.'))
                 }}
-                className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80]"
+                className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={locked}
               >
                 {t('cab.buildAuditPlan.site.continue', 'Save & continue to Review & send →')}
               </button>
@@ -945,6 +1059,7 @@ export function CabBuildAuditPlanPage() {
         {activeStep === 4 && (
           <BuildPlanReviewStep
             plan={plan}
+            readOnly={locked}
             tourSteps={tourSteps}
             auditStage={auditStage}
             proposedStartDate={proposedStartDate}

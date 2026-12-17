@@ -205,7 +205,10 @@ export function CabAuditExecutionPage() {
     if (!execution || !plan || startBlockers.length > 0) return
     try {
       const matched = await loadMatchedSections(plan)
-      await persistExecution({ ...execution, started: true, checklists: matched.length ? matched : execution.checklists })
+      await persistExecution(
+        { ...execution, started: true, checklists: matched.length ? matched : execution.checklists },
+        'In progress',
+      )
       showToast(t('execution.start.started', 'Audit execution started.'))
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))

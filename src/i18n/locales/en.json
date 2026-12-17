@@ -514,7 +514,8 @@
     "uploading": "Uploading...",
     "errors": {
       "unsupportedType": "{{name}} was not uploaded. Only {{formats}} files are accepted.",
-      "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB."
+      "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB.",
+      "notImage": "{{name}} was not added. Choose an image file."
     }
   },
   "documentUpload": {
@@ -3903,6 +3904,11 @@
         "completed": "Audit completed and added to the competence log of {{count}} team member(s).",
         "error": "The audit status could not be updated. Try again.",
         "openExecution": "Start / continue execution",
+        "startExecution": "Start audit",
+        "continueExecution": "Continue execution",
+        "sentAt": "Sent to the client",
+        "clientApproved": "Approved by the client",
+        "clientObjected": "The client objected",
         "openReport": "Open audit report",
         "block": {
           "notSent": "Send the plan to the client first.",
@@ -4442,6 +4448,7 @@
       },
       "blocked": {
         "checking": "Checking the audit team.",
+        "approved": "The client approved this plan, so it can no longer be changed or sent again.",
         "issues": "Sending and starting are blocked: the team has {{count}} blocking issue(s), such as a scheduling conflict.",
         "noLeader": "Sending and starting are blocked: the team has no team leader.",
         "notConfirmed": "Sending and starting are blocked: the audit team is not confirmed."
@@ -4456,6 +4463,17 @@
       },
       "saveDraft": "Save as Draft",
       "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "stepState": {
+        "approved": "Approved by the client",
+        "sent": "Sent to the client",
+        "readyToSend": "Ready to send"
+      },
+      "locked": {
+        "title": "The client approved this plan",
+        "body": "The version that was sent is the approved version, so the team, agenda, site and declarations can no longer be changed. A change would have to go out as a new version and be approved again.",
+        "badge": "Approved by the client, read-only"
+      },
       "site": {
         "addAuditor": "+ Add on-site auditor",
         "address": "Site address *",
