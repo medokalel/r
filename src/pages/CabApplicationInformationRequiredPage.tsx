@@ -10,19 +10,19 @@ import {
   AppIcon,
   AttachIcon,
   CalendarIcon,
+  ChevronDownIcon,
   DownloadIcon,
   ExportIcon,
   FileTextIcon,
-  NotificationIcon,
+  PlusIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { FormLabel } from '@/components/ui/FormField'
-import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { SelectField } from '@/components/ui/Select'
 import { TextField, Textarea } from '@/components/ui/TextField'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import { getUserErrorMessage } from '@/lib/errorMessages'
+import { cabWorkflowStepsForStage } from '@/lib/workflowSteps'
 import { toast } from '@/lib/toast'
 import {
   approveCabClientResponse,
@@ -33,7 +33,6 @@ import {
   type CreateInformationRequiredPayload,
   type RequestPriority,
   type RequestStatus,
-  type WorkflowStepStatus,
 } from '@/lib/api/cabApplicationInformationRequiredApi'
 import {
   createInternalComment,
@@ -49,10 +48,14 @@ import {
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
-import { StartTourButton } from '@/components/dashboard/cab/StartTourButton'
 import { useApplicationInformationRequiredTourSteps } from '@/config/applicationInformationRequiredTourSteps'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
+
+/** Page titles carry their flow number ("6. Information Required"); the heading shows the title alone. */
+function stripNumberedTitle(title: string) {
+  return title.replace(/^[\d\u0660-\u0669]+\.\s*/, '')
+}
 
 function StatusBadge({ label, variant }: { label: string; variant: 'inProgress' | 'neutral' }) {
   return (
@@ -297,10 +300,10 @@ function NewRequestForm({
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={saving}>
+        <Button type="button" variant="outline" className="h-11 px-4 text-[14px] font-medium" onClick={onCancel} disabled={saving}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={saving}>
+        <Button type="submit" className="h-11 px-4 text-[14px] font-medium" disabled={saving}>
           {saving ? t('common.saving') : t('cab.applications.informationRequired.form.submit')}
         </Button>
       </div>
@@ -328,13 +331,14 @@ function RequestedInformationTable({
           {t('cab.applications.informationRequired.requests.title', { count: data.requests.length })}
         </h2>
         {!adding && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            className="h-11 px-4 text-[14px] font-medium"
+            icon={<AppIcon icon={PlusIcon} size={18} />}
             onClick={() => setAdding(true)}
-            className="text-[12px] font-semibold text-[#1236a3] hover:underline"
           >
-            + {t('cab.applications.informationRequired.actions.addRequest')}
-          </button>
+            {t('cab.applications.informationRequired.actions.addRequest')}
+          </Button>
         )}
       </div>
       {adding && (
@@ -620,10 +624,10 @@ function InternalCommentsSection({
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => onAddingChange(false)} disabled={saving}>
+            <Button type="button" variant="outline" className="h-11 px-4 text-[14px] font-medium" onClick={() => onAddingChange(false)} disabled={saving}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={saving}>
+            <Button type="submit" className="h-11 px-4 text-[14px] font-medium" disabled={saving}>
               {saving ? t('common.saving') : t('common.save')}
             </Button>
           </div>
@@ -664,15 +668,24 @@ function InternalCommentsSection({
 function WorkflowProgressSidebar({ data }: { data: CabApplicationInformationRequired }) {
   const { t } = useTranslation()
 
+  // The application keeps the status UNDER_REVIEW while an information request
+  // is open, so this page builds the card from the request payload: the review
+  // step while nothing has been asked yet, the request step itself while it is
+  // open, and that step finished once every response is approved.
+  //
+  // `hasInformationRequest` is the one switch that puts the Information
+  // Required step in the card. Every other page leaves it off, so the step only
+  // shows up where a request really exists.
+  const hasInformationRequest = data.requests.length > 0 || data.responses.length > 0
+  const requestStep = data.workflowSteps.find((step) => step.key === 'informationRequired')?.status
   const steps = useMemo(
     () =>
-      data.workflowSteps.map((step) => ({
-        key: step.key,
-        label: t(`cab.applications.informationRequired.workflowSteps.${step.key}`),
-        description: t(`cab.applications.informationRequired.workflowStepDescriptions.${step.key}`),
-        status: step.status as WorkflowStepStatus,
-      })),
-    [data.workflowSteps, t]
+      cabWorkflowStepsForStage(
+        t,
+        hasInformationRequest ? 'informationRequired' : 'applicationReview',
+        { completed: hasInformationRequest && requestStep === 'completed', hasInformationRequest },
+      ),
+    [hasInformationRequest, requestStep, t]
   )
 
   return (
@@ -802,41 +815,12 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
       }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#ececec] bg-white px-3 py-3 sm:gap-4 sm:px-5">
-            <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[12px] sm:text-[13px]" aria-label="breadcrumb">
-              <Link to={ROUTES.workspace} className="font-light text-[#000000] hover:text-primary">
-                {t('cab.applications.informationRequired.breadcrumb.home')}
-              </Link>
-              <Chevron />
-              <span className="font-light text-[#000000]">{t('cab.applications.informationRequired.breadcrumb.applications')}</span>
-              <Chevron />
-              <span className="font-light text-[#000000]">{data.applicationId}</span>
-              <Chevron />
-              <span className="font-bold text-[#000000]">{t('cab.applications.informationRequired.breadcrumb.current')}</span>
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <StartTourButton />
-              <button
-                type="button"
-                className="relative flex size-9 items-center justify-center text-neutral-600"
-                aria-label={t('cab.header.notifications')}
-              >
-                <AppIcon icon={NotificationIcon} size={24} />
-                <span className="absolute end-0 top-0 flex size-4 items-center justify-center rounded-full bg-[#1236a3] text-[10px] font-semibold text-white">
-                  5
-                </span>
-              </button>
-              <LanguageToggle variant="icon" />
-              <div className="flex items-center gap-2">
-                <UserAvatar alt="Arjun Verma" className="size-10 border-2" />
-                <div className="hidden text-end sm:block">
-                  <p className="text-[13px] font-semibold text-[#000000]">Arjun Verma</p>
-                  <p className="text-[12px] text-[#000000]">Lead Auditor</p>
-                </div>
-              </div>
-            </div>
-          </header>
+          <div>
+            <CabHeader
+              title={stripNumberedTitle(t('cab.applications.informationRequired.title'))}
+              notificationCount={5}
+            />
+          </div>
         </DashboardTourStep>
 
       <div className="flex min-w-0 flex-1 overflow-hidden bg-white">
@@ -845,36 +829,64 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="flex min-w-0 flex-col gap-4 sm:gap-5" style={{ zoom: scale }}>
                 <DashboardTourStep steps={tourSteps} stepId="page-header">
-                  <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 lg:flex-nowrap">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="text-[18px] font-bold text-[#000000] sm:text-[22px]">
-                          {t('cab.applications.informationRequired.title')}
-                        </h1>
-                        <StatusBadge label={t('cab.applications.informationRequired.status.inProgress')} variant="inProgress" />
+                  <div className="flex flex-col gap-4">
+                    <nav
+                      className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]"
+                      aria-label="breadcrumb"
+                    >
+                      <Link to={ROUTES.workspace} className="font-light text-neutral-400 hover:text-primary">
+                        {t('cab.applications.informationRequired.breadcrumb.home')}
+                      </Link>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">
+                        {t('cab.applications.informationRequired.breadcrumb.applications')}
+                      </span>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">{data.applicationId}</span>
+                      <Chevron />
+                      <span className="font-medium text-neutral-700">
+                        {t('cab.applications.informationRequired.breadcrumb.current')}
+                      </span>
+                    </nav>
+                    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
+                            {stripNumberedTitle(t('cab.applications.informationRequired.title'))}
+                          </h1>
+                          <StatusBadge
+                            label={t('cab.applications.informationRequired.status.inProgress')}
+                            variant="inProgress"
+                          />
+                        </div>
+                        <p className="mt-1 text-[14px] text-neutral-500">
+                          {t('cab.applications.informationRequired.subtitle')}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13px] text-[#000000]">{t('cab.applications.informationRequired.subtitle')}</p>
-                    </div>
-                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 min-w-0 flex-1 gap-1.5 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#000000] sm:flex-none"
-                      >
-                        <AppIcon icon={DownloadIcon} size={16} />
-                        {t('cab.applications.informationRequired.actions.downloadRequest')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 min-w-0 flex-1 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#000000] sm:flex-none"
-                      >
-                        {t('cab.applications.informationRequired.actions.moreActions')} ▾
-                      </Button>
-                      <Button className="h-9 w-full gap-1.5 rounded-[8px] px-3 text-[12px] font-semibold sm:w-auto">
-                        <AppIcon icon={ExportIcon} size={14} />
-                        {t('cab.applications.informationRequired.actions.sendReminder')}
-                      </Button>
+                      <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:ms-auto sm:w-auto">
+                        <Button
+                          variant="outline"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={DownloadIcon} size={18} />}
+                        >
+                          {t('cab.applications.informationRequired.actions.downloadRequest')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ChevronDownIcon} size={18} />}
+                          iconPosition="end"
+                        >
+                          {t('cab.applications.informationRequired.actions.moreActions')}
+                        </Button>
+                        <Button
+                          variant="primary"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ExportIcon} size={18} />}
+                        >
+                          {t('cab.applications.informationRequired.actions.sendReminder')}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </DashboardTourStep>

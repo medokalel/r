@@ -26,6 +26,7 @@ import {
 } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { ROUTES, cabApplicationQuotationPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { cabWorkflowStepsForStage } from '@/lib/workflowSteps'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useApplicationTechnicalFeasibilityTourSteps } from '@/config/applicationTechnicalFeasibilityTourSteps'
@@ -429,17 +430,10 @@ function KeyInformationCard({ data, t }: { data: CabApplicationTechnicalFeasibil
   )
 }
 
-function WorkflowProgressSidebar({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
-  const steps = useMemo(
-    () =>
-      data.workflowSteps.map((step) => ({
-        key: step.key,
-        label: t(`cab.applications.technicalFeasibility.workflowSteps.${step.key}`),
-        description: t(`cab.applications.technicalFeasibility.workflowStepDescriptions.${step.key}`),
-        status: step.status,
-      })),
-    [data.workflowSteps, t]
-  )
+function WorkflowProgressSidebar({ t }: { t: Translate }) {
+  // The application keeps the status UNDER_REVIEW while the assessment runs, so
+  // the card is built from the stage this page represents.
+  const steps = useMemo(() => cabWorkflowStepsForStage(t, 'technicalFeasibility'), [t])
 
   return (
     <SharedWorkflowProgressCard
@@ -745,7 +739,7 @@ export function CabApplicationTechnicalFeasibilityPage() {
 
               <DashboardTourStep steps={tourSteps} stepId="workflow-progress">
                 <div className="flex min-w-0 flex-col gap-4">
-                  <WorkflowProgressSidebar data={data} t={t} />
+                  <WorkflowProgressSidebar t={t} />
                   <QuickActionsCard t={t} />
                 </div>
               </DashboardTourStep>

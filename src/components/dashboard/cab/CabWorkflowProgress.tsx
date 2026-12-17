@@ -11,12 +11,15 @@ export interface CabWorkflowStep {
   status: CabWorkflowStepStatus
 }
 
-/** Canonical CAB workflow — same 12 steps as Application Receipt on every page,
- *  in the order the stages happen (receipt before review, quotation after). */
+/** Canonical CAB workflow — same 14 steps as Application Receipt on every page,
+ *  in the order the stages happen (receipt before review, information required
+ *  and technical feasibility after it, quotation after those). */
 export const CAB_WORKFLOW_STEP_KEYS = [
   'application',
   'applicationReceipt',
   'applicationReview',
+  'informationRequired',
+  'technicalFeasibility',
   'quotation',
   'quotationApproval',
   'payment',

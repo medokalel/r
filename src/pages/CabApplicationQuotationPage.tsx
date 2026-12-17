@@ -5,7 +5,7 @@ import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
-import { buildCabWorkflowSteps } from '@/lib/workflowSteps'
+import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { TravelEstimatePanel } from '@/components/dashboard/cab/travelPolicy/TravelEstimatePanel'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView } from '@/components/dashboard/cab/QuotationView'
@@ -372,7 +372,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
 
       </div>
       <WorkflowProgressCard
-        steps={buildCabWorkflowSteps(t, 'quotation')}
+        steps={cabWorkflowStepsForStatus(t, application.status)}
         title={t('cab.applications.receipt.sections.workflowProgress')}
         viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
         statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}
