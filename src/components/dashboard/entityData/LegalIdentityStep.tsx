@@ -20,6 +20,10 @@ import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { SectionHeading } from '@/components/dashboard/SectionHeading'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import {
+  DocumentUploadField,
+  type UploadedDocumentFile,
+} from '@/components/dashboard/DocumentUploadField'
+import {
   standards as allStandards,
   type StandardKey,
 } from '@/components/dashboard/entityData/fieldTypes'
@@ -34,7 +38,25 @@ export function LegalIdentityStep({
   onSelectedStandardsChange,
 }: LegalIdentityStepProps) {
   const { t } = useTranslation()
-  const { form, update } = useApplicationForm()
+  const {
+    form,
+    update,
+    uploadCommercialRegister,
+    uploadingSlots = [],
+    documentUploadErrors = {},
+    dismissDocumentUploadError,
+  } = useApplicationForm()
+
+  // The API keeps this upload as a URL on the application, not as a document row
+  const commercialRegisterFiles: UploadedDocumentFile[] = form.commercialRegisterFile
+    ? [
+        {
+          id: 'commercialRegister',
+          name: form.commercialRegisterFile.split('/').filter(Boolean).pop() ?? '',
+          url: form.commercialRegisterFile,
+        },
+      ]
+    : []
 
   const [loadedGovernorates, setLoadedGovernorates] = useState<{
     country: CountryCode
@@ -198,6 +220,23 @@ const { fieldProps } = useFieldValidation(form, {
               onChange={(e) => update('commercialRegisterNumber', e.target.value)}
             />
           </FormField>
+
+          <DocumentUploadField
+            title={t('accreditation.form.uploadCommercialRegister')}
+            files={commercialRegisterFiles}
+            uploading={uploadingSlots.includes('commercialRegister')}
+            error={documentUploadErrors.commercialRegister}
+            onDismissError={
+              dismissDocumentUploadError
+                ? () => dismissDocumentUploadError('commercialRegister')
+                : undefined
+            }
+            onSelectFile={(file) => void uploadCommercialRegister(file)}
+            // Clearing the reference detaches the file from the application;
+            // the stored upload stays where the API keeps it.
+            onDeleteFile={() => update('commercialRegisterFile', '')}
+            onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
+          />
         
           <div className="grid gap-5 lg:grid-cols-2">
 

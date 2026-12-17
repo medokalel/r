@@ -14,6 +14,7 @@ import { CAB_PROFESSIONAL_ROLES, toBackendRole } from '@/lib/api/cabEmployeesApi
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import type { CountryCode } from '@/lib/countries'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
 import {
   includeSavedOptions,
@@ -28,6 +29,8 @@ export interface PersonnelPersonalDetailsSectionProps {
   isExistingPerson: boolean
   phoneError?: string
   readingImage: boolean
+  imageError?: string | null
+  onDismissImageError?: () => void
   onUploadImage: (event: ChangeEvent<HTMLInputElement>) => void
   baseCountryOptions: { value: string; label: string }[]
 }
@@ -38,6 +41,8 @@ export function PersonnelPersonalDetailsSection({
   isExistingPerson,
   phoneError,
   readingImage,
+  imageError,
+  onDismissImageError,
   onUploadImage,
   baseCountryOptions,
 }: PersonnelPersonalDetailsSectionProps) {
@@ -212,9 +217,17 @@ export function PersonnelPersonalDetailsSection({
                   onChange={onUploadImage}
                   className="block w-full text-[13px] text-neutral-600 file:me-4 file:cursor-pointer file:rounded-[8px] file:border-0 file:bg-[#e8edfc] file:px-4 file:py-2 file:text-[13px] file:font-semibold file:text-[#1236a3] hover:file:bg-[#dbe4fb]"
                 />
-                <span className="block text-[12px] font-normal text-neutral-500">
-                  {label('imageHelp')}
-                </span>
+                {readingImage ? (
+                  <UploadingStatus />
+                ) : (
+                  <span className="block text-[12px] font-normal text-neutral-500">
+                    {label('imageHelp')}
+                  </span>
+                )}
+                <UploadErrorBanner
+                  message={imageError}
+                  onDismiss={onDismissImageError}
+                />
               </div>
             </div>
           </div>

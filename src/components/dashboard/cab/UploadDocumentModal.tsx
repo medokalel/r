@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/Button'
 import { FormField, SelectField, RadioGroup, Textarea } from '@/components/ui'
 import { AppIcon, DocumentFileIcon, TrashIcon, UploadOutlineIcon } from '@/components/icons'
 import { formatFileSize } from '@/lib/files'
+import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import {
   APPLICABLE_TO_OPTIONS,
   DOCUMENT_CATEGORIES,
@@ -30,6 +33,9 @@ interface UploadDocumentModalProps {
   }) => void
 }
 
+/** Supplementary application documents are PDFs up to 25 MB. */
+const SUPPLEMENTARY_DOC_LIMITS = fileUploadLimits('.pdf', 25, ['application/pdf'])
+
 const emptyState = {
   category: '' as DocumentCategory | '',
   documentId: '',
@@ -43,8 +49,10 @@ export function UploadDocumentModal({ open, onOpenChange, documents, onUpload }:
   const { t } = useTranslation()
   const [form, setForm] = useState(emptyState)
   const [file, setFile] = useState<File | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const rejectionMessage = useUploadRejectionMessage()
 
   const patch = (f: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...f }))
 
@@ -52,6 +60,7 @@ export function UploadDocumentModal({ open, onOpenChange, documents, onUpload }:
     if (!open) return
     setForm(emptyState)
     setFile(null)
+    setUploadError(null)
   }, [open])
 
   // This is just a naming shortcut (picking one fills the Document Name
@@ -68,11 +77,21 @@ export function UploadDocumentModal({ open, onOpenChange, documents, onUpload }:
   const reset = () => {
     setForm(emptyState)
     setFile(null)
+    setUploadError(null)
     setDragActive(false)
   }
 
   const handleFile = (selected: File | null | undefined) => {
-    if (selected) setFile(selected)
+    if (!selected) return
+    const rejection = fileUploadRejection(selected, SUPPLEMENTARY_DOC_LIMITS)
+    if (rejection) {
+      setUploadError(
+        rejectionMessage(rejection, selected, SUPPLEMENTARY_DOC_LIMITS)
+      )
+      return
+    }
+    setUploadError(null)
+    setFile(selected)
   }
 
   const handleUpload = () => {
@@ -248,6 +267,11 @@ export function UploadDocumentModal({ open, onOpenChange, documents, onUpload }:
                 accept=".pdf"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
+              />
+
+              <UploadErrorBanner
+                message={uploadError}
+                onDismiss={() => setUploadError(null)}
               />
 
               {file && (

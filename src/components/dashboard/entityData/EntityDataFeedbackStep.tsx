@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, AttachIcon, BoldIcon, ExternalLinkIcon, LinkIcon, UserIcon } from '@/components/icons'
 import { ErrorState, SelectField, fieldTitleClassName } from '@/components/ui'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { Button } from '@/components/ui/Button'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
@@ -13,6 +14,11 @@ import {
   type InformationRequiredItem,
 } from '@/lib/api/certificationApplicationApi'
 import { getAuthSession } from '@/lib/authStorage'
+import {
+  DOCUMENT_UPLOAD_LIMITS,
+  documentUploadRejection,
+} from '@/components/dashboard/entityData/applicationTypes'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { cn } from '@/lib/utils'
 
 type MessageAuthor = 'reviewer' | 'applicant'
@@ -205,6 +211,8 @@ export function EntityDataFeedbackStep() {
 
   const [reply, setReply] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const rejectionMessage = useUploadRejectionMessage()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -315,8 +323,23 @@ export function EntityDataFeedbackStep() {
 
   const onSelectFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? [])
-    if (selected.length) setFiles((prev) => [...prev, ...selected])
     event.target.value = ''
+    if (!selected.length) return
+
+    // Same limits as the documents step, checked before the send uploads them
+    const accepted: File[] = []
+    let rejectionText: string | null = null
+    for (const file of selected) {
+      const rejection = documentUploadRejection(file)
+      if (rejection) {
+        rejectionText =
+          rejectionText ?? rejectionMessage(rejection, file, DOCUMENT_UPLOAD_LIMITS)
+        continue
+      }
+      accepted.push(file)
+    }
+    setUploadError(rejectionText)
+    if (accepted.length) setFiles((prev) => [...prev, ...accepted])
   }
 
   const canSend = !sending && Boolean(applicationId && replyTo) && (reply.trim().length > 0 || files.length > 0)
@@ -472,6 +495,21 @@ export function EntityDataFeedbackStep() {
                   </span>
                 ))}
               </div>
+            </div>
+          )}
+
+          {sending && files.length > 0 && (
+            <div className="px-4 pb-2">
+              <UploadingStatus />
+            </div>
+          )}
+
+          {uploadError && (
+            <div className="px-4 pb-2">
+              <UploadErrorBanner
+                message={uploadError}
+                onDismiss={() => setUploadError(null)}
+              />
             </div>
           )}
 

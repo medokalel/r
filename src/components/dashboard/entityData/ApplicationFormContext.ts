@@ -33,6 +33,14 @@ export interface ApplicationFormContextValue {
   statusHistory: ApplicationStatusHistoryEntry[]
   saving: boolean
   uploading: boolean
+  /**
+   * Documents-step slots with an upload request in flight. Optional because the
+   * CAB-side provider renders the same form read-only without inline uploads.
+   */
+  uploadingSlots?: string[]
+  /** Slot id to the upload error kept on screen until the next attempt or a dismiss. */
+  documentUploadErrors?: Record<string, string>
+  dismissDocumentUploadError?: (slotId: string) => void
   notify: (notification: ApplicationNotification) => void
   handleApiError: (error: unknown) => void
   readOnly: boolean

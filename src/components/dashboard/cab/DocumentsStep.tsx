@@ -15,6 +15,12 @@ import {
   type DocumentUploadStatus,
 } from '@/lib/documentsForm'
 import { cn } from '@/lib/utils'
+import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
+
+/** The per-row picker takes a PDF, same as the supplementary upload modal. */
+const ROW_DOCUMENT_LIMITS = fileUploadLimits('.pdf', 25, ['application/pdf'])
 
 interface DocumentsStepProps {
   form: DocumentsForm
@@ -41,6 +47,8 @@ export function DocumentsStep({ form, onPatch }: DocumentsStepProps) {
   const [addDocumentModalOpen, setAddDocumentModalOpen] = useState(false)
   const rowFileInputRef = useRef<HTMLInputElement>(null)
   const pendingRowUploadId = useRef<string | null>(null)
+  const [rowUploadError, setRowUploadError] = useState<string | null>(null)
+  const rejectionMessage = useUploadRejectionMessage()
 
   const counts = documentCompletionCounts(form)
 
@@ -93,7 +101,13 @@ export function DocumentsStep({ form, onPatch }: DocumentsStepProps) {
   const onRowFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     const id = pendingRowUploadId.current
-    if (file && id) {
+    const rejection = file ? fileUploadRejection(file, ROW_DOCUMENT_LIMITS) : null
+    if (file && rejection) {
+      setRowUploadError(
+        rejectionMessage(rejection, file, ROW_DOCUMENT_LIMITS)
+      )
+    } else if (file && id) {
+      setRowUploadError(null)
       updateDocument(id, {
         status: 'uploaded',
         fileName: file.name,
@@ -160,6 +174,14 @@ export function DocumentsStep({ form, onPatch }: DocumentsStepProps) {
 
         {/* Row-level uploads pick a file directly — no modal, straight to browse. */}
         <input ref={rowFileInputRef} type="file" accept=".pdf" className="hidden" onChange={onRowFileSelected} />
+
+        {rowUploadError && (
+          <UploadErrorBanner
+            message={rowUploadError}
+            onDismiss={() => setRowUploadError(null)}
+            className="mb-4"
+          />
+        )}
 
         <div className="mb-4 flex flex-wrap gap-2">
           {filterOptions.map((option) => (

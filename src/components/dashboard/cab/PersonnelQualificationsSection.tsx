@@ -23,12 +23,14 @@ import { cn } from '@/lib/utils'
 import {
   formatFileSize,
   mapBackendQualificationToFile,
-  MAX_QUALIFICATION_BYTES,
   normalizeCategoryName,
   QUALIFICATION_ACCEPT,
+  QUALIFICATION_UPLOAD_LIMITS,
   SUGGESTED_CATEGORIES,
   type QualificationCategoryItem,
 } from '@/components/dashboard/cab/personnelFormHelpers'
+import { fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
 
 export interface PersonnelQualificationsSectionProps {
   savedEmployeeId?: string
@@ -60,6 +62,8 @@ export function PersonnelQualificationsSection({
   const [newCategoryName, setNewCategoryName] = useState('')
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [busyCategoryId, setBusyCategoryId] = useState<string | null>(null)
+  const uploadState = useUploadState<string>()
+  const rejectionMessage = useUploadRejectionMessage()
 
   const setCreatingState = (val: boolean) => {
     setCreatingCategory(val)
@@ -141,15 +145,20 @@ export function PersonnelQualificationsSection({
   }
 
   const handleSelectCategoryFile = async (category: QualificationCategoryItem, file: File) => {
-    if (file.size > MAX_QUALIFICATION_BYTES) {
-      onError(
-        t('cab.competence.messages.fileTooLarge', 'File size exceeds the 20 MB limit.'),
+    // Same limits the endpoint enforces, checked before the request leaves
+    const rejection = fileUploadRejection(file, QUALIFICATION_UPLOAD_LIMITS)
+    if (rejection) {
+      uploadState.setError(
+        category.id,
+        rejectionMessage(rejection, file, QUALIFICATION_UPLOAD_LIMITS),
       )
       return
     }
+    uploadState.dismissError(category.id)
     onError('', [])
     setBusyCategoryState(category.id)
 
+    await uploadState.run(category.id, async () => {
     try {
       if (savedEmployeeId) {
         let targetCategoryId = category.isPersisted ? category.id : undefined
@@ -212,19 +221,19 @@ export function PersonnelQualificationsSection({
         )
       }
     } catch (err) {
-      if (err instanceof ApiError) {
-        onError(err.message, err.errors ?? [])
-      } else {
-        onError(
-          t(
-            'cab.competence.messages.uploadFailed',
-            'The file could not be uploaded. Please try again.',
-          ),
-        )
-      }
+      uploadState.setError(
+        category.id,
+        err instanceof ApiError
+          ? err.message
+          : t(
+              'cab.competence.messages.uploadFailed',
+              'The file could not be uploaded. Please try again.',
+            ),
+      )
     } finally {
       setBusyCategoryState(null)
     }
+    })
   }
 
   const handleDeleteCategoryFile = async (
@@ -386,11 +395,10 @@ export function PersonnelQualificationsSection({
                 'PDF, Word, Excel, Images (max 20 MB)',
               )}
               files={category.documents}
-              busy={
-                loadingQuals ||
-                isSubmitting ||
-                busyCategoryId === category.id
-              }
+              busy={loadingQuals || isSubmitting}
+              uploading={uploadState.isUploading(category.id)}
+              error={uploadState.errors[category.id]}
+              onDismissError={() => uploadState.dismissError(category.id)}
               accept={QUALIFICATION_ACCEPT}
               onSelectFile={(file) => void handleSelectCategoryFile(category, file)}
               onDeleteFile={(docId) => void handleDeleteCategoryFile(category, docId)}

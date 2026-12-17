@@ -11,6 +11,7 @@ import {
   TrashIcon,
 } from '@/components/icons'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
 
 export interface UploadedDocumentFile {
@@ -228,16 +229,7 @@ export function DocumentUploadField({
 
         <div className="flex shrink-0 items-center gap-4">
           {uploading ? (
-            <span
-              role="status"
-              className="flex items-center gap-2 text-[14px] font-medium text-primary"
-            >
-              <span
-                className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
-                aria-hidden
-              />
-              {t('documentUpload.uploading')}
-            </span>
+            <UploadingStatus />
           ) : (
             <span
               className={cn(
@@ -290,24 +282,11 @@ export function DocumentUploadField({
       </div>
 
       {/* Upload errors stay on screen until the next attempt or a dismiss */}
-      {error && (
-        <div
-          role="alert"
-          className="mx-4 mb-4 flex items-start justify-between gap-3 rounded-[8px] border border-[#f5c0b8] bg-[#fceae8] px-3 py-2 text-start"
-        >
-          <p className="text-[14px] leading-[1.6] text-error-500">{error}</p>
-          {onDismissError && (
-            <button
-              type="button"
-              onClick={onDismissError}
-              aria-label={t('common.close')}
-              className="shrink-0 text-[16px] leading-none text-error-500 hover:opacity-70"
-            >
-              <span aria-hidden>×</span>
-            </button>
-          )}
-        </div>
-      )}
+      <UploadErrorBanner
+        message={error}
+        onDismiss={onDismissError}
+        className="mx-4 mb-4"
+      />
 
       {/* Expanded file history */}
       {uploaded && expanded && (

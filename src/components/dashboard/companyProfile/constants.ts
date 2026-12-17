@@ -1,4 +1,5 @@
 import type { OrgDocumentType } from '@/lib/api/organizationProfileApi'
+import { fileUploadLimits } from '@/lib/fileUpload'
 
 // Shared box style for the wizard's section cards (map, form, branches list,
 // official docs, etc). Padding narrows on small screens so the desktop p-8
@@ -77,6 +78,21 @@ export const LOGO_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg'
 
 export const DOC_MAX_BYTES = 10 * 1024 * 1024
 export const DOC_ACCEPT = '.pdf,.png,.jpg,.jpeg'
+
+/** Pre-upload limits of POST /organizations/profile/documents/upload. */
+export const DOC_UPLOAD_LIMITS = fileUploadLimits(DOC_ACCEPT, DOC_MAX_BYTES / (1024 * 1024), [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+])
+
+/** Pre-upload limits of the organization / CAB logo endpoints. */
+export const LOGO_UPLOAD_LIMITS = fileUploadLimits(LOGO_ACCEPT, LOGO_MAX_BYTES / (1024 * 1024), [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+])
 
 export const DOC_TYPE_BY_KEY: Record<string, OrgDocumentType> = {
   nationalAddress: 'NATIONAL_ADDRESS_CERTIFICATE',

@@ -510,10 +510,19 @@
       "description": "You've made too many requests in a short time. Please wait a moment and try again."
     }
   },
+  "upload": {
+    "uploading": "Uploading...",
+    "errors": {
+      "unsupportedType": "{{name}} was not uploaded. Only {{formats}} files are accepted.",
+      "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB.",
+      "notImage": "{{name}} was not added. Choose an image file."
+    }
+  },
   "documentUpload": {
     "uploaded": "Uploaded",
     "uploadedCount": "Uploaded ({{count}})",
     "waiting": "Awaiting Upload",
+    "uploading": "Uploading...",
     "selectFile": "Select File",
     "showFiles": "Show files",
     "hideFiles": "Hide files"
@@ -975,6 +984,10 @@
         "pageTitle": "Documents",
         "pageSubtitle": "Please attach the required documents",
         "requiredTitle": "Required documents and records",
+        "errors": {
+          "unsupportedType": "{{name}} was not uploaded. Only PDF, JPG and PNG files are accepted.",
+          "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB."
+        },
         "requiredSubtitle": "Please attach all mandatory documents shown below to complete the certification procedures.",
         "otherTitle": "Other documents",
         "otherSubtitle": "You can upload additional documents",
@@ -985,7 +998,7 @@
         "delete": "Delete",
         "replace": "Replace",
         "guideline1": "All documents must be valid and very clear.",
-        "guideline2": "It is allowed to upload more than one file for each item (in PDF, JPG, PNG formats) with a maximum file size of 10 MB.",
+        "guideline2": "It is allowed to upload more than one file for each item (in PDF, JPG, PNG formats) with a maximum file size of 5 MB.",
         "guideline3": "The HACCP plans item is automatically activated when selecting food safety standards.",
         "items": {
           "documentarySystem": "The facility's documentary system (list of documents and records)",

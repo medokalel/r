@@ -3,6 +3,7 @@ import type { CountryCode } from '@/components/auth/CountryCodeSelect'
 import type { UploadedDocumentFile } from '@/components/dashboard/DocumentUploadField'
 import type { CabEmployeeQualification } from '@/lib/api/cabEmployeesApi'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { fileUploadLimits } from '@/lib/fileUpload'
 import type {
   StagedOrSavedDeclaration,
   StagedOrSavedRelationship,
@@ -11,6 +12,21 @@ import type { StagedOrSavedAvailabilityPeriod } from '@/components/dashboard/cab
 
 export const QUALIFICATION_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx'
 export const MAX_QUALIFICATION_BYTES = 20 * 1024 * 1024
+
+/** Pre-upload limits of the employee qualification document endpoints. */
+export const QUALIFICATION_UPLOAD_LIMITS = fileUploadLimits(
+  QUALIFICATION_ACCEPT,
+  MAX_QUALIFICATION_BYTES / (1024 * 1024),
+  [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]
+)
 export const STAGED_QUALS_STORAGE_KEY = 'icasco_cab_new_person_staged_quals_v1'
 export const STAGED_IMPARTIALITY_STORAGE_KEY = 'icasco_cab_new_person_staged_impartiality_v1'
 export const STAGED_AVAILABILITY_STORAGE_KEY = 'icasco_cab_new_person_staged_availability_v1'

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { DatePicker } from '@/components/ui/DatePicker'
+import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
 
 export function CheckmarkSvg({ size = 16 }: { size?: number }) {
@@ -151,11 +152,19 @@ export function IcascoFileDropzone({
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const [rejectionError, setRejectionError] = useState<string | null>(null)
   const resolvedHint = hint ?? t('execution.dropzone.hintImage')
 
+  // The input only offers images, but a drag-and-drop can carry anything
   const handleFiles = (files: FileList | null) => {
     const file = files?.[0]
-    if (file) onSelectFile(file)
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setRejectionError(t('upload.errors.notImage', { name: file.name }))
+      return
+    }
+    setRejectionError(null)
+    onSelectFile(file)
   }
 
   return (
@@ -218,6 +227,11 @@ export function IcascoFileDropzone({
           }}
         />
       </div>
+
+      <UploadErrorBanner
+        message={rejectionError}
+        onDismiss={() => setRejectionError(null)}
+      />
 
       {fileName && (
         <div className="flex items-center gap-3 rounded-[10px] bg-[#f9fafc] px-3 py-2.5">

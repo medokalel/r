@@ -1,8 +1,11 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, DownloadIcon, MoreIcon, TrashIcon } from '@/components/icons'
 import { FormLabel } from '@/components/ui/FormField'
+import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
 import type { EvidenceFile } from '@/lib/api/cabNonconformityResponseApi'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { cn } from '@/lib/utils'
 
 /**
@@ -151,16 +154,35 @@ export function EvidenceUploadField({
   const inputRef = useRef<HTMLInputElement>(null)
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
+  const [rejectionError, setRejectionError] = useState<string | null>(null)
+  const rejectionMessage = useUploadRejectionMessage()
 
-  const accept_ = accept.split(',').map((item) => item.trim().toLowerCase())
+  const limits = useMemo(
+    () =>
+      fileUploadLimits(
+        accept,
+        Math.max(1, Math.round(maxSizeBytes / (1024 * 1024)))
+      ),
+    [accept, maxSizeBytes]
+  )
 
+  // A file the bucket cannot take says so under the drop zone instead of
+  // disappearing without a word
   const acceptFiles = (incoming: FileList | null) => {
     if (!incoming) return
-    const valid = Array.from(incoming).filter((file) => {
-      const extension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`
-      return accept_.includes(extension) && file.size <= maxSizeBytes
-    })
-    if (valid.length > 0) onSelectFiles(valid)
+    const accepted: File[] = []
+    let rejectionText: string | null = null
+    for (const file of Array.from(incoming)) {
+      const rejection = fileUploadRejection(file, limits)
+      if (rejection) {
+        rejectionText =
+          rejectionText ?? rejectionMessage(rejection, file, limits)
+        continue
+      }
+      accepted.push(file)
+    }
+    setRejectionError(rejectionText)
+    if (accepted.length > 0) onSelectFiles(accepted)
   }
 
   return (
@@ -245,6 +267,10 @@ export function EvidenceUploadField({
       )}
 
       {error && <p className="text-small-light text-error-500">{error}</p>}
+      <UploadErrorBanner
+        message={rejectionError}
+        onDismiss={() => setRejectionError(null)}
+      />
     </div>
   )
 }

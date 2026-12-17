@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Button } from '@/components/ui/Button'
@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatFileSize } from '@/lib/files'
 import { useBlobUrl } from '@/hooks/useBlobUrl'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { DOC_ACCEPT, profileCardClassName } from './constants'
 import { countryDisplayName } from './mappers'
 import { useDocumentActions } from './OfficialDocsCard'
@@ -73,8 +74,11 @@ function CertificateUploadPreview() {
   const { t } = useTranslation()
   const { documents } = useProfileForm()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const { upload, remove } = useDocumentActions(setBusy)
+  const { upload, remove, removing, isUploading, errors, dismissError } =
+    useDocumentActions()
+  const certificateType = 'NATIONAL_ADDRESS_CERTIFICATE' as const
+  const uploading = isUploading(certificateType)
+  const busy = removing || uploading
 
   // The API appends new uploads while keeping history — the last one is current
   const certificateDoc = [...documents]
@@ -152,6 +156,7 @@ function CertificateUploadPreview() {
       </div>
 
       <div className="flex items-center justify-center gap-3">
+        {uploading && <UploadingStatus />}
         {certificateDoc ? (
           <>
             <button
@@ -181,10 +186,14 @@ function CertificateUploadPreview() {
             onClick={() => inputRef.current?.click()}
             className="min-w-[140px] border-[#E6E6E6]"
           >
-            {busy ? t('common.loading') : t('companyProfile.officialDocs.selectFile')}
+            {t('companyProfile.officialDocs.selectFile')}
           </Button>
         )}
       </div>
+      <UploadErrorBanner
+        message={errors[certificateType]}
+        onDismiss={() => dismissError(certificateType)}
+      />
       <input
         ref={inputRef}
         type="file"

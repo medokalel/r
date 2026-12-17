@@ -1,6 +1,11 @@
 import type { CountryCode } from '@/lib/countries'
 import type { QuestionType } from '@/lib/api/certificationApplicationApi'
 import type { SectorKey, StandardKey } from '@/components/dashboard/entityData/fieldTypes'
+import {
+  fileUploadLimits,
+  fileUploadRejection,
+  type FileUploadRejection,
+} from '@/lib/fileUpload'
 
 /** Tri-state radio value: empty string means "not answered yet". */
 export type YesNo = '' | 'yes' | 'no'
@@ -323,22 +328,15 @@ export const DOCUMENT_SLOT_TYPES: Record<string, string> = {
  */
 export const MAX_DOCUMENT_SIZE_MB = 5
 
-const MAX_DOCUMENT_SIZE_BYTES = MAX_DOCUMENT_SIZE_MB * 1024 * 1024
-const ACCEPTED_DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
-const ACCEPTED_DOCUMENT_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png']
-/** Browsers report these for files they cannot type; the extension decides instead. */
-const UNTYPED_DOCUMENT_MIME_TYPES = ['', 'application/octet-stream', 'binary/octet-stream']
+export const DOCUMENT_UPLOAD_LIMITS = fileUploadLimits(
+  '.pdf,.jpg,.jpeg,.png',
+  MAX_DOCUMENT_SIZE_MB,
+  ['application/pdf', 'image/jpeg', 'image/png']
+)
 
 /** Why a picked file cannot be uploaded; null means it is within the API limits. */
-export type DocumentUploadRejection = 'unsupportedType' | 'tooLarge'
+export type DocumentUploadRejection = FileUploadRejection
 
 export function documentUploadRejection(file: File): DocumentUploadRejection | null {
-  const mimeType = (file.type || '').toLowerCase()
-  const fileName = file.name.toLowerCase()
-  const typeAccepted = UNTYPED_DOCUMENT_MIME_TYPES.includes(mimeType)
-    ? ACCEPTED_DOCUMENT_EXTENSIONS.some((extension) => fileName.endsWith(extension))
-    : ACCEPTED_DOCUMENT_MIME_TYPES.includes(mimeType)
-  if (!typeAccepted) return 'unsupportedType'
-  if (file.size > MAX_DOCUMENT_SIZE_BYTES) return 'tooLarge'
-  return null
+  return fileUploadRejection(file, DOCUMENT_UPLOAD_LIMITS)
 }

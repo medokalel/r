@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
 import { AppIcon, DownloadIcon, ExcelFileIcon, UploadOutlineIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { getUserErrorMessage } from '@/lib/errorMessages'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import {
   confirmCabClientImport,
   downloadAuditClientImportTemplate,
@@ -11,6 +14,15 @@ import {
   type CabClientImportPreview,
 } from '@/lib/api/cabClientImportApi'
 import { cn } from '@/lib/utils'
+
+/**
+ * The import sheet is an Excel workbook. The endpoint's own size limit still
+ * applies; only the file type is checked before the request.
+ */
+const IMPORT_LIMITS = fileUploadLimits('.xlsx,.xls', 1024, [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+])
 
 interface ClientImportModalProps {
   open: boolean
@@ -26,6 +38,7 @@ export function ClientImportModal({ open, onOpenChange, onImported }: ClientImpo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState('')
+  const rejectionMessage = useUploadRejectionMessage()
 
   const reset = () => {
     setFile(null)
@@ -57,6 +70,14 @@ export function ClientImportModal({ open, onOpenChange, onImported }: ClientImpo
 
   const onFile = (nextFile: File | undefined) => {
     if (!nextFile) return
+    const rejection = fileUploadRejection(nextFile, IMPORT_LIMITS)
+    if (rejection) {
+      setFile(null)
+      setPreview(null)
+      setError(rejectionMessage(rejection, nextFile, IMPORT_LIMITS))
+      return
+    }
+    setError('')
     setFile(nextFile)
     void runPreview(nextFile)
   }
@@ -146,18 +167,14 @@ export function ClientImportModal({ open, onOpenChange, onImported }: ClientImpo
               </p>
             )}
 
-            {error && (
-              <p role="alert" className="text-[14px] text-error-500">
-                {error}
-              </p>
-            )}
+            <UploadErrorBanner message={error} onDismiss={() => setError('')} />
             {result && (
               <p role="status" className="text-[14px] font-medium text-[#26a65b]">
                 {result}
               </p>
             )}
 
-            {busy && !preview && <p className="text-[14px] text-neutral-500">{t('common.loading')}</p>}
+            {busy && !preview && <UploadingStatus />}
 
             {preview && (
               <div className="space-y-3">

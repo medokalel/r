@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button'
 import { getCountryOptions } from '@/lib/countries'
 import { isValidPhoneNumber } from '@/lib/validators'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { CAB_ACTIVITY_OPTIONS, getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { STANDARD_SCHEMA_OPTIONS } from '@/lib/api/applicationDraftApi'
 import { SECTOR_OPTIONS } from '@/components/dashboard/companyProfile/constants'
@@ -28,6 +30,13 @@ import { getCabProfile } from '@/lib/api/cabApi'
 import { ApiError } from '@/lib/api/client'
 import type { UploadedDocumentFile } from '@/components/dashboard/DocumentUploadField'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
+
+/** The profile photo is a JPG, PNG or WebP up to 5 MB. */
+const PERSON_IMAGE_LIMITS = fileUploadLimits('.jpg,.jpeg,.png,.webp', 5, [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+])
 import type { TourStepConfig } from '@/context/TourContext'
 import { PersonnelPersonalDetailsSection } from '@/components/dashboard/cab/PersonnelPersonalDetailsSection'
 import { PersonnelEmploymentSection } from '@/components/dashboard/cab/PersonnelEmploymentSection'
@@ -194,7 +203,9 @@ export function PersonnelProfileForm({
   const [error, setError] = useState('')
   const [errorDetails, setErrorDetails] = useState<string[]>([])
   const [readingImage, setReadingImage] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
   const [imageFile, setImageFile] = useState<File | null>(null)
+  const rejectionMessage = useUploadRejectionMessage()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Employee ID & sub-sections state
@@ -348,13 +359,12 @@ export function PersonnelProfileForm({
     const file = event.target.files?.[0]
     if (!file) return
     event.target.value = ''
-    if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      setError(label('imageHelp'))
+    const rejection = fileUploadRejection(file, PERSON_IMAGE_LIMITS)
+    if (rejection) {
+      setImageError(rejectionMessage(rejection, file, PERSON_IMAGE_LIMITS))
       return
     }
+    setImageError(null)
     setError('')
     setImageFile(file)
     setReadingImage(true)
@@ -572,6 +582,8 @@ export function PersonnelProfileForm({
           isExistingPerson={Boolean(person)}
           phoneError={phoneError}
           readingImage={readingImage}
+          imageError={imageError}
+          onDismissImageError={() => setImageError(null)}
           onUploadImage={uploadImage}
           baseCountryOptions={baseCountryOptions}
         />

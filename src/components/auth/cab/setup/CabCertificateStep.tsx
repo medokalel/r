@@ -25,11 +25,19 @@ import {
 } from '@/lib/cabSetupForm'
 import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage } from '@/hooks/useUploadState'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
-const SIGNATORY_IMAGE_MAX_BYTES = 2 * 1024 * 1024
 const SIGNATORY_IMAGE_ACCEPT = 'image/png,image/jpeg,.png,.jpg,.jpeg'
+/** The signatory image is a small PNG or JPEG. */
+const SIGNATORY_IMAGE_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 2, [
+  'image/png',
+  'image/jpeg',
+])
 
 function SignatoryImageUpload({
   id,
@@ -52,21 +60,19 @@ function SignatoryImageUpload({
   onImageUrlChange: (url: string | null) => void
   onError: (message: string | null) => void
 }) {
+  const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const rejectionMessage = useUploadRejectionMessage()
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
 
-    if (file.size > SIGNATORY_IMAGE_MAX_BYTES) {
-      onError('fileTooLarge')
-      return
-    }
-
-    if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      onError('fileType')
+    const rejection = fileUploadRejection(file, SIGNATORY_IMAGE_LIMITS)
+    if (rejection) {
+      onError(rejectionMessage(rejection, file, SIGNATORY_IMAGE_LIMITS))
       return
     }
 
@@ -75,8 +81,8 @@ function SignatoryImageUpload({
     try {
       const uploaded = await uploadOnboardingAsset(file)
       onImageUrlChange(uploaded.fileUrl)
-    } catch {
-      onError('uploadFailed')
+    } catch (uploadError) {
+      onError(getUserErrorMessage(uploadError, t))
     } finally {
       setUploading(false)
     }
@@ -99,7 +105,13 @@ function SignatoryImageUpload({
             disabled={uploading}
             className="rounded-[var(--radius-sm)] border border-neutral-200 bg-white px-3 py-1.5 text-body-3-medium text-primary hover:bg-neutral-50 disabled:opacity-50"
           >
-            {uploading ? '…' : imageUrl ? changeLabel : uploadLabel}
+            {uploading ? (
+              <UploadingStatus />
+            ) : imageUrl ? (
+              changeLabel
+            ) : (
+              uploadLabel
+            )}
           </button>
           {imageUrl && (
             <button
@@ -380,19 +392,10 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
             onError={(errorKey) => setUploadError(activeRecord.schemeId, errorKey)}
           />
 
-          {uploadErrors[activeRecord.schemeId] === 'fileTooLarge' && (
-            <p className="text-small-light text-error-500">
-              {t('cab.setup.certificate.signatoryImageTooLarge')}
-            </p>
-          )}
-          {uploadErrors[activeRecord.schemeId] === 'fileType' && (
-            <p className="text-small-light text-error-500">
-              {t('cab.setup.certificate.signatoryImageType')}
-            </p>
-          )}
-          {uploadErrors[activeRecord.schemeId] === 'uploadFailed' && (
-            <p className="text-small-light text-error-500">{t('errors.generic')}</p>
-          )}
+          <UploadErrorBanner
+            message={uploadErrors[activeRecord.schemeId]}
+            onDismiss={() => setUploadError(activeRecord.schemeId, null)}
+          />
         </div>
       </SetupSection>
 

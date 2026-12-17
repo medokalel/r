@@ -23,7 +23,16 @@ import { cn } from '@/lib/utils'
 
 export function ConsultingReadinessStep() {
   const { t } = useTranslation()
-  const { form, update, uploadDocument, removeDocument, uploading } = useApplicationForm()
+  const {
+    form,
+    update,
+    uploadDocument,
+    removeDocument,
+    uploading,
+    uploadingSlots = [],
+    documentUploadErrors = {},
+    dismissDocumentUploadError,
+  } = useApplicationForm()
 
   const consultantCvFiles: UploadedDocumentFile[] = form.documents
     .filter((doc) => doc.slotId === 'consultantCv')
@@ -119,6 +128,13 @@ export function ConsultingReadinessStep() {
               title={t('accreditation.entityData.fields.consulting.consultantCvUpload')}
               files={consultantCvFiles}
               busy={uploading}
+              uploading={uploadingSlots.includes('consultantCv')}
+              error={documentUploadErrors.consultantCv}
+              onDismissError={
+                dismissDocumentUploadError
+                  ? () => dismissDocumentUploadError('consultantCv')
+                  : undefined
+              }
               onSelectFile={(file) => void uploadDocument('consultantCv', file)}
               onDeleteFile={(fileId) => void removeDocument(fileId)}
               onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
