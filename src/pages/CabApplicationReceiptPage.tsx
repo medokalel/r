@@ -7,17 +7,15 @@ import {
   AppIcon,
   BuildingsIcon,
   CertificateBadgeIcon,
+  ChevronDownIcon,
   DocumentTextOutlineIcon,
   DownloadIcon,
   ExternalLinkArrowIcon,
   FileTextIcon,
   GlobeIcon,
   MailIcon,
-  NotificationIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
-import { LanguageToggle } from '@/components/ui/LanguageToggle'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import {
@@ -29,11 +27,16 @@ import { ROUTES, cabApplicationReceiptPath, cabApplicationReviewPath } from '@/l
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
-import { StartTourButton } from '@/components/dashboard/cab/StartTourButton'
 import { markTourPending } from '@/context/TourContext'
+import { cabWorkflowStepsForStatus, type WorkflowStep } from '@/lib/workflowSteps'
 import { useApplicationReceiptTourSteps } from '@/config/applicationReceiptTourSteps'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
+
+/** Page titles carry their flow number ("4. Application Receipt"); the heading shows the title alone. */
+function stripNumberedTitle(title: string) {
+  return title.replace(/^\d+\.\s*/, '')
+}
 
 function StatusBadge({
   label,
@@ -284,6 +287,8 @@ export function CabApplicationReceiptPage() {
     )
   }
 
+  const workflowSteps = receipt ? cabWorkflowStepsForStatus(t, receipt.applicationStatus) : []
+
   if (loading || !receipt) {
     return (
       <CabLayout className="bg-white">
@@ -305,45 +310,12 @@ export function CabApplicationReceiptPage() {
       }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#ececec] bg-white px-3 py-3 sm:gap-4 sm:px-5">
-            <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[12px] sm:text-[13px]" aria-label="breadcrumb">
-              <Link to={ROUTES.workspace} className="font-light text-[#989898] hover:text-primary">
-                {t('cab.applications.receipt.breadcrumb.home')}
-              </Link>
-              <Chevron />
-              <span className="font-light text-[#989898]">
-                {t('cab.applications.receipt.breadcrumb.applications')}
-              </span>
-              <Chevron />
-              <span className="font-light text-[#989898]">{receipt.applicationId}</span>
-              <Chevron />
-              <span className="font-bold text-[#464646]">
-                {t('cab.applications.receipt.breadcrumb.current')}
-              </span>
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <StartTourButton />
-              <button
-                type="button"
-                className="relative flex size-9 items-center justify-center text-neutral-600"
-                aria-label={t('cab.header.notifications')}
-              >
-                <AppIcon icon={NotificationIcon} size={24} />
-                <span className="absolute end-0 top-0 flex size-4 items-center justify-center rounded-full bg-[#1236a3] text-[10px] font-semibold text-white">
-                  3
-                </span>
-              </button>
-              <LanguageToggle variant="icon" />
-              <div className="flex items-center gap-2">
-                <UserAvatar alt="Arjun Verma" className="size-10 border-2" />
-                <div className="hidden text-end sm:block">
-                  <p className="text-[13px] font-semibold text-[#464646]">Arjun Verma</p>
-                  <p className="text-[12px] text-[#989898]">Lead Auditor</p>
-                </div>
-              </div>
-            </div>
-          </header>
+          <div>
+            <CabHeader
+              title={stripNumberedTitle(t('cab.applications.receipt.title'))}
+              notificationCount={3}
+            />
+          </div>
         </DashboardTourStep>
 
       <div className="flex min-w-0 flex-1 overflow-hidden bg-white">
@@ -352,45 +324,64 @@ export function CabApplicationReceiptPage() {
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="flex min-w-0 flex-col gap-4 sm:gap-5" style={{ zoom: scale }}>
             <DashboardTourStep steps={tourSteps} stepId="page-header">
-              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-[18px] font-bold text-[#464646] sm:text-[22px]">
-                      {t('cab.applications.receipt.title')}
-                    </h1>
-                    <StatusBadge
-                      label={t('cab.applications.receipt.status.received')}
-                      variant="received"
-                    />
+              <div className="flex flex-col gap-4">
+                <nav
+                  className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]"
+                  aria-label="breadcrumb"
+                >
+                  <Link to={ROUTES.workspace} className="font-light text-neutral-400 hover:text-primary">
+                    {t('cab.applications.receipt.breadcrumb.home')}
+                  </Link>
+                  <Chevron />
+                  <span className="font-light text-neutral-400">
+                    {t('cab.applications.receipt.breadcrumb.applications')}
+                  </span>
+                  <Chevron />
+                  <span className="font-light text-neutral-400">{receipt.applicationId}</span>
+                  <Chevron />
+                  <span className="font-medium text-neutral-700">
+                    {t('cab.applications.receipt.breadcrumb.current')}
+                  </span>
+                </nav>
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
+                        {stripNumberedTitle(t('cab.applications.receipt.title'))}
+                      </h1>
+                      <StatusBadge
+                        label={t('cab.applications.receipt.status.received')}
+                        variant="received"
+                      />
+                    </div>
+                    <p className="mt-1 text-[14px] text-neutral-500">
+                      {t('cab.applications.receipt.subtitle')}
+                    </p>
                   </div>
-                  <p className="mt-1 text-[14px] text-[#989898]">
-                    {t('cab.applications.receipt.subtitle')}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 gap-1.5 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#464646]"
-                  >
-                    <AppIcon icon={DownloadIcon} size={16} />
-                    {t('cab.applications.receipt.actions.downloadReceipt')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 gap-1.5 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#464646]"
-                  >
-                    <PrintIcon />
-                    {t('cab.applications.receipt.actions.printReceipt')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#464646]"
-                  >
-                    {t('cab.applications.receipt.actions.moreActions')} ▾
-                  </Button>
+                  <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:w-auto">
+                    <Button
+                      variant="outline"
+                      className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                      icon={<AppIcon icon={DownloadIcon} size={18} />}
+                    >
+                      {t('cab.applications.receipt.actions.downloadReceipt')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                      icon={<PrintIcon />}
+                    >
+                      {t('cab.applications.receipt.actions.printReceipt')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                      icon={<AppIcon icon={ChevronDownIcon} size={18} />}
+                      iconPosition="end"
+                    >
+                      {t('cab.applications.receipt.actions.moreActions')}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </DashboardTourStep>
@@ -605,10 +596,10 @@ export function CabApplicationReceiptPage() {
             </div>
 
             <div className="hidden min-h-0 xl:flex xl:h-full xl:flex-col xl:w-[340px] xl:shrink-0">
-              <ReceiptSidebarPanels receipt={receipt} />
+              <ReceiptSidebarPanels steps={workflowSteps} />
             </div>
             <div className="xl:hidden">
-              <ReceiptSidebarPanels receipt={receipt} />
+              <ReceiptSidebarPanels steps={workflowSteps} />
             </div>
           </div>
           </div>
@@ -656,7 +647,7 @@ function Chevron() {
 
 function PrintIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M6 9V2H18V9M6 18H4C3.45 18 3 17.55 3 17V11C3 10.45 3.45 10 4 10H20C20.55 10 21 10.45 21 11V17C21 17.55 20.55 18 20 18H18M6 14H18V22H6V14Z"
         stroke="currentColor"
@@ -668,17 +659,12 @@ function PrintIcon() {
   )
 }
 
-function ReceiptSidebarPanels({ receipt }: { receipt: CabApplicationReceipt }) {
+function ReceiptSidebarPanels({ steps }: { steps: WorkflowStep[] }) {
   const { t } = useTranslation()
 
   return (
     <WorkflowProgressCard
-      steps={receipt.workflowSteps.map((step) => ({
-        key: step.key,
-        status: step.status,
-        label: t(`cab.applications.receipt.workflowSteps.${step.key}`),
-        description: t(`cab.applications.receipt.workflowStepDescriptions.${step.key}`),
-      }))}
+      steps={steps}
       title={t('cab.applications.receipt.sections.workflowProgress')}
       viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
       statusLabels={{

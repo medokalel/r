@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
+import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { markTourPending } from '@/context/TourContext'
 import { WorkflowProgressCard as SharedWorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import {
@@ -9,17 +10,15 @@ import {
   ArrowRightIcon,
   BuildingsIcon,
   CalendarIcon,
+  ChevronDownIcon,
   CommentIcon,
   CorrectiveActionIcon,
   DownloadIcon,
   ExportIcon,
   FileTextIcon,
   HistoryIcon,
-  NotificationIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
-import { LanguageToggle } from '@/components/ui/LanguageToggle'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
   getCabApplicationTechnicalFeasibility,
   type AssessmentStatus,
@@ -29,7 +28,6 @@ import { ROUTES, cabApplicationQuotationPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
-import { StartTourButton } from '@/components/dashboard/cab/StartTourButton'
 import { useApplicationTechnicalFeasibilityTourSteps } from '@/config/applicationTechnicalFeasibilityTourSteps'
 
 type Translate = ReturnType<typeof useTranslation>['t']
@@ -205,6 +203,7 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
           {t('cab.applications.technicalFeasibility.assessment.title')}
         </h2>
       </div>
+      <div className="hidden overflow-x-auto md:block">
       <table className="w-full table-fixed border-collapse text-start [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-[#ececec] [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-white/20">
           <colgroup>
             <col className="w-[22%]" />
@@ -213,7 +212,7 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
             <col className="w-[38%]" />
           </colgroup>
           <thead>
-            <tr className="bg-[#1236a3] text-[11px] font-bold uppercase tracking-wide text-white">
+            <tr className="bg-[#1236a3] text-[13px] font-semibold text-white">
               <th className="px-3 py-3.5 text-center">{t('cab.applications.technicalFeasibility.assessment.columns.area')}</th>
               <th className="px-3 py-3.5 text-center">{t('cab.applications.technicalFeasibility.assessment.columns.assessment')}</th>
               <th className="px-3 py-3.5 text-center">{t('cab.applications.technicalFeasibility.assessment.columns.status')}</th>
@@ -236,6 +235,24 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="flex flex-col gap-3 px-4 py-4 md:hidden">
+        {data.assessments.map((row) => (
+          <div key={row.id} className="rounded-[12px] border border-[#ececec] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[13px] font-semibold text-[#000000]">
+                {t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}
+              </p>
+              <StatusBadge
+                label={t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)}
+                variant={assessmentVariant(row.status)}
+              />
+            </div>
+            <p className="mt-2 text-[13px] font-medium text-[#000000]">{row.assessment}</p>
+            {row.comments ? <p className="mt-2 text-[12px] text-neutral-500">{row.comments}</p> : null}
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-4 border-t border-[#ececec] px-4 py-3 text-[11px] font-semibold sm:px-5">
         <span className="text-[#000000]">{t('cab.applications.technicalFeasibility.assessment.legend.title')}</span>
         {legend.map((item) => (
@@ -354,14 +371,15 @@ function RecommendationCard({ t, onProceed }: { t: Translate; onProceed: () => v
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        className="mt-5 w-full h-11 px-4 text-[14px] font-medium"
+        icon={<AppIcon icon={ArrowRightIcon} size={18} />}
+        iconPosition="end"
         onClick={onProceed}
-        className="mt-5 flex h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#1236a3] bg-white text-[12px] font-semibold text-[#1236a3] transition hover:bg-[#f8faff]"
       >
         {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
-        <AppIcon icon={ArrowRightIcon} size={14} className="text-[#1236a3]" />
-      </button>
+      </Button>
     </section>
   )
 }
@@ -443,34 +461,34 @@ function QuickActionsCard({ t }: { t: Translate }) {
       <h2 className="mb-1 text-[14px] font-bold text-[#000000]">
         {t('cab.applications.technicalFeasibility.quickActions.title')}
       </h2>
-      <button
-        type="button"
-        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#b6d0ff] bg-[#e8edfc] px-3 text-[12px] font-semibold text-[#1236a3] hover:opacity-90"
+      <Button
+        variant="primary"
+        className="w-full h-11 px-4 text-[14px] font-medium"
+        icon={<AppIcon icon={CommentIcon} size={18} />}
       >
-        <AppIcon icon={CommentIcon} size={14} />
         {t('cab.applications.technicalFeasibility.quickActions.addInternalComment')}
-      </button>
-      <button
-        type="button"
-        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#ececec] bg-white px-3 text-[12px] font-semibold text-[#1236a3] hover:opacity-90"
+      </Button>
+      <Button
+        variant="outline"
+        className="w-full h-11 px-4 text-[14px] font-medium"
+        icon={<AppIcon icon={ExportIcon} size={18} />}
       >
-        <AppIcon icon={ExportIcon} size={14} />
         {t('cab.applications.technicalFeasibility.quickActions.sendReminder')}
-      </button>
-      <button
-        type="button"
-        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#f8c9c9] bg-[#fde8e8] px-3 text-[12px] font-semibold text-[#e74c3c] hover:opacity-90"
+      </Button>
+      <Button
+        variant="destructive"
+        className="w-full h-11 px-4 text-[14px] font-medium"
+        icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
       >
-        <AppIcon icon={CorrectiveActionIcon} size={14} />
         {t('cab.applications.technicalFeasibility.quickActions.escalate')}
-      </button>
-      <button
-        type="button"
-        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#b7ecc7] bg-[#eafaf1] px-3 text-[12px] font-semibold text-[#16a34a] hover:opacity-90"
+      </Button>
+      <Button
+        variant="outline"
+        className="w-full h-11 px-4 text-[14px] font-medium"
+        icon={<AppIcon icon={CalendarIcon} size={18} />}
       >
-        <AppIcon icon={CalendarIcon} size={18} />
         {t('cab.applications.technicalFeasibility.quickActions.extendDueDate')}
-      </button>
+      </Button>
     </section>
   )
 }
@@ -481,6 +499,10 @@ function TabPlaceholder({ message }: { message: string }) {
       <p className="text-center text-[13px] font-medium text-[#989898]">{message}</p>
     </section>
   )
+}
+
+function stripNumberedTitle(title: string) {
+  return title.replace(/^\d+\.\s*/, '')
 }
 
 const TABS: TabKey[] = [
@@ -551,41 +573,9 @@ export function CabApplicationTechnicalFeasibilityPage() {
       }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#ececec] bg-white px-3 py-3 sm:gap-4 sm:px-5">
-            <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[12px] sm:text-[13px]" aria-label="breadcrumb">
-              <Link to={ROUTES.workspace} className="font-light text-[#000000] hover:text-primary">
-                {t('cab.applications.technicalFeasibility.breadcrumb.home')}
-              </Link>
-              <Chevron />
-              <span className="font-light text-[#000000]">{t('cab.applications.technicalFeasibility.breadcrumb.applications')}</span>
-              <Chevron />
-              <span className="font-light text-[#000000]">{data.applicationId}</span>
-              <Chevron />
-              <span className="font-bold text-[#000000]">{t('cab.applications.technicalFeasibility.breadcrumb.current')}</span>
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <StartTourButton />
-              <button
-                type="button"
-                className="relative flex size-9 items-center justify-center text-neutral-600"
-                aria-label={t('cab.header.notifications')}
-              >
-                <AppIcon icon={NotificationIcon} size={24} />
-                <span className="absolute end-0 top-0 flex size-4 items-center justify-center rounded-full bg-[#1236a3] text-[10px] font-semibold text-white">
-                  5
-                </span>
-              </button>
-              <LanguageToggle variant="icon" />
-              <div className="flex items-center gap-2">
-                <UserAvatar alt="Arjun Verma" className="size-10 border-2" />
-                <div className="hidden text-end sm:block">
-                  <p className="text-[13px] font-semibold text-[#000000]">Arjun Verma</p>
-                  <p className="text-[12px] text-[#000000]">Lead Auditor</p>
-                </div>
-              </div>
-            </div>
-          </header>
+          <div>
+            <CabHeader title={stripNumberedTitle(t('cab.applications.technicalFeasibility.title'))} notificationCount={5} />
+          </div>
         </DashboardTourStep>
 
         <div className="flex min-w-0 flex-1 overflow-hidden bg-white">
@@ -594,42 +584,60 @@ export function CabApplicationTechnicalFeasibilityPage() {
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="flex min-w-0 flex-col gap-4 sm:gap-5" style={{ zoom: scale }}>
                 <DashboardTourStep steps={tourSteps} stepId="page-header">
-                  <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 lg:flex-nowrap">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="text-[18px] font-bold text-[#000000] sm:text-[22px]">
-                          {t('cab.applications.technicalFeasibility.title')}
+                  <div className="flex flex-col gap-4">
+                    <nav
+                      className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]"
+                      aria-label="breadcrumb"
+                    >
+                      <Link to={ROUTES.workspace} className="font-light text-neutral-400 hover:text-primary">
+                        {t('cab.applications.technicalFeasibility.breadcrumb.home')}
+                      </Link>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">
+                        {t('cab.applications.technicalFeasibility.breadcrumb.applications')}
+                      </span>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">{data.applicationId}</span>
+                      <Chevron />
+                      <span className="font-medium text-neutral-700">
+                        {t('cab.applications.technicalFeasibility.breadcrumb.current')}
+                      </span>
+                    </nav>
+                    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+                      <div>
+                        <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
+                          {stripNumberedTitle(t('cab.applications.technicalFeasibility.title'))}
                         </h1>
-                        <StatusBadge
-                          label={t('cab.applications.technicalFeasibility.status.inProgress')}
-                          variant="inProgress"
-                          pill
-                        />
+                        <p className="mt-1 text-[14px] text-neutral-500">
+                          {t('cab.applications.technicalFeasibility.subtitle')}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13px] text-[#000000]">
-                        {t('cab.applications.technicalFeasibility.subtitle')}
-                      </p>
-                    </div>
-                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 min-w-0 flex-1 gap-1.5 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#000000] sm:flex-none"
-                      >
-                        <AppIcon icon={DownloadIcon} size={16} />
-                        {t('cab.applications.technicalFeasibility.actions.downloadAssessment')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 min-w-0 flex-1 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#000000] sm:flex-none"
-                      >
-                        {t('cab.applications.technicalFeasibility.actions.moreActions')} ▾
-                      </Button>
-                      <Button className="h-9 w-full gap-1.5 rounded-[8px] px-3 text-[12px] font-semibold sm:w-auto" onClick={proceedToQuotation}>
-                        {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
-                        <AppIcon icon={ArrowRightIcon} size={14} className="text-white" />
-                      </Button>
+                      <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:ms-auto sm:w-auto">
+                        <Button
+                          variant="outline"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={DownloadIcon} size={18} />}
+                        >
+                          {t('cab.applications.technicalFeasibility.actions.downloadAssessment')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ChevronDownIcon} size={18} />}
+                          iconPosition="end"
+                        >
+                          {t('cab.applications.technicalFeasibility.actions.moreActions')}
+                        </Button>
+                        <Button
+                          variant="primary"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ArrowRightIcon} size={18} />}
+                          iconPosition="end"
+                          onClick={proceedToQuotation}
+                        >
+                          {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </DashboardTourStep>
@@ -648,7 +656,7 @@ export function CabApplicationTechnicalFeasibilityPage() {
                       />
                     </div>
 
-                    <div className="mt-6 flex items-start gap-x-5 overflow-x-auto pb-1 xl:justify-between xl:gap-x-6">
+                    <div className="mt-6 flex flex-wrap items-start gap-x-5 gap-y-4 pb-1 xl:justify-between">
                       <SummaryField icon={<ClientIcon />} label={t('cab.applications.technicalFeasibility.summary.client')} value={data.client} />
                       <SummaryField icon={<BoxIcon />} label={t('cab.applications.technicalFeasibility.summary.applicationType')} value={data.applicationType} />
                       <SummaryField icon={<GearIcon />} label={t('cab.applications.technicalFeasibility.summary.certificationBody')} value={data.certificationBody} />

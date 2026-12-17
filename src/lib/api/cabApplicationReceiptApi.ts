@@ -1,8 +1,16 @@
+import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
+
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
 
 export interface CabApplicationReceipt {
   applicationId: string
   status: 'received'
+  /**
+   * The application's own status, when the receipt was built from a real
+   * application. The workflow card reads it; `status` above only says the
+   * receipt itself was issued.
+   */
+  applicationStatus?: ApplicationStatus | null
   clientName: string
   applicationType: string
   certificationBody: string
@@ -32,10 +40,6 @@ export interface CabApplicationReceipt {
   }
   scopeSummary: string
   nextSteps: Array<{
-    key: string
-    status: WorkflowStepStatus
-  }>
-  workflowSteps: Array<{
     key: string
     status: WorkflowStepStatus
   }>
@@ -85,20 +89,6 @@ const MOCK_RECEIPT: CabApplicationReceipt = {
     { key: 'technicalFeasibility', status: 'pending' },
     { key: 'proceedToQuotation', status: 'pending' },
   ],
-  workflowSteps: [
-    { key: 'application', status: 'completed' },
-    { key: 'applicationReview', status: 'pending' },
-    { key: 'quotation', status: 'pending' },
-    { key: 'applicationReceipt', status: 'inProgress' },
-    { key: 'quotationApproval', status: 'pending' },
-    { key: 'payment', status: 'pending' },
-    { key: 'invoicing', status: 'pending' },
-    { key: 'contracting', status: 'pending' },
-    { key: 'auditPlanning', status: 'pending' },
-    { key: 'auditExecution', status: 'pending' },
-    { key: 'reporting', status: 'pending' },
-    { key: 'surveillance', status: 'pending' },
-  ],
   documents: {
     total: 7,
     uploaded: 7,
@@ -130,6 +120,7 @@ export async function getCabApplicationReceipt(
   return {
     ...MOCK_RECEIPT,
     applicationId: application.orderNumber || application.id,
+    applicationStatus: application.status,
     clientName: displayName,
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
     receivedOnDate: submittedDate.toLocaleDateString(),

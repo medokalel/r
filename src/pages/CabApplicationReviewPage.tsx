@@ -8,13 +8,10 @@ import { isQuotationReviewComplete } from '@/lib/api/cabApplicationQuotationApi'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
-import { StartTourButton } from '@/components/dashboard/cab/StartTourButton'
 import { Button } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/TextField'
 import { FormLabel } from '@/components/ui/FormField'
-import { LanguageToggle } from '@/components/ui/LanguageToggle'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
   AppIcon,
   CommentIcon,
@@ -24,7 +21,7 @@ import {
   EyeIcon,
   FileTextIcon,
   HistoryIcon,
-  NotificationIcon,
+  RefreshIcon,
 } from '@/components/icons'
 import { markTourPending } from '@/context/TourContext'
 import { useApplicationReviewTourSteps } from '@/config/applicationReviewTourSteps'
@@ -63,7 +60,7 @@ import {
   cabApplicationReviewPath,
   cabApplicationTechnicalFeasibilityPath,
 } from '@/lib/routes'
-import { buildCabWorkflowSteps } from '@/lib/workflowSteps'
+import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
 import { cn } from '@/lib/utils'
@@ -87,6 +84,10 @@ const TABS: TabKey[] = [
   'internalComments',
   'history',
 ]
+
+function stripNumberedTitle(title: string) {
+  return title.replace(/^\d+\.\s*/, '')
+}
 
 const TAB_LABEL_KEYS: Record<TabKey, string> = {
   applicationDetails: 'cab.applications.review.tabs.applicationDetails',
@@ -264,7 +265,7 @@ function AnswerList({ answers }: { answers: unknown }) {
     <div className="overflow-hidden rounded-[10px] border border-[#ececec]">
       <table className="w-full border-collapse text-start">
         <thead>
-          <tr className="bg-[#f5f7fb] text-[11px] font-bold text-[#000000]">
+          <tr className="bg-[#1236a3] text-[13px] font-semibold text-white">
             <th className="px-3 py-2">{t('cab.applications.review.flow.fields.question')}</th>
             <th className="px-3 py-2">{t('cab.applications.review.flow.fields.answer')}</th>
           </tr>
@@ -501,15 +502,18 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
               <div className="flex shrink-0 items-center gap-2">
                 <Button
                   variant="outline"
-                  size="sm"
+                  icon={<AppIcon icon={EyeIcon} size={18} />}
                   disabled={!url}
                   onClick={() => (isPreviewable(doc) ? setPreview(doc) : openDocument(doc))}
-                >
-                  <AppIcon icon={EyeIcon} size={14} />
+                  className="h-11 px-4 text-[14px] font-medium">
                   {t('common.view')}
                 </Button>
-                <Button variant="outline" size="sm" disabled={!url} onClick={() => void downloadDocument(doc)}>
-                  <AppIcon icon={DownloadIcon} size={14} />
+                <Button
+                  variant="outline"
+                  icon={<AppIcon icon={DownloadIcon} size={18} />}
+                  disabled={!url}
+                  onClick={() => void downloadDocument(doc)}
+                  className="h-11 px-4 text-[14px] font-medium">
                   {t('common.download')}
                 </Button>
               </div>
@@ -532,10 +536,10 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
             <div className="flex items-center justify-between gap-3 border-b border-[#ececec] px-4 py-3">
               <p className="min-w-0 truncate text-[14px] font-semibold">{documentName(preview)}</p>
               <div className="flex shrink-0 items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => openDocument(preview)}>
+                <Button variant="outline" onClick={() => openDocument(preview)} className="h-11 px-4 text-[14px] font-medium">
                   {t('common.view')}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setPreview(null)}>
+                <Button variant="outline" onClick={() => setPreview(null)} className="h-11 px-4 text-[14px] font-medium">
                   {t('common.close')}
                 </Button>
               </div>
@@ -689,7 +693,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     applySectionDraft(sectionIndex, comments, sectionStatuses)
   }, [applySectionDraft, comments, commentsLoading, sectionIndex, sectionStatuses])
 
-  const workflowSteps = useMemo(() => buildCabWorkflowSteps(t, 'applicationReview'), [t])
+  const workflowSteps = useMemo(() => cabWorkflowStepsForStatus(t, application?.status), [t, application?.status])
 
   if (loading) return <p className="p-6 text-[14px] text-neutral-500">{t('common.loading')}</p>
   if (loadError || !application) {
@@ -839,32 +843,9 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   return (
     <>
       <DashboardTourStep steps={tourSteps} stepId="header">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#ececec] bg-white px-3 py-3 sm:gap-4 sm:px-5">
-          <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[12px] sm:text-[13px]" aria-label="breadcrumb">
-            <Link to={ROUTES.workspace} className="font-light text-[#000000] hover:text-primary">
-              {t('cab.applications.review.breadcrumb.home')}
-            </Link>
-            <Chevron />
-            <span className="font-light text-[#000000]">{t('cab.applications.review.breadcrumb.applications')}</span>
-            <Chevron />
-            <span className="font-light text-[#000000]">{applicationNumber}</span>
-            <Chevron />
-            <span className="font-bold text-[#000000]">{t('cab.applications.review.breadcrumb.current')}</span>
-          </nav>
-          <div className="flex items-center gap-3">
-            <StartTourButton />
-            <button type="button" className="relative flex size-9 items-center justify-center text-neutral-600" aria-label={t('cab.header.notifications')}>
-              <AppIcon icon={NotificationIcon} size={24} />
-              <span className="absolute end-0 top-0 flex size-4 items-center justify-center rounded-full bg-[#1236a3] text-[10px] font-semibold text-white">
-                2
-              </span>
-            </button>
-            <LanguageToggle variant="icon" />
-            <div className="flex items-center gap-2">
-              <UserAvatar alt="" className="size-10 border-2" />
-            </div>
-          </div>
-        </header>
+        <div>
+          <CabHeader title={stripNumberedTitle(t('cab.applications.review.title'))} notificationCount={2} />
+        </div>
       </DashboardTourStep>
 
       <div className="flex min-w-0 flex-1 overflow-hidden bg-white">
@@ -873,49 +854,64 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="flex min-w-0 flex-col gap-4 sm:gap-5" style={{ zoom: scale }}>
                 <DashboardTourStep steps={tourSteps} stepId="page-header">
-                  <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 lg:flex-nowrap">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="text-[18px] font-bold text-[#000000] sm:text-[22px]">
-                          {t('cab.applications.review.title')}
+                  <div className="flex flex-col gap-4">
+                    <nav
+                      className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]"
+                      aria-label="breadcrumb"
+                    >
+                      <Link to={ROUTES.workspace} className="font-light text-neutral-400 hover:text-primary">
+                        {t('cab.applications.review.breadcrumb.home')}
+                      </Link>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">
+                        {t('cab.applications.review.breadcrumb.applications')}
+                      </span>
+                      <Chevron />
+                      <span className="font-light text-neutral-400">{applicationNumber}</span>
+                      <Chevron />
+                      <span className="font-medium text-neutral-700">
+                        {t('cab.applications.review.breadcrumb.current')}
+                      </span>
+                    </nav>
+                    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
+                          {stripNumberedTitle(t('cab.applications.review.title'))}
                         </h1>
-                        <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', statusClassName)}>
-                          {statusLabel}
-                        </span>
+                        <p className="mt-1 text-[14px] text-neutral-500">{t('cab.applications.review.subtitle')}</p>
                       </div>
-                      <p className="mt-1.5 text-[13px] text-[#000000]">{t('cab.applications.review.subtitle')}</p>
-                    </div>
-                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 gap-1.5 rounded-[8px] border-[#ececec] px-3 text-[12px] font-medium text-[#000000]"
-                        onClick={() =>
-                          downloadFieldsDocument(
-                            `${applicationNumber}-application.html`,
-                            `${t('cab.applications.review.title')} ${applicationNumber}`,
-                            applicationExportFields(
-                              application,
-                              {
-                                statusLabel,
-                                certificationBody,
-                                primaryStandard,
-                              },
-                              t,
-                            ),
-                          )
-                        }
-                      >
-                        <AppIcon icon={DownloadIcon} size={16} />
-                        {t('cab.applications.review.actions.downloadApplication')}
-                      </Button>
-                      <Button
-                        className="h-9 gap-1.5 rounded-[8px] px-3 text-[12px] font-semibold"
-                        onClick={() => navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))}
-                      >
-                        <AppIcon icon={ExportIcon} size={14} />
-                        {t('cab.applications.review.actions.sendForTechnicalFeasibility')}
-                      </Button>
+                      <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:w-auto">
+                        <Button
+                          variant="outline"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={DownloadIcon} size={18} />}
+                          onClick={() =>
+                            downloadFieldsDocument(
+                              `${applicationNumber}-application.html`,
+                              `${stripNumberedTitle(t('cab.applications.review.title'))} ${applicationNumber}`,
+                              applicationExportFields(
+                                application,
+                                {
+                                  statusLabel,
+                                  certificationBody,
+                                  primaryStandard,
+                                },
+                                t,
+                              ),
+                            )
+                          }
+                        >
+                          {t('cab.applications.review.actions.downloadApplication')}
+                        </Button>
+                        <Button
+                          variant="primary"
+                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ExportIcon} size={18} />}
+                          onClick={() => navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))}
+                        >
+                          {t('cab.applications.review.actions.sendForTechnicalFeasibility')}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </DashboardTourStep>
@@ -1020,10 +1016,10 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           )}
                         </div>
                         <div className="flex flex-wrap justify-end gap-3">
-                          <Button variant="outline" disabled={saving || sectionIndex === 0} onClick={() => selectSection(sectionIndex - 1)}>
+                          <Button variant="outline" disabled={saving || sectionIndex === 0} onClick={() => selectSection(sectionIndex - 1)} className="h-11 px-4 text-[14px] font-medium">
                             {t('common.back')}
                           </Button>
-                          <Button variant="primary" disabled={saving} onClick={() => void save()}>
+                          <Button variant="primary" disabled={saving} onClick={() => void save()} className="h-11 px-4 text-[14px] font-medium">
                             {saving
                               ? t('common.saving')
                               : isLast
@@ -1044,13 +1040,13 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                         <h2 className="text-[15px] font-bold text-[#000000]">{t('cab.applications.review.checklist.title')}</h2>
                         <Button
                           variant="outline"
-                          size="sm"
+                          icon={<AppIcon icon={RefreshIcon} size={18} />}
                           disabled={commentsLoading}
                           onClick={() => {
                             setCommentsLoading(true)
                             void loadComments()
                           }}
-                        >
+                          className="h-11 px-4 text-[14px] font-medium">
                           {t('cab.applications.review.flow.refresh')}
                         </Button>
                       </div>
@@ -1070,7 +1066,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                               <col className="w-[57%]" />
                             </colgroup>
                             <thead>
-                              <tr className="bg-[#1236a3] text-[11px] font-bold text-white">
+                              <tr className="bg-[#1236a3] text-[13px] font-semibold text-white">
                                 <th className="px-3 py-3.5 text-center">{t('cab.applications.review.checklist.columns.number')}</th>
                                 <th className="px-4 py-3.5 text-start">{t('cab.applications.review.checklist.columns.area')}</th>
                                 <th className="px-4 py-3.5 text-start">{t('cab.applications.review.checklist.columns.status')}</th>
@@ -1351,7 +1347,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-[640px] border-collapse text-start">
                           <thead>
-                            <tr className="bg-[#1236a3] text-[11px] font-bold text-white">
+                            <tr className="bg-[#1236a3] text-[13px] font-semibold text-white">
                               <th className="px-4 py-3.5">{t('cab.applications.review.historySection.columns.dateTime')}</th>
                               <th className="px-4 py-3.5">{t('cab.applications.review.historySection.columns.by')}</th>
                               <th className="px-4 py-3.5">{t('cab.applications.review.historySection.columns.action')}</th>
@@ -1380,7 +1376,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                   <WorkflowProgressCard
                     className="w-full lg:w-full"
                     steps={workflowSteps}
-                    title={t('cab.applications.review.workflow.completed')}
+                    title={t('cab.applications.receipt.sections.workflowProgress')}
                     viewFullLabel={t('cab.applications.review.actions.viewFullWorkflow')}
                     statusLabels={{
                       completed: t('cab.applications.review.workflow.completed'),
@@ -1390,38 +1386,38 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                   />
                   <section className={cn(cardClassName, 'p-4')}>
                     <h3 className="mb-3 text-[15px] font-semibold text-[#000000]">{t('cab.applications.review.reviewActions.title')}</h3>
-                    <div className="flex flex-col gap-2">
-                      <button
-                        type="button"
+                    <div className="flex flex-col gap-3">
+                      <Button
+                        variant="outline"
+                        className="w-full h-11 px-4 text-[14px] font-medium"
+                        icon={<AppIcon icon={CommentIcon} size={18} />}
                         disabled={Boolean(deciding)}
                         onClick={() => navigate(cabApplicationInformationRequiredPath(applicationId, clientId))}
-                        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#b6d0ff] bg-[#e8edfc] px-3 text-[12px] font-semibold text-[#1236a3] disabled:opacity-60"
                       >
-                        <AppIcon icon={CommentIcon} size={14} />
                         {t('cab.applications.review.reviewActions.requestInformation')}
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="primary"
+                        className="w-full h-11 px-4 text-[14px] font-medium"
+                        icon={<AppIcon icon={ExportIcon} size={18} />}
                         disabled={Boolean(deciding)}
                         onClick={() => void approveCompleteness()}
-                        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-[#eafaf1] px-3 text-[12px] font-semibold text-[#16a34a] disabled:opacity-60"
                       >
-                        <AppIcon icon={ExportIcon} size={14} />
                         {deciding === 'approve'
                           ? t('cab.applications.review.reviewActions.approving')
                           : t('cab.applications.review.reviewActions.approveCompleteness')}
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        className="w-full h-11 px-4 text-[14px] font-medium"
+                        icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
                         disabled={Boolean(deciding)}
                         onClick={() => void rejectApplication()}
-                        className="flex h-9 w-full items-center gap-2 rounded-[8px] border border-[#f8c9c9] bg-[#fde8e8] px-3 text-[12px] font-semibold text-[#e74c3c] disabled:opacity-60"
                       >
-                        <AppIcon icon={CorrectiveActionIcon} size={14} />
                         {deciding === 'reject'
                           ? t('cab.applications.review.reviewActions.rejecting')
                           : t('cab.applications.review.reviewActions.rejectApplication')}
-                      </button>
+                      </Button>
                     </div>
                   </section>
                 </div>
@@ -1468,7 +1464,7 @@ export function CabApplicationReviewPage() {
         <ReviewFlow key={applicationId} applicationId={applicationId} />
       ) : (
         <>
-          <CabHeader title={t('cab.applications.review.title')} notificationCount={2} />
+          <CabHeader title={stripNumberedTitle(t('cab.applications.review.title'))} notificationCount={2} />
           <div className="flex flex-1 flex-col gap-5 overflow-auto p-6">
             <ApplicationPicker
               title={t('cab.applications.review.selectApplication')}
