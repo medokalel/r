@@ -1,16 +1,11 @@
 import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
-
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
 
 export interface CabApplicationReceipt {
   applicationId: string
   status: 'received'
-  /**
-   * The application's own status, when the receipt was built from a real
-   * application. The workflow card reads it; `status` above only says the
-   * receipt itself was issued.
-   */
-  applicationStatus?: ApplicationStatus | null
+  /** The application's real status; the receipt itself has no server record (finding 11). */
+  applicationStatus: ApplicationStatus
   clientName: string
   applicationType: string
   certificationBody: string
@@ -43,6 +38,10 @@ export interface CabApplicationReceipt {
     key: string
     status: WorkflowStepStatus
   }>
+  workflowSteps: Array<{
+    key: string
+    status: WorkflowStepStatus
+  }>
   documents: {
     total: number
     uploaded: number
@@ -53,6 +52,7 @@ export interface CabApplicationReceipt {
 }
 
 const MOCK_RECEIPT: CabApplicationReceipt = {
+  applicationStatus: 'SUBMITTED',
   applicationId: 'APP-2025-0086',
   status: 'received',
   clientName: 'GreenLeaf Pvt. Ltd.',
@@ -88,6 +88,20 @@ const MOCK_RECEIPT: CabApplicationReceipt = {
     { key: 'informationRequired', status: 'pending' },
     { key: 'technicalFeasibility', status: 'pending' },
     { key: 'proceedToQuotation', status: 'pending' },
+  ],
+  workflowSteps: [
+    { key: 'application', status: 'completed' },
+    { key: 'applicationReview', status: 'pending' },
+    { key: 'quotation', status: 'pending' },
+    { key: 'applicationReceipt', status: 'inProgress' },
+    { key: 'quotationApproval', status: 'pending' },
+    { key: 'payment', status: 'pending' },
+    { key: 'invoicing', status: 'pending' },
+    { key: 'contracting', status: 'pending' },
+    { key: 'auditPlanning', status: 'pending' },
+    { key: 'auditExecution', status: 'pending' },
+    { key: 'reporting', status: 'pending' },
+    { key: 'surveillance', status: 'pending' },
   ],
   documents: {
     total: 7,

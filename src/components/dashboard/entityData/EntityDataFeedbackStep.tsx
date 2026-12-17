@@ -193,7 +193,10 @@ function MessageBubble({ message }: { message: FeedbackMessage }) {
 
 export function EntityDataFeedbackStep() {
   const { t, i18n } = useTranslation()
-  const { applicationId, handleApiError } = useApplicationForm()
+  const { applicationId, handleApiError, status } = useApplicationForm()
+  // Finding 8: once the application is decided the thread is closed for the client.
+  const decided =
+    status === 'APPROVED' || status === 'REJECTED' || status.startsWith('QUOTATION_')
   const session = getAuthSession()
   const applicantName =
     session?.user?.email ?? t('accreditation.entityData.feedback.applicantName')
@@ -408,7 +411,18 @@ export function EntityDataFeedbackStep() {
       )}
     </div>
 
-      <div className="rounded-[var(--radius-md)] border border-[#e2e8f0] bg-white p-[17px] shadow-[0_6px_20px_rgba(153,155,168,0.1)]">
+      {decided && requests.length > 0 && (
+        <p className="rounded-[var(--radius-md)] border border-[#ececec] bg-[#fafafa] px-4 py-3 text-[14px] leading-relaxed text-neutral-600">
+          {t('accreditation.entityData.feedback.closed')}
+        </p>
+      )}
+
+      <div
+        className={cn(
+          'rounded-[var(--radius-md)] border border-[#e2e8f0] bg-white p-[17px] shadow-[0_6px_20px_rgba(153,155,168,0.1)]',
+          decided && 'hidden'
+        )}
+      >
         {requests.length > 1 && (
           <div className="mb-3">
             <SelectField

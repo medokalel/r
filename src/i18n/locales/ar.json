@@ -1025,7 +1025,8 @@
         "reference": "المرجع: {{value}}",
         "dueDate": "تاريخ الاستحقاق: {{value}}",
         "replyTo": "الرد على",
-        "sending": "جارٍ الإرسال..."
+        "sending": "جارٍ الإرسال...",
+        "closed": "تم حسم هذا الطلب، فالمحادثة مغلقة. تواصل مع جهة الاعتماد إن أردت إضافة شيء."
       },
       "fields": {
         "common": {
@@ -1272,25 +1273,35 @@
         "contactUs": "تواصل معنا",
         "fileTitle": "ملف توضيح أسباب الرفض",
         "reviewDate": "تاريخ المراجعة:",
-        "reasons": {
-          "commercialExpired": {
-            "title": "ملف السجل التجاري منتهي",
-            "description": "تبين أثناء التدقيق السجل التجاري قد انتهت صلاحيته بتاريخ 27 / 12 / 2025 يرجى رفع ملف أحدث.",
-            "tag": "متطلب إلزامي"
-          },
-          "nonCompliance": {
-            "title": "عدم مطابقة الشروط  ( ISO 50001 )",
-            "description": "لم يتم توضيح نطاق الأعمال بشكل مفصل وهو من متطلبات الإعتماد.",
-            "tag": "نقص في التوثيق"
-          }
-        },
         "correctionTitle": "هل انتم مستعدون للتصحيح؟",
         "correctionSubtitle": "يمكنكم تعديل المطلوب ورفع المستندات الجديدة والتقديم مباشرة مرة أخرى.\nدون الحاجة لفتح طلب جديد.",
         "editAndResubmit": "تعديل البيانات وإعادة التقديم",
         "downloadReport": "تجميل التقرير الكامل لملف الرفض",
         "downloadReportSuffix": "( pdf )",
         "helpText": "هل تحتاج لمساعدة في فهم الشروط الفنية؟",
-        "talkToSupport": "تحدث مع الدعم الفني"
+        "talkToSupport": "تحدث مع الدعم الفني",
+        "noReasonTitle": "لم يُسجَّل سبب",
+        "noReasonRecorded": "لم تُرفق جهة الاعتماد سببًا لهذا القرار. تواصل معها للتفاصيل.",
+        "reasonTag": "سبب المراجع"
+      },
+      "quotation": {
+        "created": {
+          "title": "طلبك قيد التسعير",
+          "subtitle": "جهة الاعتماد تُعدّ عرضك. سيظهر هنا وفي صفحة العروض بعد إصداره."
+        },
+        "issued": {
+          "title": "عرضك جاهز",
+          "subtitle": "راجع العرض واقبله أو ارفضه من صفحة العروض."
+        },
+        "accepted": {
+          "title": "قبلت العرض",
+          "subtitle": "الخطوة التالية إيصال الدفع ثم اتفاقية الاعتماد."
+        },
+        "rejected": {
+          "title": "رفضت العرض",
+          "subtitle": "وصل سببك إلى جهة الاعتماد ويمكنها إصدار عرض معدّل."
+        },
+        "openOffers": "افتح عروضي"
       }
     }
   },
@@ -1620,7 +1631,9 @@
       "quotationIssued": "صدر العرض",
       "quotationAccepted": "تم قبول العرض",
       "quotationRejected": "تم رفض العرض",
-      "quotationExpired": "انتهت صلاحية العرض"
+      "quotationExpired": "انتهت صلاحية العرض",
+      "approved": "معتمد، بانتظار العرض",
+      "rejected": "مرفوض"
     },
     "card": {
       "orderNumber": "رقم الطلب",
@@ -1628,7 +1641,8 @@
       "draftOrderNumber": "مسودة — لم يتم الإرسال",
       "followUp": "متابعة الطلب",
       "orderStatus": "حالة الطلب",
-      "viewQuotation": "عرض التفاصيل"
+      "viewQuotation": "عرض التفاصيل",
+      "informationRequested": "مطلوب معلومات"
     },
     "invoiceModal": {
       "title": "الفاتورة التفاعلية",
@@ -7946,7 +7960,9 @@
           "applicationType": "نوع الطلب",
           "certificationBody": "جهة الاعتماد",
           "receivedBy": "استلم بواسطة",
-          "receivedOn": "تاريخ الاستلام"
+          "receivedOn": "تاريخ الاستلام",
+          "referenceNo": "الرقم المرجعي",
+          "applicationDate": "تاريخ الطلب"
         },
         "successTitle": "تم استلام الطلب بنجاح.",
         "successDescription": "تم تسجيل الطلب في نظامنا وإرسال بريد تأكيد إلى العميل.",
@@ -7994,8 +8010,6 @@
         "workflowSteps": {
           "application": "الطلب",
           "applicationReview": "مراجعة الطلب",
-          "informationRequired": "المعلومات المطلوبة",
-          "technicalFeasibility": "الجدوى الفنية",
           "quotation": "عرض السعر",
           "applicationReceipt": "استلام الطلب",
           "quotationApproval": "اعتماد عرض السعر",
@@ -8005,13 +8019,13 @@
           "auditPlanning": "تخطيط التدقيق",
           "auditExecution": "تنفيذ التدقيق",
           "reporting": "التقارير",
-          "surveillance": "المراقبة"
+          "surveillance": "المراقبة",
+          "technicalFeasibility": "الجدوى الفنية",
+          "informationRequired": "المعلومات المطلوبة"
         },
         "workflowStepDescriptions": {
           "application": "تقديم الطلب من قبل العميل",
           "applicationReview": "الاكتمال والأهلية والجدوى",
-          "informationRequired": "معلومات إضافية من العميل",
-          "technicalFeasibility": "تقييم الجدوى الفنية",
           "quotation": "إعداد وإرسال عرض السعر",
           "applicationReceipt": "تم استلام الطلب وتسجيله",
           "quotationApproval": "مراجعة واعتماد عرض السعر",
@@ -8021,7 +8035,9 @@
           "auditPlanning": "تخطيط أنشطة التدقيق والفريق",
           "auditExecution": "إجراء التدقيق (المرحلة 1 و 2)",
           "reporting": "التقرير والملاحظات والإجراءات التصحيحية",
-          "surveillance": "المراقبة وإعادة الاعتماد"
+          "surveillance": "المراقبة وإعادة الاعتماد",
+          "technicalFeasibility": "تقييم النطاق والفريق والموارد",
+          "informationRequired": "استيضاحات مطلوبة من العميل"
         },
         "documents": {
           "total": "إجمالي المستندات",
@@ -8103,7 +8119,8 @@
               "title": "خطوات المراجعة",
               "description": "اختر طلبًا، راجعه قسمًا قسمًا، ثم تحقق من القائمة الكاملة."
             }
-          }
+          },
+          "alsoRequestInformation": "أرسل هذا التعليق إلى العميل كطلب معلومات أيضًا"
         },
         "help": "مساعدة",
         "chat": "دعم الدردشة",
@@ -8308,7 +8325,15 @@
           "approving": "جارٍ الموافقة...",
           "rejecting": "جارٍ الرفض...",
           "approveComment": "تم",
-          "rejectComment": "مرفوض"
+          "rejectComment": "مرفوض",
+          "approveNote": "اكتملت المراجعة: كل الأقسام مكتملة.",
+          "closedNotice": "إجراءات المراجعة مغلقة: هذا الطلب لم يعد تحت المراجعة.",
+          "rejectDialogTitle": "رفض هذا الطلب",
+          "rejectDialogDescription": "العميل يرى هذا السبب على طلبه، ويُسجَّل في سجل الحالات.",
+          "rejectReasonLabel": "سبب الرفض",
+          "rejectReasonPlaceholder": "ما يجب أن يصلحه العميل قبل التقديم مرة أخرى.",
+          "rejectReasonRequired": "اكتب {{count}} حرفًا على الأقل. العميل يرى هذا النص.",
+          "confirmReject": "رفض الطلب"
         },
         "footer": {
           "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
@@ -8396,7 +8421,8 @@
             "requestedOn": "تاريخ الطلب",
             "dueDate": "تاريخ الاستحقاق",
             "priority": "الأولوية",
-            "status": "الحالة"
+            "status": "الحالة",
+            "item": "البند"
           },
           "empty": "لم يتم إنشاء أي طلبات معلومات بعد."
         },
@@ -8615,7 +8641,9 @@
           "title": "معلومات رئيسية",
           "requestedOn": "تاريخ الطلب",
           "requestedBy": "مقدم الطلب",
-          "dueDate": "تاريخ استحقاق التقييم"
+          "dueDate": "تاريخ استحقاق التقييم",
+          "client": "العميل",
+          "primaryStandard": "المعيار الأساسي"
         },
         "quickActions": {
           "title": "إجراءات سريعة",
@@ -9086,6 +9114,9 @@
           "title": "الإجراءات والانتقال",
           "description": "يمكنك متابعة تحرير المسودات أو الانتقال مباشرة لمراجعة تفاصيل الطلب والمراحل التالية."
         }
+      },
+      "columns": {
+        "status": "الحالة"
       }
     },
     "certificateRegister": {

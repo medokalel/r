@@ -13,8 +13,19 @@ export interface ReviewQueueItem {
   reviewerInitials?: string
   dueDate: string
   dueDaysLeft: number
-  status: 'ready_for_review' | 'in_progress' | 'clarification_requested' | 'approved' | 'rejected'
+  status:
+    | 'ready_for_review'
+    | 'in_progress'
+    | 'clarification_requested'
+    | 'approved'
+    | 'rejected'
+    | 'quotation_created'
+    | 'quotation_issued'
+    | 'quotation_accepted'
+    | 'quotation_rejected'
   statusLabel: string
+  /** i18n key for the label, so both locales read the same words as the register. */
+  statusLabelKey?: string
 }
 
 export interface ReviewQueueFilterParams {
@@ -38,22 +49,41 @@ export async function getReviewQueueItems(
       const due = new Date(received)
       due.setDate(due.getDate() + 14)
       const dueDaysLeft = Math.ceil((due.getTime() - Date.now()) / 86_400_000)
-      const status =
-        application.status === 'APPROVED'
-          ? 'approved'
-          : application.status === 'REJECTED'
-            ? 'rejected'
-            : application.status === 'UNDER_REVIEW'
-              ? 'in_progress'
-              : 'ready_for_review'
-      const statusLabel =
-        status === 'approved'
-          ? 'Approved'
-          : status === 'rejected'
-            ? 'Rejected'
-            : status === 'in_progress'
-              ? 'In progress'
-              : 'Ready for review'
+      // Finding 10: every application status maps to its own queue state. The four
+      // quotation statuses used to fall through to "Ready for review".
+      const statusByApplicationStatus: Record<
+        string,
+        { status: ReviewQueueItem['status']; statusLabel: string; labelKey: string }
+      > = {
+        SUBMITTED: { status: 'ready_for_review', statusLabel: 'Ready for review', labelKey: 'submitted' },
+        UNDER_REVIEW: { status: 'in_progress', statusLabel: 'In progress', labelKey: 'underReview' },
+        APPROVED: { status: 'approved', statusLabel: 'Approved', labelKey: 'approved' },
+        REJECTED: { status: 'rejected', statusLabel: 'Rejected', labelKey: 'rejected' },
+        QUOTATION_CREATED: {
+          status: 'quotation_created',
+          statusLabel: 'Quotation drafted',
+          labelKey: 'quotationCreated',
+        },
+        QUOTATION_ISSUED: {
+          status: 'quotation_issued',
+          statusLabel: 'Quotation issued',
+          labelKey: 'quotationIssued',
+        },
+        QUOTATION_ACCEPTED: {
+          status: 'quotation_accepted',
+          statusLabel: 'Quotation accepted',
+          labelKey: 'quotationAccepted',
+        },
+        QUOTATION_REJECTED: {
+          status: 'quotation_rejected',
+          statusLabel: 'Quotation rejected',
+          labelKey: 'quotationRejected',
+        },
+      }
+      const mapped = statusByApplicationStatus[application.status] ?? statusByApplicationStatus.SUBMITTED
+      const status = mapped.status
+      const statusLabel = mapped.statusLabel
+      const statusLabelKey = `cab.applicationRegister.status.${mapped.labelKey}`
 
       return {
         id: application.id,
@@ -66,12 +96,13 @@ export async function getReviewQueueItems(
         country: application.countryCode || '—',
         standard: application.standards[0] || '—',
         standardDescription: application.standards.slice(1).join(', '),
-        reviewer: 'CAB Admin',
-        reviewerInitials: 'CA',
+        // Finding 10: no reviewer is assigned in the API, so the queue shows none.
+        reviewer: '—',
         dueDate: due.toLocaleDateString(),
         dueDaysLeft,
         status,
         statusLabel,
+        statusLabelKey,
       } satisfies ReviewQueueItem
     })
 

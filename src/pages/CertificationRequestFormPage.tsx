@@ -26,7 +26,7 @@ import { useCertificationRequestFormTourSteps } from '@/config/auditeeTourSteps'
 import { TourProvider } from '@/context/TourContext'
 import { ROUTES } from '@/lib/routes'
 
-const STATUS_VIEWS: EntityDataViewTab[] = ['approved', 'underReview', 'rejected']
+const STATUS_VIEWS: EntityDataViewTab[] = ['approved', 'underReview', 'rejected', 'quotation']
 
 const viewTabCopyKeys: Record<EntityDataViewTab, { title: string; subtitle: string }> = {
   entityData: {
@@ -48,6 +48,7 @@ const viewTabCopyKeys: Record<EntityDataViewTab, { title: string; subtitle: stri
   approved: { title: '', subtitle: '' },
   underReview: { title: '', subtitle: '' },
   rejected: { title: '', subtitle: '' },
+  quotation: { title: '', subtitle: '' },
 }
 
 export function CertificationRequestFormPage() {
@@ -111,6 +112,9 @@ export function CertificationRequestFormPage() {
       setActiveViewTab('approved')
     } else if (status === 'REJECTED') {
       setActiveViewTab('rejected')
+    } else if (status.startsWith('QUOTATION_')) {
+      // Finding 6: a quoted application lands on its status screen, not the read-only form.
+      setActiveViewTab('quotation')
     }
     setViewReady(true)
   }, [loading, requestedView, status])

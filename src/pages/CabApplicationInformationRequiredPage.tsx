@@ -10,9 +10,7 @@ import {
   AppIcon,
   AttachIcon,
   CalendarIcon,
-  ChevronDownIcon,
   DownloadIcon,
-  ExportIcon,
   FileTextIcon,
   PlusIcon,
 } from '@/components/icons'
@@ -22,6 +20,8 @@ import { FormLabel } from '@/components/ui/FormField'
 import { SelectField } from '@/components/ui/Select'
 import { TextField, Textarea } from '@/components/ui/TextField'
 import { getUserErrorMessage } from '@/lib/errorMessages'
+import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
+import { downloadFieldsDocument } from '@/lib/tableTools'
 import { cabWorkflowStepsForStage } from '@/lib/workflowSteps'
 import { toast } from '@/lib/toast'
 import {
@@ -91,6 +91,18 @@ const REQUEST_STATUS_STYLES: Record<RequestStatus, string> = {
   submitted: 'bg-[#e8edfc] text-[#1236a3]',
   accepted: 'bg-[#eafaf1] text-[#16a34a]',
   rejected: 'bg-[#fde8e8] text-[#e74c3c]',
+}
+
+/** Finding 11: the page shows the application's real status, not a fixed "in progress". */
+function ApplicationStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation()
+  const key = APPLICATION_STATUS_LABEL_KEYS[status as keyof typeof APPLICATION_STATUS_LABEL_KEYS] ?? 'submitted'
+  return (
+    <StatusBadge
+      label={t(`cab.applicationRegister.status.${key}`)}
+      variant={status === 'REJECTED' ? 'neutral' : 'inProgress'}
+    />
+  )
 }
 
 function RequestStatusBadge({ status }: { status: RequestStatus }) {
@@ -314,9 +326,12 @@ function NewRequestForm({
 function RequestedInformationTable({
   data,
   onCreate,
+  canAdd = true,
 }: {
   data: CabApplicationInformationRequired
   onCreate: (payload: CreateInformationRequiredPayload) => Promise<void>
+  /** Finding 1: a rejected application cannot raise new requests. */
+  canAdd?: boolean
 }) {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
@@ -330,7 +345,7 @@ function RequestedInformationTable({
         <h2 className="text-[15px] font-bold text-[#000000]">
           {t('cab.applications.informationRequired.requests.title', { count: data.requests.length })}
         </h2>
-        {!adding && (
+        {!adding && canAdd && (
           <Button
             variant="outline"
             className="h-11 px-4 text-[14px] font-medium"
@@ -760,6 +775,8 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
   }
 
   const createRequest = async (payload: CreateInformationRequiredPayload) => {
+    // Finding 1: a decided application takes no new requests.
+    if (data?.applicationStatus === 'REJECTED') return
     await createCabInformationRequired(applicationId, payload)
     load().then(setData, () => setHasError(true))
   }
@@ -810,6 +827,8 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
       tourId="cab-application-information-required"
       tourSteps={tourSteps}
       onTourComplete={() => {
+        // Finding 1: a rejected application is not walked forward to feasibility.
+        if (data.applicationStatus === 'REJECTED') return
         markTourPending('cab-application-technical-feasibility')
         navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))
       }}
@@ -854,10 +873,7 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                           <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
                             {stripNumberedTitle(t('cab.applications.informationRequired.title'))}
                           </h1>
-                          <StatusBadge
-                            label={t('cab.applications.informationRequired.status.inProgress')}
-                            variant="inProgress"
-                          />
+                          <ApplicationStatusBadge status={data.applicationStatus} />
                         </div>
                         <p className="mt-1 text-[14px] text-neutral-500">
                           {t('cab.applications.informationRequired.subtitle')}
@@ -868,23 +884,19 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                           variant="outline"
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
+                          onClick={() =>
+                            downloadFieldsDocument(`${data.applicationId}-information-request.html`, data.applicationId, [
+                              { label: t('cab.applications.informationRequired.summary.client'), value: data.client },
+                              { label: t('cab.applications.informationRequired.summary.primaryStandard'), value: data.primaryStandard },
+                              { label: t('cab.applicationRegister.columns.status'), value: data.applicationStatus },
+                              ...data.requests.map((request, index) => ({
+                                label: `${index + 1}. ${request.reference || t('cab.applications.informationRequired.requests.columns.status')}`,
+                                value: request.description,
+                              })),
+                            ])
+                          }
                         >
                           {t('cab.applications.informationRequired.actions.downloadRequest')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
-                          icon={<AppIcon icon={ChevronDownIcon} size={18} />}
-                          iconPosition="end"
-                        >
-                          {t('cab.applications.informationRequired.actions.moreActions')}
-                        </Button>
-                        <Button
-                          variant="primary"
-                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
-                          icon={<AppIcon icon={ExportIcon} size={18} />}
-                        >
-                          {t('cab.applications.informationRequired.actions.sendReminder')}
                         </Button>
                       </div>
                     </div>
@@ -898,7 +910,7 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                         <AppIcon icon={FileTextIcon} size={28} />
                       </span>
                       <span className="text-[24px] font-bold leading-none text-[#000000] sm:text-[26px]">{data.applicationId}</span>
-                      <StatusBadge label={t('cab.applications.informationRequired.status.inProgress')} variant="inProgress" />
+                      <ApplicationStatusBadge status={data.applicationStatus} />
                     </div>
 
                     <div className="mt-6 flex min-w-0 flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -945,7 +957,7 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                   </div>
                 )}
                 <DashboardTourStep steps={tourSteps} stepId="requests-table">
-                  <RequestedInformationTable data={data} onCreate={createRequest} />
+                  <RequestedInformationTable data={data} onCreate={createRequest} canAdd={data.applicationStatus !== 'REJECTED'} />
                 </DashboardTourStep>
                 <DashboardTourStep steps={tourSteps} stepId="client-responses">
                   <ResponsesSection

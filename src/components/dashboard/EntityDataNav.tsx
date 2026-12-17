@@ -14,7 +14,15 @@ const subSections = [
 
 export type EntityDataSubSection = (typeof subSections)[number]
 
-export type EntityDataViewTab = 'entityData' | 'field' | 'documents' | 'feedback' | 'approved' | 'underReview' | 'rejected'
+export type EntityDataViewTab =
+  | 'entityData'
+  | 'field'
+  | 'documents'
+  | 'feedback'
+  | 'approved'
+  | 'underReview'
+  | 'rejected'
+  | 'quotation'
 
 export { subSections }
 

@@ -459,6 +459,8 @@ export function useCabApplicationSubmissionState() {
       orgBranches,
       applicationId,
       status,
+      // The CAB-side submission page has no client status history to show.
+      statusHistory: [],
       saving,
       uploading,
       notify,

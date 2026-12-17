@@ -15,6 +15,7 @@ import {
   updateDraftApplication,
   uploadApplicationDocument,
   type ApplicationStatus,
+  type ApplicationStatusHistoryEntry,
 } from "@/lib/api/certificationApplicationApi";
 import {
   getOrganizationProfile,
@@ -33,13 +34,10 @@ import type { ApplicationFormContextValue } from "@/components/dashboard/entityD
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
-  documentUploadRejection,
   EMPTY_APPLICATION_FORM,
-  MAX_DOCUMENT_SIZE_MB,
   type ApplicationFormValues,
   type ApplicationNotification,
   type BranchFormValues,
-  type DocumentUploadRejection,
 } from "@/components/dashboard/entityData/applicationTypes";
 
 const NOTIFICATION_TIMEOUT_MS = 5000;
@@ -69,15 +67,12 @@ export function useApplicationState(): ApplicationState {
     searchParams.get("id"),
   );
   const [status, setStatus] = useState<ApplicationStatus>("DRAFT");
+  const [statusHistory, setStatusHistory] = useState<ApplicationStatusHistoryEntry[]>([]);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(searchParams.get("id")));
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadingSlots, setUploadingSlots] = useState<string[]>([]);
-  const [documentUploadErrors, setDocumentUploadErrors] = useState<
-    Record<string, string>
-  >({});
   const [notification, setNotification] =
     useState<ApplicationNotification | null>(null);
   const [loadError, setLoadError] = useState<
@@ -146,6 +141,7 @@ export function useApplicationState(): ApplicationState {
         if (cancelled) return;
         setApplicationId(app.id);
         setStatus(app.status);
+        setStatusHistory(app.statusHistory ?? []);
         setOrderNumber(app.orderNumber ?? null);
         const values = formValuesFromApplication(app);
         nextBranchIdRef.current = values.branches.length + 1;
@@ -295,48 +291,9 @@ export function useApplicationState(): ApplicationState {
     }));
   }, []);
 
-  const setDocumentUploadError = useCallback(
-    (slotId: string, message: string) => {
-      setDocumentUploadErrors((prev) => ({ ...prev, [slotId]: message }));
-    },
-    [],
-  );
-
-  const dismissDocumentUploadError = useCallback((slotId: string) => {
-    setDocumentUploadErrors((prev) => {
-      if (!(slotId in prev)) return prev;
-      const next = { ...prev };
-      delete next[slotId];
-      return next;
-    });
-  }, []);
-
-  const uploadRejectionMessage = useCallback(
-    (reason: DocumentUploadRejection, file: File) =>
-      reason === 'tooLarge'
-        ? t('accreditation.entityData.documents.errors.tooLarge', {
-            name: file.name,
-            maxSizeMb: MAX_DOCUMENT_SIZE_MB,
-          })
-        : t('accreditation.entityData.documents.errors.unsupportedType', {
-            name: file.name,
-          }),
-    [t],
-  );
-
   const uploadDocument = useCallback(
     async (slotId: string, file: File) => {
-      // Apply the API's own limits first so a rejected file never reaches the network
-      const rejection = documentUploadRejection(file);
-      if (rejection) {
-        setDocumentUploadError(slotId, uploadRejectionMessage(rejection, file));
-        return;
-      }
-      dismissDocumentUploadError(slotId);
       setUploading(true);
-      setUploadingSlots((prev) =>
-        prev.includes(slotId) ? prev : [...prev, slotId],
-      );
       try {
         const result = await uploadApplicationDocument(file);
         setForm((prev) => ({
@@ -357,24 +314,12 @@ export function useApplicationState(): ApplicationState {
           ],
         }));
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          handleApiError(error);
-          return;
-        }
-        // Stays next to the drop zone; the toast alone clears after 5 seconds
-        setDocumentUploadError(slotId, getUserErrorMessage(error, t));
+        handleApiError(error);
       } finally {
         setUploading(false);
-        setUploadingSlots((prev) => prev.filter((id) => id !== slotId));
       }
     },
-    [
-      dismissDocumentUploadError,
-      handleApiError,
-      setDocumentUploadError,
-      t,
-      uploadRejectionMessage,
-    ],
+    [handleApiError],
   );
 
   const removeDocument = useCallback(
@@ -532,12 +477,9 @@ export function useApplicationState(): ApplicationState {
       orgBranches,
       applicationId,
       status,
+      statusHistory,
       saving,
-      // Either kind of upload in flight keeps the file pickers disabled
-      uploading: uploading || uploadingSlots.length > 0,
-      uploadingSlots,
-      documentUploadErrors,
-      dismissDocumentUploadError,
+      uploading,
       notify,
       handleApiError,
       readOnly: status !== 'DRAFT',
@@ -556,11 +498,9 @@ export function useApplicationState(): ApplicationState {
       orgBranches,
       applicationId,
       status,
+      statusHistory,
       saving,
       uploading,
-      uploadingSlots,
-      documentUploadErrors,
-      dismissDocumentUploadError,
       notify,
       handleApiError,
     ],

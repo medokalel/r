@@ -1020,7 +1020,8 @@
         "reference": "Reference: {{value}}",
         "dueDate": "Due date: {{value}}",
         "replyTo": "Replying to",
-        "sending": "Sending..."
+        "sending": "Sending...",
+        "closed": "This application has been decided, so the conversation is closed. Contact the certification body if you need to add something."
       },
       "fields": {
         "common": {
@@ -1267,25 +1268,35 @@
         "contactUs": "Contact us",
         "fileTitle": "File explaining the reasons for rejection",
         "reviewDate": "Review date:",
-        "reasons": {
-          "commercialExpired": {
-            "title": "The commercial registration file has been completed",
-            "description": "During the audit, it was found that the commercial register had expired on 12/27/2025 Please upload a more recent file.",
-            "tag": "Mandatory requirement"
-          },
-          "nonCompliance": {
-            "title": "Non-compliance with conditions  (ISO 50001)",
-            "description": "The scope of work was not explained in detail and is one of the requirements for accreditation",
-            "tag": "Lack of documentation"
-          }
-        },
         "correctionTitle": "Are you ready for correction?",
         "correctionSubtitle": "You can amend the requirements, upload new documents, and apply directly again.\nWithout the need to open a new application.",
         "editAndResubmit": "Edit data and resubmit",
         "downloadReport": "Download the full report of the rejection file",
         "downloadReportSuffix": "(pdf)",
         "helpText": "Do you need help understanding the technical terms?",
-        "talkToSupport": "Talk to technical support"
+        "talkToSupport": "Talk to technical support",
+        "noReasonTitle": "No reason was recorded",
+        "noReasonRecorded": "The certification body did not attach a reason to this decision. Contact them for the details.",
+        "reasonTag": "Reviewer's reason"
+      },
+      "quotation": {
+        "created": {
+          "title": "Your application is being priced",
+          "subtitle": "The certification body is preparing your offer. It appears here and in your offers once it is issued."
+        },
+        "issued": {
+          "title": "Your offer is ready",
+          "subtitle": "Review the offer and accept or reject it from your offers."
+        },
+        "accepted": {
+          "title": "You accepted the offer",
+          "subtitle": "The next step is the payment receipt, then the certification agreement."
+        },
+        "rejected": {
+          "title": "You rejected the offer",
+          "subtitle": "The certification body has your reason and can issue a revised offer."
+        },
+        "openOffers": "Open my offers"
       }
     }
   },
@@ -1615,7 +1626,9 @@
       "quotationIssued": "Offer issued",
       "quotationAccepted": "Offer accepted",
       "quotationRejected": "Offer rejected",
-      "quotationExpired": "Offer expired"
+      "quotationExpired": "Offer expired",
+      "approved": "Approved, awaiting offer",
+      "rejected": "Rejected"
     },
     "card": {
       "orderNumber": "Order number",
@@ -1623,7 +1636,8 @@
       "draftOrderNumber": "Draft — not submitted",
       "followUp": "Follow up",
       "orderStatus": "Order Status",
-      "viewQuotation": "View offer"
+      "viewQuotation": "View offer",
+      "informationRequested": "Information requested"
     },
     "invoiceModal": {
       "title": "Interactive invoice",
@@ -7902,7 +7916,9 @@
           "applicationType": "Application Type",
           "certificationBody": "Certification Body",
           "receivedBy": "Received By",
-          "receivedOn": "Received On"
+          "receivedOn": "Received On",
+          "referenceNo": "Reference no.",
+          "applicationDate": "Application date"
         },
         "successTitle": "Application received successfully.",
         "successDescription": "Your application has been logged in our system and a confirmation email has been sent to the client.",
@@ -7950,8 +7966,6 @@
         "workflowSteps": {
           "application": "Application",
           "applicationReview": "Application Review",
-          "informationRequired": "Information Required",
-          "technicalFeasibility": "Technical Feasibility",
           "quotation": "Quotation",
           "applicationReceipt": "Application Receipt",
           "quotationApproval": "Quotation Approval",
@@ -7961,13 +7975,13 @@
           "auditPlanning": "Audit Planning",
           "auditExecution": "Audit Execution",
           "reporting": "Reporting",
-          "surveillance": "Surveillance"
+          "surveillance": "Surveillance",
+          "technicalFeasibility": "Technical Feasibility",
+          "informationRequired": "Information Required"
         },
         "workflowStepDescriptions": {
           "application": "Submission of application by client",
           "applicationReview": "Completeness, eligibility & feasibility",
-          "informationRequired": "Additional information from client",
-          "technicalFeasibility": "Technical feasibility assessment",
           "quotation": "Prepare & send quotation",
           "applicationReceipt": "Application received & logged",
           "quotationApproval": "Review & approve quotation",
@@ -7977,7 +7991,9 @@
           "auditPlanning": "Plan audit activities & team",
           "auditExecution": "Conduct audit (Stage 1 & 2)",
           "reporting": "Report, findings & CAPA",
-          "surveillance": "Surveillance & recertification"
+          "surveillance": "Surveillance & recertification",
+          "technicalFeasibility": "Assess scope, team and resources",
+          "informationRequired": "Clarifications requested from the client"
         },
         "documents": {
           "total": "Total Documents",
@@ -8059,7 +8075,8 @@
               "title": "Review Steps",
               "description": "Select an application, review it section by section, then check the full checklist."
             }
-          }
+          },
+          "alsoRequestInformation": "Also send this comment to the client as an information request"
         },
         "help": "Help",
         "chat": "Chat support",
@@ -8264,7 +8281,15 @@
           "approving": "Approving...",
           "rejecting": "Rejecting...",
           "approveComment": "Done",
-          "rejectComment": "Rejected"
+          "rejectComment": "Rejected",
+          "approveNote": "Review completed: every section marked complete.",
+          "closedNotice": "Review actions are closed: this application is no longer under review.",
+          "rejectDialogTitle": "Reject this application",
+          "rejectDialogDescription": "The client sees this reason on their application, and it is recorded in the status history.",
+          "rejectReasonLabel": "Reason for rejection",
+          "rejectReasonPlaceholder": "What the client has to fix before applying again.",
+          "rejectReasonRequired": "Write at least {{count}} characters. The client sees this text.",
+          "confirmReject": "Reject application"
         },
         "footer": {
           "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
@@ -8352,7 +8377,8 @@
             "requestedOn": "Requested On",
             "dueDate": "Due Date",
             "priority": "Priority",
-            "status": "Status"
+            "status": "Status",
+            "item": "Item"
           },
           "empty": "No information requests have been created yet."
         },
@@ -8571,7 +8597,9 @@
           "title": "Key Information",
           "requestedOn": "Requested On",
           "requestedBy": "Requested By",
-          "dueDate": "Due Date for Assessment"
+          "dueDate": "Due Date for Assessment",
+          "client": "Client",
+          "primaryStandard": "Primary standard"
         },
         "quickActions": {
           "title": "Quick Actions",
@@ -9042,6 +9070,9 @@
           "title": "Actions & Navigation",
           "description": "Continue editing draft applications or navigate directly to review details and processing stages."
         }
+      },
+      "columns": {
+        "status": "Status"
       }
     },
     "certificateRegister": {

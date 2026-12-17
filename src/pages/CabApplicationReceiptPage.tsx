@@ -7,7 +7,6 @@ import {
   AppIcon,
   BuildingsIcon,
   CertificateBadgeIcon,
-  ChevronDownIcon,
   DocumentTextOutlineIcon,
   DownloadIcon,
   ExternalLinkArrowIcon,
@@ -28,6 +27,8 @@ import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { markTourPending } from '@/context/TourContext'
+import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
+import { downloadFieldsDocument } from '@/lib/tableTools'
 import { cabWorkflowStepsForStatus, type WorkflowStep } from '@/lib/workflowSteps'
 import { useApplicationReceiptTourSteps } from '@/config/applicationReceiptTourSteps'
 
@@ -44,7 +45,7 @@ function StatusBadge({
   className,
 }: {
   label: string
-  variant: 'received' | 'inProgress' | 'pending' | 'completed'
+  variant: 'received' | 'inProgress' | 'pending' | 'completed' | 'rejected'
   className?: string
 }) {
   return (
@@ -55,12 +56,29 @@ function StatusBadge({
         variant === 'inProgress' && 'bg-[#e8edfc] text-[#1236a3]',
         variant === 'pending' && 'bg-[#f3f4f6] text-[#6b7280]',
         variant === 'completed' && 'bg-[#eafaf1] text-[#2ecc70]',
+        variant === 'rejected' && 'bg-[#fee2e2] text-[#b42318]',
         className
       )}
     >
       {label}
     </span>
   )
+}
+
+/** Finding 11: the receipt shows the application's real status instead of a fixed "Received". */
+function ReceiptStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation()
+  const key =
+    APPLICATION_STATUS_LABEL_KEYS[status as keyof typeof APPLICATION_STATUS_LABEL_KEYS] ?? 'submitted'
+  const variant: 'received' | 'inProgress' | 'pending' | 'completed' | 'rejected' =
+    status === 'REJECTED' || status === 'QUOTATION_REJECTED'
+      ? 'rejected'
+      : status === 'APPROVED' || status === 'QUOTATION_ACCEPTED'
+        ? 'completed'
+        : status === 'UNDER_REVIEW' || status === 'QUOTATION_CREATED' || status === 'QUOTATION_ISSUED'
+          ? 'inProgress'
+          : 'pending'
+  return <StatusBadge label={t(`cab.applicationRegister.status.${key}`)} variant={variant} />
 }
 
 function ClientSummaryRowField({ label, value }: { label: string; value: React.ReactNode }) {
@@ -188,10 +206,7 @@ function ReceiptSummaryCard({ receipt }: { receipt: CabApplicationReceipt }) {
         <span className="text-[18px] font-bold leading-none text-[#464646] sm:text-[20px]">
           {receipt.applicationId}
         </span>
-        <StatusBadge
-          label={t('cab.applications.receipt.status.received')}
-          variant="received"
-        />
+        <ReceiptStatusBadge status={receipt.applicationStatus} />
       </div>
 
       <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-5">
@@ -349,10 +364,7 @@ export function CabApplicationReceiptPage() {
                       <h1 className="text-[28px] font-bold leading-tight text-neutral-900">
                         {stripNumberedTitle(t('cab.applications.receipt.title'))}
                       </h1>
-                      <StatusBadge
-                        label={t('cab.applications.receipt.status.received')}
-                        variant="received"
-                      />
+                      <ReceiptStatusBadge status={receipt.applicationStatus} />
                     </div>
                     <p className="mt-1 text-[14px] text-neutral-500">
                       {t('cab.applications.receipt.subtitle')}
@@ -363,6 +375,17 @@ export function CabApplicationReceiptPage() {
                       variant="outline"
                       className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                       icon={<AppIcon icon={DownloadIcon} size={18} />}
+                      onClick={() =>
+                        downloadFieldsDocument(`${receipt.applicationId}-receipt.html`, receipt.applicationId, [
+                          { label: t('cab.applications.receipt.summary.client'), value: receipt.clientName },
+                          { label: t('cab.applications.receipt.summary.applicationType'), value: receipt.applicationType },
+                          { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody },
+                          { label: t('cab.applications.receipt.summary.referenceNo'), value: receipt.referenceNo },
+                          { label: t('cab.applications.receipt.summary.applicationDate'), value: receipt.applicationDate },
+                          { label: t('cab.applications.receipt.summary.receivedOn'), value: receipt.receivedOn },
+                          { label: t('cab.applicationRegister.columns.status'), value: receipt.applicationStatus },
+                        ])
+                      }
                     >
                       {t('cab.applications.receipt.actions.downloadReceipt')}
                     </Button>
@@ -370,16 +393,9 @@ export function CabApplicationReceiptPage() {
                       variant="outline"
                       className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                       icon={<PrintIcon />}
+                      onClick={() => window.print()}
                     >
                       {t('cab.applications.receipt.actions.printReceipt')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
-                      icon={<AppIcon icon={ChevronDownIcon} size={18} />}
-                      iconPosition="end"
-                    >
-                      {t('cab.applications.receipt.actions.moreActions')}
                     </Button>
                   </div>
                 </div>
@@ -706,14 +722,6 @@ function DocumentsSummaryCard({ receipt }: { receipt: CabApplicationReceipt }) {
           icon="rejected"
         />
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="mt-4 h-9 w-full gap-1.5 rounded-[8px] border-[#1236a3] text-[12px] font-semibold text-[#1236a3]"
-      >
-        <AppIcon icon={FileTextIcon} size={14} className="text-[#1236a3]" />
-        {t('cab.applications.receipt.actions.viewAllDocuments')}
-      </Button>
     </section>
   )
 }

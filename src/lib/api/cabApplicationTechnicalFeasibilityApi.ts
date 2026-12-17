@@ -12,6 +12,8 @@ export interface FeasibilityAssessmentRow {
 export interface CabApplicationTechnicalFeasibility {
   applicationId: string
   status: 'inProgress'
+  /** The application's real status, so the page can refuse a rejected one (finding 1). */
+  applicationStatus: string
   client: string
   applicationType: string
   certificationBody: string
@@ -52,6 +54,7 @@ const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 const MOCK: CabApplicationTechnicalFeasibility = {
   applicationId: 'APP-2025-0086',
   status: 'inProgress',
+  applicationStatus: 'UNDER_REVIEW',
   client: 'GreenLeaf Pvt. Ltd.',
   applicationType: 'Initial Certification',
   certificationBody: 'CASCO',
@@ -199,6 +202,7 @@ export async function getCabApplicationTechnicalFeasibility(
   return {
     ...MOCK,
     applicationId: application.orderNumber || application.id,
+    applicationStatus: application.status,
     client: clientName || MOCK.client,
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
     primaryStandard: standards[0] || MOCK.primaryStandard,

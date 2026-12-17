@@ -238,7 +238,8 @@ export function CabApplicationRegisterPage() {
     },
     {
       header: t("cab.applicationRegister.table.reviewer"),
-      value: () => t("cab.applicationRegister.defaultReviewer"),
+      // Finding 10: no reviewer is assigned in the API, so the register shows none.
+      value: () => "—",
     },
     {
       header: t("cab.applicationRegister.table.due"),
@@ -587,9 +588,7 @@ export function CabApplicationRegisterPage() {
                         {app.standards.join(", ") || "—"}
                       </td>
                       <td className="px-4 py-4 text-[15px] text-neutral-700">
-                        {app.status === "DRAFT"
-                          ? "—"
-                          : t("cab.applicationRegister.defaultReviewer")}
+                        {app.status === "DRAFT" ? "—" : "—"}
                       </td>
                       <td className="px-4 py-4 text-[15px] text-neutral-700">
                         {app.status === "DRAFT" ? (

@@ -151,6 +151,20 @@ export interface DraftApplicationRequest {
   documents?: ApplicationDocument[]
 }
 
+/**
+ * One entry of the status history the API returns on the application payload. The
+ * spec leaves the item shape untyped, so every field is read defensively and the
+ * reason may arrive under any of the note-like keys.
+ */
+export interface ApplicationStatusHistoryEntry {
+  status?: string
+  toStatus?: string
+  note?: string | null
+  createdAt?: string
+  changedAt?: string
+  [key: string]: unknown
+}
+
 export interface ApplicationResponse extends DraftApplicationRequest {
   id: string
   orderNumber?: string | null
@@ -159,6 +173,7 @@ export interface ApplicationResponse extends DraftApplicationRequest {
   submittedAt?: string | null
   createdAt?: string
   updatedAt?: string
+  statusHistory?: ApplicationStatusHistoryEntry[]
 }
 
 export interface SubmitApplicationResult {

@@ -71,6 +71,10 @@ export function CabApplicationReviewQueuePage() {
     clarification_requested: { bg: 'bg-[#fff7ed]', text: 'text-[#ea580c]' },
     approved: { bg: 'bg-[#ecfdf5]', text: 'text-[#16a34a]' },
     rejected: { bg: 'bg-[#fef2f2]', text: 'text-[#dc2626]' },
+    quotation_created: { bg: 'bg-[#e8edfc]', text: 'text-[#1236a3]' },
+    quotation_issued: { bg: 'bg-[#fef3c6]', text: 'text-[#92400e]' },
+    quotation_accepted: { bg: 'bg-[#d0fae5]', text: 'text-[#007a55]' },
+    quotation_rejected: { bg: 'bg-[#fef2f2]', text: 'text-[#b42318]' },
   }
 
   return (
@@ -205,10 +209,15 @@ export function CabApplicationReviewQueuePage() {
                   className="rounded-[10px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-neutral-800 focus:border-[#1236a3] focus:outline-none"
                 >
                   <option value="all">{t('cab.applications.reviewQueue.filters.allStatuses', 'All statuses')}</option>
-                  <option value="ready_for_review">Ready for review</option>
-                  <option value="in_progress">In Progress</option>
+                  <option value="ready_for_review">{t('cab.applicationRegister.status.submitted')}</option>
+                  <option value="in_progress">{t('cab.applicationRegister.status.underReview')}</option>
                   <option value="clarification_requested">Clarification requested</option>
-                  <option value="approved">Approved</option>
+                  <option value="approved">{t('cab.applicationRegister.status.approved')}</option>
+                  <option value="rejected">{t('cab.applicationRegister.status.rejected')}</option>
+                  <option value="quotation_created">{t('cab.applicationRegister.status.quotationCreated')}</option>
+                  <option value="quotation_issued">{t('cab.applicationRegister.status.quotationIssued')}</option>
+                  <option value="quotation_accepted">{t('cab.applicationRegister.status.quotationAccepted')}</option>
+                  <option value="quotation_rejected">{t('cab.applicationRegister.status.quotationRejected')}</option>
                 </select>
               </div>
             </div>
@@ -338,7 +347,7 @@ export function CabApplicationReviewQueuePage() {
                                 statusStyles[item.status]?.text || 'text-neutral-700'
                               )}
                             >
-                              {item.statusLabel}
+                              {item.statusLabelKey ? t(item.statusLabelKey) : item.statusLabel}
                             </span>
                           </CabTourStep>
                         ) : (
@@ -349,7 +358,7 @@ export function CabApplicationReviewQueuePage() {
                               statusStyles[item.status]?.text || 'text-neutral-700'
                             )}
                           >
-                            {item.statusLabel}
+                            {item.statusLabelKey ? t(item.statusLabelKey) : item.statusLabel}
                           </span>
                         )}
                       </td>

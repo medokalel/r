@@ -9,12 +9,7 @@ import {
   AppIcon,
   ArrowRightIcon,
   BuildingsIcon,
-  CalendarIcon,
-  ChevronDownIcon,
-  CommentIcon,
-  CorrectiveActionIcon,
   DownloadIcon,
-  ExportIcon,
   FileTextIcon,
   HistoryIcon,
 } from '@/components/icons'
@@ -26,8 +21,8 @@ import {
 } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { ROUTES, cabApplicationQuotationPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
-import { cabWorkflowStepsForStage } from '@/lib/workflowSteps'
 import { useFitScale } from '@/lib/useFitScale'
+import { downloadFieldsDocument } from '@/lib/tableTools'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useApplicationTechnicalFeasibilityTourSteps } from '@/config/applicationTechnicalFeasibilityTourSteps'
 
@@ -430,10 +425,17 @@ function KeyInformationCard({ data, t }: { data: CabApplicationTechnicalFeasibil
   )
 }
 
-function WorkflowProgressSidebar({ t }: { t: Translate }) {
-  // The application keeps the status UNDER_REVIEW while the assessment runs, so
-  // the card is built from the stage this page represents.
-  const steps = useMemo(() => cabWorkflowStepsForStage(t, 'technicalFeasibility'), [t])
+function WorkflowProgressSidebar({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
+  const steps = useMemo(
+    () =>
+      data.workflowSteps.map((step) => ({
+        key: step.key,
+        label: t(`cab.applications.technicalFeasibility.workflowSteps.${step.key}`),
+        description: t(`cab.applications.technicalFeasibility.workflowStepDescriptions.${step.key}`),
+        status: step.status,
+      })),
+    [data.workflowSteps, t]
+  )
 
   return (
     <SharedWorkflowProgressCard
@@ -446,44 +448,6 @@ function WorkflowProgressSidebar({ t }: { t: Translate }) {
         pending: t('cab.applications.receipt.workflow.pending'),
       }}
     />
-  )
-}
-
-function QuickActionsCard({ t }: { t: Translate }) {
-  return (
-    <section className={cn(cardClassName, 'flex min-w-0 flex-col gap-2 p-4')}>
-      <h2 className="mb-1 text-[14px] font-bold text-[#000000]">
-        {t('cab.applications.technicalFeasibility.quickActions.title')}
-      </h2>
-      <Button
-        variant="primary"
-        className="w-full h-11 px-4 text-[14px] font-medium"
-        icon={<AppIcon icon={CommentIcon} size={18} />}
-      >
-        {t('cab.applications.technicalFeasibility.quickActions.addInternalComment')}
-      </Button>
-      <Button
-        variant="outline"
-        className="w-full h-11 px-4 text-[14px] font-medium"
-        icon={<AppIcon icon={ExportIcon} size={18} />}
-      >
-        {t('cab.applications.technicalFeasibility.quickActions.sendReminder')}
-      </Button>
-      <Button
-        variant="destructive"
-        className="w-full h-11 px-4 text-[14px] font-medium"
-        icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
-      >
-        {t('cab.applications.technicalFeasibility.quickActions.escalate')}
-      </Button>
-      <Button
-        variant="outline"
-        className="w-full h-11 px-4 text-[14px] font-medium"
-        icon={<AppIcon icon={CalendarIcon} size={18} />}
-      >
-        {t('cab.applications.technicalFeasibility.quickActions.extendDueDate')}
-      </Button>
-    </section>
   )
 }
 
@@ -553,8 +517,12 @@ export function CabApplicationTechnicalFeasibilityPage() {
     )
   }
 
-  const proceedToQuotation = () =>
+  // Finding 1: feasibility does not hand a rejected application to quotation.
+  const isRejected = data.applicationStatus === 'REJECTED'
+  const proceedToQuotation = () => {
+    if (isRejected) return
     navigate(cabApplicationQuotationPath(applicationId, clientId))
+  }
 
   return (
     <CabLayout
@@ -611,26 +579,34 @@ export function CabApplicationTechnicalFeasibilityPage() {
                           variant="outline"
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
+                          onClick={() =>
+                            downloadFieldsDocument(`${data.applicationId}-feasibility.html`, data.applicationId, [
+                              { label: t('cab.applications.technicalFeasibility.keyInformation.client'), value: data.client },
+                              { label: t('cab.applications.technicalFeasibility.keyInformation.primaryStandard'), value: data.primaryStandard },
+                              ...data.assessments.map((row) => ({
+                                label: t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`),
+                                value: `${t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)} — ${row.comments}`,
+                              })),
+                            ])
+                          }
                         >
                           {t('cab.applications.technicalFeasibility.actions.downloadAssessment')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
-                          icon={<AppIcon icon={ChevronDownIcon} size={18} />}
-                          iconPosition="end"
-                        >
-                          {t('cab.applications.technicalFeasibility.actions.moreActions')}
                         </Button>
                         <Button
                           variant="primary"
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={ArrowRightIcon} size={18} />}
                           iconPosition="end"
+                          disabled={isRejected}
                           onClick={proceedToQuotation}
                         >
                           {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
                         </Button>
+                        {isRejected && (
+                          <p className="w-full text-end text-[12px] leading-relaxed text-neutral-500">
+                            {t('cab.applications.review.reviewActions.closedNotice')}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -739,8 +715,7 @@ export function CabApplicationTechnicalFeasibilityPage() {
 
               <DashboardTourStep steps={tourSteps} stepId="workflow-progress">
                 <div className="flex min-w-0 flex-col gap-4">
-                  <WorkflowProgressSidebar t={t} />
-                  <QuickActionsCard t={t} />
+                  <WorkflowProgressSidebar data={data} t={t} />
                 </div>
               </DashboardTourStep>
             </div>

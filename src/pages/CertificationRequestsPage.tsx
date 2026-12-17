@@ -14,6 +14,7 @@ import { TourProvider } from '@/context/TourContext'
 import { ApiError } from '@/lib/api/client'
 import {
   listApplications,
+  listInformationRequired,
   type ApplicationResponse,
   type ApplicationStatus,
 } from '@/lib/api/certificationApplicationApi'
@@ -30,6 +31,8 @@ type RequestStatus =
   | 'underConstruction'
   | 'underReview'
   | 'closedByDirector'
+  | 'approved'
+  | 'rejected'
   | 'issued'
   | 'quotationIssued'
   | 'quotationAccepted'
@@ -43,14 +46,17 @@ interface CertificationRequest {
   status: RequestStatus
   /** Quotation issued for this request, when the CAB sent one (local demo bridge). */
   quotationId?: string
+  /** Finding 7: the client has an information request waiting for an answer. */
+  awaitingInformation?: boolean
 }
 
 const API_STATUS_TO_UI: Record<ApplicationStatus, RequestStatus> = {
   DRAFT: 'underConstruction',
   SUBMITTED: 'underReview',
   UNDER_REVIEW: 'underReview',
-  APPROVED: 'issued',
-  REJECTED: 'closedByDirector',
+  // Finding 6: approval is not a certificate, and a rejection is a rejection.
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
   QUOTATION_CREATED: 'underReview',
   QUOTATION_ISSUED: 'quotationIssued',
   QUOTATION_ACCEPTED: 'quotationAccepted',
@@ -109,6 +115,16 @@ const statusConfig: Record<
     borderColor: 'border-[#bedbff]',
     textColor: 'text-[#1447e6]',
   },
+  approved: {
+    bgColor: 'bg-[#d0fae5]',
+    borderColor: 'border-[#a4f4cf]',
+    textColor: 'text-[#007a55]',
+  },
+  rejected: {
+    bgColor: 'bg-[#fee2e2]',
+    borderColor: 'border-[#fecaca]',
+    textColor: 'text-[#b42318]',
+  },
   issued: {
     bgColor: 'bg-[#d0fae5]',
     borderColor: 'border-[#a4f4cf]',
@@ -162,7 +178,7 @@ function StatusIcon({ status }: { status: RequestStatus }) {
       </svg>
     )
   }
-  if (status === 'closedByDirector') {
+  if (status === 'closedByDirector' || status === 'rejected') {
     return (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
         <rect x="5.55078" y="11.3496" width="13" height="8" rx="1.45" stroke="#989898" strokeWidth="1.5"/>
@@ -170,7 +186,7 @@ function StatusIcon({ status }: { status: RequestStatus }) {
       </svg>
     )
   }
-  // issued
+  // approved and issued
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path d="M8.40039 20.2L10.8004 18.4L11.5204 17.86C11.8048 17.6467 12.1959 17.6467 12.4804 17.86L13.2004 18.4L15.6004 20.2" stroke="#989898" strokeWidth="1.5" strokeLinecap="round"/>
@@ -209,6 +225,12 @@ function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation }: Re
           <StatusIcon status={request.status} />
         </div>
       </div>
+
+      {request.awaitingInformation && (
+        <div className="flex h-9 items-center justify-center rounded-[8px] border border-[#fee685] bg-[#fef3c6] px-3 text-[12px] font-semibold text-[#92400e]">
+          {t('certificationRequests.card.informationRequested')}
+        </div>
+      )}
 
       <div className="flex flex-col items-center">
         <p className="text-[14px] leading-[1.6] text-[#666]">
@@ -286,14 +308,30 @@ export function CertificationRequestsPage() {
           listClientQuotations().catch(() => [] as ClientQuotationRecord[]),
         ])
         if (cancelled) return
+        // Finding 7: one lookup per application, skipped once the application is decided.
+        const withRequests = await Promise.all(
+          applications.map(async (app: ApplicationResponse) => {
+            if (app.status === 'DRAFT' || app.status === 'REJECTED') {
+              return { app, awaitingInformation: false }
+            }
+            try {
+              const items = await listInformationRequired(app.id)
+              return { app, awaitingInformation: items.some((item) => item.responses.length === 0) }
+            } catch {
+              return { app, awaitingInformation: false }
+            }
+          })
+        )
+        if (cancelled) return
         setRequests(
-          applications.map((app: ApplicationResponse) => ({
+          withRequests.map(({ app, awaitingInformation }) => ({
             id: app.id,
             orderNumber: app.orderNumber ?? t('certificationRequests.card.draftOrderNumber'),
             authorizedPerson:
               app.legalInfo?.representativeName ||
               app.legalInfo?.organizationName ||
               '—',
+            awaitingInformation,
             ...resolveRequestStatus(app, quotations),
           }))
         )

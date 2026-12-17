@@ -1,5 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
+import type {
+  ApplicationStatus,
+  ApplicationStatusHistoryEntry,
+} from '@/lib/api/certificationApplicationApi'
 import type { OrgBranch } from '@/lib/api/organizationProfileApi'
 import type {
   ApplicationFormValues,
@@ -26,16 +29,10 @@ export interface ApplicationFormContextValue {
   orgBranches: OrgBranch[]
   applicationId: string | null
   status: ApplicationStatus
+  /** Status history from the application payload; the rejected screen reads its reason. */
+  statusHistory: ApplicationStatusHistoryEntry[]
   saving: boolean
   uploading: boolean
-  /**
-   * Documents-step slots with an upload request in flight. Optional because the
-   * CAB-side provider renders the same form read-only without inline uploads.
-   */
-  uploadingSlots?: string[]
-  /** Slot id to the upload error kept on screen until the next attempt or a dismiss. */
-  documentUploadErrors?: Record<string, string>
-  dismissDocumentUploadError?: (slotId: string) => void
   notify: (notification: ApplicationNotification) => void
   handleApiError: (error: unknown) => void
   readOnly: boolean

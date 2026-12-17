@@ -9,6 +9,8 @@ import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SelectField } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/TextField'
 import { FormLabel } from '@/components/ui/FormField'
@@ -84,6 +86,9 @@ const TABS: TabKey[] = [
   'internalComments',
   'history',
 ]
+
+/** Mirrors the client-side quotation rejection rule: a decision carries a reason. */
+const REJECT_REASON_MIN_LENGTH = 10
 
 function stripNumberedTitle(title: string) {
   return title.replace(/^\d+\.\s*/, '')
@@ -640,6 +645,10 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const [saving, setSaving] = useState(false)
   const [deciding, setDeciding] = useState<'approve' | 'reject' | null>(null)
   const [reviewDecision, setReviewDecision] = useState('technicalFeasibility')
+  const [rejectOpen, setRejectOpen] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  // Finding 9: a section comment becomes a client request only when the reviewer asks for it.
+  const [alsoRequestInformation, setAlsoRequestInformation] = useState(false)
   const [sectionStatuses, setSectionStatuses] = useState<Partial<Record<ReviewSectionKey, SectionStatus>>>({})
 
   const loadComments = useCallback(async () => {
@@ -731,6 +740,12 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const statusClassName = quotationReady
     ? APPLICATION_STATUS_STYLES.UNDER_REVIEW
     : APPLICATION_STATUS_STYLES[application.status]
+  // Findings 1, 4 and 5: the review actions belong to the review, so they follow the status.
+  const inReview = application.status === 'SUBMITTED' || application.status === 'UNDER_REVIEW'
+  const canApprove = application.status === 'UNDER_REVIEW'
+  const canReject = inReview
+  const canSendToFeasibility = application.status === 'UNDER_REVIEW' || application.status === 'APPROVED'
+  const rejectReasonTooShort = rejectReason.trim().length < REJECT_REASON_MIN_LENGTH
   const receivedOn = application.submittedAt || application.createdAt
   const documents = application.documents ?? []
   const publicComments = comments.filter((comment) => !comment.isInternal)
@@ -747,23 +762,18 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     if (!status || !text.trim()) return
     setSaving(true)
     try {
+      // A decided application is never reopened by saving a section (finding 1): the
+      // review starts once, on the first section saved while the application is SUBMITTED.
       if (application.status === 'SUBMITTED') {
         const started = await startCabApplicationReview(applicationId)
         setApplication({ ...application, status: started.status })
-      } else if (application.status === 'REJECTED' || application.status === 'APPROVED') {
-        const reopened = await updateCabApplicationStatus(
-          applicationId,
-          'UNDER_REVIEW',
-          'Review resumed after section status change.',
-        )
-        setApplication({ ...application, status: reopened.status })
       }
       await persistSectionReviewStatus(applicationId, section, status)
       const nextStatuses = { ...sectionStatuses, [section]: status }
       setSectionStatuses(nextStatuses)
       await createSectionComment(applicationId, section, text)
       syncReviewSectionWithInformationRequired(applicationId, section, status === 'partiallyComplete')
-      if (status === 'partiallyComplete') {
+      if (status === 'partiallyComplete' && alsoRequestInformation) {
         try {
           await createCabInformationRequired(applicationId, {
             informationItem: text.trim(),
@@ -771,8 +781,10 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
             dueDate: dueDateOnlyOneWeekFromRequestedOn(new Date().toISOString()),
             priority: 'MEDIUM',
           })
-        } catch {
-          // Review status is already saved; the IR page also reads partial sections.
+          setAlsoRequestInformation(false)
+        } catch (e) {
+          // The section review is already saved; tell the reviewer the request did not go out.
+          toast.error(getUserErrorMessage(e, t, { fallbackKey: 'cab.applications.review.flow.saveError' }))
         }
       }
       const list = await loadComments()
@@ -795,13 +807,6 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     if (application.status === 'SUBMITTED') {
       const started = await startCabApplicationReview(applicationId)
       setApplication({ ...application, status: started.status })
-    } else if (application.status === 'REJECTED' || application.status === 'APPROVED') {
-      const reopened = await updateCabApplicationStatus(
-        applicationId,
-        'UNDER_REVIEW',
-        'Review resumed after section status change.',
-      )
-      setApplication({ ...application, status: reopened.status })
     }
     await applyAllSectionReviews(applicationId, nextStatus, comment)
     const nextStatuses = Object.fromEntries(REVIEW_SECTIONS.map((key) => [key, nextStatus])) as Partial<
@@ -816,9 +821,17 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   }
 
   const approveCompleteness = async () => {
+    if (!canApprove) return
     setDeciding('approve')
     try {
       await applyDecisionToAllSections('complete', 'Done')
+      // Finding 4: the approval is recorded on the application, not only in the sections.
+      const approved = await updateCabApplicationStatus(
+        applicationId,
+        'APPROVED',
+        t('cab.applications.review.reviewActions.approveNote'),
+      )
+      setApplication({ ...application, status: approved.status })
       navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))
     } catch (e) {
       toast.error(getUserErrorMessage(e, t, { fallbackKey: 'cab.applications.review.flow.saveError' }))
@@ -828,11 +841,18 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   }
 
   const rejectApplication = async () => {
+    if (!canReject) return
+    const reason = rejectReason.trim()
+    if (reason.length < REJECT_REASON_MIN_LENGTH) return
     setDeciding('reject')
     try {
-      await applyDecisionToAllSections('incomplete', t('cab.applications.review.reviewActions.rejectComment'))
-      const rejected = await updateCabApplicationStatus(applicationId, 'REJECTED', 'Application rejected after review.')
+      await applyDecisionToAllSections('incomplete', reason)
+      // Finding 3: the reviewer's reason travels as the status note, which is what the
+      // client's status history returns. No fixed text is sent.
+      const rejected = await updateCabApplicationStatus(applicationId, 'REJECTED', reason)
       setApplication({ ...application, status: rejected.status })
+      setRejectOpen(false)
+      setRejectReason('')
     } catch (e) {
       toast.error(getUserErrorMessage(e, t, { fallbackKey: 'cab.applications.review.flow.saveError' }))
     } finally {
@@ -907,6 +927,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           variant="primary"
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={ExportIcon} size={18} />}
+                          disabled={!canSendToFeasibility}
                           onClick={() => navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))}
                         >
                           {t('cab.applications.review.actions.sendForTechnicalFeasibility')}
@@ -988,6 +1009,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                             label={t('cab.applications.review.flow.statusLabel')}
                             required
                             value={status}
+                            disabled={!inReview}
                             onChange={(v) => setStatus(v as SectionStatus)}
                             placeholder={t('cab.applications.review.flow.statusPlaceholder')}
                             options={SECTION_STATUSES.map((s) => ({
@@ -1015,11 +1037,23 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                             <p className="text-small-light text-error-500">{t('cab.applications.review.flow.commentRequired')}</p>
                           )}
                         </div>
+                        {status === 'partiallyComplete' && (
+                          <label className="flex items-start gap-3 rounded-[10px] border border-[#ececec] bg-[#fafafa] px-3 py-2.5">
+                            <Checkbox
+                              checked={alsoRequestInformation}
+                              onChange={() => setAlsoRequestInformation((value) => !value)}
+                              aria-label={t('cab.applications.review.flow.alsoRequestInformation')}
+                            />
+                            <span className="text-[13px] leading-relaxed text-[#000000]">
+                              {t('cab.applications.review.flow.alsoRequestInformation')}
+                            </span>
+                          </label>
+                        )}
                         <div className="flex flex-wrap justify-end gap-3">
                           <Button variant="outline" disabled={saving || sectionIndex === 0} onClick={() => selectSection(sectionIndex - 1)} className="h-11 px-4 text-[14px] font-medium">
                             {t('common.back')}
                           </Button>
-                          <Button variant="primary" disabled={saving} onClick={() => void save()} className="h-11 px-4 text-[14px] font-medium">
+                          <Button variant="primary" disabled={saving || !inReview} onClick={() => void save()} className="h-11 px-4 text-[14px] font-medium">
                             {saving
                               ? t('common.saving')
                               : isLast
@@ -1167,6 +1201,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                                   id="review-decision"
                                   label={t('cab.applications.review.overallReview.decisionLabel')}
                                   value={reviewDecision}
+                                  disabled={!canSendToFeasibility}
                                   onChange={applyDecision}
                                   options={[
                                     {
@@ -1391,7 +1426,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                         variant="outline"
                         className="w-full h-11 px-4 text-[14px] font-medium"
                         icon={<AppIcon icon={CommentIcon} size={18} />}
-                        disabled={Boolean(deciding)}
+                        disabled={Boolean(deciding) || !inReview}
                         onClick={() => navigate(cabApplicationInformationRequiredPath(applicationId, clientId))}
                       >
                         {t('cab.applications.review.reviewActions.requestInformation')}
@@ -1400,7 +1435,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                         variant="primary"
                         className="w-full h-11 px-4 text-[14px] font-medium"
                         icon={<AppIcon icon={ExportIcon} size={18} />}
-                        disabled={Boolean(deciding)}
+                        disabled={Boolean(deciding) || !canApprove}
                         onClick={() => void approveCompleteness()}
                       >
                         {deciding === 'approve'
@@ -1411,13 +1446,18 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                         variant="destructive"
                         className="w-full h-11 px-4 text-[14px] font-medium"
                         icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
-                        disabled={Boolean(deciding)}
-                        onClick={() => void rejectApplication()}
+                        disabled={Boolean(deciding) || !canReject}
+                        onClick={() => setRejectOpen(true)}
                       >
                         {deciding === 'reject'
                           ? t('cab.applications.review.reviewActions.rejecting')
                           : t('cab.applications.review.reviewActions.rejectApplication')}
                       </Button>
+                      {!inReview && (
+                        <p className="text-[12px] leading-relaxed text-neutral-500">
+                          {t('cab.applications.review.reviewActions.closedNotice')}
+                        </p>
+                      )}
                     </div>
                   </section>
                 </div>
@@ -1436,6 +1476,39 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
           </footer>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={rejectOpen}
+        title={t('cab.applications.review.reviewActions.rejectDialogTitle')}
+        description={t('cab.applications.review.reviewActions.rejectDialogDescription')}
+        confirmLabel={t('cab.applications.review.reviewActions.confirmReject')}
+        destructive
+        confirmDisabled={rejectReasonTooShort || Boolean(deciding)}
+        onConfirm={() => rejectApplication()}
+        onClose={() => {
+          setRejectOpen(false)
+          setRejectReason('')
+        }}
+      >
+        <div className="space-y-2">
+          <FormLabel htmlFor="reject-reason" required>
+            {t('cab.applications.review.reviewActions.rejectReasonLabel')}
+          </FormLabel>
+          <Textarea
+            id="reject-reason"
+            rows={4}
+            maxLength={MAX_COMMENT}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder={t('cab.applications.review.reviewActions.rejectReasonPlaceholder')}
+          />
+          {rejectReason.length > 0 && rejectReasonTooShort && (
+            <p className="text-small-light text-error-500">
+              {t('cab.applications.review.reviewActions.rejectReasonRequired', { count: REJECT_REASON_MIN_LENGTH })}
+            </p>
+          )}
+        </div>
+      </ConfirmDialog>
     </>
   )
 }
