@@ -165,7 +165,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const download = () => {
     if (!quotation) return
     const rows = [
-      ...quotation.events.map((event) => ({ description: `${event.standardCode} ${event.auditEventType}`, quantity: Number(event.auditDays), rate: Number(event.dailyRate), amount: Number(event.auditFee) })),
+      ...quotation.events.map((event) => ({ description: `${event.standardCode} ${t(`cab.quotationFlow.event.${event.auditEventType}`)}`, quantity: Number(event.auditDays), rate: Number(event.dailyRate), amount: Number(event.auditFee) })),
       { description: t('cab.quotationEditor.travelExpenses'), quantity: 1, rate: Number(quotation.travelExpenses), amount: Number(quotation.travelExpenses) },
       ...quotation.additionalItems.map((item) => ({ description: item.name, quantity: 1, rate: item.cost, amount: item.cost })),
       { description: t('cab.quotationEditor.taxes'), quantity: 1, rate: Number(quotation.taxAmount), amount: Number(quotation.taxAmount) },
@@ -331,7 +331,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         <ApplicationSummaryCard
           applicationNumber={applicationNumber}
           clientName={application.organization?.name || application.legalInfo?.organizationName || '—'}
-          applicationType={application.legalInfo?.requestType || '—'}
+          applicationType={application.legalInfo?.requestType ? t(`cab.quotationFlow.requestType.${application.legalInfo.requestType}`) : '—'}
           certificationBody={cab.tradingBrandName || cab.legalEntityName || '—'}
           primaryStandard={application.certificates?.[0]?.certificateName || application.certificates?.[0]?.certificateCode || '—'}
           receivedOn={application.submittedAt || application.createdAt}
@@ -339,8 +339,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         />
         {quotation && !creatingNewAfterReject && (
           <section className="rounded-[10px] border border-[#ececec] bg-white px-5 py-4">
-            <h2 className="text-[14px] font-semibold">{t('cab.quotationFlow.internalApproval', 'Internal approval')} <span className="ms-2 rounded bg-neutral-100 px-2 py-1 text-[11px] font-normal text-neutral-500">{t('cab.quotationFlow.approvalUnavailable', 'Not available')}</span></h2>
-            <p className="mt-1 text-[12px] text-neutral-500">{t('cab.quotationFlow.approvalNotProvided', 'Internal approval details are not provided for this quotation.')}</p>
+            <h2 className="text-[14px] font-semibold">{t('cab.quotationFlow.internalApproval')} <span className="ms-2 rounded bg-neutral-100 px-2 py-1 text-[11px] font-normal text-neutral-500">{t('cab.quotationFlow.approvalUnavailable')}</span></h2>
+            <p className="mt-1 text-[12px] text-neutral-500">{t('cab.quotationFlow.approvalNotProvided')}</p>
           </section>
         )}
         {quotation && !creatingNewAfterReject ? (

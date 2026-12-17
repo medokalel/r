@@ -9327,6 +9327,29 @@
       }
     },
     "quotationFlow": {
+      "internalApproval": "الموافقة الداخلية",
+      "approvalUnavailable": "غير متاحة",
+      "approvalNotProvided": "تفاصيل الموافقة الداخلية غير متاحة لعرض السعر هذا.",
+      "programme": "برنامج التدقيق حسب المواصفة (دورة شهادة مدتها 3 سنوات)",
+      "standardCount_one": "مواصفة واحدة",
+      "standardCount_other": "{{count}} مواصفة",
+      "standardCount_zero": "لا توجد مواصفات",
+      "standardCount_two": "مواصفتان",
+      "standardCount_few": "{{count}} مواصفات",
+      "standardCount_many": "{{count}} مواصفة",
+      "dayUnit": "يوم",
+      "singleDay": "يوم",
+      "daysSaveHint": "عدّل عدد أيام تدقيق المراقبة، ثم غادر الحقل لحفظ التعديل وإعادة حساب إجمالي عرض السعر. تُحسب المرحلتان الأولى والثانية معًا ضمن مدة التدقيق الأولي.",
+      "initialCertification": "منح الشهادة لأول مرة",
+      "initialHint": "المرحلتان الأولى والثانية قبل إصدار الشهادة",
+      "surveillance1Hint": "السنة الأولى، خلال 12 شهرًا من قرار منح الشهادة",
+      "surveillance2Hint": "السنة الثانية",
+      "recertificationHint": "السنة الثالثة، قبل انتهاء صلاحية الشهادة",
+      "combinedStages": "المرحلة الأولى + المرحلة الثانية",
+      "requestType": {
+        "NEW": "طلب جديد",
+        "RENEWAL": "تجديد"
+      },
       "clientDecision": {
         "title": "قرار العميل",
         "awaiting": "بانتظار قبول العميل لعرض السعر أو رفضه.",

@@ -35,16 +35,16 @@ export function QuotationProgrammeCards({
       const initialDays = breakdown?.initialAuditDays ?? (quotation.standardCodesUsed.length === 1 ? quotation.initialAuditDays : null)
       const combinedInitial = Number(initialDays) > 0 && initial.length > 0 && initial.every((event) => Number(event.auditDays) === 0 && Number(event.auditFee) === 0)
       const phases = [
-        { title: t('cab.quotationFlow.initialCertification', 'Initial certification'), hint: t('cab.quotationFlow.initialHint', 'Stage 1 + Stage 2, before the certificate'), events: initial },
-        { title: t('cab.quotationFlow.event.SURVEILLANCE_1'), hint: t('cab.quotationFlow.surveillance1Hint', 'Year 1, within 12 months of the decision'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_1') },
-        { title: t('cab.quotationFlow.event.SURVEILLANCE_2'), hint: t('cab.quotationFlow.surveillance2Hint', 'Year 2'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_2') },
-        { title: t('cab.quotationFlow.event.RECERTIFICATION'), hint: t('cab.quotationFlow.recertificationHint', 'Year 3, before the certificate expires'), events: events.filter((event) => event.auditEventType === 'RECERTIFICATION') },
+        { title: t('cab.quotationFlow.initialCertification'), hint: t('cab.quotationFlow.initialHint'), events: initial },
+        { title: t('cab.quotationFlow.event.SURVEILLANCE_1'), hint: t('cab.quotationFlow.surveillance1Hint'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_1') },
+        { title: t('cab.quotationFlow.event.SURVEILLANCE_2'), hint: t('cab.quotationFlow.surveillance2Hint'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_2') },
+        { title: t('cab.quotationFlow.event.RECERTIFICATION'), hint: t('cab.quotationFlow.recertificationHint'), events: events.filter((event) => event.auditEventType === 'RECERTIFICATION') },
       ]
       return (
         <div key={code} className="overflow-hidden rounded-[16px] border border-[#cbd5ff]">
           <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-3 bg-[#1636aa] px-4 py-2 text-[14px] leading-5 text-white">
             <h3 className="rounded-[8px] border border-[#cbd5ff] bg-[#f5f7ff] px-2.5 py-1 text-[12px] font-medium leading-4 text-black">{code.replaceAll('_', ' ')}</h3>
-            {breakdown && <span>{Number(breakdown.totalAuditDays)} {t('cab.quotationFlow.dayUnit', 'days')} · <strong>{money(breakdown.totalAuditFee)}</strong></span>}
+            {breakdown && <span>{Number(breakdown.totalAuditDays)} {t('cab.quotationFlow.dayUnit', { count: Number(breakdown.totalAuditDays) })} · <strong>{money(breakdown.totalAuditFee)}</strong></span>}
           </div>
           <div className="grid grid-cols-1 divide-y divide-[#ececec] md:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
             {phases.map((phase, index) => (
@@ -56,19 +56,19 @@ export function QuotationProgrammeCards({
                 </div>
                 <div className="mb-3 flex-1 space-y-2">
                   {index === 0 && combinedInitial ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-neutral-600">{t('cab.quotationFlow.combinedStages', 'Stage 1 + Stage 2')}</span>
-                      <span className="flex shrink-0 items-center gap-2"><strong>{Number(initialDays)}</strong><span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', 'days')}</span></span>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <span className="min-w-0 text-neutral-600">{t('cab.quotationFlow.combinedStages')}</span>
+                      <span className="flex shrink-0 items-center gap-2"><strong>{Number(initialDays)}</strong><span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', { count: Number(initialDays) })}</span></span>
                     </div>
                   ) : phase.events.map((event) => {
                     const included = Number(quotation.initialAuditDays) > 0 && index === 0 && Number(event.auditFee) === 0
                     return (
                       <div key={event.id}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="whitespace-nowrap text-neutral-600">{index === 0 ? t(`cab.quotationFlow.event.${event.auditEventType}`) : t('cab.quotationEditor.auditDays')}</span>
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          <span className="min-w-0 text-neutral-600">{index === 0 ? t(`cab.quotationFlow.event.${event.auditEventType}`) : t('cab.quotationEditor.auditDays')}</span>
                           <span className="flex shrink-0 items-center gap-2">
                             {renderDays?.({ event, included, code, phaseTitle: phase.title }) ?? <strong>{Number(event.auditDays)}</strong>}
-                            <span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', 'days')}</span>
+                            <span className="text-neutral-500">{t('cab.quotationFlow.dayUnit', { count: Number(event.auditDays) })}</span>
                           </span>
                         </div>
                         {event.manualOverride && <p className="text-[12px] font-normal leading-4 text-neutral-600">{t('cab.quotationFlow.overridden')}</p>}
@@ -78,7 +78,7 @@ export function QuotationProgrammeCards({
                 </div>
                 <div className="border-t border-dashed border-[#ececec] pt-2">
                   <p className="text-[16px] font-bold leading-6">{phase.events.length ? money(index === 0 && initialFee != null ? initialFee : phase.events.reduce((sum, event) => sum + Number(event.auditFee), 0)) : '—'}</p>
-                  {phase.events.length > 0 && <p className="text-[12px] font-normal leading-4 text-neutral-600">{money(phase.events[0].dailyRate)} / {t('cab.quotationFlow.singleDay', 'day')}</p>}
+                  {phase.events.length > 0 && <p className="text-[12px] font-normal leading-4 text-neutral-600">{money(phase.events[0].dailyRate)} / {t('cab.quotationFlow.singleDay')}</p>}
                 </div>
                 </>}
               </div>

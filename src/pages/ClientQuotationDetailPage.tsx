@@ -412,6 +412,7 @@ export function ClientQuotationDetailPage() {
             )}
 
             <QuotationComments
+              key={record.quotationId}
               scope="client"
               quotationId={record.quotationId}
               canPost={state === 'pending' || state === 'accepted' || state === 'expired'}

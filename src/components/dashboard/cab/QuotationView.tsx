@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<QuotationStatus, string> = {
   DRAFT: 'bg-[#e8edfc] text-primary',
   ISSUED: 'bg-[#fff7e6] text-[#92400e]',
   ACCEPTED: 'bg-[#eafaf1] text-[#16a34a]',
-  REJECTED: 'bg-[#fde8e8] text-[#e74c3c]',
+  REJECTED: 'bg-white text-[#b91c1c] ring-1 ring-inset ring-[#fecaca]',
   CANCELLED: 'bg-[#f3f4f6] text-neutral-500',
 }
 
@@ -257,7 +257,7 @@ export function QuotationView({
             className={cn(
               'mt-3 rounded-[8px] px-3 py-2 text-[13px] font-medium',
               decision?.decision === 'accepted' && 'bg-[#eafaf1] text-[#16a34a]',
-              decision?.decision === 'rejected' && 'bg-[#fde8e8] text-[#e74c3c]',
+              decision?.decision === 'rejected' && 'border-s-[3px] border-[#dc2626] bg-[#fef2f2] font-semibold text-[#991b1b]',
               !decision && 'bg-[#fff7e6] text-[#92400e]',
             )}
           >
@@ -272,9 +272,9 @@ export function QuotationView({
                 <dd className="font-medium"><bdi>{new Date(decision.at).toLocaleString(i18n.language)}</bdi></dd>
               </div>
               {decision.reason && (
-                <div className="rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5">
-                  <dt className="text-[12px] font-semibold text-[#b91c1c]">{t('cab.quotationFlow.clientDecision.reason')}:</dt>
-                  <dd dir="auto" className="mt-0.5 whitespace-pre-line text-start text-[13px] text-[#7f1d1d]">{decision.reason}</dd>
+                <div className="rounded-[8px] border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2.5">
+                  <dt className="text-[12px] font-semibold text-neutral-700">{t('cab.quotationFlow.clientDecision.reason')}:</dt>
+                  <dd dir="auto" className="mt-1 whitespace-pre-wrap text-start text-[13px] text-neutral-900 [overflow-wrap:anywhere]">{decision.reason}</dd>
                 </div>
               )}
             </dl>
@@ -426,22 +426,22 @@ export function QuotationView({
       )}
 
       {(quotation.status !== 'CREATED' || version > 1) && quotation.status !== 'CANCELLED' && (
-        <QuotationComments scope="cab" quotationId={quotation.id} canPost />
+        <QuotationComments key={quotation.id} scope="cab" quotationId={quotation.id} canPost />
       )}
 
       <section className="overflow-hidden rounded-[16px] border border-[#ececec] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ececec] px-5 py-4">
-          <h2 className="text-[16px] font-bold leading-5 text-primary">{t('cab.quotationFlow.programme', 'Audit programme by standard (3-year certification cycle)')}</h2>
-          <span className="text-[12px] font-normal text-neutral-600">{quotation.standardCodesUsed.length} {t('cab.quotationFlow.standardCount', { count: quotation.standardCodesUsed.length, defaultValue: quotation.standardCodesUsed.length === 1 ? 'standard' : 'standards' })} · {Number(quotation.totalAuditDays)} {t('cab.quotationFlow.dayUnit', 'days')} · {money(quotation.totalAuditFee)}</span>
+          <h2 className="text-[16px] font-bold leading-5 text-primary">{t('cab.quotationFlow.programme')}</h2>
+          <span className="text-[12px] font-normal text-neutral-600">{t('cab.quotationFlow.standardCount', { count: quotation.standardCodesUsed.length })} · {Number(quotation.totalAuditDays)} {t('cab.quotationFlow.dayUnit', { count: Number(quotation.totalAuditDays) })} · {money(quotation.totalAuditFee)}</span>
         </div>
         <div className="space-y-5 p-5">
-          {editable && <p className="text-[12px] text-neutral-500">{t('cab.quotationFlow.daysSaveHint', 'Edit surveillance days, then leave the field to save and recalculate the quotation totals. Stage 1 and Stage 2 use the combined initial-audit duration.')}</p>}
+          {editable && <p className="text-[12px] text-neutral-500">{t('cab.quotationFlow.daysSaveHint')}</p>}
           <QuotationProgrammeCards
             quotation={quotation}
             money={money}
             renderDays={({ event, included, code, phaseTitle }) =>
               editable && !included ? (
-                <input type="number" min="0" step="0.5" disabled={busy} aria-label={`${code} ${phaseTitle} ${t('cab.quotationFlow.dayUnit', 'days')}`} className="h-6 w-12 rounded border border-transparent bg-transparent px-1 text-end font-semibold hover:border-neutral-200 focus:border-primary focus:outline-none" value={days[event.id] ?? String(Number(event.auditDays))} onChange={(e) => setDays((prev) => ({ ...prev, [event.id]: e.target.value }))} onBlur={() => commitDays(event.id, event.auditDays)} />
+                <input type="number" min="0" step="0.5" disabled={busy} aria-label={`${code} ${phaseTitle} ${t('cab.quotationFlow.dayUnit')}`} className="h-6 w-12 rounded border border-transparent bg-transparent px-1 text-end font-semibold hover:border-neutral-200 focus:border-primary focus:outline-none" value={days[event.id] ?? String(Number(event.auditDays))} onChange={(e) => setDays((prev) => ({ ...prev, [event.id]: e.target.value }))} onBlur={() => commitDays(event.id, event.auditDays)} />
               ) : null
             }
           />

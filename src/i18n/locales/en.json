@@ -9283,6 +9283,27 @@
       }
     },
     "quotationFlow": {
+      "internalApproval": "Internal approval",
+      "approvalUnavailable": "Not available",
+      "approvalNotProvided": "Internal approval details are not provided for this quotation.",
+      "programme": "Audit programme by standard (3-year certification cycle)",
+      "standardCount_one": "{{count}} standard",
+      "standardCount_other": "{{count}} standards",
+      "dayUnit": "days",
+      "dayUnit_one": "day",
+      "dayUnit_other": "days",
+      "singleDay": "day",
+      "daysSaveHint": "Edit surveillance days, then leave the field to save and recalculate the quotation totals. Stage 1 and Stage 2 use the combined initial-audit duration.",
+      "initialCertification": "Initial certification",
+      "initialHint": "Stage 1 + Stage 2, before the certificate",
+      "surveillance1Hint": "Year 1, within 12 months of the decision",
+      "surveillance2Hint": "Year 2",
+      "recertificationHint": "Year 3, before the certificate expires",
+      "combinedStages": "Stage 1 + Stage 2",
+      "requestType": {
+        "NEW": "New application",
+        "RENEWAL": "Renewal"
+      },
       "clientDecision": {
         "title": "Client decision",
         "awaiting": "Waiting for the client to accept or reject this quotation.",

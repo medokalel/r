@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui'
@@ -28,27 +28,51 @@ export function QuotationComments({ scope, quotationId, canPost }: QuotationComm
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
 
-  const load = useCallback(() => {
-    listQuotationComments(scope, quotationId).then(setComments).catch(() => undefined)
-  }, [scope, quotationId])
+  const titleId = useId()
+  const viewport = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const postedComments = useRef(new Map<string, QuotationComment>())
+  const orderedComments = useMemo(
+    () => [...(comments ?? [])].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
+    [comments],
+  )
+  const newestId = orderedComments.at(-1)?.id
+
+  useLayoutEffect(() => {
+    const scrollArea = viewport.current
+    if (scrollArea && followLatest.current) scrollArea.scrollTop = scrollArea.scrollHeight
+  }, [newestId, orderedComments.length])
 
   // The other side writes from their own session, so re-read now and then and when the tab regains focus.
   useEffect(() => {
+    let active = true
+    let requestSequence = 0
+    const load = () => {
+      const sequence = ++requestSequence
+      listQuotationComments(scope, quotationId).then((incoming) => {
+        if (!active || sequence !== requestSequence) return
+        for (const comment of incoming) postedComments.current.delete(comment.id)
+        setComments([...incoming, ...postedComments.current.values()])
+      }).catch(() => undefined)
+    }
     load()
     const timer = setInterval(load, REFRESH_MS)
     window.addEventListener('focus', load)
     return () => {
+      active = false
       clearInterval(timer)
       window.removeEventListener('focus', load)
     }
-  }, [load])
+  }, [scope, quotationId])
 
   const send = async () => {
     if (!draft.trim() || sending) return
     setSending(true)
     try {
       const created = await addQuotationComment(scope, quotationId, draft)
-      setComments((prev) => [...(prev ?? []), created])
+      followLatest.current = true
+      postedComments.current.set(created.id, created)
+      setComments((prev) => [...(prev ?? []).filter((comment) => comment.id !== created.id), created])
       setDraft('')
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
@@ -60,7 +84,7 @@ export function QuotationComments({ scope, quotationId, canPost }: QuotationComm
   return (
     <section className="flex flex-col gap-4 rounded-[16px] border border-[#ececec] bg-white p-5">
       <div>
-        <h2 className="text-[16px] font-semibold text-neutral-900">{t('quotationComments.title', 'Comments')}</h2>
+        <h2 id={titleId} className="text-[16px] font-semibold text-neutral-900">{t('quotationComments.title', 'Comments')}</h2>
         <p className="mt-0.5 text-[13px] text-neutral-500">
           {scope === 'client'
             ? t('quotationComments.subtitleClient', 'Questions or changes for your certification body? Write them here.')
@@ -73,31 +97,47 @@ export function QuotationComments({ scope, quotationId, canPost }: QuotationComm
       )}
 
       {comments && comments.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {comments.map((comment) => {
-            const mine = comment.author === scope
-            return (
-              <li
-                key={comment.id}
-                className={cn(
-                  'max-w-[90%] rounded-[12px] border px-4 py-3 text-[13px]',
-                  mine ? 'self-end border-[#d6e2ff] bg-[#f4f7ff]' : 'self-start border-[#ececec] bg-[#f9fafc]',
-                )}
-              >
-                <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                  <span className="font-semibold text-neutral-900" dir="auto">{comment.authorName}</span>
-                  <span className="rounded-[4px] bg-white px-1.5 py-0.5 text-[11px] font-medium text-neutral-600">
-                    {comment.author === 'cab'
-                      ? t('quotationComments.cab', 'Certification body')
-                      : t('quotationComments.client', 'Client')}
-                  </span>
-                  <bdi className="text-neutral-500">{new Date(comment.createdAt).toLocaleString(i18n.language)}</bdi>
-                </div>
-                <p className="mt-1.5 whitespace-pre-line leading-[1.6] text-neutral-800" dir="auto">{comment.body}</p>
-              </li>
-            )
-          })}
-        </ul>
+        <div
+          ref={viewport}
+          role="region"
+          aria-labelledby={titleId}
+          tabIndex={0}
+          className="max-h-[22.5rem] overflow-y-auto overscroll-y-contain rounded-[10px] p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [scrollbar-gutter:stable]"
+          onScroll={(event) => {
+            const { scrollHeight, clientHeight, scrollTop } = event.currentTarget
+            followLatest.current = scrollHeight - clientHeight - scrollTop <= 24
+          }}
+        >
+          <ul className="flex flex-col gap-2.5">
+            {orderedComments.map((comment) => {
+              const mine = comment.author === scope
+              return (
+                <li
+                  key={comment.id}
+                  className={cn(
+                    'max-w-[85%] rounded-[12px] border px-3.5 py-2 text-[13px]',
+                    mine
+                      ? 'self-end rounded-ee-[4px] border-[#1236a3] bg-[#1236a3] text-white'
+                      : 'self-start rounded-es-[4px] border-[#e2e5ec] bg-[#f3f4f6] text-neutral-900',
+                  )}
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+                    <bdi className="font-semibold [overflow-wrap:anywhere]">{comment.authorName}</bdi>
+                    <span className={cn('rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium', mine ? 'bg-white/15 text-white' : 'bg-white text-neutral-700')}>
+                      {comment.author === 'cab'
+                        ? t('quotationComments.cab', 'Certification body')
+                        : t('quotationComments.client', 'Client')}
+                    </span>
+                    <time dateTime={comment.createdAt} className={mine ? 'text-[#e0e7ff]' : 'text-neutral-600'}>
+                      <bdi>{new Date(comment.createdAt).toLocaleString(i18n.language)}</bdi>
+                    </time>
+                  </div>
+                  <p className="mt-0.5 whitespace-pre-wrap leading-[1.6] [overflow-wrap:anywhere]" dir="auto">{comment.body}</p>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
 
       {canPost ? (
