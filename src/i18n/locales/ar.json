@@ -519,6 +519,7 @@
     "uploaded": "تم الرفع",
     "uploadedCount": "تم الرفع ({{count}})",
     "waiting": "بإنتظار الرفع",
+    "uploading": "جاري الرفع...",
     "selectFile": "حدد الملف",
     "showFiles": "عرض الملفات",
     "hideFiles": "إخفاء الملفات"
@@ -985,13 +986,18 @@
         "otherSubtitle": "يمكنك رفع مستندات إضافية",
         "attachAdditional": "إرفاق مستند إضافي",
         "waitingForUpload": "بإنتظار الرفع",
+        "uploading": "جاري الرفع...",
         "uploaded": "تم الرفع",
         "selectFile": "حدد ملف",
         "delete": "حذف",
         "replace": "استبدال",
         "guideline1": "يجب أن تكون جميع المستندات سارية وواضحة جداً.",
-        "guideline2": "يُسمح بتحميل أكثر من ملف لكل عنصر (بصيغ PDF و JPG و PNG) بحد أقصى 10 ميجابايت لكل ملف.",
+        "guideline2": "يُسمح بتحميل أكثر من ملف لكل عنصر (بصيغ PDF و JPG و PNG) بحد أقصى 5 ميجابايت لكل ملف.",
         "guideline3": "يتم تفعيل عنصر خطط HACCP تلقائياً عند اختيار معايير سلامة الغذاء.",
+        "errors": {
+          "unsupportedType": "لم يتم رفع {{name}}. الصيغ المقبولة هي PDF و JPG و PNG فقط.",
+          "tooLarge": "لم يتم رفع {{name}}. الحد الأقصى لحجم الملف {{maxSizeMb}} ميجابايت."
+        },
         "items": {
           "documentarySystem": "النظام الوثائقي للمنشأة (قائمة المستندات والسجلات)",
           "organizationalStructure": "الهيكل التنظيمي للمنشأة",

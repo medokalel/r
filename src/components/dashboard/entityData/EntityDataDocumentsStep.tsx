@@ -32,7 +32,15 @@ const requiredDocuments: DocumentItem[] = [
 
 export function EntityDataDocumentsStep() {
   const { t, i18n } = useTranslation()
-  const { form, uploadDocument, removeDocument, uploading } = useApplicationForm()
+  const {
+    form,
+    uploadDocument,
+    removeDocument,
+    uploading,
+    uploadingSlots = [],
+    documentUploadErrors = {},
+    dismissDocumentUploadError,
+  } = useApplicationForm()
   const otherInputRef = useRef<HTMLInputElement>(null)
 
   const docKey = (key: string) => t(`accreditation.entityData.documents.items.${key}`)
@@ -49,6 +57,8 @@ export function EntityDataDocumentsStep() {
     form.documents.filter((doc) => doc.slotId === slotId).map(toUploadedFile)
 
   const otherDocuments = form.documents.filter((doc) => doc.slotId === 'other')
+  const otherUploading = uploadingSlots.includes('other')
+  const otherError = documentUploadErrors.other
 
   const onSelectOtherFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -79,6 +89,13 @@ export function EntityDataDocumentsStep() {
               onSelectFile={(file) => void uploadDocument(doc.id, file)}
               onDeleteFile={(fileId) => void removeDocument(fileId)}
               onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
+              uploading={uploadingSlots.includes(doc.id)}
+              error={documentUploadErrors[doc.id]}
+              onDismissError={
+                dismissDocumentUploadError
+                  ? () => dismissDocumentUploadError(doc.id)
+                  : undefined
+              }
             />
           ))}
         </div>
@@ -101,10 +118,34 @@ export function EntityDataDocumentsStep() {
             type="button"
             onClick={() => otherInputRef.current?.click()}
             disabled={uploading}
-            className="flex h-12 w-[170px] items-center justify-center rounded-[var(--radius-sm)] border border-[#e6e6e6] bg-white px-6 text-[16px] font-semibold text-primary hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex h-12 min-w-[170px] items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[#e6e6e6] bg-white px-6 text-[16px] font-semibold text-primary hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {t('accreditation.entityData.documents.selectFile')}
+            {otherUploading && (
+              <span
+                className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
+                aria-hidden
+              />
+            )}
+            {otherUploading
+              ? t('accreditation.entityData.documents.uploading')
+              : t('accreditation.entityData.documents.selectFile')}
           </button>
+          {otherError && (
+            <div
+              role="alert"
+              className="flex w-full items-start justify-between gap-3 rounded-[8px] border border-[#f5c0b8] bg-[#fceae8] px-3 py-2 text-start"
+            >
+              <p className="text-[14px] leading-[1.6] text-error-500">{otherError}</p>
+              <button
+                type="button"
+                onClick={() => dismissDocumentUploadError?.('other')}
+                aria-label={t('common.close')}
+                className="shrink-0 text-[16px] leading-none text-error-500 hover:opacity-70"
+              >
+                <span aria-hidden>×</span>
+              </button>
+            </div>
+          )}
           <input
             ref={otherInputRef}
             type="file"

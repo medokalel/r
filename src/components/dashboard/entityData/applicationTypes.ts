@@ -316,3 +316,29 @@ export const DOCUMENT_SLOT_TYPES: Record<string, string> = {
   consultantCv: 'CONSULTANT_CV',
   other: 'OTHER',
 }
+
+/**
+ * Limits of POST /uploads/application-document: PDF, JPEG or PNG up to 5 MB.
+ * Checked in the browser first so a rejected file never reaches the network.
+ */
+export const MAX_DOCUMENT_SIZE_MB = 5
+
+const MAX_DOCUMENT_SIZE_BYTES = MAX_DOCUMENT_SIZE_MB * 1024 * 1024
+const ACCEPTED_DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+const ACCEPTED_DOCUMENT_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png']
+/** Browsers report these for files they cannot type; the extension decides instead. */
+const UNTYPED_DOCUMENT_MIME_TYPES = ['', 'application/octet-stream', 'binary/octet-stream']
+
+/** Why a picked file cannot be uploaded; null means it is within the API limits. */
+export type DocumentUploadRejection = 'unsupportedType' | 'tooLarge'
+
+export function documentUploadRejection(file: File): DocumentUploadRejection | null {
+  const mimeType = (file.type || '').toLowerCase()
+  const fileName = file.name.toLowerCase()
+  const typeAccepted = UNTYPED_DOCUMENT_MIME_TYPES.includes(mimeType)
+    ? ACCEPTED_DOCUMENT_EXTENSIONS.some((extension) => fileName.endsWith(extension))
+    : ACCEPTED_DOCUMENT_MIME_TYPES.includes(mimeType)
+  if (!typeAccepted) return 'unsupportedType'
+  if (file.size > MAX_DOCUMENT_SIZE_BYTES) return 'tooLarge'
+  return null
+}

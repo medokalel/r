@@ -514,6 +514,7 @@
     "uploaded": "Uploaded",
     "uploadedCount": "Uploaded ({{count}})",
     "waiting": "Awaiting Upload",
+    "uploading": "Uploading...",
     "selectFile": "Select File",
     "showFiles": "Show files",
     "hideFiles": "Hide files"
@@ -980,13 +981,18 @@
         "otherSubtitle": "You can upload additional documents",
         "attachAdditional": "Attach additional document",
         "waitingForUpload": "Waiting for upload",
+        "uploading": "Uploading...",
         "uploaded": "Uploaded",
         "selectFile": "Select file",
         "delete": "Delete",
         "replace": "Replace",
         "guideline1": "All documents must be valid and very clear.",
-        "guideline2": "It is allowed to upload more than one file for each item (in PDF, JPG, PNG formats) with a maximum file size of 10 MB.",
+        "guideline2": "It is allowed to upload more than one file for each item (in PDF, JPG, PNG formats) with a maximum file size of 5 MB.",
         "guideline3": "The HACCP plans item is automatically activated when selecting food safety standards.",
+        "errors": {
+          "unsupportedType": "{{name}} was not uploaded. Only PDF, JPG and PNG files are accepted.",
+          "tooLarge": "{{name}} was not uploaded. The maximum file size is {{maxSizeMb}} MB."
+        },
         "items": {
           "documentarySystem": "The facility's documentary system (list of documents and records)",
           "organizationalStructure": "Organizational structure of the facility",

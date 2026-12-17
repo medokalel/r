@@ -27,6 +27,11 @@ interface DocumentUploadFieldProps {
   note?: string
   files: UploadedDocumentFile[]
   busy?: boolean
+  /** Upload request in flight for this field: shows a spinner instead of the status text. */
+  uploading?: boolean
+  /** Message kept under the header row, e.g. a rejected or failed upload. */
+  error?: string | null
+  onDismissError?: () => void
   accept?: string
   readOnly?: boolean
   /** Custom badge icon; receives the uploaded state for coloring */
@@ -175,6 +180,9 @@ export function DocumentUploadField({
   note,
   files,
   busy = false,
+  uploading = false,
+  error,
+  onDismissError,
   accept = '.pdf,.png,.jpg,.jpeg',
   readOnly = false,
   renderIcon,
@@ -219,27 +227,40 @@ export function DocumentUploadField({
         </div>
 
         <div className="flex shrink-0 items-center gap-4">
-          <span
-            className={cn(
-              'text-[14px]',
-              uploaded ? 'font-medium text-[#26a65b]' : 'font-light text-neutral-400'
-            )}
-          >
-            {uploaded
-              ? files.length > 1
-                ? t('documentUpload.uploadedCount', { count: files.length })
-                : t('documentUpload.uploaded')
-              : busy
-                ? t('common.loading')
-                : t('documentUpload.waiting')}
-          </span>
+          {uploading ? (
+            <span
+              role="status"
+              className="flex items-center gap-2 text-[14px] font-medium text-primary"
+            >
+              <span
+                className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
+                aria-hidden
+              />
+              {t('documentUpload.uploading')}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'text-[14px]',
+                uploaded ? 'font-medium text-[#26a65b]' : 'font-light text-neutral-400'
+              )}
+            >
+              {uploaded
+                ? files.length > 1
+                  ? t('documentUpload.uploadedCount', { count: files.length })
+                  : t('documentUpload.uploaded')
+                : busy
+                  ? t('common.loading')
+                  : t('documentUpload.waiting')}
+            </span>
+          )}
           {!readOnly && onSelectFile && (
             <Button
               type="button"
               variant="tertiary"
               className="h-12 min-w-[140px] shrink-0 rounded-[8px] bg-[#F3F6FD]"
               onClick={() => fileInputRef.current?.click()}
-              disabled={busy}
+              disabled={busy || uploading}
             >
               {t('documentUpload.selectFile')}
             </Button>
@@ -267,6 +288,26 @@ export function DocumentUploadField({
           />
         )}
       </div>
+
+      {/* Upload errors stay on screen until the next attempt or a dismiss */}
+      {error && (
+        <div
+          role="alert"
+          className="mx-4 mb-4 flex items-start justify-between gap-3 rounded-[8px] border border-[#f5c0b8] bg-[#fceae8] px-3 py-2 text-start"
+        >
+          <p className="text-[14px] leading-[1.6] text-error-500">{error}</p>
+          {onDismissError && (
+            <button
+              type="button"
+              onClick={onDismissError}
+              aria-label={t('common.close')}
+              className="shrink-0 text-[16px] leading-none text-error-500 hover:opacity-70"
+            >
+              <span aria-hidden>×</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Expanded file history */}
       {uploaded && expanded && (
