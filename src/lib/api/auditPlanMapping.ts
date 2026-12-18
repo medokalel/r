@@ -113,15 +113,6 @@ export interface BackendPlanList {
 // ---------------------------------------------------------------- local overlay
 
 /** Plan data the service does not store; kept in this browser, per plan. */
-/** What the build-audit-plan screen keeps for a plan besides the plan's own fields. */
-export interface PlanningWorkspace {
-  siteCode?: string
-  siteName?: string
-  siteAddress?: string
-  /** Set when the CAB saved the site allocation; absent until then. */
-  siteConfirmedAt?: string
-}
-
 export interface PlanExtras {
   execution?: AuditExecutionData
   stageReport?: StageReportState
@@ -132,8 +123,6 @@ export interface PlanExtras {
   teamConfirmed?: boolean
   travelNotes?: TravelNotes
   siteCode?: string
-  /** The site decisions the CAB saved in the plan's workspace: the plan has no field for them. */
-  planning?: PlanningWorkspace
   /** Every auditor of each agenda item, in agenda order: the service keeps one assigned auditor per item. */
   agendaAuditors?: string[][]
   /** Where the audit is, once it has left "Planned" (the service has no execution steps yet). */
@@ -242,12 +231,8 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     ),
   ].sort()
   const site = plan.sites?.[0]
-  const planning = extras.planning
-  // The site the application carries is not an allocation: no code is invented for it, and the client's
-  // own address is not used as the audit site's address.
-  const siteCode = planning?.siteCode ?? extras.siteCode ?? ''
-  const siteName = planning?.siteName ?? site?.siteName ?? plan.organization?.name ?? ''
-  const siteAddress = planning?.siteAddress ?? site?.siteAddress ?? ''
+  const siteName = site?.siteName ?? plan.organization?.name ?? ''
+  const siteAddress = site?.siteAddress ?? plan.organization?.address ?? plan.organization?.city ?? ''
   const agenda: AgendaActivity[] = (plan.agendaItems ?? []).map((item, index) => {
     const assigned = nameOfMemberRow(item.assignedAuditorId)
     const all = extras.agendaAuditors?.[index]
@@ -334,7 +319,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     reviewedDurationCode: special ? '' : `DUR-${plan.planNumber.replace(/\D/g, '')}`,
     reviewedDurationDays: Number(plan.reviewedDurationDays ?? 0),
     totalEffortHours: agenda.reduce((total, item) => total + item.durationHours, 0),
-    siteCode,
+    siteCode: mergedExtras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
     siteName,
     siteAddress,
     primaryContactName: application?.contact?.name ?? '',
@@ -354,12 +339,11 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     status: statusOf(plan, mergedExtras),
     agendaActivities: agenda,
     siteAllocation: {
-      siteCode,
+      siteCode: mergedExtras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
       siteName,
       onSitePersonnel: (site?.onSiteTeamMemberIds ?? []).map(nameOfMemberRow).filter((name): name is string => Boolean(name)),
       siteAddress,
       applicationBranchId: site?.applicationBranchId ?? null,
-      ...(planning?.siteConfirmedAt ? { confirmedAt: planning.siteConfirmedAt } : {}),
     },
     remoteActivities: {
       enabled: plan.includeRemoteActivities,

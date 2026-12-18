@@ -15,7 +15,6 @@ import {
   type AuditStageType,
 } from '@/lib/api/cabAuditPlanningApi'
 import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
-import { saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
 import { evaluateAgreementGate } from '@/lib/api/auditPlanGate'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import { travelNotesFromEstimate } from '@/lib/travelNotes'
@@ -173,7 +172,7 @@ export function CabBuildAuditPlanPage() {
         // Open the step the plan is actually on, instead of always starting at the team step.
         if (searchParams.get('tab') !== 'agenda') {
           const sent = Boolean(data.execution?.preparation?.planSentToClient)
-          const teamDone = planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft')
+          const teamDone = Boolean(planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft'))
           const agendaDone = (data.agendaActivities?.length ?? 0) > 0
           const siteDone = Boolean(
             (data.siteAllocation?.siteCode || data.siteCode || '').trim() &&
@@ -280,31 +279,6 @@ export function CabBuildAuditPlanPage() {
     }
   }
 
-  /**
-   * Saves the site step and records that the CAB confirmed this allocation, which is what marks the step
-   * complete. The plan has no field for it, so it goes in the plan's workspace beside the execution.
-   */
-  const saveSiteAllocation = async (): Promise<boolean> => {
-    if (!plan) return false
-    if (!(await persistPlan())) return false
-    const confirmedAt = new Date().toISOString()
-    try {
-      await saveExecutionWorkspace(plan.id, plan.execution, {
-        siteCode,
-        siteName,
-        siteAddress,
-        siteConfirmedAt: confirmedAt,
-      })
-    } catch {
-      toast.error(t('cab.buildAuditPlan.site.confirmFailed', 'The site allocation could not be confirmed. Try again.'))
-      return false
-    }
-    setPlan((prev) =>
-      prev ? { ...prev, siteAllocation: { ...prev.siteAllocation, siteCode, siteName, siteAddress, confirmedAt } } : prev,
-    )
-    return true
-  }
-
   const handleSaveActivity = async (e: React.FormEvent) => {
     e.preventDefault()
     const nextAgenda = editingActivity
@@ -366,11 +340,7 @@ export function CabBuildAuditPlanPage() {
     personnel: plan.siteAllocation?.onSitePersonnel ?? [],
   }
   const savedAgendaReady = (plan.agendaActivities?.length ?? 0) > 0
-  // A site that arrived with the application is not an allocated one: the step needs the CAB's own
-  // confirmation, which is what confirmedAt records.
-  const savedSiteReady = Boolean(
-    plan.siteAllocation?.confirmedAt && savedSite.code.trim() && savedSite.address.trim(),
-  )
+  const savedSiteReady = Boolean(savedSite.code.trim() && savedSite.address.trim())
   const savedDeclarations = {
     availability: Boolean(plan.teamDeclarations?.availabilityConfirmed),
     conflicts: Boolean(plan.teamDeclarations?.noConflictsDeclared),
@@ -859,17 +829,12 @@ export function CabBuildAuditPlanPage() {
                   <span className="rounded-[4px] bg-[#e8edfc] px-2.5 py-0.5 text-[11px] font-semibold text-[#1236a3]">
                     1 site
                   </span>
-                  {!plan.siteAllocation?.confirmedAt && (
-                    <span className="rounded-[4px] bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#b45309]">
-                      {t('cab.buildAuditPlan.site.unconfirmed', 'Not confirmed yet')}
-                    </span>
-                  )}
                 </div>
                 <button
                   type="button"
                   onClick={async () => {
                     if (isEditingSite) {
-                      if (!(await saveSiteAllocation())) return
+                      if (!(await persistPlan())) return
                       showToast(t('cab.buildAuditPlan.toast.siteSaved', 'Site allocation saved.'))
                     }
                     setIsEditingSite((prev) => !prev)
@@ -1078,7 +1043,7 @@ export function CabBuildAuditPlanPage() {
                     showToast(t('cab.buildAuditPlan.warn.siteBeforeContinue', 'Please complete site code and site address before continuing.'), 'warning')
                     return
                   }
-                  if (!(await saveSiteAllocation())) return
+                  if (!(await persistPlan())) return
                   setActiveStep(4)
                   showToast(t('cab.buildAuditPlan.toast.siteLogisticsSaved', 'Site & logistics saved. Moving to Review & send.'))
                 }}

@@ -197,15 +197,10 @@ export const issueReportOnServer = (id: string) => report(id, '/issue')
  * state (the step the user is on, the steps they finished, the time entries) and because the plan
  * update is refused once the client has approved it. A failed save throws, so the caller can say so.
  */
-export async function saveExecutionWorkspace(
-  planId: string,
-  execution: AuditExecutionData,
-  /** What the planning screens keep for this plan (the site allocation the CAB confirmed). */
-  planning?: Record<string, unknown>,
-): Promise<void> {
+export async function saveExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
   await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
     method: 'PUT',
-    body: JSON.stringify({ data: planning ? { ...execution, planning } : execution }),
+    body: JSON.stringify({ data: execution }),
   })
 }
 

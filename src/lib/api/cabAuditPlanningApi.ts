@@ -11,7 +11,6 @@ import {
   type BackendPlan,
   type BackendPlanList,
   type PlanContext,
-  type PlanningWorkspace,
 } from './auditPlanMapping'
 import type { StageReportState } from './stageReport'
 
@@ -64,11 +63,6 @@ export interface SiteAllocation {
   siteAddress: string
   /** The application branch this site is, when it was taken from the application. */
   applicationBranchId?: string | null
-  /**
-   * When the CAB confirmed this site allocation. A site that merely arrived with the application is not
-   * an allocated one, so the site step is only complete once this is set.
-   */
-  confirmedAt?: string
 }
 
 export interface RemoteActivities {
@@ -401,14 +395,7 @@ async function loadPlans(): Promise<AuditPlan[]> {
     ])
     const plans = list.items.map((plan) => {
       const workspace = workspaces[plan.id]
-      return planFromBackend(
-        plan,
-        {
-          execution: executionFromWorkspace(workspace) ?? undefined,
-          planning: (workspace as { planning?: PlanningWorkspace } | undefined)?.planning,
-        },
-        planContext,
-      )
+      return planFromBackend(plan, { execution: executionFromWorkspace(workspace) ?? undefined }, planContext)
     })
     cache = { path, at: Date.now(), plans }
     return plans

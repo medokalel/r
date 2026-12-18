@@ -4493,8 +4493,6 @@
       },
       "site": {
         "addAuditor": "+ Add on-site auditor",
-        "unconfirmed": "Not confirmed yet",
-        "confirmFailed": "The site details were saved, but the allocation was not confirmed. Try again.",
         "address": "Site address *",
         "code": "Site code *",
         "continue": "Save & continue to Review & send →",
