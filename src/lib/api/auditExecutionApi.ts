@@ -189,70 +189,49 @@ export const issueReportOnServer = (id: string) => report(id, '/issue')
 
 // ---------------------------------------------------------------- execution workspace
 
-const ORGANIZATION = { Client: 'CLIENT', 'Audit team': 'AUDIT_TEAM', Observer: 'OBSERVER' } as const
-const SIGNATURE = { draw: 'DRAW', type: 'TYPE', upload: 'UPLOAD' } as const
-const POSITION = { Agrees: 'AGREES', 'Partly agrees': 'PARTIALLY_AGREES', Disagrees: 'DISAGREES' } as const
+/**
+ * The execution page's whole state, in the per-plan workspace the service declares
+ * (`PUT /cab/audit-execution/workspaces/{planId}`, body `{ data }`).
+ *
+ * It is stored here rather than through the plan update because the plan has no field for the page
+ * state (the step the user is on, the steps they finished, the time entries) and because the plan
+ * update is refused once the client has approved it. A failed save throws, so the caller can say so.
+ */
+export async function saveExecutionWorkspace(
+  planId: string,
+  execution: AuditExecutionData,
+  /** What the planning screens keep for this plan (the site allocation the CAB confirmed). */
+  planning?: Record<string, unknown>,
+): Promise<void> {
+  await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ data: planning ? { ...execution, planning } : execution }),
+  })
+}
 
-const attendees = (list: AuditExecutionData['openingMeeting']['attendees']) =>
-  list.map((a) => ({
-    name: a.name,
-    position: a.position,
-    attendeeOrganization: ORGANIZATION[a.organization],
-    attendedRemotely: a.attendedRemotely,
-    signatureMethod: a.signatureMode ? SIGNATURE[a.signatureMode] : 'TYPE',
-    signatureValue: a.signatureValue ?? '',
-  }))
-
-/** The execution page's state in the shape the service stores (see `replaceExecutionWorkspace`). */
-export function workspaceBody(execution: AuditExecutionData) {
-  return {
-    clientDocumentsReviewed: execution.preparation.clientDocumentsReviewed,
-    preparationNotes: execution.preparation.preparationNotes,
-    gradingConsensusConfirmed: execution.teamReview.gradingConsensus,
-    teamReviewNotes: execution.teamReview.internalTeamNotes,
-    executiveSummary: execution.report.executiveSummary,
-    leadAuditorRecommendation: execution.report.recommendation,
-    openingMeeting: {
-      agendaConfirmed: execution.openingMeeting.agendaConfirmed,
-      confidentialityStatementGiven: execution.openingMeeting.confidentialityGiven,
-      meetingNotes: execution.openingMeeting.meetingNotes,
-      attendees: attendees(execution.openingMeeting.attendees),
-    },
-    closingMeeting: {
-      findingsPresentedToClient: execution.closingMeeting.findingsPresented,
-      clientPositionOnFindings: execution.closingMeeting.clientPosition ? POSITION[execution.closingMeeting.clientPosition] : null,
-      clientComments: execution.closingMeeting.clientComments,
-      nonconformityResponseDueDate: execution.closingMeeting.ncResponseDueBy || null,
-      meetingNotes: execution.closingMeeting.closingNotes,
-      attendees: attendees(execution.closingMeeting.attendees),
-    },
-    checklists: execution.checklists.map((section) => ({
-      id: section.id,
-      assignedAuditor: section.assignedAuditor,
-      items: section.items.map(({ id, result, evidenceNotes, peopleInterviewed, documentsSampled }) => ({
-        id,
-        result,
-        evidenceNotes,
-        peopleInterviewed,
-        documentsSampled,
-      })),
-    })),
-    timeSpent: execution.timeSpent.map(({ auditor, date, hours, activity, remote }) => ({ auditor, date, hours, activity, remote })),
-    dailyWrapUps: execution.teamReview.dailyWrapUps.map(({ date, notes }) => ({ date, notes })),
+/**
+ * Every execution workspace the CAB has saved, keyed by plan id (`GET /cab/audit-execution/workspaces`).
+ * A failure returns an empty map: the pages then start from a fresh execution instead of breaking.
+ */
+export async function fetchExecutionWorkspaces(): Promise<Record<string, unknown>> {
+  try {
+    const workspaces = await authorizedRequest<Record<string, unknown>>('/cab/audit-execution/workspaces')
+    return workspaces ?? {}
+  } catch {
+    return {}
   }
 }
 
 /**
- * Saves the execution page's whole state on the service and, once the report step is completed, closes the
- * draft there: the service then checks the attendees and that every Minor/Major NC item has a finding.
- * A draft that was already closed is left alone (409).
+ * Closes the execution draft once the report step is completed: the service then checks the attendees
+ * and that every Minor/Major NC item has a finding. A draft that was already closed is left alone.
  */
-export async function mirrorExecution(planId: string, execution: AuditExecutionData, closing: boolean): Promise<void> {
+export async function closeExecution(planId: string): Promise<void> {
   const executionId = await ensureExecution(planId)
   try {
-    await authorizedRequest(`/cab/audit-executions/${executionId}/workspace`, { method: 'PUT', body: JSON.stringify(workspaceBody(execution)) })
-    if (closing) await authorizedRequest(`/cab/audit-executions/${executionId}/start`, { method: 'POST', body: '{}' })
+    await authorizedRequest(`/cab/audit-executions/${executionId}/start`, { method: 'POST', body: '{}' })
   } catch (error) {
+    // Already closed: the service refuses the second close, which is the state we wanted anyway.
     if ((error as { status?: number }).status === 409) return
     throw error
   }

@@ -14,7 +14,8 @@ export type LifecycleAction = 'start' | 'review' | 'complete'
 /** Why an action is not available right now (maps to a translated message). */
 export type LifecycleBlock = 'notSent' | 'notStarted' | 'done' | 'completed'
 
-const NOT_STARTED: ReadonlyArray<AuditPlan['status']> = ['Draft', 'Planned']
+/** A plan the client approved has still not been started: no execution, no report. */
+const NOT_STARTED: ReadonlyArray<AuditPlan['status']> = ['Draft', 'Planned', 'Approved']
 
 /** Starting an audit opens its report, so a plan that has left Draft / Planned has one. */
 export function hasAuditReport(plan: Pick<AuditPlan, 'status'>): boolean {

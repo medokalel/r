@@ -344,6 +344,7 @@ export function AuditStatusBadge({ status }: { status: AuditPlan['status'] }) {
       className={cn(
         'inline-flex items-center justify-center rounded-[4px] px-3 py-1 text-[12px] font-medium whitespace-nowrap',
         status === 'Planned' && 'bg-[#e8edfc] text-primary',
+        status === 'Approved' && 'bg-[#ccfbf1] text-[#0f766e]',
         status === 'Completed' && 'bg-[#ecfdf5] text-[#16a34a]',
         status === 'Under review' && 'bg-[#f3e8ff] text-[#7e22ce]',
         (status === 'Draft' || status === 'In progress') && 'bg-[#fff7ed] text-[#ea580c]',
@@ -358,6 +359,7 @@ const AUDIT_STATUS_KEYS: Record<string, string> = {
   Draft: 'draft',
   'Under review': 'underReview',
   Planned: 'planned',
+  Approved: 'approved',
   'In progress': 'inProgress',
   Completed: 'completed',
 }

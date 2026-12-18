@@ -25,6 +25,7 @@ import {
   FileTextIcon,
   HistoryIcon,
   MenuRowsIcon,
+  StatusChangedIcon,
   SearchIcon,
   SuccessCircleIcon,
 } from '@/components/icons'
@@ -78,6 +79,7 @@ const PIPELINE_STAGES: AuditPlanStatus[] = [
   'Draft',
   'Under review',
   'Planned',
+  'Approved',
   'In progress',
   'Completed',
 ]
@@ -115,6 +117,7 @@ export function CabAuditSchedulePage() {
     () => ({
       Draft: allPlans.filter((p) => p.status === 'Draft').length,
       Planned: allPlans.filter((p) => p.status === 'Planned').length,
+      Approved: allPlans.filter((p) => p.status === 'Approved').length,
       'In progress': allPlans.filter((p) => p.status === 'In progress').length,
       Completed: allPlans.filter((p) => p.status === 'Completed').length,
     }),
@@ -304,6 +307,15 @@ export function CabAuditSchedulePage() {
       iconColor: 'text-[#b45309]',
     },
     {
+      key: 'Approved' as const,
+      label: t('cab.auditSchedule.kpi.approved.label', 'Approved by the client'),
+      sub: t('cab.auditSchedule.kpi.approved.sub', 'Agreed plan, not started yet'),
+      count: counts.Approved,
+      icon: StatusChangedIcon,
+      iconBg: 'bg-[#ccfbf1]',
+      iconColor: 'text-[#0f766e]',
+    },
+    {
       key: 'In progress' as const,
       label: t('cab.auditSchedule.kpi.inProgress.label', 'In execution'),
       sub: t('cab.auditSchedule.kpi.inProgress.sub', 'On-site checklists active'),
@@ -402,8 +414,8 @@ export function CabAuditSchedulePage() {
           </div>
         </div>
 
-        {/* 4 iCASCO KPI Summary Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* iCASCO KPI Summary Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {kpiCards.map((card) => {
             const isSelected = selectedStatus === card.key
             return (
@@ -522,6 +534,7 @@ export function CabAuditSchedulePage() {
                     { value: 'All', label: t('cab.auditSchedule.filters.allStatuses', 'All statuses') },
                     { value: 'Draft', label: auditStatusLabel(t, 'Draft') },
                     { value: 'Planned', label: auditStatusLabel(t, 'Planned') },
+                    { value: 'Approved', label: auditStatusLabel(t, 'Approved') },
                     { value: 'In progress', label: auditStatusLabel(t, 'In progress') },
                     { value: 'Under review', label: auditStatusLabel(t, 'Under review') },
                     { value: 'Completed', label: auditStatusLabel(t, 'Completed') },

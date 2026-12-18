@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { valueLabel } from '@/components/cab/auditPlanning/displayValue'
-import { Checkbox } from '@/components/ui/Checkbox'
-import { SelectField } from '@/components/ui/Select'
 import type {
   AuditExecutionData,
-  AuditPlan,
   ChecklistItem,
   ChecklistResultValue,
 } from '@/lib/api/cabAuditPlanningApi'
@@ -17,8 +14,6 @@ import {
 import {
   ExecutionGateFooter,
   IcascoFileDropzone,
-  IsoDateField,
-  formatIcascoDate,
 } from '@/components/cab/auditPlanning/shared'
 import { RESULT_LABEL_KEYS } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
 import { cn } from '@/lib/utils'
@@ -42,37 +37,25 @@ export function isAuditedResult(result: ChecklistResultValue) {
 }
 
 interface ExecutionConductStepProps {
-  plan: AuditPlan
   execution: AuditExecutionData
   totalItems: number
   auditedItems: number
   nonconformingItems: number
-  daysSpent: number
   onUpdateItem: (sectionId: string, itemId: string, patch: Partial<ChecklistItem>) => void
   onMarkAllConforming: (sectionId: string) => void
   /** Opens the Add finding form bound to this audit and checklist item. */
   onRaiseFinding: (sectionId: string, itemId: string) => void
-  onAddTimeEntry: (entry: {
-    auditor: string
-    date: string
-    hours: number
-    activity: string
-    remote: boolean
-  }) => void
   onComplete: () => void
 }
 
 export function ExecutionConductStep({
-  plan,
   execution,
   totalItems,
   auditedItems,
   nonconformingItems,
-  daysSpent,
   onUpdateItem,
   onMarkAllConforming,
   onRaiseFinding,
-  onAddTimeEntry,
   onComplete,
 }: ExecutionConductStepProps) {
   const { t } = useTranslation()
@@ -83,13 +66,6 @@ export function ExecutionConductStep({
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'unaudited' | 'nonconforming'>('all')
   const [expandedGuidance, setExpandedGuidance] = useState<Record<string, boolean>>({ 's1-1': true })
-
-  // Time spent form
-  const [timeAuditor, setTimeAuditor] = useState(plan.leadAuditor)
-  const [timeDate, setTimeDate] = useState(plan.proposedStartDate)
-  const [timeHours, setTimeHours] = useState(8)
-  const [timeActivity, setTimeActivity] = useState(() => t('execution.time.activityPlaceholder'))
-  const [timeRemote, setTimeRemote] = useState(false)
 
   const activeSection = useMemo(
     () => execution.checklists.find((c) => c.id === activeChecklistId) || execution.checklists[0] || null,
@@ -403,145 +379,6 @@ export function ExecutionConductStep({
             </div>
           </>
         )}
-      </section>
-
-      {/* Time Spent Card */}
-      <section className="space-y-4 rounded-[12px] border border-[#ececec] bg-white p-5 shadow-none">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-[15px] font-bold text-neutral-900">{t('execution.time.title')}</h3>
-            <p className="mt-0.5 text-[12px] text-neutral-500">{t('execution.time.description')}</p>
-          </div>
-          <div className="flex items-center gap-4 text-[13px]">
-            <span className="text-neutral-600">
-              <strong className="text-neutral-900">{t('execution.time.actual', { days: daysSpent })}</strong>
-            </span>
-            <span className="text-neutral-600">
-              <strong className="text-[#1236a3]">{t('execution.time.planned', { days: plan.reviewedDurationDays })}</strong>
-            </span>
-          </div>
-        </div>
-
-        {execution.timeSpent.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-[#e2e2e2] bg-[#f9fafc] py-4 text-center text-[13px] text-neutral-400">
-            {t('execution.time.notStarted')}
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-[8px] border border-[#ececec]">
-            <table className="w-full border-collapse text-start text-[14px]">
-              <thead>
-                <tr className="bg-[#1236a3] text-white">
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.auditor')}</th>
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.date')}</th>
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.hoursLabel')}</th>
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.activity')}</th>
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.mode')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f0f0f0]">
-                {execution.timeSpent.map((entry, idx) => (
-                  <tr
-                    key={entry.id}
-                    className={cn(
-                      'transition-colors hover:bg-[#e8edfc]/40',
-                      idx % 2 === 1 ? 'bg-[#f9fafc]' : 'bg-white',
-                    )}
-                  >
-                    <td className="px-4 py-3.5 text-start text-[14px] font-medium text-neutral-900">
-                      {entry.auditor}
-                    </td>
-                    <td className="px-4 py-3.5 text-start text-[13px] text-neutral-600" dir="ltr">
-                      {formatIcascoDate(entry.date)}
-                    </td>
-                    <td className="px-4 py-3.5 text-start text-[13px] font-semibold text-primary">
-                      {entry.hours} h
-                    </td>
-                    <td className="px-4 py-3.5 text-start text-[14px] text-neutral-800">
-                      {entry.activity}
-                    </td>
-                    <td className="px-4 py-3.5 text-start">
-                      <span
-                        className={cn(
-                          'inline-flex items-center justify-center rounded-[4px] px-2.5 py-0.5 text-[12px] font-medium',
-                          entry.remote
-                            ? 'bg-[#e8edfc] text-primary'
-                            : 'bg-[#ecfdf5] text-[#16a34a]',
-                        )}
-                      >
-                        {t(entry.remote ? 'execution.time.remote' : 'execution.time.onSite')}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (timeHours <= 0) return
-            onAddTimeEntry({
-              auditor: timeAuditor,
-              date: timeDate,
-              hours: timeHours,
-              activity: timeActivity,
-              remote: timeRemote,
-            })
-          }}
-          className="grid grid-cols-1 gap-3 border-t border-[#f0f0f0] pt-4 sm:grid-cols-12 sm:items-end"
-        >
-          <div className="sm:col-span-3">
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.time.auditor')}</label>
-            <SelectField
-              value={timeAuditor}
-              onChange={setTimeAuditor}
-              options={plan.auditTeam}
-              className="h-10"
-            />
-          </div>
-
-          <div className="sm:col-span-3">
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.time.date')}</label>
-            <IsoDateField value={timeDate} onChange={setTimeDate} className="[&_button]:h-10" />
-          </div>
-
-          <div className="sm:col-span-1">
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.time.hoursLabel')}</label>
-            <input
-              type="number"
-              step="0.5"
-              min="0.5"
-              value={timeHours}
-              onChange={(e) => setTimeHours(parseFloat(e.target.value) || 0)}
-              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] px-2.5 text-[13px]"
-            />
-          </div>
-
-          <div className="sm:col-span-3">
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.time.activity')}</label>
-            <input
-              type="text"
-              value={timeActivity}
-              onChange={(e) => setTimeActivity(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] px-3 text-[13px]"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 sm:col-span-2">
-            <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-neutral-700">
-              <Checkbox checked={timeRemote} onChange={() => setTimeRemote((prev) => !prev)} />
-              <span>{t('execution.time.remoteLabel')}</span>
-            </label>
-            <button
-              type="submit"
-              className="h-10 whitespace-nowrap rounded-[8px] bg-[#1236a3] px-3.5 text-[13px] font-semibold text-white hover:bg-[#0e2a80]"
-            >
-              {t('execution.time.add')}
-            </button>
-          </div>
-        </form>
       </section>
 
       {/* To complete this step */}

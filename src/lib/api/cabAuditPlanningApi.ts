@@ -1,6 +1,6 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { isAuditClientSession } from '@/lib/authStorage'
-import { mirrorExecution } from '@/lib/api/auditExecutionApi'
+import { fetchExecutionWorkspaces } from '@/lib/api/auditExecutionApi'
 import { hydrateAuditStore } from '@/lib/api/auditStore'
 import { getCountryOptions } from '@/lib/countries'
 import {
@@ -11,6 +11,7 @@ import {
   type BackendPlan,
   type BackendPlanList,
   type PlanContext,
+  type PlanningWorkspace,
 } from './auditPlanMapping'
 import type { StageReportState } from './stageReport'
 
@@ -22,7 +23,17 @@ export type AuditStageType =
   | 'Recertification'
   | 'Special Audit'
 
-export type AuditPlanStatus = 'Draft' | 'Planned' | 'In progress' | 'Under review' | 'Completed'
+/**
+ * Where the plan is in its life. `Approved` is the service's CLIENT_ACKNOWLEDGED: the client has
+ * approved the version that was sent, so the plan is agreed but not started yet.
+ */
+export type AuditPlanStatus =
+  | 'Draft'
+  | 'Planned'
+  | 'Approved'
+  | 'In progress'
+  | 'Under review'
+  | 'Completed'
 
 export interface AuditTeamMember {
   id: string
@@ -53,6 +64,11 @@ export interface SiteAllocation {
   siteAddress: string
   /** The application branch this site is, when it was taken from the application. */
   applicationBranchId?: string | null
+  /**
+   * When the CAB confirmed this site allocation. A site that merely arrived with the application is not
+   * an allocated one, so the site step is only complete once this is set.
+   */
+  confirmedAt?: string
 }
 
 export interface RemoteActivities {
@@ -150,7 +166,7 @@ export interface DailyWrapUp {
 export interface AuditExecutionData {
   /** False until the team presses "Start execution" on the start screen. */
   started: boolean
-  activeStep: 1 | 2 | 3 | 4 | 5 | 6
+  activeStep: 1 | 2 | 3 | 4 | 5 | 6 | 7
   completedSteps: number[]
   preparation: {
     agreementId: string
@@ -378,8 +394,22 @@ async function loadPlans(): Promise<AuditPlan[]> {
   const path = servicePath()
   if (cache && cache.path === path && Date.now() - cache.at < CACHE_MS) return cache.plans
   loading ??= (async () => {
-    const [list] = await Promise.all([authorizedRequest<BackendPlanList>(`${path}?limit=100&details=true`), hydrateAuditStore()])
-    const plans = list.items.map((plan) => planFromBackend(plan, {}, planContext))
+    const [list, , workspaces] = await Promise.all([
+      authorizedRequest<BackendPlanList>(`${path}?limit=100&details=true`),
+      hydrateAuditStore(),
+      fetchExecutionWorkspaces(),
+    ])
+    const plans = list.items.map((plan) => {
+      const workspace = workspaces[plan.id]
+      return planFromBackend(
+        plan,
+        {
+          execution: executionFromWorkspace(workspace) ?? undefined,
+          planning: (workspace as { planning?: PlanningWorkspace } | undefined)?.planning,
+        },
+        planContext,
+      )
+    })
     cache = { path, at: Date.now(), plans }
     return plans
   })().finally(() => {
@@ -436,6 +466,31 @@ function normalizeExecution(execution: AuditExecutionData): AuditExecutionData {
 }
 
 /**
+ * A saved execution workspace as a full execution: every section is filled out against a fresh one, so
+ * a workspace written by an older build (or a partial one) still loads instead of breaking the page.
+ * The plan's own server fields (sent, acknowledged) still win over what the workspace remembers.
+ */
+function executionFromWorkspace(raw: unknown): AuditExecutionData | null {
+  if (!raw || typeof raw !== 'object') return null
+  const stored = ((raw as { data?: unknown }).data ?? raw) as Partial<AuditExecutionData>
+  const base = buildDefaultExecution()
+  return {
+    ...base,
+    ...stored,
+    started: typeof stored.started === 'boolean' ? stored.started : (stored.completedSteps?.length ?? 0) > 0,
+    activeStep: stored.activeStep ?? base.activeStep,
+    completedSteps: stored.completedSteps ?? base.completedSteps,
+    preparation: { ...base.preparation, ...stored.preparation },
+    openingMeeting: { ...base.openingMeeting, ...stored.openingMeeting },
+    checklists: stored.checklists ?? base.checklists,
+    timeSpent: stored.timeSpent ?? base.timeSpent,
+    teamReview: { ...base.teamReview, ...stored.teamReview },
+    closingMeeting: { ...base.closingMeeting, ...stored.closingMeeting },
+    report: { ...base.report, ...stored.report },
+  }
+}
+
+/**
  * Saves changes to a plan. The fields the service stores are sent in one update (only the ones
  * that changed); setting the status to "Planned" sends the plan to the client; everything else
  * is kept in this browser. Rejects with the service's message when it refuses a change.
@@ -446,11 +501,6 @@ export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string })
   if (!existing) throw new Error('Audit plan not found.')
 
   if (!isAuditClientSession()) {
-    // The service checks the execution first: when it refuses (e.g. an NC item without a finding), nothing is kept.
-    if (patch.execution?.started) {
-      const closing = patch.execution.completedSteps.includes(6) && !existing.execution.completedSteps.includes(6)
-      await mirrorExecution(existing.id, patch.execution, closing)
-    }
     const changes = changedFields(payloadFromPlan({ ...existing, ...patch } as AuditPlan), payloadFromPlan(existing))
     if (Object.keys(changes).length) {
       await authorizedRequest(`/cab/audit-plans/${existing.id}`, { method: 'PATCH', body: JSON.stringify(changes) })

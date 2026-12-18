@@ -13,6 +13,7 @@ import {
   type ChecklistItem,
   type ChecklistResultValue,
 } from '@/lib/api/cabAuditPlanningApi'
+import { closeExecution, saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
 import {
   countFindingsRaised,
   findChecklistItem,
@@ -33,6 +34,7 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { ExecutionPreparationStep } from '@/components/cab/auditPlanning/ExecutionPreparationStep'
 import { ExecutionConductStep } from '@/components/cab/auditPlanning/ExecutionConductStep'
+import { ExecutionTimeSpentStep } from '@/components/cab/auditPlanning/ExecutionTimeSpentStep'
 import {
   ExecutionOpeningStep,
   ExecutionTeamReviewStep,
@@ -42,15 +44,16 @@ import {
 import { ROUTES } from '@/lib/routes'
 import { StandardChip } from '@/components/ui/StandardChip'
 
-type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6
+type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 const EXECUTION_STEPS: Array<{ id: ExecutionStep; labelKey: string; label: string }> = [
   { id: 1, labelKey: 'execution.steps.1', label: 'Preparation' },
   { id: 2, labelKey: 'execution.steps.2', label: 'Opening meeting' },
   { id: 3, labelKey: 'execution.steps.3', label: 'Conduct' },
-  { id: 4, labelKey: 'execution.steps.4', label: 'Team review' },
-  { id: 5, labelKey: 'execution.steps.5', label: 'Closing meeting' },
-  { id: 6, labelKey: 'execution.steps.6', label: 'Report' },
+  { id: 4, labelKey: 'execution.steps.4', label: 'Time spent' },
+  { id: 5, labelKey: 'execution.steps.5', label: 'Team review' },
+  { id: 6, labelKey: 'execution.steps.6', label: 'Closing meeting' },
+  { id: 7, labelKey: 'execution.steps.7', label: 'Report' },
 ]
 
 function formatDisplayDate(iso: string) {
@@ -122,18 +125,28 @@ export function CabAuditExecutionPage() {
     statusOverride?: AuditPlan['status'],
   ) => {
     if (!plan) return
+    const previous = executionRef.current ?? execution
     executionRef.current = nextExecution
     setExecution(nextExecution)
     try {
-      const updated = await saveAuditPlan({
-        id: plan.id,
-        planNumber: plan.planNumber,
-        status: statusOverride ?? plan.status,
-        execution: nextExecution,
-      })
-      setPlan((prev) => (prev ? { ...prev, status: updated.status } : updated))
+      // The page state is stored in the plan's execution workspace: the plan update has no field for it
+      // and is refused once the client has approved the plan.
+      await saveExecutionWorkspace(plan.id, nextExecution)
+      const reportClosed = nextExecution.completedSteps.includes(7) && !(previous?.completedSteps ?? []).includes(7)
+      if (reportClosed) await closeExecution(plan.id)
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
+      return
+    }
+    if (statusOverride && statusOverride !== plan.status) {
+      try {
+        const updated = await saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, status: statusOverride })
+        setPlan((prev) => (prev ? { ...prev, status: updated.status } : updated))
+      } catch {
+        toast.error(
+          t('execution.statusNotSaved', 'The work was saved, but the plan status could not be updated.'),
+        )
+      }
     }
   }
 
@@ -479,15 +492,22 @@ export function CabAuditExecutionPage() {
 
             {activeStep === 3 && (
               <ExecutionConductStep
-                plan={plan}
                 execution={execution}
                 totalItems={totalItems}
                 auditedItems={auditedItems}
                 nonconformingItems={nonconformingItems}
-                daysSpent={daysSpent}
                 onUpdateItem={handleUpdateChecklistItem}
                 onMarkAllConforming={handleMarkAllConforming}
                 onRaiseFinding={handleRaiseFinding}
+                onComplete={() => completeStep(3, 4)}
+              />
+            )}
+
+            {activeStep === 4 && (
+              <ExecutionTimeSpentStep
+                plan={plan}
+                execution={execution}
+                daysSpent={daysSpent}
                 onAddTimeEntry={(entry) => {
                   void persistExecution({
                     ...execution,
@@ -495,32 +515,32 @@ export function CabAuditExecutionPage() {
                   })
                   showToast(t('execution.time.added'))
                 }}
-                onComplete={() => completeStep(3, 4)}
-              />
-            )}
-
-            {activeStep === 4 && (
-              <ExecutionTeamReviewStep
-                plan={plan}
-                execution={execution}
-                nonconformingItems={nonconformingItems}
-                onUpdateExecution={(next) => void persistExecution(next)}
                 onComplete={() => completeStep(4, 5)}
               />
             )}
 
             {activeStep === 5 && (
-              <ExecutionClosingStep
+              <ExecutionTeamReviewStep
                 plan={plan}
                 execution={execution}
                 nonconformingItems={nonconformingItems}
-                daysSpent={daysSpent}
                 onUpdateExecution={(next) => void persistExecution(next)}
                 onComplete={() => completeStep(5, 6)}
               />
             )}
 
             {activeStep === 6 && (
+              <ExecutionClosingStep
+                plan={plan}
+                execution={execution}
+                nonconformingItems={nonconformingItems}
+                daysSpent={daysSpent}
+                onUpdateExecution={(next) => void persistExecution(next)}
+                onComplete={() => completeStep(6, 7)}
+              />
+            )}
+
+            {activeStep === 7 && (
               <ExecutionReportStep
                 execution={execution}
                 planNumber={plan.planNumber}
@@ -530,7 +550,7 @@ export function CabAuditExecutionPage() {
                 findingsCount={countFindingsRaised(execution)}
                 daysSpent={daysSpent}
                 onUpdateExecution={(next) => void persistExecution(next)}
-                onComplete={() => completeStep(6)}
+                onComplete={() => completeStep(7)}
               />
             )}
           </>

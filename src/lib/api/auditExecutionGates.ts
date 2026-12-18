@@ -122,6 +122,11 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
   }
 
   if (step === 4) {
+    // Time spent is its own step now: it is recorded here, so it is required here.
+    if (execution.timeSpent.length === 0) blockers.push({ code: 'noTimeRecorded' })
+  }
+
+  if (step === 5) {
     const tr = execution.teamReview
     if (tr.dailyWrapUps.length === 0) blockers.push({ code: 'noWrapUp' })
     if (!tr.gradingConsensus) blockers.push({ code: 'noConsensus' })
@@ -129,17 +134,16 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
     if (ncOpen > 0) blockers.push({ code: 'ncWithoutFinding', count: ncOpen })
   }
 
-  if (step === 5) {
+  if (step === 6) {
     const cm = execution.closingMeeting
     if (!cm.findingsPresented) blockers.push({ code: 'findingsNotPresented' })
     if (!cm.clientPosition) blockers.push({ code: 'noClientPosition' })
     if (!cm.attendees.some((a) => a.organization === 'Client' && Boolean(a.signatureValue))) {
       blockers.push({ code: 'noClosingSignature' })
     }
-    if (execution.timeSpent.length === 0) blockers.push({ code: 'noTimeRecorded' })
   }
 
-  if (step === 6) {
+  if (step === 7) {
     if (!execution.completedSteps.includes(2)) blockers.push({ code: 'reportNotOpen' })
   }
 
@@ -178,7 +182,7 @@ export function applyStepCompletion(
     ? execution.completedSteps
     : ([...execution.completedSteps, step] as AuditExecutionData['completedSteps'])
   const next: AuditExecutionData = { ...execution, completedSteps, activeStep: (nextStep ?? step) as AuditExecutionData['activeStep'] }
-  if (step === 6) {
+  if (step === 7) {
     next.report = { ...execution.report, handoffReady: true }
   }
   return { ok: true, blockers: [], next }

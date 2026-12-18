@@ -110,19 +110,6 @@ export function ExecutionPreparationStep({
               >
                 {t('execution.preparation.openAgreementWithId', { reference: preparation.agreementId })}
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  updatePrep({
-                    agreementActive: true,
-                    planSentToClient: true,
-                    planConfirmedByClient: true,
-                  })
-                }
-                className="rounded-[6px] border border-[#fecaca] bg-white px-3 py-1 text-[12px] font-semibold text-[#b91c1c] hover:bg-[#fee2e2]"
-              >
-                {t('execution.preparation.markAgreementDemo')}
-              </button>
             </div>
           </div>
         )}

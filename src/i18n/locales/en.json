@@ -2810,6 +2810,7 @@
   },
   "execution": {
     "title": "Audit execution",
+    "statusNotSaved": "The work was saved, but the plan status could not be updated.",
     "stepCompleted": "{{step}} completed.",
     "readyToComplete": "All gates are met. You can complete this step.",
     "stepDone": "{{step}} is completed. Reopen it to change its data.",
@@ -2817,9 +2818,10 @@
       "1": "Preparation",
       "2": "Opening meeting",
       "3": "Conduct",
-      "4": "Team review",
-      "5": "Closing meeting",
-      "6": "Report"
+      "4": "Time spent",
+      "5": "Team review",
+      "6": "Closing meeting",
+      "7": "Report"
     },
     "breadcrumb": {
       "applicationHub": "Application Hub",
@@ -2970,6 +2972,7 @@
       "preparation": "Confirm the plan, the agreement and the team, review the client documents and assign the checklists.",
       "opening": "Confirm the agenda and confidentiality, test the remote tools and record who attended.",
       "conduct": "Fill the checklists with results and evidence, take photos and raise findings.",
+      "timeSpent": "Record each auditor's hours per day and compare them with the planned audit days before you move on.",
       "teamReview": "Record the daily wrap-ups and agree the grading of the findings.",
       "closing": "Present the findings, record the client's position, the response deadline and the signatures.",
       "report": "The stage report is generated from the audit, reviewed, approved and issued to the client."
@@ -3018,7 +3021,16 @@
       "onSite": "On-site",
       "remoteLabel": "Remote",
       "add": "Add time",
-      "added": "Time entry recorded."
+      "added": "Time entry recorded.",
+      "recordedLabel": "Recorded",
+      "plannedLabel": "Planned",
+      "remainingLabel": "Remaining",
+      "remainingHint": "of the planned audit days",
+      "overHint": "over the planned days",
+      "perAuditor": "Days per auditor",
+      "daysUnit": "days",
+      "hoursTotal": "{{hours}} hours recorded",
+      "reviewedDuration": "of the reviewed audit duration"
     },
     "teamReview": {
       "findingsTitle": "Findings raised",
@@ -4256,6 +4268,7 @@
         "draft": "Draft",
         "inProgress": "In progress",
         "planned": "Planned",
+        "approved": "Approved by the client",
         "underReview": "Under review"
       },
       "stepper": {
@@ -4374,6 +4387,10 @@
           "label": "Planned audits",
           "sub": "Confirmed & ready to start"
         },
+        "approved": {
+          "label": "Approved by the client",
+          "sub": "Agreed plan, not started yet"
+        },
         "showAll": "Show all"
       },
       "pagination": {
@@ -4476,6 +4493,8 @@
       },
       "site": {
         "addAuditor": "+ Add on-site auditor",
+        "unconfirmed": "Not confirmed yet",
+        "confirmFailed": "The site details were saved, but the allocation was not confirmed. Try again.",
         "address": "Site address *",
         "code": "Site code *",
         "continue": "Save & continue to Review & send →",

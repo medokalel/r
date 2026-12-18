@@ -218,7 +218,7 @@ export function ExecutionTeamReviewStep({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.4')}</h2>
+        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.5')}</h2>
         <p className="mt-0.5 text-[13px] text-neutral-500">{t('execution.stepHints.teamReview')}</p>
       </div>
 
@@ -349,7 +349,7 @@ export function ExecutionTeamReviewStep({
       {/* To complete this step */}
       <ExecutionGateFooter
         blockers={blockers}
-        completeLabel={t('execution.complete', { step: t('execution.steps.4') })}
+        completeLabel={t('execution.complete', { step: t('execution.steps.5') })}
         onComplete={onComplete}
       />
     </div>
@@ -393,7 +393,7 @@ export function ExecutionClosingStep({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.5')}</h2>
+        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.6')}</h2>
         <p className="mt-0.5 text-[13px] text-neutral-500">{t('execution.stepHints.closing')}</p>
       </div>
 
@@ -519,7 +519,7 @@ export function ExecutionClosingStep({
       {/* To complete this step */}
       <ExecutionGateFooter
         blockers={blockers}
-        completeLabel={t('execution.complete', { step: t('execution.steps.5') })}
+        completeLabel={t('execution.complete', { step: t('execution.steps.6') })}
         onComplete={onComplete}
       />
     </div>
@@ -563,7 +563,7 @@ export function ExecutionReportStep({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.6')}</h2>
+        <h2 className="text-[20px] font-bold text-neutral-900">{t('execution.steps.7')}</h2>
         <p className="mt-0.5 text-[13px] text-neutral-500">{t('execution.stepHints.report')}</p>
       </div>
 
