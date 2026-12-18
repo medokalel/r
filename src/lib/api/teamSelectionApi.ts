@@ -4,7 +4,6 @@ import {
   saveAuditPlan,
   type AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
-import { savePlanningWorkspace } from '@/lib/api/auditExecutionApi'
 import {
   DEFAULT_SETTINGS,
   ISSUE_CATALOG,
@@ -147,13 +146,6 @@ export interface PlanTeam {
   confirmed: boolean
   confirmedAt: string | null
   confirmedBy: string | null
-  /**
-   * False when the confirmation could not be written to the plan's workspace: it is still recorded in
-   * this browser, but another machine will not see it until a later save succeeds.
-   */
-  confirmationPersisted?: boolean
-  /** Why the workspace write failed, when it did (the service's status and message). */
-  confirmationError?: string
   members: PlanAssignment[]
   context: PublicTeamContext
   validation: TeamValidation
@@ -478,25 +470,7 @@ export async function confirmPlanTeam(
     details: { team: nextTeam, warnings: validation.warningCount, ...(note ? { note } : {}) },
   })
   persistStore()
-  // The plan has no field for it, so the confirmation goes to the plan's workspace: that is what the
-  // team step reads, and it is what makes the confirmation survive a reload on another machine.
-  // The confirmation itself has already happened, so a failure here is reported, never thrown.
-  const confirmation = store.confirmations[plan.id]
-  let confirmationPersisted = true
-  let confirmationError: string | undefined
-  try {
-    await savePlanningWorkspace(plan.id, {
-      teamConfirmedAt: confirmation.at,
-      teamConfirmedBy: confirmation.by,
-    })
-  } catch (error) {
-    confirmationPersisted = false
-    const status = (error as { status?: number }).status
-    const message = error instanceof Error ? error.message : ''
-    confirmationError = [status ? `HTTP ${status}` : '', message].filter(Boolean).join(' ')
-  }
-  const described = await describePlanTeam(updated)
-  return { ...described, confirmationPersisted, ...(confirmationError ? { confirmationError } : {}) }
+  return describePlanTeam(updated)
 }
 
 export async function listTeamExceptions(
@@ -686,8 +660,8 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
         clientName: plan.clientName,
         start: plan.proposedStartDate,
         end: plan.proposedEndDate || plan.proposedStartDate,
-        // Same rule as the Build Audit Plan page: only a confirmation recorded for this plan counts.
-        confirmed: Boolean(plan.teamConfirmedAt),
+        // Same rule as the Build Audit Plan page: a saved team confirmation, or the plan's own flag.
+        confirmed: Boolean(store.confirmations[plan.id]) || (plan.teamConfirmed ?? plan.status !== 'Draft'),
       })
     }
   }
