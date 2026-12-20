@@ -162,7 +162,7 @@ export function AccreditationHeader({
 
         <HeaderDivider className="hidden xs:block" />
 
-        <div className="hidden xs:block">
+        <div className="hidden xs:flex items-center">
           <LanguageToggle variant="icon" showChevron={false} />
         </div>
 

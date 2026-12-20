@@ -111,7 +111,7 @@ export function CabHeader({
 
         <HeaderDivider className="hidden min-[400px]:block" />
 
-        <div className="hidden min-[400px]:block">
+        <div className="hidden min-[400px]:flex items-center">
           <LanguageToggle variant="icon" showChevron={false} />
         </div>
 
