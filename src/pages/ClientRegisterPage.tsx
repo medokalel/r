@@ -389,7 +389,7 @@ export function ClientRegisterPage() {
                       <td className="px-4 py-4 font-medium text-[15px] text-neutral-900">{client.name}</td>
                       <td className="px-4 py-4 text-[14px] text-neutral-700">{client.city || '—'}</td>
                       <td className="px-4 py-4 text-start">
-                        <p className="text-[14px] font-medium text-neutral-900">{client.contactName || '—'}</p>
+                        {client.contactName && <p className="text-[14px] font-medium text-neutral-900">{client.contactName}</p>}
                         <p className="text-[13px] text-neutral-500" dir="ltr">
                           {client.contactEmail || '—'}
                         </p>
@@ -476,7 +476,7 @@ export function ClientRegisterPage() {
                     </span>
                   </div>
                   <p className="mt-2 text-[14px] font-medium text-neutral-900">{client.name}</p>
-                  <p className="text-[13px] text-neutral-500">{client.contactName}</p>
+                  {client.contactName && <p className="text-[13px] text-neutral-500">{client.contactName}</p>}
                   <p className="text-[13px] text-neutral-500" dir="ltr">
                     {client.contactEmail}
                   </p>

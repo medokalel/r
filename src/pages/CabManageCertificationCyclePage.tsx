@@ -10,6 +10,7 @@ import { CertificationLifecycleBadge } from '@/components/dashboard/cab/Certific
 import { SectionCard } from '@/components/dashboard/cab/ReviewPrimitives'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { CycleDetailTabs, type CycleDetailTab } from '@/components/dashboard/cab/CycleDetailTabs'
 import {
   AddCircleIcon,
   AppIcon,
@@ -32,7 +33,7 @@ import {
   type CertificationCycleEvent,
   type CertificationCycleRecordGroup,
 } from '@/lib/api/cabCertificationApi'
-import { ROUTES } from '@/lib/routes'
+import { ROUTES, cabBuildAuditPlanPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
 /** Same breadcrumb chevron used across every CAB page (e.g. CabCertificationCyclesPage). */
@@ -492,12 +493,7 @@ export function CabManageCertificationCyclePage() {
         </CabTourStep>
 
         {tab !== 'cycle' ? (
-          <section className="flex min-h-40 flex-col items-center justify-center rounded-[16px] border border-dashed border-neutral-200 bg-white px-6 text-center">
-            <p className="text-[14px] font-semibold text-neutral-900">{tabLabels[tab]}</p>
-            <p className="mt-1 text-[13px] text-neutral-500">
-              {t('cab.certification.tabComingSoon', 'This section is coming soon.')}
-            </p>
-          </section>
+          <CycleDetailTabs cycleId={cycle.id} tab={tab as CycleDetailTab} />
         ) : (
           <>
             <CabTourStep steps={tourSteps} stepId="manage-cycle-current-status">
@@ -564,7 +560,7 @@ export function CabManageCertificationCyclePage() {
                         <Field label={t('cab.manageCycle.fields.responsibleCoordinator', 'Responsible coordinator')}>
                           <span className="inline-flex items-center gap-1.5">
                             <AppIcon icon={UserIcon} size={16} className="text-neutral-400" />
-                            {nextEvent.responsibleCoordinator}
+                            {nextEvent.responsibleCoordinator || t('cab.manageCycle.notAssigned', 'Not assigned')}
                           </span>
                         </Field>
                         <Field label={t('cab.certification.table.status', 'Status')}>
@@ -582,12 +578,21 @@ export function CabManageCertificationCyclePage() {
                       </div>
 
                       <div className="mt-5 flex flex-wrap gap-3">
-                        <Button variant="primary" size="sm" className="h-11">
-                          {t('cab.manageCycle.saveDraftEvent', 'Save draft event')}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="h-11"
+                          onClick={() => navigate(nextEvent.planId ? cabBuildAuditPlanPath(nextEvent.planId) : ROUTES.cabAuditPlanNew)}
+                        >
+                          {nextEvent.planId
+                            ? t('cab.manageCycle.openAuditPlan', 'Open audit plan')
+                            : t('cab.manageCycle.saveDraftEvent', 'Save draft event')}
                         </Button>
-                        <Button variant="outline" size="sm" className="h-11 bg-white">
-                          {t('cab.manageCycle.viewEventDetails', 'View event details')}
-                        </Button>
+                        {nextEvent.planId ? (
+                          <Button variant="outline" size="sm" className="h-11 bg-white" onClick={() => navigate(cabBuildAuditPlanPath(nextEvent.planId!))}>
+                            {t('cab.manageCycle.viewEventDetails', 'View event details')}
+                          </Button>
+                        ) : null}
                       </div>
                     </>
                   ) : (

@@ -109,6 +109,8 @@ export interface CabSetupForm {
   requireTechnicalReviewForExceptions: boolean
 
   // Screen 7 — marks
+  /** Logos the CAB can print on certificates (IAF, accreditation body, scheme mark...). */
+  certificateMarks: { id: string; name: string; url: string | null }[]
   accreditationMarkUrl: string | null
   schemeMarkUrl: string | null
   markReference: string
@@ -159,6 +161,7 @@ export const emptyCabSetupForm: CabSetupForm = {
   restrictApplicationsToScope: true,
   requireTechnicalReviewForExceptions: true,
 
+  certificateMarks: [],
   accreditationMarkUrl: null,
   schemeMarkUrl: null,
   markReference: '',

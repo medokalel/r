@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '@/components/dashboard/SectionHeading'
 import { CabDonutCard } from '@/components/dashboard/cab/CabDonutCard'
@@ -312,7 +313,7 @@ export function DocumentsStep({ form, onPatch }: DocumentsStepProps) {
                                 {t('common.view')}
                               </button>
                               <a
-                                href={doc.fileUrl}
+                                href={sameOriginUploadUrl(doc.fileUrl ?? "")}
                                 download={doc.fileName}
                                 target="_blank"
                                 rel="noopener"
@@ -498,7 +499,7 @@ function CategoryGroup({
                     <AppIcon icon={EyeIcon} size={18} />
                   </button>
                   <a
-                    href={doc.fileUrl}
+                    href={sameOriginUploadUrl(doc.fileUrl ?? "")}
                     download={doc.fileName}
                     target="_blank"
                     rel="noopener"

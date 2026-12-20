@@ -2,6 +2,7 @@ import type { EntityType } from '@/components/auth/EntityTypeOption'
 import type { CountryCode } from '@/lib/countries'
 import { getCountryCallingCode } from 'libphonenumber-js'
 import { apiRequest } from '@/lib/api/client'
+import { clearInviteToken, getInviteToken } from '@/lib/inviteToken'
 
 export type OrganizationType =
   | 'ACCREDITATION_BODY'
@@ -95,14 +96,21 @@ export async function uploadAuthorizationLetter(
   })
 }
 
+/** Public: the CAB behind an invite link. Rejects with ApiError 404 when the link is invalid or expired. */
+export async function getInviteInfo(token: string): Promise<{ cabName: string; logoUrl: string | null; expiresAt: string }> {
+  return apiRequest(`/auth/invite/${encodeURIComponent(token)}`)
+}
+
 export async function register(payload: RegisterPayload): Promise<{
   message: string
   userId: string
   organizationId: string
 }> {
-  return apiRequest('/auth/register', {
+  const inviteToken = getInviteToken()
+  const result = await apiRequest<{ message: string; userId: string; organizationId: string }>('/auth/register', {
     method: 'POST', 
     body: JSON.stringify({
+      ...(inviteToken ? { inviteToken } : {}),
       type: payload.entityType,
       email: payload.email,
       organizationName: payload.organizationName,
@@ -117,6 +125,8 @@ export async function register(payload: RegisterPayload): Promise<{
       confirmPassword: payload.confirmPassword,
     }),
   })
+  clearInviteToken()
+  return result
 }
 
 export async function login(

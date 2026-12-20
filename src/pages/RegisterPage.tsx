@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AccountRegisterFlow } from '@/components/auth/AccountRegisterFlow'
 import { AuditeeRegisterFlow } from '@/components/auth/auditee/AuditeeRegisterFlow'
 import { EntityTypeIcon } from '@/components/auth/EntityTypeIcon'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
+import { getInviteInfo } from '@/lib/api/authApi'
+import { clearInviteToken, rememberInviteToken } from '@/lib/inviteToken'
 
 type RegistrationType = 'ORGANIZATION' | 'AUDIT_CLIENT'
 
@@ -14,18 +16,54 @@ export function RegisterPage() {
   const [submitted, setSubmitted] = useState(false)
   const [registrationType, setRegistrationType] = useState<RegistrationType | null>(null)
 
+  // A CAB invite link (/register?invite=<token>): check it first. Valid -> remember it so the final register call
+  // links the client to that CAB. Invalid or expired -> a "page not found" screen asking for a new link.
+  const inviteToken = useSearchParams()[0].get('invite')
+  const [invite, setInvite] = useState<'checking' | 'valid' | 'invalid' | null>(inviteToken ? 'checking' : null)
+  const [cabName, setCabName] = useState('')
+  useEffect(() => {
+    if (!inviteToken) return
+    let alive = true
+    getInviteInfo(inviteToken)
+      .then((info) => {
+        if (!alive) return
+        rememberInviteToken(inviteToken)
+        setCabName(info.cabName)
+        setInvite('valid')
+      })
+      .catch(() => {
+        if (!alive) return
+        clearInviteToken()
+        setInvite('invalid')
+      })
+    return () => {
+      alive = false
+    }
+  }, [inviteToken])
+
   const backToRegistrationType = () => {
     setSubmitted(false)
     setRegistrationType(null)
   }
 
+  // An invite link is only ever for audit clients: skip the "audit client or organization" choice.
+  const type: RegistrationType | null = inviteToken ? 'AUDIT_CLIENT' : registrationType
+
   const registrationFlow =
-    registrationType === 'ORGANIZATION' ? (
+    invite === 'checking' ? (
+      <p className="text-body-2 text-neutral-500">{t('register.invite.checking')}</p>
+    ) : invite === 'invalid' ? (
+      <div className="w-full space-y-3 text-center" role="alert">
+        <p className="text-[64px] font-bold leading-none text-primary">404</p>
+        <h1 className="text-h1 text-neutral-900">{t('register.invite.notFoundTitle')}</h1>
+        <p className="text-body-2 text-neutral-500">{t('register.invite.notFoundBody')}</p>
+      </div>
+    ) : type === 'ORGANIZATION' ? (
       <AccountRegisterFlow
         onBackToRegistrationType={backToRegistrationType}
         onSubmittedChange={setSubmitted}
       />
-    ) : registrationType === 'AUDIT_CLIENT' ? (
+    ) : type === 'AUDIT_CLIENT' ? (
       <AuditeeRegisterFlow
         onBackToEntityType={backToRegistrationType}
         onSubmittedChange={setSubmitted}
@@ -60,8 +98,13 @@ export function RegisterPage() {
   return (
     <AuthLayout reverse contentClassName="!max-w-[780px]">
       <LanguageToggle variant="icon" className="mb-10" />
+      {invite === 'valid' && !submitted && (
+        <p className="mb-6 rounded-[var(--radius-sm)] bg-primary-subtle px-4 py-3 text-body-2 text-neutral-900">
+          {t('register.invite.registeringUnder', { cab: cabName })}
+        </p>
+      )}
       {registrationFlow}
-      {!submitted && (
+      {!submitted && invite !== 'checking' && (
         <p className="text-center text-body-2-medium text-neutral-500 mt-8">
           {t('auth.hasAccount')}{' '}
           <Link to="/login" className="text-body-2-semibold text-primary underline underline-offset-2">

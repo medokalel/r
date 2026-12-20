@@ -8,7 +8,7 @@ import {
 } from '@/components/dashboard/ClientQuotationDecisionDialog'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
-import { downloadRemoteFile } from '@/lib/downloadRemoteFile'
+import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -350,7 +350,7 @@ export function ClientQuotationDetailPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <a
-                        href={receiptFileUrl}
+                        href={sameOriginUploadUrl(receiptFileUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[13px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"

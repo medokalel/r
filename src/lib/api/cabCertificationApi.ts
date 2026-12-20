@@ -1,3 +1,7 @@
+import { ApiError } from '@/lib/api/client'
+import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { countryName } from '@/lib/countries'
+
 export type CertificationLifecycleStatus = 'active' | 'upcoming' | 'suspended' | 'expired'
 export type CertificationStageStatus = 'completed' | 'upcoming' | 'pending'
 
@@ -56,6 +60,8 @@ export interface CertificationCycleNextEvent extends CertificationCycleEvent {
   dueInDays: number
   responsibleCoordinator: string
   scheduled: boolean
+  /** The open audit plan for this event, if one exists. */
+  planId: string | null
   schedulingStatusLabel: string
 }
 
@@ -105,329 +111,173 @@ export interface CertificationCycleFilterParams {
   lifecycleStatus?: string
 }
 
-const MOCK_CYCLES: CertificationCycle[] = [
-  {
-    id: 'cyc-0001',
-    cycleId: 'CYC-0001',
-    applicationId: 'APP-0024',
-    clientId: 'CL-0001',
-    clientName: 'Al Noor Food Industries',
-    primaryContactName: 'Sara Ali',
-    primaryContactEmail: 'sara@alnoor.example',
-    country: 'Saudi Arabia',
-    certificateStandard: 'ISO 9001',
-    certificateStandardLabel: 'Quality Management Systems',
-    lifecycleStatus: 'active',
-    lifecycleStatusLabel: 'Active',
-    cycleStartDate: '10 Jan 2023',
-    cycleEndDate: '09 Jan 2026',
-    nextSurveillanceDue: '10 Jan 2026',
-    nextSurveillanceDueInDays: 120,
-    stages: [
-      { id: 'initial', label: 'Initial Certification', date: '10 Jan 2023', status: 'completed' },
-      { id: 'surveillance-1', label: 'Surveillance', date: '10 Jan 2024', status: 'completed' },
-      { id: 'surveillance-2', label: 'Next Surveillance', date: '10 Jan 2026', status: 'upcoming' },
-      { id: 'recertification', label: 'Recertification', date: '09 Jan 2026', status: 'pending' },
-    ],
-    upcomingActivities: [
-      { id: 'act-1', date: '10 Jan 2026', activity: 'Surveillance Audit', type: 'Audit', status: 'Planned' },
-      { id: 'act-2', date: '15 Dec 2025', activity: 'Audit Plan Due', type: 'Task', status: 'Open' },
-      { id: 'act-3', date: '01 Dec 2025', activity: 'Send Information Request', type: 'Task', status: 'Open' },
-    ],
-  },
-  {
-    id: 'cyc-0002',
-    cycleId: 'CYC-0002',
-    applicationId: 'APP-0031',
-    clientId: 'CLT-2025-0148',
-    clientName: 'GreenLeaf Pvt. Ltd.',
-    primaryContactName: 'Omar Khalid',
-    primaryContactEmail: 'omar@greenleaf.example',
-    country: 'United Arab Emirates',
-    certificateStandard: 'ISO 22000',
-    certificateStandardLabel: 'Food Safety Management Systems',
-    lifecycleStatus: 'upcoming',
-    lifecycleStatusLabel: 'Upcoming',
-    cycleStartDate: '02 Mar 2025',
-    cycleEndDate: '01 Mar 2028',
-    nextSurveillanceDue: '02 Mar 2026',
-    nextSurveillanceDueInDays: 165,
-    stages: [
-      { id: 'initial', label: 'Initial Certification', date: '02 Mar 2025', status: 'completed' },
-      { id: 'surveillance-1', label: 'Surveillance', date: '02 Mar 2026', status: 'upcoming' },
-      { id: 'surveillance-2', label: 'Surveillance', date: '02 Mar 2027', status: 'pending' },
-      { id: 'recertification', label: 'Recertification', date: '01 Mar 2028', status: 'pending' },
-    ],
-    upcomingActivities: [
-      { id: 'act-1', date: '02 Mar 2026', activity: 'Surveillance Audit', type: 'Audit', status: 'Planned' },
-    ],
-  },
-  {
-    id: 'cyc-0003',
-    cycleId: 'CYC-0003',
-    applicationId: 'APP-0019',
-    clientId: 'CL-0019',
-    clientName: 'Apex Health Systems',
-    primaryContactName: 'Mohammed Khan',
-    primaryContactEmail: 'mkhan@apexhealth.example',
-    country: 'Egypt',
-    certificateStandard: 'ISO 13485',
-    certificateStandardLabel: 'Medical Devices Quality Management',
-    lifecycleStatus: 'suspended',
-    lifecycleStatusLabel: 'Suspended',
-    cycleStartDate: '20 Jan 2022',
-    cycleEndDate: '19 Jan 2025',
-    nextSurveillanceDue: '20 Jan 2025',
-    nextSurveillanceDueInDays: -14,
-    stages: [
-      { id: 'initial', label: 'Initial Certification', date: '20 Jan 2022', status: 'completed' },
-      { id: 'surveillance-1', label: 'Surveillance', date: '20 Jan 2023', status: 'completed' },
-      { id: 'surveillance-2', label: 'Surveillance', date: '20 Jan 2024', status: 'completed' },
-      { id: 'recertification', label: 'Recertification', date: '19 Jan 2025', status: 'upcoming' },
-    ],
-    upcomingActivities: [
-      { id: 'act-1', date: '19 Jan 2025', activity: 'Recertification Audit', type: 'Audit', status: 'Open' },
-    ],
-  },
-]
+/** What `GET /cab/certification-cycles` returns: dates are ISO (yyyy-mm-dd), statuses are codes. */
+interface ApiCycleEvent {
+  id: string
+  type: 'initial' | 'surveillance' | 'recertification'
+  windowStart: string
+  windowEnd: string
+  status: 'completed' | 'next' | 'planned'
+  scheduled: boolean
+  plan: { id: string; planNumber: string; startDate: string | null; endDate: string | null; leadAuditor: string | null } | null
+  dueInDays: number
+}
+interface ApiCycle {
+  id: string
+  cycleId: string
+  applicationId: string
+  clientId: string
+  clientName: string
+  primaryContactName: string
+  primaryContactEmail: string
+  primaryContactPhone: string
+  country: string
+  certificateNumber: string
+  standard: string
+  lifecycleStatus: CertificationLifecycleStatus
+  cycleStartDate: string
+  cycleEndDate: string
+  events: ApiCycleEvent[]
+}
 
-const wait = (ms = 220) => new Promise((resolve) => setTimeout(resolve, ms))
+const BASE = '/cab/certification-cycles'
+const fmt = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const LIFECYCLE_LABELS: Record<CertificationLifecycleStatus, string> = {
+  active: 'Active',
+  upcoming: 'Upcoming',
+  suspended: 'Suspended',
+  expired: 'Expired',
+}
+const STANDARD_LABELS: Record<string, string> = {
+  ISO9001: 'Quality Management Systems',
+  ISO14001: 'Environmental Management Systems',
+  ISO22000: 'Food Safety Management Systems',
+  ISO45001: 'Occupational Health and Safety Management Systems',
+  ISO13485: 'Medical Devices Quality Management Systems',
+}
+const EVENT_LABELS = { initial: 'Initial Certification', surveillance: 'Surveillance', recertification: 'Recertification' }
+const STAGE_STATUS: Record<ApiCycleEvent['status'], CertificationStageStatus> = {
+  completed: 'completed',
+  next: 'upcoming',
+  planned: 'pending',
+}
+
+function toCycle(api: ApiCycle): CertificationCycle {
+  const next = api.events.find((e) => e.status === 'next')
+  const dueEvent = api.events.find((e) => e.status === 'next' && e.type === 'surveillance') ?? next ?? api.events[api.events.length - 1]
+  const standardKey = /ISO\s?(\d+)/i.exec(api.standard)?.[1]
+  return {
+    id: api.id,
+    cycleId: api.cycleId,
+    applicationId: api.applicationId,
+    clientId: api.clientId,
+    clientName: api.clientName,
+    primaryContactName: api.primaryContactName,
+    primaryContactEmail: api.primaryContactEmail,
+    country: api.country ? countryName(api.country) : '',
+    certificateStandard: api.standard,
+    certificateStandardLabel: (standardKey && STANDARD_LABELS[`ISO${standardKey}`]) || '',
+    lifecycleStatus: api.lifecycleStatus,
+    lifecycleStatusLabel: LIFECYCLE_LABELS[api.lifecycleStatus],
+    cycleStartDate: fmt(api.cycleStartDate),
+    cycleEndDate: fmt(api.cycleEndDate),
+    nextSurveillanceDue: fmt(dueEvent.windowEnd),
+    nextSurveillanceDueInDays: dueEvent.dueInDays,
+    stages: api.events.map((e) => ({
+      id: e.id,
+      label: e.type === 'surveillance' && e.status === 'next' && e.id !== 'surveillance-1' ? 'Next Surveillance' : EVENT_LABELS[e.type],
+      date: fmt(e.windowEnd),
+      status: STAGE_STATUS[e.status],
+    })),
+    upcomingActivities: api.events
+      .filter((e) => e.type !== 'initial' && e.status !== 'completed')
+      .slice(0, 3)
+      .map((e) => ({
+        id: e.id,
+        date: fmt(e.windowEnd),
+        activity: `${EVENT_LABELS[e.type]} Audit`,
+        type: 'Audit' as const,
+        status: e.scheduled ? ('Planned' as const) : ('Open' as const),
+      })),
+  }
+}
+
+function toDetail(api: ApiCycle): CertificationCycleDetail {
+  const next = api.events.find((e) => e.status === 'next')
+  const event = (e: ApiCycleEvent): CertificationCycleEvent => ({
+    id: e.id,
+    type: e.type,
+    typeLabel: EVENT_LABELS[e.type],
+    windowStart: fmt(e.windowStart),
+    windowEnd: fmt(e.windowEnd),
+    status: e.status === 'completed' ? 'completed' : e.status,
+    statusLabel: e.status === 'completed' ? 'Completed' : e.scheduled ? (e.status === 'next' ? 'Next · Planned' : 'Planned') : e.status === 'next' ? 'Next · Not planned' : 'Not planned',
+  })
+  const standardKey = /ISO\s?(\d+)/i.exec(api.standard)?.[1]
+  const lifecycleLabel = LIFECYCLE_LABELS[api.lifecycleStatus]
+  return {
+    ...toCycle(api),
+    cycleRangeLabel: `${api.cycleStartDate.slice(0, 4)} – ${api.cycleEndDate.slice(0, 4)}`,
+    cycleStatusLabel: api.lifecycleStatus === 'upcoming' ? 'Upcoming' : api.lifecycleStatus === 'expired' ? 'Completed' : 'In progress',
+    initialCertificationDate: fmt(api.cycleStartDate),
+    certificationExpiryDate: fmt(api.cycleEndDate),
+    primaryContactPhone: api.primaryContactPhone,
+    certificate: {
+      certificateNumber: api.certificateNumber,
+      standard: api.standard,
+      standardLabel: (standardKey && STANDARD_LABELS[`ISO${standardKey}`]) || '',
+      status: api.lifecycleStatus,
+      statusLabel: lifecycleLabel,
+      validFrom: fmt(api.cycleStartDate),
+      validUntil: fmt(api.cycleEndDate),
+    },
+    nextEvent: next
+      ? {
+          ...event(next),
+          dueInDays: next.dueInDays,
+          responsibleCoordinator: next.plan?.leadAuditor ?? '',
+          scheduled: next.scheduled,
+          schedulingStatusLabel: next.plan
+            ? `Planned ${next.plan.planNumber}${next.plan.startDate ? ` · ${fmt(next.plan.startDate)}` : ''}`
+            : 'Nothing planned yet',
+          planId: next.plan?.id ?? null,
+        }
+      : null,
+    upcomingEvents: api.events.filter((e) => e.type !== 'initial' && e.status !== 'completed').map(event),
+    // ponytail: scope/site changes, transfers and suspensions have no backend records yet
+    recordGroups: ['scopeChanges', 'siteChanges', 'transfers', 'suspensions'].map((id) => ({ id, count: 0, records: [] })),
+  }
+}
 
 export async function getCertificationCycles(
   filters: CertificationCycleFilterParams = {},
 ): Promise<CertificationCycle[]> {
-  await wait()
   const query = filters.searchQuery?.trim().toLowerCase()
+  const cycles = (await authorizedRequest<ApiCycle[]>(BASE)).map(toCycle)
 
-  return MOCK_CYCLES.filter((cycle) => {
+  return cycles.filter((cycle) => {
     if (query) {
       const haystack = `${cycle.clientName} ${cycle.clientId} ${cycle.certificateStandard}`.toLowerCase()
       if (!haystack.includes(query)) return false
     }
-    if (filters.country && filters.country !== 'all' && cycle.country !== filters.country) {
+    if (filters.country && filters.country !== 'all' && cycle.country !== filters.country) return false
+    if (filters.lifecycleStatus && filters.lifecycleStatus !== 'all' && cycle.lifecycleStatus !== filters.lifecycleStatus) {
       return false
     }
-    if (
-      filters.lifecycleStatus &&
-      filters.lifecycleStatus !== 'all' &&
-      cycle.lifecycleStatus !== filters.lifecycleStatus
-    ) {
-      return false
-    }
-    if (filters.dueWithinDays !== undefined && cycle.nextSurveillanceDueInDays > filters.dueWithinDays) {
-      return false
-    }
+    if (filters.dueWithinDays !== undefined && cycle.nextSurveillanceDueInDays > filters.dueWithinDays) return false
     return true
   })
 }
 
-/** Detail-only fields, keyed by cycle id and merged onto the list record. */
-const MOCK_CYCLE_DETAILS: Record <
-  string,
-  Omit<CertificationCycleDetail, keyof CertificationCycle>
-> = {
-  'cyc-0001': {
-    cycleRangeLabel: '2024 – 2027',
-    cycleStatusLabel: 'In progress',
-    initialCertificationDate: '15 Jan 2024',
-    certificationExpiryDate: '14 Jan 2027',
-    primaryContactPhone: '+966 50 123 4567',
-    certificate: {
-      certificateNumber: 'CERT-0024',
-      standard: 'ISO 22000:2018',
-      standardLabel: 'Food safety management systems',
-      status: 'active',
-      statusLabel: 'Active',
-      validFrom: '15 Jan 2024',
-      validUntil: '14 Jan 2027',
-    },
-    nextEvent: {
-      id: 'evt-1',
-      type: 'surveillance',
-      typeLabel: 'Surveillance',
-      windowStart: '15 Jan 2025',
-      windowEnd: '15 Mar 2025',
-      status: 'next',
-      statusLabel: 'Next',
-      dueInDays: 45,
-      responsibleCoordinator: 'Sara Ali',
-      scheduled: false,
-      schedulingStatusLabel: 'Not yet scheduled',
-    },
-    upcomingEvents: [
-      {
-        id: 'evt-1',
-        type: 'surveillance',
-        typeLabel: 'Surveillance',
-        windowStart: '15 Jan 2025',
-        windowEnd: '15 Mar 2025',
-        status: 'next',
-        statusLabel: 'Next',
-      },
-      {
-        id: 'evt-2',
-        type: 'surveillance',
-        typeLabel: 'Surveillance',
-        windowStart: '15 Jan 2026',
-        windowEnd: '15 Mar 2026',
-        status: 'planned',
-        statusLabel: 'Planned',
-      },
-      {
-        id: 'evt-3',
-        type: 'recertification',
-        typeLabel: 'Recertification',
-        windowStart: '15 Oct 2026',
-        windowEnd: '14 Jan 2027',
-        status: 'planned',
-        statusLabel: 'Planned',
-      },
-    ],
-    recordGroups: [
-      {
-        id: 'scopeChanges',
-        count: 1,
-        highlightCount: 1,
-        records: [{ id: 'sc-1', title: 'Add HACCP scope line', date: '02 Feb 2025', status: 'Open' }],
-      },
-      {
-        id: 'siteChanges',
-        count: 2,
-        records: [
-          { id: 'si-1', title: 'Add Jeddah warehouse', date: '11 Dec 2024', status: 'Approved' },
-          { id: 'si-2', title: 'Remove Dammam depot', date: '03 Sep 2024', status: 'Approved' },
-        ],
-      },
-      { id: 'transfers', count: 0, records: [] },
-      { id: 'suspensions', count: 0, records: [] },
-    ],
-  },
-  'cyc-0002': {
-    cycleRangeLabel: '2025 – 2028',
-    cycleStatusLabel: 'Upcoming',
-    initialCertificationDate: '02 Mar 2025',
-    certificationExpiryDate: '01 Mar 2028',
-    primaryContactPhone: '+971 50 998 2211',
-    certificate: {
-      certificateNumber: 'CERT-0031',
-      standard: 'ISO 22000:2018',
-      standardLabel: 'Food safety management systems',
-      status: 'upcoming',
-      statusLabel: 'Upcoming',
-      validFrom: '02 Mar 2025',
-      validUntil: '01 Mar 2028',
-    },
-    nextEvent: {
-      id: 'evt-1',
-      type: 'surveillance',
-      typeLabel: 'Surveillance',
-      windowStart: '02 Mar 2026',
-      windowEnd: '02 May 2026',
-      status: 'next',
-      statusLabel: 'Next',
-      dueInDays: 165,
-      responsibleCoordinator: 'Omar Khalid',
-      scheduled: false,
-      schedulingStatusLabel: 'Not yet scheduled',
-    },
-    upcomingEvents: [
-      {
-        id: 'evt-1',
-        type: 'surveillance',
-        typeLabel: 'Surveillance',
-        windowStart: '02 Mar 2026',
-        windowEnd: '02 May 2026',
-        status: 'next',
-        statusLabel: 'Next',
-      },
-      {
-        id: 'evt-2',
-        type: 'surveillance',
-        typeLabel: 'Surveillance',
-        windowStart: '02 Mar 2027',
-        windowEnd: '02 May 2027',
-        status: 'planned',
-        statusLabel: 'Planned',
-      },
-    ],
-    recordGroups: [
-      { id: 'scopeChanges', count: 0, records: [] },
-      { id: 'siteChanges', count: 0, records: [] },
-      { id: 'transfers', count: 0, records: [] },
-      { id: 'suspensions', count: 0, records: [] },
-    ],
-  },
-  'cyc-0003': {
-    cycleRangeLabel: '2022 – 2025',
-    cycleStatusLabel: 'Suspended',
-    initialCertificationDate: '20 Jan 2022',
-    certificationExpiryDate: '19 Jan 2025',
-    primaryContactPhone: '+20 100 447 8890',
-    certificate: {
-      certificateNumber: 'CERT-0019',
-      standard: 'ISO 13485:2016',
-      standardLabel: 'Medical devices quality management',
-      status: 'suspended',
-      statusLabel: 'Suspended',
-      validFrom: '20 Jan 2022',
-      validUntil: '19 Jan 2025',
-    },
-    nextEvent: {
-      id: 'evt-1',
-      type: 'recertification',
-      typeLabel: 'Recertification',
-      windowStart: '19 Oct 2024',
-      windowEnd: '19 Jan 2025',
-      status: 'next',
-      statusLabel: 'Next',
-      dueInDays: -14,
-      responsibleCoordinator: 'Mohammed Khan',
-      scheduled: true,
-      schedulingStatusLabel: 'Scheduled',
-    },
-    upcomingEvents: [
-      {
-        id: 'evt-1',
-        type: 'recertification',
-        typeLabel: 'Recertification',
-        windowStart: '19 Oct 2024',
-        windowEnd: '19 Jan 2025',
-        status: 'next',
-        statusLabel: 'Next',
-      },
-    ],
-    recordGroups: [
-      { id: 'scopeChanges', count: 0, records: [] },
-      { id: 'siteChanges', count: 0, records: [] },
-      { id: 'transfers', count: 0, records: [] },
-      {
-        id: 'suspensions',
-        count: 1,
-        highlightCount: 1,
-        records: [{ id: 'su-1', title: 'Suspended — overdue recertification', date: '20 Jan 2025', status: 'Open' }],
-      },
-    ],
-  },
-}
-
-/**
- * Loads one cycle for the manage page. Accepts either the internal id
- * (`cyc-0001`) or the human-facing cycle id (`CYC-0001`) so links from the
- * register and from external notifications both resolve.
- */
-export async function getCertificationCycleDetail(
-  cycleId: string,
-): Promise<CertificationCycleDetail | null> {
-  await wait()
-  const needle = cycleId.trim().toLowerCase()
-  const cycle = MOCK_CYCLES.find(
-    (item) => item.id.toLowerCase() === needle || item.cycleId.toLowerCase() === needle,
-  )
-  const detail = cycle ? MOCK_CYCLE_DETAILS[cycle.id] : undefined
-
-  if (!cycle || !detail) return null
-
-  return { ...cycle, ...detail }
+/** Loads one cycle for the manage page by certificate id or cycle id (CYC-0007); null when it does not exist. */
+export async function getCertificationCycleDetail(cycleId: string): Promise<CertificationCycleDetail | null> {
+  try {
+    return toDetail(await authorizedRequest<ApiCycle>(`${BASE}/${encodeURIComponent(cycleId.trim())}`))
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
 }
 
 export function certificationCyclesToCsv(cycles: CertificationCycle[]): string {
@@ -453,4 +303,47 @@ export function downloadCsv(filename: string, csv: string): void {
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+/** What `GET /cab/certification-cycles/:id/details` returns for the manage page's read-only tabs. */
+export interface CertificationCycleExtras {
+  certificate: {
+    certificateNumber: string
+    standard: string
+    status: string
+    issueDate: string | null
+    effectiveDate: string | null
+    expiryDate: string | null
+    decisionNumber: string
+    decisionDate: string | null
+  }
+  auditHistory: {
+    id: string
+    planNumber: string
+    stage: string
+    planStatus: string
+    startDate: string
+    endDate: string
+    executionStatus: string | null
+    completedAt: string | null
+    reportStatus: string | null
+  }[]
+  sites: { id: string; name: string; address: string | null; employees: number; employeesInScope: number; activities: string | null }[]
+  scope: { certificateScope: string; confirmedScope: string | null; standards: { code: string; name: string }[] }
+  documents: { id: string; source: 'application' | 'organization'; type: string | null; name: string; url: string; uploadedAt: string }[]
+  relatedApplications: { id: string; applicationNumber: string; status: string; standards: string; createdAt: string }[]
+  lifecycle: { id: string; type: string; fromStatus: string | null; toStatus: string; reason: string; by: string; at: string }[]
+  transfers: { id: string; title: string; direction: 'TRANSFER_IN' | 'TRANSFER_OUT'; otherCertificationBody: string | null; details: string | null; status: string; by: string; at: string }[]
+}
+
+const post = (path: string, body: unknown) => authorizedRequest<unknown>(path, { method: 'POST', body: JSON.stringify(body) })
+/** Suspend an ISSUED certificate, or reinstate a SUSPENDED one. */
+export const changeCertificateSuspension = (certificateId: string, action: 'suspend' | 'reinstate', reason: string) =>
+  post(`/cab/certificates/${encodeURIComponent(certificateId)}/${action}`, { reason })
+export const createCertificateTransfer = (
+  certificateId: string,
+  body: { title: string; direction: 'TRANSFER_IN' | 'TRANSFER_OUT'; otherCertificationBody?: string; details?: string }
+) => post(`/cab/certificates/${encodeURIComponent(certificateId)}/transfers`, body)
+
+export function getCertificationCycleExtras(cycleId: string): Promise<CertificationCycleExtras> {
+  return authorizedRequest<CertificationCycleExtras>(`/cab/certification-cycles/${encodeURIComponent(cycleId)}/details`)
 }

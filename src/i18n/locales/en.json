@@ -322,12 +322,16 @@
     "open": "Open",
     "actions": "Actions",
     "backToList": "Back to certificates",
-    "print": "Print or save as PDF",
+    "print": "Download PDF",
     "notFoundTitle": "Certificate not found",
     "notFoundSubtitle": "This certificate is not available for your organization.",
     "documentUnavailableTitle": "The certificate document is not published yet",
     "documentUnavailableBody": "The certificate is recorded here, but its document has not been sent to your portal yet. It appears as soon as your certification body publishes it.",
-    "details": { "standard": "Standard", "scope": "Scope", "status": "Status" },
+    "details": {
+      "standard": "Standard",
+      "scope": "Scope",
+      "status": "Status"
+    },
     "pageTitle": "Certificates",
     "navLabel": "Certificates",
     "subtitle": "Certificates the certification body has issued to your organization.",
@@ -549,6 +553,12 @@
     "duplicateLocation": "Another location already uses this name and address"
   },
   "register": {
+    "invite": {
+      "checking": "Checking your invitation…",
+      "registeringUnder": "You are registering under {{cab}}.",
+      "notFoundTitle": "Page not found",
+      "notFoundBody": "This invitation link is invalid or has expired. Please ask your certification body to send you a new link."
+    },
     "title": "Create a new account",
     "chooseEntityType": "Please select the entity type",
     "chooseRegistrationType": "Choose how you want to register",
@@ -2814,6 +2824,10 @@
     "stepCompleted": "{{step}} completed.",
     "readyToComplete": "All gates are met. You can complete this step.",
     "stepDone": "{{step}} is completed. Reopen it to change its data.",
+    "stageLocked": "{{step}} is completed and locked. Open the stage to edit it.",
+    "stageClosed": "The audit execution is closed. Completed stages can no longer be edited.",
+    "openStage": "Open stage",
+    "openLaterFirst": "The next stage must be opened first before you can open this stage.",
     "steps": {
       "1": "Preparation",
       "2": "Opening meeting",
@@ -5516,6 +5530,20 @@
       }
     },
     "companyProfile": {
+      "invite": {
+        "title": "Audit client invite link",
+        "hint": "Share this link with the audit clients you want to register under your CAB. Everyone who signs up through it is linked to you.",
+        "linkLabel": "Invite link",
+        "expires": "Expires on {{date}}",
+        "expired": "This link has expired. Generate a new one and send it again.",
+        "none": "You have not generated an invite link yet.",
+        "generate": "Generate link",
+        "regenerate": "Regenerate link",
+        "regenerateWarn": "Regenerating makes the previous link stop working.",
+        "generating": "Generating…",
+        "loadError": "Could not load the invite link.",
+        "saveError": "Could not generate the link. Try again."
+      },
       "title": "Company Profile",
       "subtitle": "Your certification body’s identity, accreditation and certificate settings, one page at a time.",
       "saved": "Company profile saved.",
@@ -5845,7 +5873,13 @@
         "usageRules": "Usage rules",
         "applyOnlyToAccredited": "Apply accreditation mark only to accredited schemes",
         "blockAfterExpiry": "Block mark use after expiry",
-        "keepAuditTrail": "Keep a mark-use audit trail"
+        "keepAuditTrail": "Keep a mark-use audit trail",
+        "certificateMarks": "Certificate marks",
+        "certificateMarksHint": "Upload the logos (for example IAF, your accreditation body, your certification mark) you can print on certificates. They appear in \"Configure authorized marks\" when you prepare a certificate.",
+        "certificateMarkName": "Mark name",
+        "certificateMarkNamePlaceholder": "e.g. IAF",
+        "certificateMarkLogo": "Logo",
+        "addCertificateMark": "Add a mark"
       },
       "documentUse": {
         "certificate": "Certificates",
@@ -7002,9 +7036,10 @@
       "nextStep": {
         "title": "Next step",
         "grant": "Certification granted. Prepare and issue the certificate.",
-        "defer": "Decision deferred. Collect the missing evidence, then open a controlled correction to decide again.",
-        "refuse": "Certification refused. Any linked certificate draft has been withdrawn.",
-        "certificates": "Certificates"
+        "defer": "Decision deferred. Close the open nonconformities, then take it back to Decisions for a new technical review.",
+        "refuse": "Certification refused. The application is closed; a new attempt needs a new application.",
+        "certificates": "Certificates",
+        "deferReady": "All nonconformities are closed. Take the decision back to Decisions for a new technical review."
       },
       "loadError": "Failed to load decision.",
       "saveFailed": "Save failed. Your values were preserved.",
@@ -7089,7 +7124,32 @@
       },
       "mockRecommendation": {
         "default": "Grant certification subject to closure of outstanding findings (F-0012, F-0015)."
-      }
+      },
+      "reopen": "Back to Decisions for a new technical review",
+      "reopened": "Back in Decisions. Start a new technical review.",
+      "closeNonconformities": "Close {{count}} nonconformities this deferral waits on",
+      "deferralFindings": "Nonconformities this deferral waits on",
+      "deferralFindingsPlaceholder": "Search and pick the nonconformities…",
+      "deferralFindingsSearch": "Search nonconformities",
+      "deferralHint": "A deferral needs a reason: pick the nonconformities it waits on, or write the reason below. It goes back to Decisions once the picked ones are closed.",
+      "deferralReasons": "Why is it deferred?",
+      "deferralReasonsPlaceholder": "Choose the reasons…",
+      "clientEmailNote": "Recording this decision emails the client contact. The reasons, nonconformities and the details below are included in that email.",
+      "deferReasons": {
+        "open_nonconformities": "Open nonconformities must be closed",
+        "corrective_action_plan": "A corrective action plan is missing or has not been accepted",
+        "missing_evidence": "Additional evidence or records are required",
+        "report_clarification": "The audit report needs clarification or correction",
+        "scope_clarification": "The certification scope needs clarification",
+        "client_information": "Client information or documents are missing or out of date",
+        "other": "Other (see the details)"
+      },
+      "view": "View",
+      "confirmItem": "Confirm",
+      "stepOf": "Step",
+      "confirmQuestion": "Do you confirm this item is satisfied for this decision?",
+      "allConfirmed": "All items confirmed.",
+      "startOver": "Start over"
     },
     "clientRegister": {
       "breadcrumbParent": "Workspace",
@@ -9188,6 +9248,16 @@
           "title": "Certificate Lifecycle Actions",
           "description": "Access actions to prepare certificates, edit drafts, issue, reissue, suspend, or withdraw certificates."
         }
+      },
+      "prepareDialog": {
+        "title": "Prepare certificate",
+        "body": "Choose the client, then the application to certify. Only applications with a recorded GRANT decision are listed.",
+        "client": "Client",
+        "selectClient": "Select client…",
+        "applications": "Applications with a GRANT decision",
+        "none": "No application has a recorded GRANT decision yet. Record a Grant in Decisions first.",
+        "failed": "Could not prepare the certificate. Try again.",
+        "continue": "Continue"
       }
     },
     "certificatePrepare": {
@@ -9198,7 +9268,8 @@
         "preview": "Preview",
         "issue": "Issue certificate",
         "issuing": "Issuing…",
-        "expandPreview": "Expand preview"
+        "expandPreview": "Expand preview",
+        "download": "Download PDF"
       },
       "sections": {
         "applicationAndClient": "Application and client",
@@ -9249,7 +9320,9 @@
         "title": "Configure authorized marks",
         "subtitle": "Choose the marks to print on this certificate.",
         "empty": "No authorized marks are available for your organization.",
-        "apply": "Apply"
+        "apply": "Apply",
+        "selectAll": "Select all",
+        "clearAll": "Clear all"
       },
       "qr": {
         "include": "Include QR code",
@@ -9327,6 +9400,37 @@
           "title": "Preview & Issue Actions",
           "description": "Preview the full certificate or finalize and issue the official certificate to the client."
         }
+      },
+      "editor": {
+        "title": "Certificate content",
+        "hint": "Everything printed on the certificate comes from your stored CAB profile and the client's data, and you can change any of it here. Text fields edit the language selected under More details.",
+        "issuerSection": "Certifying body",
+        "issuerName": "Name",
+        "tagline": "Tagline",
+        "address": "Address (one line per row)",
+        "website": "Website",
+        "email": "Email",
+        "phone": "Phone",
+        "workingHours": "Working hours",
+        "formCode": "Form code",
+        "version": "Version",
+        "accreditationName": "Accreditation body",
+        "accreditationAddress": "Accreditation body address",
+        "clientSection": "Client",
+        "tradeName": "Trade name",
+        "clientName": "Client legal name",
+        "clientAddress": "Client address",
+        "scope": "Scope",
+        "standardSection": "Standard and signature",
+        "standardCode": "Standard (from the application)",
+        "systemName": "Management system name",
+        "signatoryTitle": "Signatory title",
+        "signature": "Digital signature",
+        "signaturePlaceholder": "Type the signatory's name to sign",
+        "signatureHint": "Draw or type the signature; it prints above the signature line. Leave empty to use the stored signature image, if the CAB profile has one.",
+        "signatureDraw": "Draw",
+        "signatureType": "Type",
+        "signatureClear": "Clear"
       }
     },
     "quotationFlow": {
@@ -9459,7 +9563,40 @@
       "fsms": {
         "category": "Food chain category",
         "studies": "Number of HACCP studies",
-        "fte": "FTE employees (optional)"
+        "fte": "FTE employees (optional)",
+        "sectionTitle": "ISO 22000 — Food Safety Audit Duration (ISO 22003-1:2022)",
+        "effectiveFte": "Effective FTE",
+        "categories": "Food chain categories",
+        "categoriesPlaceholder": "Select one or more food categories",
+        "fteMainShift": "Main shift FTE",
+        "fteSeasonal": "Seasonal workers FTE",
+        "fteNonProduction": "Non-production food-safety FTE",
+        "fteMinError": "Total effective FTE must be at least 1.",
+        "reductionPct": "Integration reduction R (0–20%)",
+        "imsDetectedHint": "Integrated standards detected on this application (max 20%).",
+        "reductionJustification": "Integration reduction justification",
+        "reductionJustificationPlaceholder": "Document level of integration (shared policy, internal audits, management review)...",
+        "enableMultiSite": "Apply ISO 22003-1 multi-site sampling & per-site duration",
+        "centralFunction": "Central function",
+        "breakdownTitle": "ISO 22000 Audit Duration Breakdown (ISO 22003-1:2022)",
+        "categoriesCovered": "Categories",
+        "governingCategory": "Governing (Max TD)",
+        "factorTd": "Base Duration (TD)",
+        "factorTdHint": "Incl. 1 HACCP study",
+        "factorTh": "Extra HACCP (TH)",
+        "factorTfte": "FTE Factor (TFTE)",
+        "factorR": "Integration Reduction (R)",
+        "factorRHint": "Max 20% (B.3.2)",
+        "outInitial": "Initial (Stage 1 + Stage 2)",
+        "opsMin": "≥ 50% operational & PRPs",
+        "outCycle": "Cycle (Surv 1/3 & Recert 2/3)",
+        "surveillance": "Surveillance",
+        "recertification": "Recertification (ref)",
+        "outMultiSite": "Multi-Site",
+        "sampledSites": "Sampled satellites",
+        "centralDays": "Central",
+        "singleSiteMode": "Single site",
+        "reductionReasonLabel": "Reduction justification"
       },
       "autoDaysHint": "Audit days and fees for each audit event are calculated automatically from the application and your pricing settings.",
       "stepTerms": "Offer terms",
@@ -11760,7 +11897,7 @@
       "selectReviewer": "Select reviewer…",
       "reviewerNotIndependent": "Part of the audit team — cannot review this file",
       "progress": "Review progress",
-      "complete": "Complete review & continue to decision",
+      "complete": "Complete review",
       "completing": "Completing…",
       "return": "Return for correction",
       "returning": "Returning…",
@@ -11795,6 +11932,14 @@
           "title": "Audit team recommendation is supported by evidence",
           "guidance": "The recommendation is consistent with the findings and the audit conclusions."
         }
+      },
+      "noReviewer": "No eligible technical reviewer. A reviewer must be an active employee who is not on the audit team and has no active declared relationship with this client. Add one in the Personnel register or end the relationship in the Impartiality register.",
+      "evidence": {
+        "viewReport": "View {{stage}} report",
+        "downloadReport": "Download {{stage}} report (PDF)",
+        "openNc": "Open nonconformity {{id}}",
+        "execution": "{{stage}} audit execution",
+        "plan": "{{stage}} plan and team"
       }
     },
     "quotationDiscount": {
@@ -11889,7 +12034,10 @@
       "stageReportIssued": "The stage report for audit {{reference}} was issued",
       "receiptUploaded": "The client uploaded a payment receipt for quotation {{reference}}",
       "receiptApproved": "Your payment receipt for offer {{reference}} has been approved",
-      "receiptRejected": "Your payment receipt for offer {{reference}} was rejected — please re-upload"
+      "receiptRejected": "Your payment receipt for offer {{reference}} was rejected — please re-upload",
+      "decisionReturned": "Decision {{reference}} was returned for correction",
+      "nonconformityClosed": "Nonconformity {{reference}} was closed",
+      "decisionReadyToReopen": "All nonconformities of decision {{reference}} are closed: take it back to Decisions"
     }
   }
 }

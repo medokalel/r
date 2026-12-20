@@ -19,7 +19,8 @@ runInNewContext(compile(read('src/lib/clientCertificates.ts')), {
   require: (d) => (d === '@/lib/tableTools' ? { matchesSearch } : {}),
 })
 
-const state = { session: null }
+class ApiError extends Error { constructor(message, status) { super(message); this.status = status } }
+const state = { session: null, feed: [], failWith: null }
 const api = {}
 runInNewContext(compile(read('src/lib/api/clientCertificatesApi.ts')), {
   exports: api,
@@ -27,6 +28,10 @@ runInNewContext(compile(read('src/lib/api/clientCertificatesApi.ts')), {
   require: (d) => {
     if (d === '@/lib/authStorage') return { getAuthSession: () => state.session }
     if (d === '@/lib/clientCertificates') return lib
+    if (d === '@/lib/api/client') return { ApiError }
+    if (d === '@/lib/api/authorizedClient') {
+      return { authorizedRequest: (path) => (state.failWith ? Promise.reject(new ApiError('x', state.failWith)) : Promise.resolve(path === '/client/certificates' ? state.feed : { item: state.feed.find((i) => path.endsWith(i.id)), document: { certificateNumber: 'X' } })) }
+    }
     // The preview flag off: the feed stays empty and the demo module must never be read.
     if (d === '@/lib/api/clientCertificatesPreviewMock') {
       return {
@@ -76,14 +81,17 @@ test('certificates are scoped to the signed-in client by organization id or name
   assert.equal(lib.scopeCertificatesToClient(items, {}).length, 0)
 })
 
-test('with the preview flag off the client feed is empty for every client, never demo rows', async () => {
-  for (const organization of [{ id: 'CL-0001', name: 'Al Noor Food Industries' }, { id: 'CL-0002', name: 'Other Co' }, null]) {
-    state.session = { organization }
-    assert.equal((await api.listClientCertificates()).length, 0)
-  }
-  // Nothing opens either, so a stale link cannot reach the demo rows.
-  state.session = { organization: { id: 'CL-0001', name: 'Al Noor Food Industries' } }
-  assert.equal(await api.getClientCertificate('31'), null)
+test('with the preview flag off the feed comes from the backend, never demo rows, and drafts are dropped', async () => {
+  state.feed = [cert(1), cert(2, { status: 'DRAFT' })]
+  assert.deepEqual(Array.from(await api.listClientCertificates(), (i) => i.certificateNumber), ['CERT-0001'])
+  state.feed = []
+  assert.equal((await api.listClientCertificates()).length, 0)
+  // One opens through its own endpoint; the server answers 404 for another client's record.
+  state.feed = [cert(1)]
+  assert.equal((await api.getClientCertificate('cert-1')).item.certificateNumber, 'CERT-0001')
+  state.failWith = 404
+  assert.equal(await api.getClientCertificate('cert-9'), null)
+  state.failWith = null
 })
 
 test('draft certificates never reach the client view', () => {
@@ -258,6 +266,8 @@ test('with the preview feed on, a client opens its own issued certificate and ge
     require: (d) => {
       if (d === '@/lib/authStorage') return { getAuthSession: () => ({ organization: { id: 'CL-0001', name: 'Al Noor Food Industries' } }) }
       if (d === '@/lib/clientCertificates') return lib
+      if (d === '@/lib/api/client') return { ApiError: Error }
+      if (d === '@/lib/api/authorizedClient') return { authorizedRequest: () => Promise.reject(new Error('backend must not be called in preview')) }
       if (d === '@/lib/api/clientCertificatesPreviewMock') {
         return {
           USE_CLIENT_CERTIFICATES_PREVIEW: true,
@@ -289,8 +299,8 @@ runInNewContext(compile(read('src/lib/api/clientCertificatesPreviewMock.ts')), {
   require: () => ({}),
 })
 
-test('the preview mock is on by default and covers every client-facing status', async () => {
-  assert.equal(preview.USE_CLIENT_CERTIFICATES_PREVIEW, true)
+test('the preview mock is off by default and covers every client-facing status', async () => {
+  assert.equal(preview.USE_CLIENT_CERTIFICATES_PREVIEW, false)
   const rows = Array.from(await preview.buildPreviewClientCertificates())
   const numbers = (status) => rows.filter((row) => row.status === status).map((row) => row.certificateNumber)
   assert.ok(numbers('ISSUED').length >= 2, `issued ${numbers('ISSUED').length}`)

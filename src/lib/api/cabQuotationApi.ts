@@ -1,4 +1,5 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import type { FsmsDurationPayload, FsmsDurationResult } from '@/lib/api/fsmsDurationApi'
 
 export const QUOTATION_CURRENCIES = ['SAR', 'USD', 'EGP', 'EUR', 'GBP'] as const
 
@@ -42,6 +43,7 @@ export interface QuotationEvent {
   dailyRate: string
   auditFee: string
   manualOverride: boolean
+  overrideReason?: string | null
   policyVerificationStatus: 'VERIFIED' | 'NEEDS_REVIEW' | 'BLOCKED'
 }
 
@@ -81,6 +83,10 @@ export interface Quotation {
   hasDiscount?: boolean
   isProvisional: boolean
   provisionalDisclaimer: string | null
+  fsmsInputs?: FsmsDurationPayload | null
+  fsmsCalculation?: FsmsDurationResult | null
+  integrationReductionPct?: string | null
+  integrationReductionJustification?: string | null
   events: QuotationEvent[]
   createdAt: string
   updatedAt: string
@@ -112,7 +118,7 @@ export interface CreateQuotationPayload {
   travelExpenses: number
   additionalItems?: QuotationItem[]
   complexities?: Record<string, string>
-  fsmsInputs?: { foodCategory: string; studies: number; fteEmployees?: number | null }
+  fsmsInputs?: FsmsDurationPayload | { foodCategory: string; studies: number; fteEmployees?: number | null }
   offerEndDate?: string | null
   notes?: string | null
   internalNotes?: string | null
@@ -201,10 +207,15 @@ export function updateQuotation(quotationId: string, payload: UpdateQuotationPay
   return authorizedRequest(quotationPath(quotationId), { method: 'PATCH', body: JSON.stringify(payload) })
 }
 
-export function overrideEventDays(quotationId: string, eventId: string, appliedDays: number): Promise<Quotation> {
+export function overrideEventDays(
+  quotationId: string,
+  eventId: string,
+  appliedDays: number,
+  overrideReason?: string | null,
+): Promise<Quotation> {
   return authorizedRequest(`${quotationPath(quotationId)}/events/${encodeURIComponent(eventId)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ appliedDays }),
+    body: JSON.stringify({ appliedDays, ...(overrideReason ? { overrideReason } : {}) }),
   })
 }
 

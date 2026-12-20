@@ -1,7 +1,7 @@
 import { ApiError, apiRequestWithAuth } from '@/lib/api/client'
 import { getAuthToken } from '@/lib/authStorage'
 import type { ClientRegistrationForm } from '@/lib/clientRegistrationForm'
-import { getCountryCallingCode, getCountries, type CountryCode } from 'libphonenumber-js'
+import { getCountryCallingCode, getCountries, type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js'
 import type {
   OrganizationProfileData,
   OrgProfileInput,
@@ -156,10 +156,11 @@ function profileToClient(clientId: string, data: OrganizationProfileData): CabCl
     code: deriveClientCode(clientId),
     organizationName: profile.organizationName ?? data.organizationName ?? null,
     administrationName: original.address ?? address.street ?? null,
-    facilityOwnerManager: profile.authorizedPersonName ?? null,
+    facilityOwnerManager: profile.authorizedPersonName ?? original.facilityOwnerManager ?? null,
     activity: original.activity ?? profile.companySummary ?? null,
     legalCapacity: original.legalCapacity ?? null,
-    country: (address.country as CountryCode) || null,
+    // No saved address yet: the country of the phone number the client registered with.
+    country: (address.country as CountryCode) || (profile.phoneCountryCode ? countryFromDial(profile.phoneCountryCode) : null),
     city: original.city ?? address.city ?? null,
     email: profile.email ?? null,
     phoneCountryCode: countryFromDial(profile.phoneCountryCode),
@@ -167,7 +168,7 @@ function profileToClient(clientId: string, data: OrganizationProfileData): CabCl
     status,
     createdAt: profile.registrationDate ?? null,
     logoUrl: profile.logoUrl ?? null,
-    registeredBy: null,
+    registeredBy: original.registeredBy ?? null,
   }
 }
 
@@ -317,13 +318,15 @@ export function getCabClientProfile(clientId: string): Promise<OrganizationProfi
 export async function getCabClient(clientId: string): Promise<CabClient> {
   const profile = await getCabClientProfile(clientId)
   const client = profileToClient(clientId, profile)
-  if (!client.email || !client.facilityOwnerManager) {
+  if (!client.email || !client.facilityOwnerManager || !client.country) {
     const listed = await listAllCabAuditClients()
     const match = listed.find((item) => item.id === clientId)
     if (match) {
       client.email = client.email || match.owner?.email || null
       client.facilityOwnerManager = client.facilityOwnerManager || match.owner?.fullName || null
       client.phoneNumber = client.phoneNumber || match.owner?.phone || null
+      // Self-registered clients have no saved address: use the country of the phone number they signed up with.
+      client.country = client.country || (match.owner?.phone ? (parsePhoneNumberFromString(match.owner.phone)?.country ?? null) : null)
       client.organizationName = client.organizationName || match.name || null
       client.city = client.city || match.city || null
       client.administrationName = client.administrationName || match.address || null

@@ -91,6 +91,8 @@ export interface OriginalRegistrationData {
   city?: string | null
   address?: string | null
   authorizationLetterUrl?: string | null
+  facilityOwnerManager?: string | null
+  registeredBy?: string | null
 }
 
 export interface OrganizationProfileData {

@@ -1,4 +1,5 @@
-import { getAuthSession } from '@/lib/authStorage'
+import { ApiError } from '@/lib/api/client'
+import { authorizedRequest } from '@/lib/api/authorizedClient'
 import {
   USE_CLIENT_CERTIFICATES_PREVIEW,
   buildPreviewClientCertificateDocument,
@@ -14,7 +15,6 @@ import type {
 import {
   clientVisibleCertificates,
   findClientCertificate,
-  scopeCertificatesToClient,
   type ClientCertificateItem,
 } from '@/lib/clientCertificates'
 
@@ -56,40 +56,24 @@ export interface ClientCertificate {
   document: ClientCertificateDocument | null
 }
 
-/**
- * The client portal has no certificates feed yet: an issued certificate reaches
- * the client only once the backend exists. Until then this returns nothing, so a
- * client never sees another client's records or demo rows presented as theirs.
- * Replace the body with the real request when the endpoint lands.
- *
- * PREVIEW ONLY: while USE_CLIENT_CERTIFICATES_PREVIEW is true (see
- * clientCertificatesPreviewMock.ts) it returns hardcoded demo rows instead, so the
- * client screens can be reviewed. Set that flag to false to get the empty feed back.
- */
-async function loadCertificatesSource(): Promise<ClientCertificateItem[]> {
-  if (USE_CLIENT_CERTIFICATES_PREVIEW) return buildPreviewClientCertificates()
-  return []
-}
-
-/** Certificates of the signed-in Audit Client only; drafts never reach the client. */
+/** Certificates of the signed-in Audit Client only: the server scopes them to the organization and never sends drafts.
+ *  PREVIEW ONLY: while USE_CLIENT_CERTIFICATES_PREVIEW is true it returns hardcoded demo rows instead. */
 export async function listClientCertificates(): Promise<ClientCertificateItem[]> {
-  const items = await loadCertificatesSource()
-  const visible = clientVisibleCertificates(items)
-  // Preview rows already belong to the demo client, so they are shown as they are.
-  if (USE_CLIENT_CERTIFICATES_PREVIEW) return visible
-  return scopeCertificatesToClient(visible, getAuthSession()?.organization)
+  if (USE_CLIENT_CERTIFICATES_PREVIEW) return clientVisibleCertificates(await buildPreviewClientCertificates())
+  return clientVisibleCertificates(await authorizedRequest<ClientCertificateItem[]>('/client/certificates'))
 }
 
 /** One certificate the signed-in client owns, with the document it can open.
  *  Null for anything not in the client's own list: another client's record or a draft. */
 export async function getClientCertificate(certificateId: string): Promise<ClientCertificate | null> {
-  const item = findClientCertificate(await listClientCertificates(), certificateId)
-  if (!item) return null
-  return { item, document: await loadCertificateDocument(item) }
-}
-
-async function loadCertificateDocument(item: ClientCertificateItem): Promise<ClientCertificateDocument | null> {
-  if (USE_CLIENT_CERTIFICATES_PREVIEW) return buildPreviewClientCertificateDocument(item)
-  // No issued-document endpoint yet: the page shows the certificate's details and says so.
-  return null
+  if (USE_CLIENT_CERTIFICATES_PREVIEW) {
+    const item = findClientCertificate(await listClientCertificates(), certificateId)
+    return item ? { item, document: await buildPreviewClientCertificateDocument(item) } : null
+  }
+  try {
+    return await authorizedRequest<ClientCertificate>(`/client/certificates/${encodeURIComponent(certificateId)}`)
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400)) return null
+    throw e
+  }
 }

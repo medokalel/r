@@ -8,7 +8,7 @@ export type CabOrganizationType =
   | 'TESTING_LABORATORY'
   | 'CALIBRATION_LABORATORY'
 
-export type CabMarkType = 'CAB_LOGO' | 'ACCREDITATION_MARK' | 'SCHEME_MARK'
+export type CabMarkType = 'CAB_LOGO' | 'ACCREDITATION_MARK' | 'SCHEME_MARK' | 'CERTIFICATE_MARK'
 
 export interface CabBranchRecord {
   id?: string
@@ -188,6 +188,17 @@ export async function registerCab(payload: CabRegisterPayload): Promise<CabRegis
     method: 'POST',
     body: JSON.stringify(payload),
   })
+}
+
+export type CabInviteLink = { token: string; url: string; expiresAt: string; expired: boolean }
+
+export async function getCabInviteLink(): Promise<{ invite: CabInviteLink | null }> {
+  return authorizedRequest('/cab-invite-link')
+}
+
+/** Creates a new link (new expiry); the previous link stops working. */
+export async function regenerateCabInviteLink(): Promise<{ invite: CabInviteLink }> {
+  return authorizedRequest('/cab-invite-link', { method: 'POST' })
 }
 
 export async function getCabProfile(): Promise<{ cab: CabProfile }> {

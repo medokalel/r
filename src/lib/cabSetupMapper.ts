@@ -303,6 +303,12 @@ function buildMarks(form: UnifiedOnboardingForm, existing?: CabProfile | null): 
     marks.push(attachExistingId(mark, findExistingMarkId(existing, mark)))
   }
 
+  for (const entry of setup.certificateMarks) {
+    const fileUrl = asDraftAssetUri(entry.url)
+    if (!fileUrl) continue
+    marks.push(attachExistingId({ id: entry.id, markType: 'CERTIFICATE_MARK', fileUrl, markReference: nullIfEmpty(entry.name), allowedDocumentUse: setup.allowedDocumentUse } as ApiMark, undefined))
+  }
+
   return marks
 }
 
@@ -678,6 +684,9 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
       applyMarkOnlyToAccredited: cab.applyAccreditationMarkOnlyToAccreditedSchemes,
       blockMarkAfterExpiry: cab.blockMarkUseAfterExpiry,
       keepMarkAuditTrail: cab.keepMarkUseAuditTrail,
+      certificateMarks: cab.marks
+        .filter((mark) => mark.markType === 'CERTIFICATE_MARK')
+        .map((mark) => ({ id: mark.id ?? createRecordId('mark'), name: mark.markReference ?? '', url: mark.fileUrl })),
       accreditationMarkUrl: accreditationMark?.fileUrl ?? form.cabSetup.accreditationMarkUrl,
       schemeMarkUrl: schemeMark?.fileUrl ?? form.cabSetup.schemeMarkUrl,
       markReference: accreditationMark?.markReference ?? schemeMark?.markReference ?? form.cabSetup.markReference,

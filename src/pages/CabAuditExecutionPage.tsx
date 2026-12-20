@@ -76,6 +76,8 @@ export function CabAuditExecutionPage() {
   const [plan, setPlan] = useState<AuditPlan | null>(null)
   const [execution, setExecution] = useState<AuditExecutionData | null>(null)
   const executionRef = useRef<AuditExecutionData | null>(null)
+  const mainRef = useRef<HTMLElement | null>(null)
+  const [openBlocked, setOpenBlocked] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [libraryChecklists, setLibraryChecklists] = useState<AuditChecklist[]>([])
   const [ownChecklists, setOwnChecklists] = useState<AuditChecklist[]>([])
@@ -85,9 +87,13 @@ export function CabAuditExecutionPage() {
       setIsLoading(true)
       const data = await fetchAuditPlanById(planId || 'AUD-0310')
       if (data) {
+        // Resume at the first stage that is not completed (the last one when all are).
+        const done = data.execution.completedSteps
+        const resume = ([1, 2, 3, 4, 5, 6] as const).find((s) => !done.includes(s)) ?? 6
+        const next = data.execution.started ? { ...data.execution, activeStep: resume } : data.execution
         setPlan(data)
-        setExecution(data.execution)
-        executionRef.current = data.execution
+        setExecution(next)
+        executionRef.current = next
       }
       setIsLoading(false)
     }
@@ -185,11 +191,29 @@ export function CabAuditExecutionPage() {
       return
     }
     void persistExecution(result.next, 'In progress')
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     showToast(
       step === 6
         ? t('execution.reportStep.handoffReadyToast')
         : t('execution.stepCompleted', { step: t(`execution.steps.${step}`) }),
     )
+  }
+
+  /** Reopening a stage is only possible once no later stage is completed. */
+  const reopenStage = (step: ExecutionStep) => {
+    const current = executionRef.current || execution
+    if (!current) return
+    if (current.completedSteps.some((s) => s > step)) {
+      setOpenBlocked(true)
+      return
+    }
+    setOpenBlocked(false)
+    void persistExecution({
+      ...current,
+      completedSteps: current.completedSteps.filter((s) => s !== step) as AuditExecutionData['completedSteps'],
+      activeStep: step,
+    })
   }
 
   const startBlockers = execution ? getStartBlockers(execution) : []
@@ -300,6 +324,10 @@ export function CabAuditExecutionPage() {
   }
 
   const activeStep = execution.activeStep
+  // A completed stage is read-only until it is opened; once the report step is done the execution is closed.
+  const executionClosed = execution.completedSteps.includes(6)
+  const stageLocked = activeStep < 6 && execution.completedSteps.includes(activeStep)
+  const laterCompleted = execution.completedSteps.some((s) => s > activeStep)
 
   return (
     <CabLayout sidebarVariant="auditPlanning">
@@ -309,7 +337,7 @@ export function CabAuditExecutionPage() {
         notificationCount={6}
       />
 
-      <main className="flex flex-1 flex-col gap-5 overflow-auto p-6">
+      <main ref={mainRef} className="flex flex-1 flex-col gap-5 overflow-auto p-6">
         {/* iCASCO Breadcrumb */}
         <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]" aria-label={t('common.breadcrumb', 'Breadcrumb')}>
           <Link to={ROUTES.workspace} className="font-light text-neutral-400 hover:text-primary">
@@ -466,9 +494,41 @@ export function CabAuditExecutionPage() {
                 completed: execution.completedSteps.includes(s.id),
               }))}
               activeStep={activeStep}
-              onSelectStep={(step) => void persistExecution({ ...execution, activeStep: step })}
+              onSelectStep={(step) => {
+                setOpenBlocked(false)
+                void persistExecution({ ...execution, activeStep: step })
+              }}
             />
 
+            {stageLocked && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#bfdbfe] bg-[#eff6ff] px-4 py-3 text-[13px] text-[#1e40af]"
+                data-testid="stage-locked"
+              >
+                <span>
+                  {executionClosed
+                    ? t('execution.stageClosed')
+                    : t('execution.stageLocked', { step: t(`execution.steps.${activeStep}`) })}
+                </span>
+                {!executionClosed && (
+                  <button
+                    type="button"
+                    data-testid="open-stage"
+                    onClick={() => reopenStage(activeStep as ExecutionStep)}
+                    className="h-9 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80]"
+                  >
+                    {t('execution.openStage')}
+                  </button>
+                )}
+                {openBlocked && laterCompleted && (
+                  <p role="alert" className="w-full text-[13px] font-semibold text-[#dc2626]" data-testid="open-stage-error">
+                    {t('execution.openLaterFirst')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <fieldset disabled={stageLocked} className="m-0 block min-w-0 border-0 p-0">
             {activeStep === 1 && (
               <ExecutionPreparationStep
                 plan={plan}
@@ -528,6 +588,7 @@ export function CabAuditExecutionPage() {
                 onComplete={() => completeStep(5, 6)}
               />
             )}
+            </fieldset>
 
             {activeStep === 6 && (
               <ExecutionClosingStep

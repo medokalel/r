@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
 import type { CertificateLanguage } from '@/lib/api/cabCertificatesApi'
 import { formatCertificateLongDate } from '@/lib/certificatePreparationForm'
@@ -37,7 +38,7 @@ export interface CertificatePreviewData {
   validUntil: Date
   surveillanceDates: [Date, Date]
   includeQrCode: boolean
-  signatory: { title: string; signatureUrl: string | null }
+  signatory: { title: string; signatureUrl: string | null; signatureText?: string }
   marks: { id: string; name: string; imageUrl: string }[]
 }
 
@@ -189,7 +190,7 @@ function PaperDecoration({ watermarkUrl }: { watermarkUrl: string }) {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
       <img
-        src={watermarkUrl}
+        src={sameOriginUploadUrl(watermarkUrl)}
         alt=""
         className="absolute opacity-[0.05]"
         style={{ height: d(880), left: '50%', top: d(800), transform: 'translateX(-50%)' }}
@@ -383,7 +384,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
 
         {/* Header */}
         <img
-          src={issuer.logoUrl}
+          src={sameOriginUploadUrl(issuer.logoUrl)}
           alt={issuer.name}
           className="absolute"
           style={{ top: d(layout.logo), left: '50%', width: d(166), transform: 'translateX(-50%)' }}
@@ -419,7 +420,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
           >
             {client.name}
           </p>
-          {client.logoUrl && <img src={client.logoUrl} alt="" style={{ height: d(62), width: 'auto' }} />}
+          {client.logoUrl && <img src={sameOriginUploadUrl(client.logoUrl)} alt="" style={{ height: d(62), width: 'auto' }} />}
         </div>
 
         <Paragraph ink={layout.address} size={20} lineHeight={28} width={1100} style={{ color: COLOR.muted }}>
@@ -499,9 +500,25 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
 
         {/* Signature */}
         <div className="absolute top-0" style={{ insetInlineStart: d(135), width: d(290) }}>
-          {data.signatory.signatureUrl && (
+          {data.signatory.signatureText ? (
+            <span
+              className="absolute flex items-end whitespace-nowrap"
+              style={{
+                top: d(layout.signature),
+                left: '50%',
+                height: d(101),
+                transform: 'translateX(-50%)',
+                fontFamily: '"Segoe Script", "Brush Script MT", "Snell Roundhand", cursive',
+                fontSize: d(44),
+                lineHeight: 1,
+                color: '#1b2a5a',
+              }}
+            >
+              {data.signatory.signatureText}
+            </span>
+          ) : data.signatory.signatureUrl && (
             <img
-              src={data.signatory.signatureUrl}
+              src={sameOriginUploadUrl(data.signatory.signatureUrl)}
               alt=""
               className="absolute"
               style={{ top: d(layout.signature), left: '50%', height: d(101), transform: 'translateX(-50%)' }}
@@ -610,7 +627,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
             {/* Marks read left-to-right in both languages, like the design. */}
             <div className="flex items-center" dir="ltr" style={{ gap: d(4), height: d(100) }}>
               {data.marks.map((mark) => (
-                <img key={mark.id} src={mark.imageUrl} alt={mark.name} style={{ height: d(100), width: 'auto' }} />
+                <img key={mark.id} src={sameOriginUploadUrl(mark.imageUrl)} alt="" style={{ height: d(100), width: 'auto' }} />
               ))}
             </div>
           </div>

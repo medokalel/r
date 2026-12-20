@@ -66,7 +66,7 @@ export function SelectField({
           className
         )}
       >
-        <Select.Value placeholder={placeholder} />
+        <Select.Value placeholder={placeholder} className="min-w-0 flex-1 truncate" />
         <Select.Icon asChild>
           <SelectDropdownIcon className="shrink-0 text-neutral-900" />
         </Select.Icon>

@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, DownloadIcon, EyeIcon, TrashIcon } from '@/components/icons'
 import { DocumentIcon, type DocumentIconKey } from '@/components/icons/documentIcons'
@@ -186,7 +187,7 @@ export function EntityDataDocumentsStep() {
                 <AppIcon icon={EyeIcon} size={20} />
               </button>
               <a
-                href={doc.fileUrl || undefined}
+                href={doc.fileUrl ? sameOriginUploadUrl(doc.fileUrl) : undefined}
                 download={doc.originalName || doc.fileName}
                 target="_blank"
                 rel="noopener"

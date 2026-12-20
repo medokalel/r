@@ -336,6 +336,8 @@ export function CabDecisionReviewPage() {
                             <p className="text-[14px] font-semibold text-neutral-900">{itemTitle(item)}</p>
                             {item.refLabel && <p className="mt-0.5 text-[12px] text-neutral-500">{itemRefLabel(item)}</p>}
                             <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{itemGuidance(item)}</p>
+                            {item.id === 'sc:scope' && detail.proposedScope && <blockquote className="mt-2 rounded-[8px] border-s-4 border-primary/40 bg-[#f7f9ff] px-3 py-2 text-[13px] leading-relaxed text-neutral-700">{detail.proposedScope}</blockquote>}
+                            {item.id === 'rc:consistent' && detail.recommendationText && <blockquote className="mt-2 rounded-[8px] border-s-4 border-primary/40 bg-[#f7f9ff] px-3 py-2 text-[13px] leading-relaxed text-neutral-700">{detail.recommendationText}</blockquote>}
                           </div>
                           <div className="flex shrink-0 gap-2">
                             {(['ok', 'needs_correction'] as ReviewItemStatus[]).map((s) => {
@@ -399,6 +401,11 @@ export function CabDecisionReviewPage() {
                     label: `${r.name}${r.independentFromAudit ? '' : ` (${t('cab.decisionDetails.notIndependentMaker', 'audit team')})`}`,
                   }))}
                 />
+                {reviewers.length === 0 && !completed && (
+                  <p className="mt-2 rounded-[8px] bg-[#fff7e6] px-3 py-2 text-[12px] leading-relaxed text-[#92400e]" role="status">
+                    {t('cab.decisionReview.noReviewer', 'No eligible technical reviewer. A reviewer must be an active employee who is not on the audit team and has no active declared relationship with this client. Add one in the Personnel register or end the relationship in the Impartiality register.')}
+                  </p>
+                )}
                 {reviewer && (
                   <p className={cn('mt-2 text-[12px] font-medium', reviewerOk ? 'text-[#16a34a]' : 'text-[#d97706]')}>
                     {reviewerOk
@@ -438,16 +445,16 @@ export function CabDecisionReviewPage() {
                       type="button"
                       onClick={() => void run('complete')}
                       disabled={!canComplete || saving !== null}
-                      className="flex h-11 items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
+                      className="flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-primary px-5 py-2 text-center text-[14px] font-medium leading-tight text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
                     >
-                      <AppIcon icon={SuccessCircleIcon} size={16} />
+                      <AppIcon icon={SuccessCircleIcon} size={16} className="shrink-0" />
                       {saving === 'complete' ? t('cab.decisionReview.completing', 'Completing…') : t('cab.decisionReview.complete', 'Complete review & continue to decision')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void run('return')}
                       disabled={!canReturn || saving !== null}
-                      className="flex h-11 items-center justify-center rounded-[8px] border border-[#fbc5c5] bg-white px-4 text-[14px] font-medium text-[#e74c3c] hover:bg-[#fff7f7] transition-colors disabled:opacity-50"
+                      className="flex min-h-11 items-center justify-center rounded-[8px] border border-[#fbc5c5] bg-white px-4 py-2 text-center text-[14px] font-medium leading-tight text-[#e74c3c] hover:bg-[#fff7f7] transition-colors disabled:opacity-50"
                     >
                       {saving === 'return' ? t('cab.decisionReview.returning', 'Returning…') : t('cab.decisionReview.return', 'Return for correction')}
                     </button>
@@ -456,7 +463,7 @@ export function CabDecisionReviewPage() {
                         type="button"
                         onClick={markAllOk}
                         disabled={summary.pending === 0}
-                        className="flex h-10 flex-1 items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
+                        className="flex min-h-10 flex-1 items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white px-3 py-2 text-center text-[13px] font-medium leading-tight text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
                       >
                         {t('cab.decisionReview.markRemaining', 'Mark remaining OK')}
                       </button>
@@ -464,7 +471,7 @@ export function CabDecisionReviewPage() {
                         type="button"
                         onClick={() => void run('save')}
                         disabled={saving !== null}
-                        className="flex h-10 flex-1 items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
+                        className="flex min-h-10 flex-1 items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white px-3 py-2 text-center text-[13px] font-medium leading-tight text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
                       >
                         {saving === 'save' ? t('cab.decisionDetails.saving', 'Saving…') : t('cab.decisionReview.save', 'Save progress')}
                       </button>

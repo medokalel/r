@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { Badge, CalloutCard, ReadOnlyField, SectionCard } from '@/components/dashboard/cab/ReviewPrimitives'
 import { CertificatePreview, type CertificatePreviewData } from '@/components/dashboard/cab/certificate/CertificatePreview'
+import { CertificateContentEditor } from '@/components/dashboard/cab/certificate/CertificateContentEditor'
 import { ConfigureMarksModal } from '@/components/dashboard/cab/certificate/ConfigureMarksModal'
 import { WalletModalBody, WalletModalShell } from '@/components/dashboard/wallet/WalletModalShell'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
@@ -39,6 +41,8 @@ import { CERTIFICATE_STATUS_LABEL_KEYS } from '@/lib/certificateStatus'
 import {
   CERTIFICATE_LANGUAGES,
   buildInitialCertificateForm,
+  buildInitialEdits,
+  editsPayload,
   defaultExpiryDate,
   formatCertificateDate,
   getCertificateFormErrors,
@@ -50,6 +54,15 @@ import {
 import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+
+/** Printing shows only the certificate: everything else in the page is hidden, so the saved PDF is the document. */
+const PRINT_CSS = `
+  @media print {
+    @page { size: A4 portrait; margin: 8mm; }
+    body > *:not(#certificate-print-root) { display: none !important; }
+    #certificate-print-root { display: block !important; }
+  }
+`
 
 const fieldErrorClassName = 'text-small-light text-error-500'
 const fieldHintClassName = 'text-small-light text-neutral-500'
@@ -116,9 +129,11 @@ function PrepareCertificateWorkspace({
   tourSteps: ReturnType<typeof usePrepareCertificateTourSteps>
 }) {
   const { t, i18n } = useTranslation()
-  const { application, decision, options, content, issuer } = preparation
+  const { application, decision, options } = preparation
 
   const [form, setForm] = useState<CertificatePreparationForm>(() => buildInitialCertificateForm(preparation))
+  const [edits, setEdits] = useState(() => buildInitialEdits(preparation))
+  const { content, issuer } = edits
   // Until the user edits the expiry date themselves, it keeps following the effective date.
   const [expiryTouched, setExpiryTouched] = useState(false)
   const [moreDetailsOpen, setMoreDetailsOpen] = useState(true)
@@ -155,6 +170,14 @@ function PrepareCertificateWorkspace({
     patch({ expiryDate })
   }
 
+  // The browser's "Save as PDF" is the download; the document title becomes the file name.
+  const handleDownload = () => {
+    const previous = document.title
+    document.title = preparation.certificateNumber
+    window.print()
+    document.title = previous
+  }
+
   const handleIssue = async () => {
     if (!canIssue) return
 
@@ -167,6 +190,7 @@ function PrepareCertificateWorkspace({
       signatoryId: form.signatoryId,
       markIds: form.markIds,
       includeQrCode: form.includeQrCode,
+      ...editsPayload(edits),
     }
 
     setIssuing(true)
@@ -207,8 +231,8 @@ function PrepareCertificateWorkspace({
       address: inCertificateLanguage(content.clientAddress),
       logoUrl: content.clientLogoUrl,
     },
-    standardCode: preparation.standard.code,
-    systemName: inCertificateLanguage(preparation.standard.systemNames),
+    standardCode: edits.standard.code,
+    systemName: inCertificateLanguage(edits.standard.systemNames),
     scope: inCertificateLanguage(content.scope),
     certificateNumber: preparation.certificateNumber,
     // The certification cycle starts on the effective date; surveillance follows from it.
@@ -217,8 +241,9 @@ function PrepareCertificateWorkspace({
     surveillanceDates: getSurveillanceDates(form.effectiveDate),
     includeQrCode: form.includeQrCode,
     signatory: {
-      title: signatory ? inCertificateLanguage(signatory.title) : '',
-      signatureUrl: signatory?.signatureUrl ?? null,
+      title: signatory ? inCertificateLanguage(edits.signatoryTitle) : '',
+      signatureUrl: edits.signature.startsWith('data:image/') ? edits.signature : signatory?.signatureUrl || null,
+      signatureText: edits.signature && !edits.signature.startsWith('data:image/') ? edits.signature.trim() : undefined,
     },
     marks: selectedMarks,
   }
@@ -236,6 +261,15 @@ function PrepareCertificateWorkspace({
               className="flex-1 sm:flex-none"
             >
               {t('cab.certificatePrepare.actions.preview')}
+            </Button>
+            <Button
+              variant="outline"
+              icon={<AppIcon icon={FileTextIcon} size={20} />}
+              onClick={handleDownload}
+              className="flex-1 sm:flex-none"
+              data-testid="certificate-download"
+            >
+              {t('cab.certificatePrepare.actions.download')}
             </Button>
             <Button
               icon={<AppIcon icon={FileTextIcon} size={20} />}
@@ -437,7 +471,11 @@ function PrepareCertificateWorkspace({
                         disabled={readOnly}
                         label={t('cab.certificatePrepare.fields.signatory')}
                         value={form.signatoryId}
-                        onChange={(signatoryId) => patch({ signatoryId })}
+                        onChange={(signatoryId) => {
+                          patch({ signatoryId })
+                          const next = options.signatories.find((o) => o.id === signatoryId)
+                          if (next) setEdits((previous) => ({ ...previous, signatoryTitle: next.title }))
+                        }}
                         options={options.signatories.map((option) => ({ value: option.id, label: option.name }))}
                       />
                       {signatory && <p className={fieldHintClassName}>{signatory.title[uiLanguage]}</p>}
@@ -479,6 +517,8 @@ function PrepareCertificateWorkspace({
               </div>
             </SectionCard>
           </CabTourStep>
+
+          <CertificateContentEditor edits={edits} onChange={setEdits} language={form.language} disabled={readOnly} />
         </div>
 
         <CabTourStep steps={tourSteps} stepId="prepare-certificate-preview-section" className="min-w-0 xl:sticky xl:top-6">
@@ -513,6 +553,14 @@ function PrepareCertificateWorkspace({
           <CertificatePreview data={previewData} />
         </WalletModalBody>
       </WalletModalShell>
+
+      <style>{PRINT_CSS}</style>
+      {createPortal(
+        <div id="certificate-print-root" className="hidden">
+          <CertificatePreview data={previewData} />
+        </div>,
+        document.body,
+      )}
 
       <ConfigureMarksModal
         open={marksOpen}

@@ -9,6 +9,8 @@ import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { TravelEstimatePanel } from '@/components/dashboard/cab/travelPolicy/TravelEstimatePanel'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView } from '@/components/dashboard/cab/QuotationView'
+import { FsmsDurationForm } from '@/components/dashboard/cab/FsmsDurationForm'
+import type { FsmsDurationPayload } from '@/lib/api/fsmsDurationApi'
 import { AppIcon, DownloadIcon } from '@/components/icons'
 import { downloadExcelCsv } from '@/lib/tableTools'
 import { Button } from '@/components/ui/Button'
@@ -33,7 +35,6 @@ const COMPLEXITY_OPTIONS: Record<string, string[]> = {
   ISO_45001: ['HIGH', 'MEDIUM', 'LOW'],
   ISO_50001: ['HIGH', 'MEDIUM', 'LOW'],
 }
-const FOOD_CATEGORIES = ['AI', 'AII', 'BI', 'BII', 'BIII', 'CO', 'CI', 'CII', 'CIII', 'CIV', 'D', 'E', 'FI', 'FII', 'G', 'H', 'I', 'J', 'K']
 
 interface ChargeRow { id: string; name: string; cost: string }
 
@@ -59,9 +60,10 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [charges, setCharges] = useState<ChargeRow[]>([])
   const [notes, setNotes] = useState('')
   const [complexities, setComplexities] = useState<Record<string, string>>({})
-  const [foodCategory, setFoodCategory] = useState('')
-  const [studies, setStudies] = useState('1')
-  const [fte, setFte] = useState('')
+  const [fsmsState, setFsmsState] = useState<{
+    payload: FsmsDurationPayload | null
+    valid: boolean
+  }>({ payload: null, valid: false })
   const [creating, setCreating] = useState(false)
   const [creatingNewAfterReject, setCreatingNewAfterReject] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -126,7 +128,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const chargesValid = charges.every((row) => row.name.trim() && row.cost.trim() !== '' && Number(row.cost) >= 0)
   const standardsOk =
     withComplexity.every((code) => complexities[code]) &&
-    (!hasFsms || (foodCategory && Number.isInteger(Number(studies)) && Number(studies) >= 1))
+    (!hasFsms || fsmsState.valid)
   const stepOk = [
     Boolean(offerEnd && offerEnd >= today && Number(rate) > 0 && standardsOk),
     auditors.length > 0,
@@ -147,7 +149,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           travelExpenses: Number(travel),
           additionalItems: charges.map((row) => ({ name: row.name.trim(), cost: Number(row.cost) })),
           ...(withComplexity.length ? { complexities: complexityByCertificate } : {}),
-          ...(hasFsms ? { fsmsInputs: { foodCategory, studies: Number(studies), ...(fte.trim() ? { fteEmployees: Number(fte) } : {}) } } : {}),
+          ...(hasFsms && fsmsState.payload ? { fsmsInputs: fsmsState.payload } : {}),
           offerEndDate: offerEnd,
           notes: notes.trim() || null,
           // ponytail: the API has no audit-team field, so the team travels in internalNotes (never shown to the client).
@@ -219,14 +221,12 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
               />
             ))}
             {hasFsms && (
-              <div className="grid gap-5 sm:grid-cols-3">
-                <SelectField id="fsms-category" label={t('cab.quotationFlow.fsms.category')} required value={foodCategory}
-                  options={FOOD_CATEGORIES} onChange={setFoodCategory} />
-                <TextField id="fsms-studies" label={t('cab.quotationFlow.fsms.studies')} type="number" min="1" step="1" required
-                  value={studies} onChange={(e) => setStudies(e.target.value)} />
-                <TextField id="fsms-fte" label={t('cab.quotationFlow.fsms.fte')} type="number" min="0" step="1"
-                  value={fte} onChange={(e) => setFte(e.target.value)} />
-              </div>
+              <FsmsDurationForm
+                branches={application.branches}
+                certificates={application.certificates}
+                hasOtherStandards={standards.length > 1}
+                onChange={setFsmsState}
+              />
             )}
             <p className="text-[13px] text-neutral-500">{t('cab.quotationFlow.autoDaysHint')}</p>
           </div>

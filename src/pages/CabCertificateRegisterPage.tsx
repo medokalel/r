@@ -23,6 +23,7 @@ import {
   CheckIcon,
   ErrorCircleIcon,
 } from '@/components/icons'
+import { PrepareCertificateDialog } from '@/components/dashboard/cab/certificate/PrepareCertificateDialog'
 import { ExportMenuButton } from '@/components/ui/ExportMenuButton'
 import {
   listCabCertificates,
@@ -62,6 +63,7 @@ export function CabCertificateRegisterPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
+  const [prepareOpen, setPrepareOpen] = useState(false)
 
   const countryOptions = useMemo(() => getCountryOptions(i18n.language), [i18n.language])
 
@@ -151,15 +153,9 @@ export function CabCertificateRegisterPage() {
   /** Which row actions are valid for a given status — mirrors the lifecycle
    *  rules in the handoff notes (issue requires a draft, reissue/suspend/
    *  withdraw require an already-issued certificate). */
+  /** Issuing happens on the prepare page; suspend / withdraw / reissue have no backend yet. */
   function availableActions(cert: CertificateRegisterItem) {
-    if (cert.status === 'DRAFT') {
-      return ['prepareCertificate', 'view', 'editDraft', 'issue'] as const
-    }
-    if (cert.status === 'ISSUED') {
-      return ['prepareCertificate', 'view', 'reissue', 'suspend', 'withdraw'] as const
-    }
-    // SUSPENDED or WITHDRAWN
-    return ['prepareCertificate', 'view', 'reissue'] as const
+    return cert.status === 'DRAFT' ? (['prepareCertificate', 'issue'] as const) : (['view'] as const)
   }
 
   const actionIcon = {
@@ -198,7 +194,7 @@ export function CabCertificateRegisterPage() {
               <Button
                 variant="primary"
                 icon={<AppIcon icon={AddCircleIcon} size={20} />}
-                onClick={() => navigate(cabPrepareCertificatePath(certificates.find((c) => c.status === 'DRAFT')?.id ?? certificates[0]?.id ?? '24'))}
+                onClick={() => setPrepareOpen(true)}
                 className="w-full sm:w-auto whitespace-nowrap"
               >
                 {t('cab.certificateRegister.prepareCertificate')}
@@ -402,11 +398,7 @@ export function CabCertificateRegisterPage() {
                                       <DropdownMenu.Item
                                         key={action}
                                         onSelect={() =>
-                                          navigate(
-                                            action === 'prepareCertificate'
-                                              ? cabPrepareCertificatePath(cert.id)
-                                              : ROUTES.cabCertificates,
-                                          )
+                                          navigate(cabPrepareCertificatePath(cert.id))
                                         }
                                         className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
                                       >
@@ -479,6 +471,12 @@ export function CabCertificateRegisterPage() {
         </section>
         </CabTourStep>
       </main>
+      {prepareOpen && (
+        <PrepareCertificateDialog
+          onClose={() => setPrepareOpen(false)}
+          onReady={(certificateId) => navigate(cabPrepareCertificatePath(certificateId))}
+        />
+      )}
     </CabLayout>
   )
 }

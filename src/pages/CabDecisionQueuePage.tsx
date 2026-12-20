@@ -23,14 +23,12 @@ export function CabDecisionQueuePage() {
   const navigate = useNavigate()
   const tourSteps = useDecisionsTourSteps()
   const [items, setItems] = useState<DecisionQueueItem[]>([])
+  const [countries, setCountries] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [country, setCountry] = useState('Saudi Arabia')
+  const [country, setCountry] = useState('all')
   const [status, setStatus] = useState('all')
-  const [period, setPeriod] = useState<DateRange>({
-    from: new Date('2024-01-01'),
-    to: new Date('2024-12-31'),
-  })
+  const [period, setPeriod] = useState<DateRange>({ from: null, to: null })
   const [sel, setSel] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [page, setPage] = useState(1)
@@ -48,6 +46,7 @@ export function CabDecisionQueuePage() {
         endDate: toIsoDate(f.period.to),
       })
       setItems(d)
+      setCountries((prev) => [...new Set([...prev, ...d.map((x) => x.country).filter(Boolean)])].sort())
       setSel((p) => (p && d.some((x) => x.id === p) ? p : null))
     } catch (e) {
       console.error('Failed to load decisions:', e)
@@ -188,9 +187,7 @@ export function CabDecisionQueuePage() {
                       onChange={setCountry}
                       options={[
                         { value: 'all', label: t('common.all', 'All') },
-                        { value: 'Saudi Arabia', label: countryLabel('Saudi Arabia') },
-                        { value: 'United Arab Emirates', label: countryLabel('United Arab Emirates') },
-                        { value: 'Egypt', label: countryLabel('Egypt') },
+                        ...countries.map((c) => ({ value: c, label: countryLabel(c) })),
                       ]}
                     />
                   </div>

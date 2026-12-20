@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CabInviteLinkCard } from '@/components/dashboard/cab/CabInviteLinkCard'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -293,6 +294,8 @@ export function CabCompanyProfilePage() {
             </div>
           </div>
         </CabTourStep>
+
+        <CabInviteLinkCard />
 
         {loading ? (
           <p className="text-[14px] text-[var(--cab-muted)]">{t('common.loading')}</p>

@@ -115,13 +115,19 @@ function toRecord(row: BackendFinding, plan: { id: string; planNumber: string },
 /** Every finding of the CAB's audit executions, one request for the executions and one per execution. */
 export async function loadFindings(cabId: string | null): Promise<FindingRecord[]> {
   const executions = await listExecutions()
-  const lists = await Promise.all(
-    executions.map(async (execution) => {
-      const rows = await authorizedRequest<BackendFinding[]>(`/cab/audit-executions/${execution.id}/findings`)
-      const plan = execution.auditPlan ?? { id: execution.auditPlanId, planNumber: execution.auditPlanId }
-      return rows.map((row) => toRecord(row, plan, cabId))
-    }),
-  )
+  const lists: FindingRecord[][] = []
+  // ponytail: 6 at a time, a request per audit all at once is refused by the server (HTTP/2 stream limit).
+  for (let i = 0; i < executions.length; i += 6) {
+    lists.push(
+      ...(await Promise.all(
+        executions.slice(i, i + 6).map(async (execution) => {
+          const rows = await authorizedRequest<BackendFinding[]>(`/cab/audit-executions/${execution.id}/findings`)
+          const plan = execution.auditPlan ?? { id: execution.auditPlanId, planNumber: execution.auditPlanId }
+          return rows.map((row) => toRecord(row, plan, cabId))
+        }),
+      )),
+    )
+  }
   return lists.flat()
 }
 

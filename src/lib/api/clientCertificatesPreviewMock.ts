@@ -13,7 +13,7 @@ import type {
 import type { ClientCertificateDocument } from '@/lib/api/clientCertificatesApi'
 import type { ClientCertificateItem, ClientCertificateStatus } from '@/lib/clientCertificates'
 
-export const USE_CLIENT_CERTIFICATES_PREVIEW = true
+export const USE_CLIENT_CERTIFICATES_PREVIEW = false
 
 /** Demo organization the preview rows belong to (the same one the findings preview uses). */
 const CLIENT = { clientId: 'CL-0001', clientName: 'Al Noor Food Industries' }

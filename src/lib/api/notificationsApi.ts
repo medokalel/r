@@ -16,6 +16,7 @@ import {
   cabApplicationReviewPath,
   cabCertificationAgreementDetailsPath,
   cabBuildAuditPlanPath,
+  cabDecisionPath,
   clientAgreementDetailsPath,
   clientAuditPlanPath,
   clientAuditReportPath,
@@ -37,6 +38,7 @@ export type NotificationKind =
   | 'planSent'
   | 'planRescheduled'
   | 'nonconformityRaised'
+  | 'nonconformityClosed'
   | 'stageReportIssued'
   // CAB
   | 'applicationSubmitted'
@@ -48,6 +50,8 @@ export type NotificationKind =
   | 'auditPlanAcknowledged'
   | 'auditPlanObjected'
   | 'nonconformityResponded'
+  | 'decisionReturned'
+  | 'decisionReadyToReopen'
   // both
   | 'quotationComment'
 
@@ -88,7 +92,7 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
     }
     if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
     if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
-    if (n.kind === 'nonconformityRaised') return clientFindingPath(n.entityId)
+    if (n.kind === 'nonconformityRaised' || n.kind === 'nonconformityClosed') return clientFindingPath(n.entityId)
     if (n.kind === 'stageReportIssued') return clientAuditReportPath(n.entityId)
     return ROUTES.certificationRequests
   }
@@ -101,6 +105,9 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
       return cabApplicationInformationRequiredPath(n.applicationId)
     case 'nonconformityResponded':
       return ROUTES.cabNonconformities
+    case 'decisionReturned':
+    case 'decisionReadyToReopen':
+      return cabDecisionPath(n.entityId)
     case 'auditPlanAcknowledged':
     case 'auditPlanObjected':
       return cabBuildAuditPlanPath(n.entityId)

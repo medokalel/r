@@ -1,4 +1,9 @@
-import type { CertificateLanguage, CertificatePreparation } from '@/lib/api/cabCertificatesApi'
+import type {
+  CertificateIssuer,
+  CertificateLanguage,
+  CertificatePreparation,
+  LocalizedText,
+} from '@/lib/api/cabCertificatesApi'
 
 /** Languages a certificate can be issued in, in the order the select shows them. */
 export const CERTIFICATE_LANGUAGES: readonly CertificateLanguage[] = ['en', 'ar']
@@ -98,4 +103,31 @@ export function getCertificateFormErrors(form: CertificatePreparationForm): Cert
 
 export function isCertificateFormComplete(form: CertificatePreparationForm): boolean {
   return Object.keys(getCertificateFormErrors(form)).length === 0
+}
+/** Everything the certificate prints that the user may change; it starts as the stored values. */
+export interface CertificateEdits {
+  issuer: CertificateIssuer
+  content: CertificatePreparation['content']
+  standard: CertificatePreparation['standard']
+  signatoryTitle: LocalizedText
+  /** The digital signature typed by the signatory; '' falls back to the stored signature image. */
+  signature: string
+}
+
+export function buildInitialEdits(preparation: CertificatePreparation): CertificateEdits {
+  const signatory = preparation.options.signatories.find((s) => s.id === preparation.defaults.signatoryId)
+  return {
+    issuer: preparation.issuer,
+    content: preparation.content,
+    standard: preparation.standard,
+    signatoryTitle: signatory?.title ?? { en: '', ar: '' },
+    signature: '',
+  }
+}
+
+/** The part of the edits the server accepts (no logos, no short name). */
+export function editsPayload(edits: CertificateEdits) {
+  const { shortName: _s, logoUrl: _l, watermarkUrl: _w, ...issuer } = edits.issuer
+  const { clientLogoUrl: _c, ...content } = edits.content
+  return { issuer, content, standard: { systemNames: edits.standard.systemNames }, signatoryTitle: edits.signatoryTitle, signatorySignature: edits.signature.trim() }
 }

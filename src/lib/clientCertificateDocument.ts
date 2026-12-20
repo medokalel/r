@@ -58,6 +58,7 @@ export function certificatePreviewData(document: ClientCertificateDocument): Cer
     signatory: {
       title: document.signatory ? inLanguage(document.signatory.title) : '',
       signatureUrl: document.signatory?.signatureUrl ?? null,
+      signatureText: document.signatory?.signatureText || undefined,
     },
     marks: document.marks,
   }
