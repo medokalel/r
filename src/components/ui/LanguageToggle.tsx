@@ -63,10 +63,10 @@ export function LanguageToggle({ variant = 'default', showChevron = true, classN
             )}
             aria-label={t('common.language')}
           >
+            <AppIcon icon={GlobeIcon} size={30} className="size-[26px] sm:size-[30px]" />
             {showChevron && (
               <LanguageChevronIcon size={18} className="size-[16px] sm:size-[18px]" />
             )}
-            <AppIcon icon={GlobeIcon} size={30} className="size-[26px] sm:size-[30px]" />
           </button>
         ) : (
           <button

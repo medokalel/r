@@ -70,9 +70,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="mb-8 flex justify-end">
-        <LanguageToggle variant="icon" />
-      </div>
+      <LanguageToggle variant="icon" className="mb-8" />
 
       <h1 className="text-h1 text-neutral-900 mb-2">{t('auth.loginTitle')}</h1>
       <p className="text-body-1 text-neutral-500 mb-6 sm:mb-10">{t('auth.loginSubtitle')}</p>
