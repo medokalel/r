@@ -9,7 +9,7 @@ interface RatingScaleProps {
 
 export function RatingScale({ value, onChange, className }: RatingScaleProps) {
   return (
-    <div className={cn('flex gap-2', className)}>
+    <div className={cn('grid grid-cols-5 gap-2 sm:flex', className)}>
       {Array.from({ length: 10 }, (_, index) => {
         const rating = index + 1
         const selected = value === rating
@@ -19,9 +19,9 @@ export function RatingScale({ value, onChange, className }: RatingScaleProps) {
             type="button"
             onClick={() => onChange(rating)}
             className={cn(
-              'flex h-12 flex-1 items-center justify-center rounded-[var(--radius-sm)] border text-center text-body-2 font-medium transition-colors',
+              'flex h-11 min-w-0 items-center justify-center rounded-[var(--radius-sm)] border text-center text-body-2 font-medium transition-colors sm:h-12 sm:flex-1',
               selected
-                ? 'border-primary bg-primary-subtle text-primary'
+                ? 'border-primary bg-primary text-white sm:bg-primary-subtle sm:text-primary'
                 : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary hover:bg-primary-subtle hover:text-primary'
             )}
           >
