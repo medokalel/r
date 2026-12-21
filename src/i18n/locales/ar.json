@@ -1012,6 +1012,7 @@
         "otherTitle": "مستندات أخرى",
         "otherSubtitle": "يمكنك رفع مستندات إضافية",
         "attachAdditional": "إرفاق مستند إضافي",
+        "uploading": "جاري الرفع...",
         "waitingForUpload": "بإنتظار الرفع",
         "uploaded": "تم الرفع",
         "selectFile": "حدد ملف",

@@ -1007,6 +1007,7 @@
         "otherTitle": "Other documents",
         "otherSubtitle": "You can upload additional documents",
         "attachAdditional": "Attach additional document",
+        "uploading": "Uploading...",
         "waitingForUpload": "Waiting for upload",
         "uploaded": "Uploaded",
         "selectFile": "Select file",
