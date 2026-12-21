@@ -158,6 +158,7 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
       <button
         type="button"
         onClick={() => onPatchSetup({ scopes: [...scopes, createScopeRecord()] })}
+        id="cab-setup-add-scope"
         className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
       >
         {t('cab.setup.scope.addScope')}
@@ -171,7 +172,7 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
           fileName={form.cabSetup.scopeFileName}
           onFileNameChange={(scopeFileName) => onPatchSetup({ scopeFileName })}
           selectLabel={t('register.selectFile')}
-          changeLabel={t('companyProfile.profileHeader.changeFile')}
+          changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
         />
       </SetupSection>

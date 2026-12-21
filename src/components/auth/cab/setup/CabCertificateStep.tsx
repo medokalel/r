@@ -384,7 +384,7 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
             hint={t('cab.setup.certificate.signatoryImageHint')}
             imageUrl={activeRecord.signatoryImageUrl}
             uploadLabel={t('cab.setup.marks.upload')}
-            changeLabel={t('companyProfile.profileHeader.changeFile')}
+            changeLabel={t('common.changeImage')}
             removeLabel={t('common.delete')}
             onImageUrlChange={(signatoryImageUrl) =>
               updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, { signatoryImageUrl })

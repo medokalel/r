@@ -163,7 +163,7 @@ export function SoSchemesStep({ form, onPatchSetup }: SoSetupStepProps) {
               fileName={active.documentFileName}
               onFileNameChange={(documentFileName) => update(active.id, { documentFileName })}
               selectLabel={t('so.setup.schemes.uploadPdf')}
-              changeLabel={t('companyProfile.profileHeader.changeFile')}
+              changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
             />
           </div>

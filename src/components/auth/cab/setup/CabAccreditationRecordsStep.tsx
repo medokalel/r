@@ -308,7 +308,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
               fileName={activeRecord.fileName}
               onFileNameChange={(fileName) => updateRecord(activeRecord.id, { fileName })}
               selectLabel={t('cab.setup.accreditationRecords.uploadPdf')}
-              changeLabel={t('companyProfile.profileHeader.changeFile')}
+              changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
             />
           </div>

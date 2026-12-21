@@ -124,13 +124,13 @@ test('non-mandatory items do not block step 3', () => {
       { id: 'cl1', title: 'S1', assignedAuditor: 'Lead', items: [item('i1', { mandatory: false })] },
     ],
   })
-  assert.deepEqual(plain(gates.getStepBlockers(exec, 4)).filter((b) => b.code === 'ncWithoutFinding'), [])
+  assert.deepEqual(plain(gates.getStepBlockers(exec, 5)).filter((b) => b.code === 'ncWithoutFinding'), [])
   assert.deepEqual(plain(gates.getStepBlockers(exec, 3)), [])
 })
 
-test('step 4 blocks NC items without a finding, and counts them', () => {
+test('step 5 blocks NC items without a finding, and counts them', () => {
   const exec = execution({
-    completedSteps: [1, 2, 3],
+    completedSteps: [1, 2, 3, 4],
     checklists: [
       {
         id: 'cl1',
@@ -144,7 +144,7 @@ test('step 4 blocks NC items without a finding, and counts them', () => {
     ],
     teamReview: { dailyWrapUps: [{ day: 1 }], gradingConsensus: true },
   })
-  const blockers = plain(gates.getStepBlockers(exec, 4))
+  const blockers = plain(gates.getStepBlockers(exec, 5))
   assert.deepEqual(blockers, [{ code: 'ncWithoutFinding', count: 1 }])
 })
 
@@ -173,22 +173,19 @@ test('attachFindingToItem records the code on the item without mutating the inpu
   assert.equal(found.item.findingCode, 'FND-01')
 })
 
-test('step 6 blocks while the opening meeting is not completed', () => {
-  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [1, 3, 4, 5] }), 6)), [
-    { code: 'previousStepsIncomplete', count: 1 },
+test('step 7, the report, blocks until the opening and closing meetings are complete', () => {
+  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [1, 3, 4, 5] }), 7)), [
+    { code: 'previousStepsIncomplete', count: 2 },
     { code: 'reportNotOpen' },
   ])
-  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4, 5] }), 6)), [])
+  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4, 5, 6] }), 7)), [])
 })
 
-test('step 5 requires findings presented, client position, signature and time', () => {
-  const codes = plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4] }), 5)).map((b) => b.code)
-  assert.deepEqual(codes, [
-    'findingsNotPresented',
-    'noClientPosition',
-    'noClosingSignature',
-    'noTimeRecorded',
-  ])
+test('step 6 requires findings presented, client position and a client signature; time is required at step 4', () => {
+  const closing = plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4, 5] }), 6)).map((b) => b.code)
+  assert.deepEqual(closing, ['findingsNotPresented', 'noClientPosition', 'noClosingSignature'])
+  const time = plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3] }), 4)).map((b) => b.code)
+  assert.deepEqual(time, ['noTimeRecorded'])
 })
 
 test('result classification helpers', () => {
@@ -229,42 +226,42 @@ test('applyStepCompletion completes a ready step and moves to the next one', () 
   assert.deepEqual(plain(exec.completedSteps), [])
 })
 
-test('applyStepCompletion on step 6 prepares the hand-off without finalizing the report', () => {
-  const exec = execution({ completedSteps: [1, 2, 3, 4, 5] })
-  const result = gates.applyStepCompletion(exec, 6)
+test('applyStepCompletion on step 7 prepares the hand-off without finalizing the report', () => {
+  const exec = execution({ completedSteps: [1, 2, 3, 4, 5, 6] })
+  const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, true)
-  assert.deepEqual(plain(result.next.completedSteps), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(plain(result.next.completedSteps), [1, 2, 3, 4, 5, 6, 7])
   assert.equal(result.next.report.handoffReady, true)
   assert.equal(Boolean(result.next.report.reportFinalized), false)
 })
 
-test('applyStepCompletion on step 6 stays blocked while the opening meeting is incomplete', () => {
+test('applyStepCompletion on step 7 stays blocked while the opening meeting is incomplete', () => {
   const exec = execution()
-  const result = gates.applyStepCompletion(exec, 6)
+  const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, false)
   assert.deepEqual(plain(result.blockers).map((b) => b.code), ['previousStepsIncomplete', 'reportNotOpen'])
   assert.equal(result.next, undefined)
 })
 
 test('applyStepCompletion is idempotent for an already completed step', () => {
-  const exec = execution({ completedSteps: [1, 2, 3, 4, 5, 6], report: { handoffReady: true } })
-  const result = gates.applyStepCompletion(exec, 6)
+  const exec = execution({ completedSteps: [1, 2, 3, 4, 5, 6, 7], report: { handoffReady: true } })
+  const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, true)
-  assert.deepEqual(plain(result.next.completedSteps), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(plain(result.next.completedSteps), [1, 2, 3, 4, 5, 6, 7])
 })
 
 test('getStepBlockers requires previous steps completed, in addition to the step gates', () => {
   const codes = plain(gates.getStepBlockers(execution(), 3)).map((b) => b.code)
   assert.deepEqual(codes, ['previousStepsIncomplete', 'mandatoryItemsOpen'])
   assert.deepEqual(plain(gates.getStepBlockers(execution(), 3))[0], { code: 'previousStepsIncomplete', count: 2 })
-  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [2] }), 6)).map((b) => b.code), [
-    'previousStepsIncomplete',
+  assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [2] }), 7)), [
+    { code: 'previousStepsIncomplete', count: 5 },
   ])
 })
 
-test('applyStepCompletion refuses step 6 when only the opening meeting is complete (out-of-order direct call)', () => {
+test('applyStepCompletion refuses step 7 when only the opening meeting is complete (out-of-order direct call)', () => {
   const exec = execution({ completedSteps: [2] })
-  const result = gates.applyStepCompletion(exec, 6)
+  const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, false)
   assert.equal(result.blockers[0].code, 'previousStepsIncomplete')
   assert.equal(result.next, undefined)
@@ -274,7 +271,7 @@ test('applyStepCompletion refuses step 6 when only the opening meeting is comple
 
 test('applyStepCompletion refuses an out-of-order middle step even when its own gates are met', () => {
   const exec = execution({ completedSteps: [1, 2, 4, 5] })
-  const result = gates.applyStepCompletion(exec, 6)
+  const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, false)
-  assert.deepEqual(plain(result.blockers), [{ code: 'previousStepsIncomplete', count: 1 }])
+  assert.deepEqual(plain(result.blockers), [{ code: 'previousStepsIncomplete', count: 2 }])
 })

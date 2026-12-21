@@ -762,7 +762,9 @@ export function getCabSetupReviewSections(
   }
 
   const scope: CabSetupFieldIssue[] = []
-  if (setup.scopes.length === 0) scope.push({ fieldId: 'cab-setup-scope-file', kind: 'required' })
+  // The scope file is optional: an empty scope list is fixed by adding a scope row, so the issue
+  // points at that control instead of the upload.
+  if (setup.scopes.length === 0) scope.push({ fieldId: 'cab-setup-add-scope', kind: 'required' })
   else {
     const incomplete = setup.scopes.find((item) => !item.scheme || !item.locationId)
     if (incomplete) {

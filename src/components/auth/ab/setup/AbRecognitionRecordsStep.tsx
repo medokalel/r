@@ -250,7 +250,7 @@ export function AbRecognitionRecordsStep({ form, onPatchSetup }: AbSetupStepProp
               fileName={activeRecord.fileName}
               onFileNameChange={(fileName) => updateRecord(activeRecord.id, { fileName })}
               selectLabel={t('ab.setup.recognitionRecords.uploadPdf')}
-              changeLabel={t('companyProfile.profileHeader.changeFile')}
+              changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
             />
           </div>

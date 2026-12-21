@@ -67,6 +67,7 @@ const ISSUE_LABEL_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['cab-setup-scope-scheme-', 'cab.setup.scope.scheme'],
   ['cab-setup-scope-location-', 'cab.setup.scope.location'],
   ['cab-setup-scope-file', 'cab.setup.scope.uploadTitle'],
+  ['cab-setup-add-scope', 'cab.setup.scope.addScope'],
   ['cab-setup-mark-reference', 'cab.setup.marks.markReference'],
   ['cab-setup-mark-valid-until', 'cab.setup.marks.validUntil'],
   ['cab-setup-document-use', 'cab.setup.marks.allowedUse'],

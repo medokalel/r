@@ -89,7 +89,7 @@ export function CabAuditExecutionPage() {
       if (data) {
         // Resume at the first stage that is not completed (the last one when all are).
         const done = data.execution.completedSteps
-        const resume = ([1, 2, 3, 4, 5, 6] as const).find((s) => !done.includes(s)) ?? 6
+        const resume = ([1, 2, 3, 4, 5, 6, 7] as const).find((s) => !done.includes(s)) ?? 7
         const next = data.execution.started ? { ...data.execution, activeStep: resume } : data.execution
         setPlan(data)
         setExecution(next)
@@ -194,7 +194,7 @@ export function CabAuditExecutionPage() {
     mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     window.scrollTo({ top: 0, behavior: 'smooth' })
     showToast(
-      step === 6
+      step === 7
         ? t('execution.reportStep.handoffReadyToast')
         : t('execution.stepCompleted', { step: t(`execution.steps.${step}`) }),
     )
@@ -325,8 +325,8 @@ export function CabAuditExecutionPage() {
 
   const activeStep = execution.activeStep
   // A completed stage is read-only until it is opened; once the report step is done the execution is closed.
-  const executionClosed = execution.completedSteps.includes(6)
-  const stageLocked = activeStep < 6 && execution.completedSteps.includes(activeStep)
+  const executionClosed = execution.completedSteps.includes(7)
+  const stageLocked = activeStep < 7 && execution.completedSteps.includes(activeStep)
   const laterCompleted = execution.completedSteps.some((s) => s > activeStep)
 
   return (
@@ -588,7 +588,6 @@ export function CabAuditExecutionPage() {
                 onComplete={() => completeStep(5, 6)}
               />
             )}
-            </fieldset>
 
             {activeStep === 6 && (
               <ExecutionClosingStep
@@ -614,6 +613,7 @@ export function CabAuditExecutionPage() {
                 onComplete={() => completeStep(7)}
               />
             )}
+            </fieldset>
           </>
         )}
       </main>

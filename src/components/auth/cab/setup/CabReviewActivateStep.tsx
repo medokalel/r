@@ -1,7 +1,12 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SetupNote } from '@/components/auth/cab/setup/CabSetupPrimitives'
-import { getCabSetupReviewSections, requiresAccreditationRecords } from '@/lib/cabSetupForm'
+import {
+  getCabSetupReviewSections,
+  hasUploadedMarkFile,
+  isCertificateBasicStarted,
+  requiresAccreditationRecords,
+} from '@/lib/cabSetupForm'
 import { cn } from '@/lib/utils'
 import type { UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 
@@ -50,8 +55,13 @@ export function CabReviewActivateStep({ form, onGoToStep }: CabReviewActivateSte
       count: setup.schemes.length + setup.customSchemes.filter((scheme) => scheme.name.trim()).length,
     }),
     scope: t('cab.setup.review.scopesCount', { count: setup.scopes.length }),
-    marks: t('cab.setup.review.configured'),
-    certificate: t('cab.setup.review.configured'),
+    marks:
+      hasUploadedMarkFile(setup, form.logoUrl) || setup.markReference.trim()
+        ? t('cab.setup.review.configured')
+        : t('cab.setup.review.notProvided'),
+    certificate: setup.certificateBasics.some(isCertificateBasicStarted)
+      ? t('cab.setup.review.configured')
+      : t('cab.setup.review.notProvided'),
   }
 
   return (

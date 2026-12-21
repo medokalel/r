@@ -115,7 +115,7 @@ export function SoScopeStep({ form, onPatchSetup }: SoSetupStepProps) {
             onPatchSetup({ normativeRequirementsFileName })
           }
           selectLabel={t('so.setup.scope.uploadRequirements')}
-          changeLabel={t('companyProfile.profileHeader.changeFile')}
+          changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
         />
       </SetupSection>

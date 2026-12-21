@@ -81,7 +81,7 @@ export function getStartBlockers(execution: AuditExecutionData): ExecutionBlocke
   return blockers
 }
 
-/** Blockers shown in the "To complete this step" footer of each of the six steps. */
+/** Blockers shown in the "To complete this step" footer of each of the seven steps. */
 export function getStepBlockers(execution: AuditExecutionData, step: number): ExecutionBlocker[] {
   const blockers: ExecutionBlocker[] = []
 
@@ -158,10 +158,10 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
  * the step is not ready, otherwise the next execution state.
  *
  * Because getStepBlockers requires every previous step in completedSteps, a
- * direct call cannot complete a step out of order (e.g. step 6 when only the
+ * direct call cannot complete a step out of order (e.g. step 7 when only the
  * opening meeting is done): the ordering is enforced here, not only in the UI.
  *
- * Step 6 never marks the report finalized or the plan completed: phase 2 only
+ * Step 7 never marks the report finalized or the plan completed: phase 2 only
  * prepares the hand-off to the stage report workspace; the issued state
  * arrives with phase 3.
  */
