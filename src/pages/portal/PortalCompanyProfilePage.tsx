@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/portalApi'
 import { getLocalizedSectorOptions } from '@/components/dashboard/companyProfile/constants'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 export function PortalCompanyProfilePage() {
   const navigate = useNavigate()
@@ -753,6 +754,7 @@ export function PortalCompanyProfilePage() {
         {/* Pending Change Review Modal */}
         {showPendingModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-lg rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
                 <div className="flex items-center gap-2">
@@ -812,6 +814,7 @@ export function PortalCompanyProfilePage() {
         {/* Add Site Modal */}
         {showAddSiteModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-md rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-4">
               <h3 className="text-[16px] font-bold text-neutral-900">
                 {t('portal.companyProfile.modals.addSiteTitle', 'Add New Site or Branch')}
@@ -866,6 +869,7 @@ export function PortalCompanyProfilePage() {
         {/* Add Contact Modal */}
         {showAddContactModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-md rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-4">
               <h3 className="text-[16px] font-bold text-neutral-900">
                 {t('portal.companyProfile.modals.addContactTitle', 'Add Additional Contact')}
@@ -944,6 +948,7 @@ export function PortalCompanyProfilePage() {
         {/* Add Document Modal */}
         {showAddDocModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-md rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-4">
               <h3 className="text-[16px] font-bold text-neutral-900">
                 {t('portal.companyProfile.modals.uploadDocTitle', 'Upload Official Document')}
@@ -1010,6 +1015,7 @@ export function PortalCompanyProfilePage() {
         {/* Change Logo Modal */}
         {showLogoModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-md rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-4">
               <h3 className="text-[16px] font-bold text-neutral-900">
                 {t('portal.companyProfile.modals.changeLogoTitle', 'Change Company Logo')}
@@ -1048,6 +1054,7 @@ export function PortalCompanyProfilePage() {
         {/* Discard Confirmation Dialog */}
         {showDiscard && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <ScrollLock />
             <div className="w-full max-w-sm rounded-[16px] border border-[#ececec] bg-white p-6 shadow-2xl space-y-3">
               <h3 className="text-[16px] font-bold text-neutral-900">
                 {t('portal.companyProfile.modals.discardTitle', 'Discard unsaved changes?')}

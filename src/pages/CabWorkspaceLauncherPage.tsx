@@ -6,6 +6,7 @@ import { AppIcon, LogoutIcon } from '@/components/icons'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { getAuthSession, clearAuthSession } from '@/lib/authStorage'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 interface AppItem {
   id: string
@@ -22,6 +23,7 @@ export function CabWorkspaceLauncherPage() {
   const { setActiveSection } = useCabSidebar()
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  useScrollLock(mobileMenuOpen)
 
   const userName = session?.user?.email?.split('@')[0] || 'Mohamed'
   const userRole = session?.role?.name || 'Admin'

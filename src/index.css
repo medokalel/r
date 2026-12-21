@@ -420,6 +420,44 @@
     flex-shrink: 0;
   }
 
+  /* Register filter card: a bottom sheet on a phone, opened from the Filters
+     button. Above sm the card renders normally (this rule lives in the phone
+     media query only). */
+  /* Wide data tables keep their horizontal scroll on a phone, but an empty or
+     loading state is a single full-width cell and must not be cut off at the
+     screen edge: when the body holds only that cell, drop the table's min-width
+     and hide the header so the message wraps inside the viewport. */
+  .overflow-x-auto:has(tbody td[colspan]) table {
+    min-width: 0 !important;
+  }
+
+  .overflow-x-auto:has(tbody td[colspan]) thead {
+    display: none;
+  }
+
+  .overflow-x-auto:has(tbody td[colspan]) tbody td[colspan] {
+    white-space: normal;
+  }
+
+  .cab-filters-card {
+    display: none;
+  }
+
+  .cab-filters-card[data-open='true'] {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 60;
+    background: #fff;
+    max-height: 80vh;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
+    padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 4.75rem);
+  }
+
   [role='dialog'],
   [role='alertdialog'] {
     inset: 0 !important;

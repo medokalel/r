@@ -39,6 +39,7 @@ import {
 } from '@/lib/impartialityRegisterView'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 function Chevron() {
   return (
@@ -725,6 +726,7 @@ export function CabImpartialityRegisterPage() {
       {/* Record relationship dialog */}
       {dialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <ScrollLock />
           <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[16px] bg-white">
             <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#ececec] px-6 pt-5 pb-4">
               <div>

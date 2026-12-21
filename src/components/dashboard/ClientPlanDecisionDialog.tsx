@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { OBJECTION_REASON_MIN_LENGTH, type ClientObjectionTarget } from '@/lib/api/clientAuditsApi'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 export type ClientPlanDecisionMode = 'confirm' | 'objection'
 
@@ -78,6 +79,7 @@ export function ClientPlanDecisionDialog({
         if (e.target === e.currentTarget) onClose()
       }}
     >
+      <ScrollLock />
       <div
         role="dialog"
         aria-modal="true"

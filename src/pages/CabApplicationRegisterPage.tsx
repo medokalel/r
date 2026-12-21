@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { CabLayout } from "@/components/layout/CabLayout";
 import { CabHeader } from "@/components/dashboard/cab/CabHeader";
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters';
 import { CabTourStep } from "@/components/dashboard/cab/CabDashboardTourStep";
 import { useApplicationRegisterTourSteps } from "@/config/applicationRegisterTourSteps";
 import { TablePagination } from "@/components/dashboard/TablePagination";
@@ -104,6 +105,7 @@ export function CabApplicationRegisterPage() {
   const [applications, setApplications] = useState<ApplicationRegisterItem[]>(
     [],
   );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -351,7 +353,22 @@ export function CabApplicationRegisterPage() {
         </div>
 
         <CabTourStep steps={tourSteps} stepId="application-register-filters">
-        <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
+                  <CabMobileFilters
+            search={{
+              value: query,
+              onChange: (value) => {
+                setPage(1)
+                setQuery(value)
+              },
+              placeholder: t("cab.applicationRegister.filters.searchPlaceholder"),
+              label: t("cab.applicationRegister.filters.search"),
+            }}
+            activeCount={(query ? 1 : 0) + (createdFrom ? 1 : 0) + (createdTo ? 1 : 0) + (countryFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<section className="cab-filters-card rounded-[16px] border border-[#ececec] bg-white p-5" data-open={filtersOpen}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
             <div className="flex flex-col gap-2">
               <span className="text-[13px] font-semibold text-neutral-700">
@@ -473,6 +490,7 @@ export function CabApplicationRegisterPage() {
             </div>
           </div>
         </section>
+          </CabMobileFilters>
         </CabTourStep>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

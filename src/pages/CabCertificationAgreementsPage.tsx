@@ -2,6 +2,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import {
   AddCircleIcon,
   AppIcon,
@@ -53,6 +54,7 @@ export function CabCertificationAgreementsPage() {
   const isAr = Boolean(i18n.language?.startsWith('ar'))
 
   const [agreements, setAgreements] = useState<CertificationAgreement[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [clients, setClients] = useState<CabAuditClientListItem[]>([])
@@ -220,7 +222,21 @@ export function CabCertificationAgreementsPage() {
 
         {/* Separate iCASCO Filters Card */}
         <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_auto_auto] lg:items-end">
+                    <CabMobileFilters
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: isAr
+                ? 'ابحث برقم المرجع أو اسم العميل أو المواصفة...'
+                : 'Search reference, client or standard...',
+              label: isAr ? 'البحث في الاتفاقيات' : 'Search agreements',
+            }}
+            activeCount={(search.trim() ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<div className="cab-filters-card grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_auto_auto] lg:items-end" data-open={filtersOpen}>
             <div className="flex flex-col gap-2">
               <label htmlFor="agreements-search" className="text-[13px] font-semibold text-neutral-700">
                 {isAr ? 'البحث في الاتفاقيات' : 'Search agreements'}
@@ -276,6 +292,7 @@ export function CabCertificationAgreementsPage() {
               </button>
             </div>
           </div>
+          </CabMobileFilters>
         </section>
 
         {/* Separate iCASCO Register Table / Pipeline Card */}

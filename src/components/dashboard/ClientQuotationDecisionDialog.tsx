@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUOTATION_REJECTION_REASON_MIN_LENGTH } from '@/lib/api/clientQuotationsApi'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 export type ClientQuotationDecisionMode = 'accept' | 'reject'
 
@@ -58,6 +59,7 @@ export function ClientQuotationDecisionDialog({
         if (e.target === e.currentTarget) onClose()
       }}
     >
+      <ScrollLock />
       <div
         role="dialog"
         aria-modal="true"

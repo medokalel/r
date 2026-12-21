@@ -37,6 +37,7 @@ import {
 } from '@/lib/api/cabDecisionsApi'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 const asDate = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null)
 
@@ -983,6 +984,7 @@ export function CabDecisionDetailsPage() {
         )}
         {showDiscard && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+            <ScrollLock />
             <div className="w-full max-w-sm rounded-[16px] border border-[#ececec] bg-white p-6 shadow-xl">
               <h2 className="text-[15px] font-bold text-neutral-900">{t('cab.decisionDetails.discard.title', 'Discard unsaved changes?')}</h2>
               <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">

@@ -20,6 +20,7 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast as appToast } from '@/lib/toast'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 /**
  * Add finding. Opens EMPTY: no demo audit, no prefilled statement or evidence.
@@ -439,6 +440,7 @@ export function CabAddFindingPage() {
 
         {showCancel && (
           <div className="fixed inset-0 z-[999] flex items-center justify-center bg-neutral-900/50 p-4" role="alertdialog" aria-modal="true" aria-label={tr('cab.auditReporting.discard', 'Discard changes')}>
+            <ScrollLock />
             <div className={cn(CARD, 'w-full max-w-md space-y-3 p-6 shadow-2xl')}>
               <p className="text-[15px] font-bold text-neutral-900">{tr('cab.auditReporting.dirtyCancelTitle', 'Discard unsaved finding?')}</p>
               <p className="text-[12px] text-neutral-600">{tr('cab.auditReporting.dirtyCancelBody', 'This finding has unsaved draft changes. Leave without saving?')}</p>
@@ -454,6 +456,7 @@ export function CabAddFindingPage() {
 
         {showScheme && (
           <div className="fixed inset-0 z-[999] flex items-center justify-center bg-neutral-900/50 p-4" role="dialog" aria-modal="true" aria-label={tr('cab.auditReporting.schemeRules', 'Scheme rules')}>
+            <ScrollLock />
             <div className={cn(CARD, 'w-full max-w-lg space-y-4 p-6 shadow-2xl')}>
               <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
                 <h3 className="text-[16px] font-bold text-neutral-900">{tr('cab.auditReporting.schemeName', SCHEME_RULES.scheme)}</h3>

@@ -440,6 +440,8 @@
     "search": "Search",
     "language": "Language",
     "filter": "Filter",
+    "filters": "Filters",
+    "showResults": "Show results",
     "actions": "Actions",
     "selectAll": "Select all",
     "export": "Export",

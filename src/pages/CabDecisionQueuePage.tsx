@@ -12,6 +12,7 @@ import { AppIcon, EyeIcon, SearchIcon, DownloadTrayIcon } from '@/components/ico
 import { decisionsToCsv, downloadCsv, getDecisionQueue } from '@/lib/api/cabDecisionsApi'
 import type { DecisionQueueItem } from '@/lib/api/cabDecisionsApi'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 function toIsoDate(date: Date | null): string | undefined {
   if (!date) return undefined
@@ -331,6 +332,7 @@ export function CabDecisionQueuePage() {
         {/* Selected Decision Slide-over Drawer (appears on row click, not static) */}
         {selected && (
           <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
+            <ScrollLock />
             <div
               className="fixed inset-0"
               onClick={() => setSel(null)}

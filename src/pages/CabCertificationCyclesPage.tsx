@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useCertificationCyclesTourSteps } from '@/config/certificationCyclesTourSteps'
 import { CertificationCycleTimeline } from '@/components/dashboard/cab/CertificationCycleTimeline'
@@ -74,6 +75,7 @@ export function CabCertificationCyclesPage() {
   const { t } = useTranslation()
   const tourSteps = useCertificationCyclesTourSteps()
   const [cycles, setCycles] = useState<CertificationCycle[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [duePeriod, setDuePeriod] = useState('all')
@@ -179,7 +181,7 @@ export function CabCertificationCyclesPage() {
                 {t('cab.certification.subtitle', 'Manage certification cycles, view timelines and upcoming activities.')}
               </p>
             </div>
-            <div className="flex w-full items-center gap-3 sm:w-auto">
+            <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
               <Button variant="primary" icon={<AppIcon icon={AddCircleIcon} size={20} />} className="flex-1 sm:flex-none">
                 {t('cab.certification.newCycle', 'New cycle')}
               </Button>
@@ -197,12 +199,25 @@ export function CabCertificationCyclesPage() {
 
         {/* Filters */}
         <CabTourStep steps={tourSteps} stepId="cert-cycles-filters">
-          <form
+          <CabMobileFilters
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: t('cab.certification.searchPlaceholder', 'Search client or certificate'),
+              label: t('cab.certification.searchLabel', 'Search client or certificate'),
+            }}
+            activeCount={(search.trim() ? 1 : 0) + (duePeriod !== 'all' ? 1 : 0) + (country !== 'all' ? 1 : 0) + (lifecycleStatus !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<form
             onSubmit={(event) => {
               event.preventDefault()
               load()
             }}
-            className="rounded-[16px] border border-[#ececec] bg-white p-5"
+            className="cab-filters-card rounded-[16px] border border-[#ececec] bg-white p-5"
+            data-open={filtersOpen}
           >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
@@ -286,6 +301,7 @@ export function CabCertificationCyclesPage() {
             </Button>
           </div>
         </form>
+          </CabMobileFilters>
       </CabTourStep>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">

@@ -10,6 +10,7 @@ import { getUserProfile, type UserProfile } from '@/lib/api/userApi'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 function HeaderDivider({ className }: { className?: string }) {
   return <div className={cn('h-14 w-px shrink-0 bg-neutral-200', className)} aria-hidden />
@@ -38,6 +39,7 @@ export function AccreditationHeader({
   const [now, setNow] = useState(() => new Date())
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  useScrollLock(mobileMenuOpen)
   // Only set on pages that actually run a tour (e.g. the dashboard) — this
   // header is shared by several pages that don't, so the button stays hidden there.
   const tour = useOptionalTour()

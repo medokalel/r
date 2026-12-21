@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { AuditStageType, AuditTeamMember } from '@/lib/api/cabAuditPlanningApi'
 import { IsoDateField } from '@/components/cab/auditPlanning/shared'
 import { SelectField } from '@/components/ui/Select'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 interface AgendaActivityModalProps {
   isOpen: boolean
@@ -241,6 +242,7 @@ export function RescheduleAuditPlanModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
+      <ScrollLock />
       <div
         role="dialog"
         aria-modal="true"

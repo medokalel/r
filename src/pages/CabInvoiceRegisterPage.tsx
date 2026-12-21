@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/cabInvoiceRegisterApi'
 import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 const PAGE_SIZE = 10
 
@@ -565,6 +566,7 @@ export function CabInvoiceRegisterPage() {
         {/* Record Payment Modal */}
         {showPaymentModal && selectedInvoice && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-md overflow-hidden">
               <div className="p-4 border-b border-[#ececec] flex items-center justify-between">
                 <h3 className="text-[16px] font-bold text-neutral-900">
@@ -662,6 +664,7 @@ export function CabInvoiceRegisterPage() {
         {/* Create Invoice Modal */}
         {showCreateModal && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-sm p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-3">
                 <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.register.createInvoiceTitle', 'Create Invoice')}</h3>
@@ -695,6 +698,7 @@ export function CabInvoiceRegisterPage() {
         {/* Credit Note Modal */}
         {showCreditNoteModal && selectedInvoice && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-sm p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-3">
                 <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.register.creditNoteTitle', 'Create Credit Note')}</h3>

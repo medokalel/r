@@ -21,6 +21,7 @@ import {
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 const primaryItems = [
   { icon: DashboardGridIcon, labelKey: 'nav.home', href: ROUTES.dashboard },
@@ -45,6 +46,7 @@ export function MobileBottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  useScrollLock(moreOpen)
 
   const handleLogout = () => {
     clearAuthSession()

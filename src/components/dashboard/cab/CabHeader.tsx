@@ -10,6 +10,7 @@ import { getAuthSession, clearAuthSession } from '@/lib/authStorage'
 import { clearPendingRegistration } from '@/lib/pendingRegistrationStorage'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 function HeaderDivider({ className }: { className?: string }) {
   return <div className={cn('h-14 w-px shrink-0 bg-neutral-200', className)} aria-hidden />
@@ -38,6 +39,7 @@ export function CabHeader({
   const tour = useOptionalTour()
   const [now, setNow] = useState(() => new Date())
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  useScrollLock(mobileMenuOpen)
 
   const handleLogout = () => {
     clearAuthSession()

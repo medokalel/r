@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import {
   QuotationPaymentBadge,
   QuotationStatusBadge,
@@ -67,6 +68,7 @@ export function CabQuotationsPage() {
   const isAr = Boolean(i18n.language?.startsWith('ar'))
 
   const [items, setItems] = useState<Quotation[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -333,7 +335,24 @@ export function CabQuotationsPage() {
 
         {/* Separate iCASCO Filters Card */}
         <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.8fr_1fr_1fr_auto_auto] xl:items-end">
+                    <CabMobileFilters
+            search={{
+              value: search,
+              onChange: (value) => {
+                setSearch(value)
+                setPage(1)
+              },
+              placeholder: isAr
+                ? 'ابحث برقم العرض أو اسم العميل أو رقم الطلب أو المواصفة...'
+                : 'Search quotation #, client, application # or standard...',
+              label: isAr ? 'البحث في عروض الأسعار' : 'Search quotations',
+            }}
+            activeCount={(search.trim() ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (paymentFilter !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<div className="cab-filters-card grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.8fr_1fr_1fr_auto_auto] xl:items-end" data-open={filtersOpen}>
             <div className="flex flex-col gap-2">
               <label htmlFor="quotations-search" className="text-[13px] font-semibold text-neutral-700">
                 {isAr ? 'البحث في عروض الأسعار' : 'Search quotations'}
@@ -443,6 +462,7 @@ export function CabQuotationsPage() {
               </button>
             </div>
           </div>
+          </CabMobileFilters>
         </section>
 
         {failed ? (

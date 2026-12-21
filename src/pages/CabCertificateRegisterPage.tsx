@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useCertificateRegisterTourSteps } from '@/config/certificateRegisterTourSteps'
 import { TablePagination } from '@/components/dashboard/TablePagination'
@@ -55,6 +56,7 @@ export function CabCertificateRegisterPage() {
   const tourSteps = useCertificateRegisterTourSteps()
 
   const [certificates, setCertificates] = useState<CertificateRegisterItem[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const [query, setQuery] = useState('')
@@ -189,7 +191,7 @@ export function CabCertificateRegisterPage() {
               <p className="mt-1 text-[14px] text-neutral-500">{t('cab.certificateRegister.subtitle')}</p>
             </div>
           </CabTourStep>
-          <div className="flex w-full items-center gap-3 sm:w-auto">
+          <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
             <CabTourStep steps={tourSteps} stepId="certificate-register-prepare-btn">
               <Button
                 variant="primary"
@@ -213,7 +215,22 @@ export function CabCertificateRegisterPage() {
 
         {/* Filters */}
         <CabTourStep steps={tourSteps} stepId="certificate-register-filters">
-          <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
+                    <CabMobileFilters
+            search={{
+              value: query,
+              onChange: (value) => {
+                setPage(1)
+                setQuery(value)
+              },
+              placeholder: t('cab.certificateRegister.filters.searchPlaceholder'),
+              label: t('cab.certificateRegister.filters.search'),
+            }}
+            activeCount={(query ? 1 : 0) + (period.from || period.to ? 1 : 0) + (countryFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<section className="cab-filters-card rounded-[16px] border border-[#ececec] bg-white p-5" data-open={filtersOpen}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.6fr_1fr_1fr_auto] lg:items-end">
               <div className="flex flex-col gap-2">
                 <label htmlFor="certificate-search" className="text-[13px] font-semibold text-neutral-700">
@@ -303,6 +320,7 @@ export function CabCertificateRegisterPage() {
               </div>
             </div>
           </section>
+          </CabMobileFilters>
         </CabTourStep>
 
         <CabTourStep steps={tourSteps} stepId="certificate-register-table">

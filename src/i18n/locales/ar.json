@@ -445,6 +445,8 @@
     "search": "بحث",
     "language": "اللغة",
     "filter": "تصفية",
+    "filters": "الفلاتر",
+    "showResults": "عرض النتائج",
     "actions": "الإجراءات",
     "selectAll": "تحديد الكل",
     "export": "تصدير",

@@ -20,6 +20,7 @@ import {
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 /** Mirrors MobileBottomNav (the audit-client shell) so both dashboards navigate the same way on a phone. */
 const primaryItems = [
@@ -50,6 +51,7 @@ export function CabMobileBottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  useScrollLock(moreOpen)
 
   const handleLogout = () => {
     clearAuthSession()

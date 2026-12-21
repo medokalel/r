@@ -8,6 +8,7 @@ import { useCreateOfferTourSteps } from '@/config/createOfferTourSteps'
 import { ROUTES } from '@/lib/routes'
 import { createOffer, type OfferFeeItem } from '@/lib/api/cabOffersApi'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 export function CabCreateOfferPage() {
   const { t } = useTranslation()
@@ -667,6 +668,7 @@ export function CabCreateOfferPage() {
         {/* Add Fee Modal */}
         {showAddFeeModal && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-md overflow-hidden">
               <div className="p-4 border-b border-[#ececec] flex items-center justify-between">
                 <h3 className="text-[16px] font-bold text-neutral-900">Add fee</h3>
@@ -732,6 +734,7 @@ export function CabCreateOfferPage() {
         {/* Discard Changes Modal */}
         {showDiscardModal && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-sm p-5 space-y-4">
               <h3 className="text-[16px] font-bold text-neutral-900">Discard changes?</h3>
               <p className="text-[13px] text-neutral-500 leading-relaxed">

@@ -66,6 +66,7 @@ import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
 import { cn } from '@/lib/utils'
+import { ScrollLock } from '@/components/ui/ScrollLock'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
 const MAX_COMMENT = 4900
@@ -534,6 +535,7 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
           aria-label={documentName(preview)}
           onClick={() => setPreview(null)}
         >
+          <ScrollLock />
           <div
             className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[16px] bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import { SalesHubKpiCards } from '@/components/dashboard/cab/sales/SalesHubKpiCards'
 import { SalesHubPipelineBoard } from '@/components/dashboard/cab/sales/SalesHubPipelineBoard'
 import { SalesHubListTable } from '@/components/dashboard/cab/sales/SalesHubListTable'
@@ -62,6 +63,7 @@ export function CabSalesHubPage() {
   const boardRef = useRef<HTMLDivElement | null>(null)
 
   const [leads, setLeads] = useState<SalesLead[]>(() => getSalesHubLeads())
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [showMaintenanceBanner, setShowMaintenanceBanner] = useState(true)
   const [viewMode, setViewMode] = useState<'pipeline' | 'list'>('pipeline')
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(
@@ -358,7 +360,7 @@ export function CabSalesHubPage() {
             </p>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
             <Button
               type="button"
               variant="primary"
@@ -481,7 +483,19 @@ export function CabSalesHubPage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+                    <CabMobileFilters
+            search={{
+              value: searchQuery,
+              onChange: setSearchQuery,
+              placeholder: t('cab.salesHub.filters.searchPlaceholder', 'Search leads by company, contact or standard'),
+              label: t('cab.salesHub.filters.search', 'Search'),
+            }}
+            activeCount={(searchQuery.trim() ? 1 : 0) + (ownerFilter !== 'all' ? 1 : 0) + (sourceFilter !== 'all' ? 1 : 0)}
+            open={filtersOpen}
+            onOpen={() => setFiltersOpen(true)}
+            onClose={() => setFiltersOpen(false)}
+          >
+<div className="cab-filters-card grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr_1fr]" data-open={filtersOpen}>
             <div className="space-y-1.5">
               <label
                 htmlFor="sales-hub-search"
@@ -531,6 +545,7 @@ export function CabSalesHubPage() {
               />
             </div>
           </div>
+          </CabMobileFilters>
         </section>
 
         {/* Pipeline Kanban or List Table */}

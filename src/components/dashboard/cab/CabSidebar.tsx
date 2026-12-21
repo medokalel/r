@@ -31,6 +31,7 @@ import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useOptionalTour } from '@/context/TourContext'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 
 interface CabNavItem {
   icon?: typeof DashboardIcon
@@ -342,6 +343,7 @@ export function CabSidebar() {
 
   const activeStepId = tour?.isTourActive ? tour.activeStepId : null
   const isSidebarStepActive = Boolean(activeStepId && activeStepId.startsWith('sidebar-'))
+  useScrollLock(isSidebarStepActive)
   const isExpanded = expanded || isSidebarStepActive
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
