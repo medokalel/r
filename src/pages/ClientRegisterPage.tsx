@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
-import { AddCircleIcon, AppIcon, ChevronDownIcon, DownloadIcon, ExcelFileIcon, ExportIcon, MoreIcon, PdfFileIcon, SearchIcon, UploadOutlineIcon } from '@/components/icons'
+import { AddCircleIcon, AppIcon, ChevronDownIcon, DownloadIcon, ExcelFileIcon, ExportIcon, FilterFunnelIcon, MoreIcon, PdfFileIcon, SearchIcon, UploadOutlineIcon } from '@/components/icons'
 import { ClientImportModal } from '@/components/dashboard/cab/ClientImportModal'
 import {
   listAllCabAuditClients,
@@ -57,6 +57,7 @@ export function ClientRegisterPage() {
   const [countryFilter, setCountryFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const countryOptions = useMemo(() => getCountryOptions(i18n.language), [i18n.language])
 
@@ -119,6 +120,8 @@ export function ClientRegisterPage() {
   const rangeTo = Math.min(currentPage * PAGE_SIZE, filtered.length)
 
   const hasActiveFilters = Boolean(query || period.from || period.to || countryFilter !== 'all')
+  // Filters that live in the phone sheet (search stays inline, so it is not counted).
+  const activeFilterCount = (period.from || period.to ? 1 : 0) + (countryFilter !== 'all' ? 1 : 0)
   const clearFilters = () => {
     setQuery('')
     setPeriod({ from: null, to: null })
@@ -179,7 +182,7 @@ export function ClientRegisterPage() {
             <h1 className="text-[28px] font-bold leading-tight text-neutral-900">{t('cab.clientRegister.title')}</h1>
             <p className="mt-1 text-[14px] text-neutral-500">{t('cab.clientRegister.subtitle')}</p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <div className="register-actions flex shrink-0 flex-wrap items-center justify-end gap-3">
             <Button
               variant="outline"
               icon={<AppIcon icon={DownloadIcon} size={20} />}
@@ -258,7 +261,42 @@ export function ClientRegisterPage() {
         )}
 
         <CabTourStep steps={tourSteps} stepId="audit-clients-filters">
-        <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
+        <section className="rounded-[16px] border border-[#ececec] bg-white p-3 sm:p-5">
+          {/* Phone: search stays inline, everything else moves into the sheet so the list stays above the fold. */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <div className="relative min-w-0 flex-1">
+              <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-neutral-400">
+                <AppIcon icon={SearchIcon} size={18} />
+              </span>
+              <input
+                type="text"
+                value={query}
+                onChange={(event) => {
+                  setPage(1)
+                  setQuery(event.target.value)
+                }}
+                placeholder={t('cab.clientRegister.filters.searchPlaceholder')}
+                aria-label={t('cab.clientRegister.filters.search')}
+                className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white ps-10 pe-3 text-[14px] text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              aria-expanded={filtersOpen}
+              className="flex h-11 shrink-0 items-center gap-2 rounded-[8px] border border-[#e2e2e2] px-3 text-[14px] font-medium text-neutral-700"
+            >
+              <AppIcon icon={FilterFunnelIcon} size={18} />
+              {t('cab.clientRegister.filters.filters')}
+              {activeFilterCount > 0 && (
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="hidden sm:block">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_1.2fr_auto] lg:items-end">
             <div className="flex flex-col gap-2">
               <span className="text-[13px] font-semibold text-neutral-700">
@@ -327,7 +365,88 @@ export function ClientRegisterPage() {
               </button>
             </div>
           </div>
+          </div>
         </section>
+
+        {filtersOpen && (
+          <div className="fixed inset-0 z-[60] sm:hidden">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setFiltersOpen(false)} aria-hidden />
+            <div
+              role="region"
+              aria-label={t('cab.clientRegister.filters.filters')}
+              className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[20px] bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-200" />
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-[16px] font-semibold text-neutral-900">
+                  {t('cab.clientRegister.filters.filters')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="text-[13px] font-medium text-neutral-500"
+                >
+                  {t('common.close')}
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-semibold text-neutral-700">
+                    {t('cab.clientRegister.filters.addedPeriod')}
+                  </span>
+                  <DateRangePicker
+                    value={period}
+                    onChange={(next) => {
+                      setPage(1)
+                      setPeriod(next)
+                    }}
+                    placeholder={t('cab.clientRegister.filters.addedPeriodPlaceholder')}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-semibold text-neutral-700">
+                    {t('cab.clientRegister.filters.country')}
+                  </span>
+                  <SearchableSelect
+                    value={countryFilter}
+                    onChange={(value) => {
+                      setPage(1)
+                      setCountryFilter(value)
+                    }}
+                    options={[
+                      { value: 'all', label: t('cab.clientRegister.filters.allCountries') },
+                      ...countryOptions.map((option) => ({
+                        value: option.code,
+                        label: `${option.flag} ${option.name}`,
+                      })),
+                    ]}
+                    searchPlaceholder={t('common.search')}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  disabled={!hasActiveFilters}
+                  className="h-11 flex-1 rounded-[8px] border border-[#e2e2e2] text-[14px] font-medium text-primary disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-300"
+                >
+                  {t('cab.clientRegister.clearFilters')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="h-11 flex-1 rounded-[8px] bg-primary text-[14px] font-medium text-white"
+                >
+                  {t('cab.clientRegister.filters.showResults')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         </CabTourStep>
 
         <CabTourStep steps={tourSteps} stepId="audit-clients-table">

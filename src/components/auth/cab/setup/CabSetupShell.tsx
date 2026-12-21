@@ -112,7 +112,7 @@ export function CabSetupShell({
               type="button"
               onClick={onNext}
               disabled={nextDisabled}
-              className="h-12 w-full min-w-[267px] rounded-[8px] bg-[var(--cab-primary)] text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-[267px]"
+              className="h-12 w-full min-w-0 rounded-[8px] bg-[var(--cab-primary)] text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:px-3 max-sm:text-[14px] sm:min-w-[267px] sm:w-[267px]"
             >
               {nextLabel}
             </button>

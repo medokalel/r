@@ -156,7 +156,7 @@ export function CabCertificationAgreementsPage() {
               {isAr ? 'الاتفاقيات القانونية الملزمة مع كل عميل (ISO/IEC 17021-1 البند 5.1.2): تُنشأ تلقائياً عند قبول العرض وتُوقع إلكترونياً من الطرفين.' : 'The legally enforceable agreement with each client (ISO/IEC 17021-1 clause 5.1.2): drafted when the client accepts the offer, signed electronically by both parties.'}
             </p>
           </div>
-          <div className="flex w-full shrink-0 items-center gap-3 sm:w-auto">
+          <div className="register-actions flex w-full shrink-0 items-center gap-3 sm:w-auto">
             <Button type="button" variant="outline" onClick={() => navigate(ROUTES.cabAgreementTerms)} icon={<AppIcon icon={SettingsIcon} size={18} />} className="whitespace-nowrap">
               {isAr ? 'شروط الاتفاقية' : 'Agreement terms'}
             </Button>

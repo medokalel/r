@@ -97,7 +97,7 @@ export function NationalAddressLookup({ onFound, className }: NationalAddressLoo
           variant="primary"
           disabled={loading}
           onClick={() => void lookup()}
-          className="xl:min-w-[220px]"
+          className="max-sm:h-11 max-sm:w-full max-sm:px-3 max-sm:text-[14px] xl:min-w-[220px]"
           icon={<AppIcon icon={SearchIcon} size={20} />}
         >
           {loading ? t('common.loading') : t('companyProfile.nationalAddress.lookup.button')}

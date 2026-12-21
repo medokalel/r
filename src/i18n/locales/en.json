@@ -7194,7 +7194,9 @@
         "addedPeriodPlaceholder": "All periods",
         "country": "Country",
         "city": "City",
-        "allCountries": "All countries"
+        "allCountries": "All countries",
+        "filters": "Filters",
+        "showResults": "Show results"
       },
       "table": {
         "serial": "S.No",

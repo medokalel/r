@@ -299,7 +299,7 @@ export function CabApplicationRegisterPage() {
               {t("cab.applicationRegister.subtitle")}
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <div className="register-actions flex shrink-0 flex-wrap items-center justify-end gap-3">
             <CabTourStep
               steps={tourSteps}
               stepId="application-register-new-btn"

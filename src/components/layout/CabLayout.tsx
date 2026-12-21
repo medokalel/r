@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { useDirection } from '@/context/DirectionContext'
 import { CabSidebarProvider } from '@/context/CabSidebarContext'
 import { CabSidebar } from '@/components/dashboard/cab/CabSidebar'
+import { CabMobileBottomNav } from '@/components/dashboard/cab/CabMobileBottomNav'
 import { TourProvider, type TourStepConfig } from '@/context/TourContext'
 import { useCabDashboardTourSteps } from '@/config/cabTourSteps'
 import {
@@ -32,7 +33,10 @@ function CabShell({ children, className }: { children: React.ReactNode; classNam
     <CabSidebarProvider>
       <div dir={dir} className={cn('flex min-h-screen bg-[#f9fafc]', className)}>
         <CabSidebar />
-        <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden">{children}</div>
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden pb-16 md:pb-0">
+          {children}
+        </div>
+        <CabMobileBottomNav />
       </div>
     </CabSidebarProvider>
   )

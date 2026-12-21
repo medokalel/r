@@ -379,13 +379,13 @@ export function CabCompanyProfilePage() {
               </CabTourStep>
 
               <CabTourStep steps={tourSteps} stepId="cab-company-profile-actions">
-                <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--cab-border)] bg-white/95 p-3 backdrop-blur-sm sm:p-4">
+                <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--cab-border)] bg-white/95 p-3 backdrop-blur-sm max-sm:flex-nowrap max-sm:gap-2 sm:p-4">
                   <Button
                     type="button"
                     variant="secondary"
                     onClick={() => goToPage(pageIndex - 1)}
                     disabled={pageIndex === 0 || saving}
-                    className="min-w-[120px]"
+                    className="min-w-[120px] max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-3 max-sm:text-[14px]"
                     icon={
                       <span className="inline-flex -scale-x-100">
                         <AppIcon icon={ArrowRightIcon} size={20} />
@@ -408,7 +408,7 @@ export function CabCompanyProfilePage() {
                     variant="primary"
                     onClick={() => void saveAndContinue()}
                     disabled={saving}
-                    className="min-w-[180px]"
+                    className="min-w-[180px] max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-3 max-sm:text-[14px]"
                     iconPosition="end"
                     icon={!isLastPage && !saving ? <AppIcon icon={ArrowRightIcon} size={20} /> : undefined}
                   >

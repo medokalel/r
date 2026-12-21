@@ -7239,7 +7239,9 @@
         "addedPeriod": "فترة الإضافة",
         "addedPeriodPlaceholder": "كل الفترات",
         "country": "الدولة",
-        "allCountries": "كل الدول"
+        "allCountries": "كل الدول",
+        "filters": "الفلاتر",
+        "showResults": "عرض النتائج"
       },
       "table": {
         "serial": "م",

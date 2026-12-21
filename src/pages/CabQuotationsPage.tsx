@@ -273,7 +273,7 @@ export function CabQuotationsPage() {
                 : 'Manage 3-year certification cycle audit quotations, track client acceptance, and verify payment receipts.'}
             </p>
           </div>
-          <div className="flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
+          <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
             <Button
               type="button"
               variant="outline"

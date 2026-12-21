@@ -65,21 +65,34 @@ export function CabHeader({
   const roleName = session?.role?.name ?? ''
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b-2 border-[#ececec] bg-white px-5 py-4">
+    <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 border-b-2 border-[#ececec] bg-white px-3 py-3 sm:px-5 sm:py-4">
       <div>
         {title ? (
-          <h1 className="text-h3-semi text-primary whitespace-nowrap">{title}</h1>
+          <>
+            {/* Phone: the logo takes the title's place, exactly like the audit-client header. */}
+            <img
+              src="/casco-logo.svg"
+              alt={t('common.appName')}
+              className="h-12 w-auto md:hidden"
+            />
+            <h1 className="hidden text-h3-semi text-primary whitespace-nowrap md:block">{title}</h1>
+            {subtitle && (
+              <p className="hidden text-body-3 text-neutral-500 md:block">{subtitle}</p>
+            )}
+          </>
         ) : (
+          /* Pages with no title already draw the logo themselves — never add a second one. */
           <img
             src="/casco-logo.svg"
             alt={t('common.appName')}
             className={logoClassName}
           />
         )}
-        {subtitle && <p className="text-body-3 text-neutral-500">{subtitle}</p>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div aria-hidden />
+
+      <div className="flex items-center gap-3 sm:gap-4">
         {/* Time and date container */}
         <div className="hidden lg:flex flex-col items-start gap-1">
           <span className="w-fit rounded-[6px] bg-[#e8edfc] px-2 py-0.5 text-[12px] font-medium leading-[1.6] text-[#1236a3]">
