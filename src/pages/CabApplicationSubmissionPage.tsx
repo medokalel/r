@@ -461,7 +461,7 @@ export function CabApplicationSubmissionPage() {
                 </div>
               )}
 
-              <div className="flex flex-1 gap-5">
+              <div className="flex flex-1 flex-col gap-5 lg:flex-row">
                 {!isStatusView && (
                   <CabTourStep steps={tourSteps} stepId="workflow-progress">
                     <EntityDataNav

@@ -67,7 +67,9 @@ export function EntityDataNav({
   return (
     <nav
       className={cn(
-        'sticky top-0 w-[275px] shrink-0 self-start rounded-[var(--radius-lg)] border border-[#ececec] bg-[#fcfcfc] p-5 shadow-[0_6px_20px_rgba(153,155,168,0.1)]',
+        // Full width above the content on phones and tablets; the fixed side column only from lg.
+        'w-full shrink-0 self-start rounded-[var(--radius-lg)] border border-[#ececec] bg-[#fcfcfc] p-5 shadow-[0_6px_20px_rgba(153,155,168,0.1)]',
+        'lg:sticky lg:top-0 lg:w-[275px]',
         // Matches TourTooltip's TOUR_Z_HIGHLIGHT — see comment above.
         isOwnStepActive && 'z-[1001]'
       )}

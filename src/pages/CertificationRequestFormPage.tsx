@@ -374,7 +374,7 @@ export function CertificationRequestFormPage() {
                   </div>
                 )}
 
-                <div className="flex flex-1 gap-5">
+                <div className="flex flex-1 flex-col gap-5 lg:flex-row">
                   {!isStatusView && (
                     <EntityDataNav
                       activeSubSection={activeSubSection}
