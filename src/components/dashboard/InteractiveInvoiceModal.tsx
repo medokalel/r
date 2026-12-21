@@ -140,11 +140,11 @@ export function InteractiveInvoiceModal({
             </div>
 
             {/* Footer actions */}
-            <div className="flex items-center justify-end gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
               <Button
                 variant="tertiary"
                 size="lg"
-                className="min-w-[160px] bg-error-50 text-error-500 hover:bg-error-100"
+                className="min-w-[160px] bg-error-50 text-error-500 hover:bg-error-100 max-sm:w-full max-sm:min-w-0"
                 onClick={() => onOpenChange(false)}
               >
                 {t('common.cancel')}
@@ -152,7 +152,7 @@ export function InteractiveInvoiceModal({
               <Button
                 variant="primary"
                 size="lg"
-                className="min-w-[160px]"
+                className="min-w-[160px] max-sm:w-full max-sm:min-w-0"
                 onClick={() => setIsAddOpen(true)}
               >
                 {t('certificationRequests.invoiceModal.add')}

@@ -97,7 +97,9 @@ export function RegisterPage() {
 
   return (
     <AuthLayout reverse contentClassName="!max-w-[780px]">
-      <LanguageToggle variant="icon" className="mb-10" />
+      <div className="mb-10 flex justify-end">
+        <LanguageToggle variant="icon" />
+      </div>
       {invite === 'valid' && !submitted && (
         <p className="mb-6 rounded-[var(--radius-sm)] bg-primary-subtle px-4 py-3 text-body-2 text-neutral-900">
           {t('register.invite.registeringUnder', { cab: cabName })}

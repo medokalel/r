@@ -212,7 +212,9 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
-      <LanguageToggle variant="icon" className="mb-8" />
+      <div className="mb-8 flex justify-end">
+        <LanguageToggle variant="icon" />
+      </div>
 
       {step === 4 && resetFeedback ? (
         <AuthFeedbackScreen

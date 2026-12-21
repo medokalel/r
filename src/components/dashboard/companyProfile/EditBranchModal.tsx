@@ -67,11 +67,11 @@ function EditBranchForm({ branch, onClose }: { branch: OrgBranch; onClose: () =>
         />
 
         {/* Footer actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             variant="primary"
             size="lg"
-            className="min-w-[200px]"
+            className="min-w-[200px] max-sm:w-full max-sm:min-w-0"
             onClick={onUpdate}
             disabled={saving || !isBranchFormComplete(form, countryCode)}
           >
@@ -80,7 +80,7 @@ function EditBranchForm({ branch, onClose }: { branch: OrgBranch; onClose: () =>
           <Button
             variant="tertiary"
             size="lg"
-            className="min-w-[200px] bg-error-50 text-error-500 hover:bg-error-100"
+            className="min-w-[200px] max-sm:w-full max-sm:min-w-0 bg-error-50 text-error-500 hover:bg-error-100"
             onClick={onClose}
           >
             {t('common.cancel')}

@@ -372,3 +372,31 @@
     transition: none !important;
   }
 }
+
+/*
+ * Dialogs on phones: below the `sm` breakpoint every dialog panel becomes a
+ * full-screen sheet instead of a centred card that only has a few pixels of
+ * breathing room on a 375-390px screen. One rule covers every Radix dialog in
+ * the app (they all render a [role="dialog"] panel), so modals stay consistent
+ * without touching 38 components one by one.
+ */
+@media (max-width: 639px) {
+  /* Grid cells holding form fields must be able to shrink below their content
+     width, otherwise a long value pushes the field past the card edge. */
+  .grid > * {
+    min-width: 0;
+  }
+
+  [role='dialog'],
+  [role='alertdialog'] {
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+}

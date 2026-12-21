@@ -28,7 +28,50 @@ export function ApplicationStepper({ current, className, onStepClick }: Applicat
   const { t } = useTranslation()
 
   return (
-    <div className={cn('flex shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-[#ececec] bg-white', className)}>
+    <div className={cn('shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-[#ececec] bg-white', className)}>
+      {/* Phone: compact numbered strip plus the active step's full name. */}
+      <div className="p-3 sm:hidden">
+        <div className="flex items-center gap-1.5">
+          {STEPS.map((step, index) => {
+            const number = index + 1
+            const isActive = number === current
+            const isDone = number < current
+            return (
+              <div key={step.key} className="flex flex-1 flex-col items-center gap-1">
+                <span
+                  className={cn(
+                    'flex size-7 items-center justify-center rounded-full text-[12px] font-semibold',
+                    isActive
+                      ? 'bg-primary text-white'
+                      : isDone
+                        ? 'bg-[#e8edfc] text-primary'
+                        : 'bg-[#ececec] text-neutral-500'
+                  )}
+                >
+                  {number}
+                </span>
+                <span
+                  className={cn(
+                    'h-1 w-full rounded-[var(--radius-sm)]',
+                    isActive || isDone ? 'bg-primary' : 'bg-[#ececec]'
+                  )}
+                  aria-hidden
+                />
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-2 flex items-baseline gap-2" aria-current="step">
+          <span dir="ltr" className="shrink-0 text-[12px] font-semibold text-neutral-500">
+            {current}/{STEPS.length}
+          </span>
+          <span className="text-[14px] font-semibold leading-snug text-primary">
+            {t(`cab.applicationDraft.steps.${STEPS[current - 1].key}`)}
+          </span>
+        </p>
+      </div>
+
+      <div className="hidden sm:flex">
       {STEPS.map((step, index) => {
         const number = (index + 1) as 1 | 2 | 3 | 4 | 5
         const isActive = number === current
@@ -72,6 +115,7 @@ export function ApplicationStepper({ current, className, onStepClick }: Applicat
           </button>
         )
       })}
+      </div>
     </div>
   )
 }

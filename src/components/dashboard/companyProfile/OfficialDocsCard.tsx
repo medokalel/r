@@ -143,13 +143,13 @@ function OtherDocumentsList({ documents }: { documents: OrgDocument[] }) {
   return (
     <div className="flex flex-col divide-y divide-[#f0f0f0] rounded-[12px] border border-[#ececec] p-3">
       {documents.map((doc) => (
-        <div key={doc.id} className="flex items-center justify-between gap-4 p-4">
-          <div className="flex items-center gap-3">
+        <div key={doc.id} className="flex items-center justify-between gap-3 p-4 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#eef0fb] text-primary">
               <AppIcon icon={DocumentFileIcon} size={20} />
             </span>
-            <div className="flex flex-col gap-0.5">
-              <p dir="ltr" className="text-[18px] font-medium leading-[1.6] text-neutral-900">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p dir="ltr" className="truncate text-[18px] font-medium leading-[1.6] text-neutral-900">
                 {doc.originalName ?? doc.fileName}
               </p>
               <span dir="ltr" className="text-[12px] font-light text-[#666]">
@@ -157,7 +157,7 @@ function OtherDocumentsList({ documents }: { documents: OrgDocument[] }) {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               aria-label="delete"
