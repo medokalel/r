@@ -29,7 +29,10 @@ i18n
       en: { translation: en },
       ar: { translation: ar },
     },
-    fallbackLng: getBrowserLanguage(),
+    // Always fall back to English, never to the browser-derived language: a user whose
+    // browser is Arabic but whose UI language is English must not see Arabic text for
+    // a key that is missing from en.json. Missing keys fall back to the component default.
+    fallbackLng: 'en',
     supportedLngs: ['en', 'ar'],
     nonExplicitSupportedLngs: true,
     interpolation: { escapeValue: false },

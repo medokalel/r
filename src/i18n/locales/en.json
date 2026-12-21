@@ -449,7 +449,10 @@
     "exportPdf": "Export as PDF",
     "exportExcel": "Export as Excel",
     "breadcrumb": "Breadcrumb",
-    "import": "Import"
+    "import": "Import",
+    "all": "All",
+    "viewAll": "View all",
+    "moreActions": "More actions"
   },
   "nav": {
     "home": "Home",
@@ -3052,7 +3055,8 @@
       "perAuditor": "Days per auditor",
       "daysUnit": "days",
       "hoursTotal": "{{hours}} hours recorded",
-      "reviewedDuration": "of the reviewed audit duration"
+      "reviewedDuration": "of the reviewed audit duration",
+      "approved": "Approved by the client"
     },
     "teamReview": {
       "findingsTitle": "Findings raised",
@@ -3587,7 +3591,8 @@
           "title": "Lifecycle Timeline & Activities",
           "description": "Track the 3-year audit timeline across Stage 1/2, Surveillance audits (Surv 1, Surv 2), and scheduled future visits."
         }
-      }
+      },
+      "country": "Country"
     },
     "manageCycle": {
       "title": "Manage certification cycle",
@@ -3683,7 +3688,73 @@
       },
       "table": {
         "record": "Record"
-      }
+      },
+      "audit": {
+        "plan": "Audit plan",
+        "stage": "Stage",
+        "dates": "Dates",
+        "execution": "Execution",
+        "report": "Report"
+      },
+      "details": {
+        "certificateNumber": "Certificate number",
+        "standard": "Standard",
+        "status": "Status",
+        "issueDate": "Issue date",
+        "effectiveDate": "Effective date",
+        "expiryDate": "Expiry date",
+        "decision": "Certification decision",
+        "decisionDate": "Decision date"
+      },
+      "documents": {
+        "name": "Document",
+        "type": "Type",
+        "source": "From",
+        "uploaded": "Uploaded",
+        "application": "Application",
+        "profile": "Company profile"
+      },
+      "related": {
+        "application": "Application",
+        "standards": "Standards",
+        "status": "Status",
+        "created": "Created"
+      },
+      "scope": {
+        "certificate": "Certificate scope",
+        "confirmed": "Scope confirmed in the decision",
+        "standards": "Standards"
+      },
+      "sites": {
+        "name": "Site",
+        "address": "Address",
+        "employees": "Employees (in scope)",
+        "activities": "Activities"
+      },
+      "suspension": {
+        "event": "Event",
+        "reason": "Reason",
+        "by": "By",
+        "date": "Date",
+        "suspendTitle": "Suspend this certificate",
+        "suspend": "Suspend",
+        "reinstateTitle": "Reinstate this certificate",
+        "reinstate": "Reinstate"
+      },
+      "transfer": {
+        "title": "Request",
+        "direction": "Direction",
+        "in": "Transfer in",
+        "out": "Transfer out",
+        "body": "Other certification body",
+        "status": "Status",
+        "by": "Logged by",
+        "details": "Details",
+        "logTitle": "Log a transfer request",
+        "submit": "Log transfer request"
+      },
+      "notAssigned": "Not assigned",
+      "openAuditPlan": "Open audit plan"
     },
     "nonconformities": {
       "workflow": {
@@ -11963,6 +12034,9 @@
       "totalAfter": "Total after discount",
       "inclusiveTax": "Totals include VAT ({{rate}}%).",
       "finalTotalLabel": "Final total after discount"
+    },
+    "certificationAgreements": {
+      "title": "Certification agreements"
     }
   },
   "signAgreement": {
