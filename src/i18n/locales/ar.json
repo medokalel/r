@@ -417,6 +417,9 @@
     }
   },
   "common": {
+    "searchIafCode": "ابحث عن كود IAF",
+    "noMatches": "لا توجد نتائج مطابقة",
+    "remove": "إزالة",
     "yes": "نعم",
     "no": "لا",
     "saveAndContinueLater": "حفظ والمتابعة لاحقًا",
@@ -1124,7 +1127,7 @@
           "other": "أخرى",
           "designActivities": "أنشطة التصميم",
           "designActivity": "هل التصميم أحد أنشطة المنظمة؟",
-          "systemLanguagePlaceholder": "اختر اللغة",
+          "systemLanguagePlaceholder": "اختر اللغات",
           "searchLanguage": "ابحث عن اللغة...",
           "designExceptionReason": "في حال الإجابة بـ \"لا\"، يرجى توضيح سبب الاستثناء"
         },

@@ -255,6 +255,20 @@ export function getIafCodeOptions(lang?: string): { value: string; label: string
   }))
 }
 
+/**
+ * Options for a searchable IAF code picker: the label follows the UI language,
+ * while `searchText` carries the code and both names so a user can type in
+ * Arabic or English, by number or by any part of the name.
+ */
+export function getIafCodeSearchOptions(lang?: string): { value: string; label: string; searchText: string }[] {
+  const currentLang = lang || (i18n.language?.startsWith('ar') ? 'ar' : 'en')
+  return IAF_CODES_LIST.map((item) => ({
+    value: item.value,
+    label: `IAF ${item.code} • ${currentLang === 'ar' ? item.ar : item.en}`,
+    searchText: `${item.code} IAF ${item.code} ${item.en} ${item.ar}`,
+  }))
+}
+
 export function resolveIafCodeSectorName(rawCode: string, lang?: string): string | null {
   const currentLang = lang || (i18n.language?.startsWith('ar') ? 'ar' : 'en')
   const trimmed = rawCode.trim()

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormLabel } from '@/components/ui'
-import { MultiSelect } from '@/components/ui/MultiSelect'
+import { IafCodeSelect } from '@/components/ui/IafCodeSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import {
@@ -15,7 +15,6 @@ import {
   AB_COOPERATION_BODY_OPTIONS,
   AB_PROGRAMME_OPTIONS,
   getArrangementOptions,
-  getIafCodeOptions,
 } from '@/lib/api/abSetupApi'
 import { createAbProgrammeScope, type AbProgrammeScope } from '@/lib/abSetupForm'
 import type { AbSetupStepProps } from '@/components/auth/ab/setup/types'
@@ -23,7 +22,7 @@ import type { AbSetupStepProps } from '@/components/auth/ab/setup/types'
 const HEADQUARTERS_ID = 'HEADQUARTERS'
 
 export function AbProgrammeScopeStep({ form, onPatchSetup }: AbSetupStepProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const setup = form.abSetup
 
   /** Only the programmes selected on the previous screen. */
@@ -152,14 +151,11 @@ export function AbProgrammeScopeStep({ form, onPatchSetup }: AbSetupStepProps) {
 
             <div className="space-y-2">
               <FormLabel>{t('ab.setup.scope.classifications')}</FormLabel>
-              <MultiSelect
+              <IafCodeSelect
                 tags={scope.classifications}
-                options={getIafCodeOptions(i18n.language)}
                 onChange={(classifications) => updateScope(scope.id, { classifications })}
                 layout="stacked"
-                searchable
                 placeholder={t('ab.setup.scope.classificationsPlaceholder')}
-                searchPlaceholder={t('common.search')}
               />
             </div>
           </SetupRecordCard>

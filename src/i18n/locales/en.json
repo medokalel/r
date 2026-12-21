@@ -412,6 +412,9 @@
     }
   },
   "common": {
+    "searchIafCode": "Search IAF code",
+    "noMatches": "No matches",
+    "remove": "Remove",
     "yes": "Yes",
     "no": "No",
     "saveAndContinueLater": "Save & continue later",
@@ -1120,7 +1123,7 @@
           "designActivities": "Design Activities",
           "designActivity": "Is design one of the activities of the organization ?",
           "designExceptionReason": "In case of answering \"No,\" please provide the reason for the exception",
-          "systemLanguagePlaceholder": "Select a language",
+          "systemLanguagePlaceholder": "Select the languages",
           "searchLanguage": "Search language..."
         },
         "spec": {

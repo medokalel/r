@@ -1,5 +1,29 @@
-import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
+import type {
+  ApplicationConsultantInfo,
+  ApplicationStatus,
+} from '@/lib/api/certificationApplicationApi'
+import { LANGUAGE_OPTIONS } from '@/lib/languages'
+
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
+
+const LANGUAGE_NAMES = new Map(LANGUAGE_OPTIONS.map((option) => [option.code.toUpperCase(), option.name]))
+
+/**
+ * The receipt prints one line, so every language the management system was set up
+ * in is listed on it, in the order the applicant chose them.
+ */
+function receiptAuditLanguage(consultantInfo?: ApplicationConsultantInfo): string {
+  const codes = consultantInfo?.systemLanguages?.length
+    ? consultantInfo.systemLanguages
+    : consultantInfo?.systemLanguage
+      ? [consultantInfo.systemLanguage]
+      : []
+  const names = codes.map((code) => {
+    const upper = code.toUpperCase()
+    return LANGUAGE_NAMES.get(upper) ?? upper
+  })
+  return names.length > 0 ? names.join(' / ') : 'English'
+}
 
 export interface CabApplicationReceipt {
   applicationId: string
@@ -142,7 +166,7 @@ export async function getCabApplicationReceipt(
     receivedOn: submittedDate.toLocaleString(),
     primaryStandards: standards.length > 0 ? standards : MOCK_RECEIPT.primaryStandards,
     numberOfSites: Math.max(1, application.branches?.length ?? 1),
-    auditLanguage: application.consultantInfo?.systemLanguage === 'AR' ? 'Arabic' : 'English',
+    auditLanguage: receiptAuditLanguage(application.consultantInfo),
     applicationDate: submittedDate.toLocaleDateString(),
     applicationReceivedDate: submittedDate.toLocaleString(),
     referenceNo: application.orderNumber || application.id,

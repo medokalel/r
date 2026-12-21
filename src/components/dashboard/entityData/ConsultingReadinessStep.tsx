@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next'
 import {
   FormField,
   FormSection,
+  MultiSelect,
   RadioGroup,
   RatingScale,
-  SearchableSelect,
   TextField,
   fieldTextClassName,
 } from '@/components/ui'
@@ -51,6 +51,8 @@ export function ConsultingReadinessStep() {
   const languageOptions = LANGUAGE_OPTIONS.map((lang) => ({
     value: lang.code,
     label: lang.name,
+    // The names are English, so let the search match the language code too.
+    searchText: `${lang.code} ${lang.name}`,
   }))
 
   const isoSystemOptions = [
@@ -179,10 +181,13 @@ export function ConsultingReadinessStep() {
               label={t('accreditation.entityData.fields.readiness.systemLanguage')}
               variant="question"
             >
-              <SearchableSelect
-                value={form.systemLanguage}
-                onChange={(v) => update('systemLanguage', v)}
+              <MultiSelect
+                tags={form.systemLanguages}
                 options={languageOptions}
+                onChange={(tags) => update('systemLanguages', tags)}
+                searchable
+                placeholder={t('accreditation.entityData.fields.readiness.systemLanguagePlaceholder')}
+                searchPlaceholder={t('common.search')}
               />
             </FormField>
 

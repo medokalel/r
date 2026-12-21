@@ -69,7 +69,14 @@ export interface ApplicationConsultantInfo {
   consultancyMonths?: number
   qualificationRate?: string
   recommendationRate?: string
+  /** Legacy single value. Kept so the payload still matches the current contract. */
   systemLanguage?: 'AR' | 'EN'
+  /**
+   * Every language the management system was set up in, as upper-case ISO 639-1
+   * codes (`AR`, `EN`, `FR`, ...). The backend does not accept or return this yet;
+   * until it does, `systemLanguage` carries the first selected language.
+   */
+  systemLanguages?: string[]
   easyAccess?: boolean
   usesSubcontractors?: boolean
   safetyProcedures?: boolean

@@ -44,6 +44,7 @@ const FIELD_LABELS: Record<string, string> = {
   'consultantInfo.consultantCvAttached': 'accreditation.entityData.fields.consulting.cvAttached',
   'consultantInfo.consultancyMonths': 'accreditation.entityData.fields.consulting.consultationPeriod',
   'consultantInfo.systemLanguage': 'accreditation.entityData.fields.readiness.systemLanguage',
+  'consultantInfo.systemLanguages': 'accreditation.entityData.fields.readiness.systemLanguage',
   'consultantInfo.easyAccess': 'accreditation.entityData.fields.readiness.easySiteAccess',
   'consultantInfo.usesSubcontractors': 'accreditation.entityData.fields.readiness.subcontracting',
   'consultantInfo.safetyProcedures': 'accreditation.entityData.fields.readiness.safetyProcedures',

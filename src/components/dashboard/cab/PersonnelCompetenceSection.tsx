@@ -4,8 +4,8 @@ import type { UploadedDocumentFile } from '@/components/dashboard/DocumentUpload
 import { DatePicker } from '@/components/ui/DatePicker'
 import { fieldLabelClassName } from '@/components/ui/fieldStyles'
 import { MultiSelect } from '@/components/ui/MultiSelect'
+import { IafCodeSelect } from '@/components/ui/IafCodeSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { getIafCodeOptions } from '@/lib/iafCodes'
 import { PersonnelQualificationsSection } from '@/components/dashboard/cab/PersonnelQualificationsSection'
 import {
   AUDIT_LANGUAGE_OPTIONS,
@@ -49,7 +49,7 @@ export function PersonnelCompetenceSection({
   onBusyChange,
   onError,
 }: PersonnelCompetenceSectionProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const label = (key: string, fallback?: string) =>
     t(`cab.competence.memberProfile.${key}`, fallback ?? key)
 
@@ -67,11 +67,9 @@ export function PersonnelCompetenceSection({
         <div className="grid gap-5 md:grid-cols-2">
           <fieldset>
             <legend className={`mb-1 ${fieldLabelClassName}`}>{label('iafCodes')}</legend>
-            <MultiSelect
+            <IafCodeSelect
               tags={form.iafCodes}
-              options={getIafCodeOptions(i18n.language)}
               onChange={(iafCodes) => onChangeForm((prev) => ({ ...prev, iafCodes }))}
-              searchable
               placeholder={label('iafCodes')}
             />
           </fieldset>

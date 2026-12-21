@@ -8,13 +8,12 @@ import {
   FormSection,
   RadioGroup,
   SelectField,
-  MultiSelect,
+  IafCodeSelect,
   TextField,
   Textarea,
 } from '@/components/ui'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { SectionHeading } from '@/components/dashboard/SectionHeading'
-import { getIafCodeOptions } from '@/lib/iafCodes'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import {
   createEmptyBranch,
@@ -265,7 +264,7 @@ function BranchForm({
 }
 
 export function ScopeOfActivityStep() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { form, update, updateBranch, addBranch, removeBranch, orgBranches } = useApplicationForm()
 
   const yesNoOptions = [
@@ -332,9 +331,8 @@ export function ScopeOfActivityStep() {
             required
             variant="question"
           >
-            <MultiSelect
+            <IafCodeSelect
               tags={form.economicFields}
-              options={getIafCodeOptions(i18n.language)}
               onChange={(tags) => update('economicFields', tags)}
             />
           </FormField>

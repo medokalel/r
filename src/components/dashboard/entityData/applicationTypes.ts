@@ -94,7 +94,8 @@ export interface ApplicationFormValues {
   consultancyMonths: string
   qualificationRate: number | null
   recommendationRate: number | null
-  systemLanguage: string
+  /** Languages the management system was set up in, as ISO 639-1 codes. */
+  systemLanguages: string[]
   easyAccess: YesNo
   safetyProcedures: YesNo
   usesSubcontractors: YesNo
@@ -183,7 +184,7 @@ export const EMPTY_APPLICATION_FORM: ApplicationFormValues = {
   consultancyMonths: '',
   qualificationRate: null,
   recommendationRate: null,
-  systemLanguage: '',
+  systemLanguages: [],
   easyAccess: '',
   safetyProcedures: '',
   usesSubcontractors: '',

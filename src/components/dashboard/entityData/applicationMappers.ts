@@ -73,6 +73,25 @@ function int(value: string): number | undefined {
 }
 
 /** Drops undefined keys; returns undefined when nothing is left. */
+/**
+ * The API still types the management-system language as a single `'AR' | 'EN'`.
+ * The form now holds several, so the first one keeps that legacy field filled with
+ * the same value it used to carry; `systemLanguages` below carries the full list.
+ */
+function primarySystemLanguage(languages: string[]): 'AR' | 'EN' {
+  const first = languages[0]
+  return first === 'english' || first === 'en' ? 'EN' : 'AR'
+}
+
+function apiSystemLanguages(languages: string[]): string[] | undefined {
+  return languages.length > 0 ? languages.map((code) => code.toUpperCase()) : undefined
+}
+
+function formSystemLanguages(languages: string[] | undefined, legacy?: 'AR' | 'EN'): string[] {
+  const source = languages?.length ? languages : legacy ? [legacy] : []
+  return source.map((code) => code.toLowerCase())
+}
+
 function compact<T extends object>(obj: T): T | undefined {
   const entries = Object.entries(obj).filter(([, v]) => v !== undefined)
   return entries.length ? (Object.fromEntries(entries) as T) : undefined
@@ -285,8 +304,8 @@ export function payloadFromForm(
     consultancyMonths: int(form.consultancyMonths),
     qualificationRate: rateToApi(form.qualificationRate),
     recommendationRate: rateToApi(form.recommendationRate),
-    systemLanguage:
-      form.systemLanguage === 'english' || form.systemLanguage === 'en' ? ('EN' as const) : ('AR' as const),
+    systemLanguage: primarySystemLanguage(form.systemLanguages),
+    systemLanguages: apiSystemLanguages(form.systemLanguages),
     easyAccess: boolFromYesNo(form.easyAccess),
     usesSubcontractors: boolFromYesNo(form.usesSubcontractors),
     safetyProcedures: boolFromYesNo(form.safetyProcedures),
@@ -502,8 +521,7 @@ export function formValuesFromApplication(
     consultant.consultancyMonths != null ? String(consultant.consultancyMonths) : ''
   form.qualificationRate = rateFromApi(consultant.qualificationRate)
   form.recommendationRate = rateFromApi(consultant.recommendationRate)
-  form.systemLanguage =
-    consultant.systemLanguage === 'EN' ? 'en' : consultant.systemLanguage === 'AR' ? 'ar' : form.systemLanguage
+  form.systemLanguages = formSystemLanguages(consultant.systemLanguages, consultant.systemLanguage)
   form.easyAccess = yesNoFromBool(consultant.easyAccess)
   form.safetyProcedures = yesNoFromBool(consultant.safetyProcedures)
   form.usesSubcontractors = yesNoFromBool(consultant.usesSubcontractors)

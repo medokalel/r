@@ -126,7 +126,7 @@ export function fillApplicationForm(form: ApplicationFormValues): ApplicationFor
     consultancyMonths: form.usedConsultant === 'yes' ? form.consultancyMonths.trim() || '6' : form.consultancyMonths,
     qualificationRate: form.qualificationRate ?? 4,
     recommendationRate: form.recommendationRate ?? 4,
-    systemLanguage: form.systemLanguage || 'en',
+    systemLanguages: form.systemLanguages.length > 0 ? form.systemLanguages : ['en'],
     easyAccess: form.easyAccess || 'yes',
     safetyProcedures: form.safetyProcedures || 'yes',
     usesSubcontractors: form.usesSubcontractors || 'no',

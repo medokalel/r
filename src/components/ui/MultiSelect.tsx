@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CloseCircle } from 'iconsax-reactjs'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
@@ -7,11 +8,34 @@ import { WesternDigits } from '@/components/WesternDigits'
 import { useDirection } from '@/context/DirectionContext'
 import { cn } from '@/lib/utils'
 
-/** Options may be plain strings (value === label) or explicit value/label pairs. */
-type MultiSelectOption = string | { value: string; label: string }
+/**
+ * Options may be plain strings (value === label) or explicit value/label pairs.
+ * `searchText` adds extra words a search should match even when they are not in
+ * the visible label (e.g. the English name of an Arabic label, or a bare code).
+ */
+type MultiSelectOption = string | { value: string; label: string; searchText?: string }
 
-function normalizeOption(option: MultiSelectOption) {
+function normalizeOption(option: MultiSelectOption): { value: string; label: string; searchText?: string } {
   return typeof option === 'string' ? { value: option, label: option } : option
+}
+
+/**
+ * Folds away what makes typed search brittle: case, Arabic diacritics, the
+ * different alef/ya/ta-marbuta spellings, and Arabic-Indic digits. So typing
+ * "احصاء" finds "الإحصاء" and "3" finds "٣".
+ */
+export function normalizeSearchText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0640/g, '')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 interface MultiSelectProps {
@@ -50,10 +74,12 @@ export function MultiSelect({
   readOnly = false,
 }: MultiSelectProps) {
   const { dir } = useDirection()
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const allItems = options.map(normalizeOption)
+  const needle = normalizeSearchText(query)
   const items = searchable
-    ? allItems.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()))
+    ? allItems.filter((item) => normalizeSearchText(`${item.label} ${item.searchText ?? ''}`).includes(needle))
     : allItems
   const labelFor = (value: string) => allItems.find((option) => option.value === value)?.label ?? value
   const toggleTag = (value: string) =>
@@ -112,7 +138,7 @@ export function MultiSelect({
   }
 
   return (
-    <DropdownMenu.Root dir={dir}>
+    <DropdownMenu.Root dir={dir} onOpenChange={(open) => !open && setQuery('')}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -165,7 +191,7 @@ export function MultiSelect({
                         }
                       }}
                       className="flex shrink-0 cursor-pointer items-center justify-center text-primary"
-                      aria-label={`Remove ${labelFor(tag)}`}
+                      aria-label={`${t('common.remove')} ${labelFor(tag)}`}
                     >
                       <CloseCircle size={20} variant="Linear" />
                     </span>
@@ -208,7 +234,7 @@ export function MultiSelect({
                         }
                       }}
                       className="flex shrink-0 cursor-pointer items-center justify-center text-primary"
-                    aria-label={`Remove ${labelFor(tag)}`}
+                    aria-label={`${t('common.remove')} ${labelFor(tag)}`}
                     >
                       <CloseCircle size={16} variant="Linear" />
                     </span>
@@ -233,7 +259,21 @@ export function MultiSelect({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  // Arrow keys move the highlight into the option list; every other key
+                  // (typing, space, backspace) stays in the input.
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    const menu = e.currentTarget.closest('[role="menu"]')
+                    const entries = menu ? Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')) : []
+                    const target = e.key === 'ArrowDown' ? entries[0] : entries[entries.length - 1]
+                    if (target) {
+                      e.preventDefault()
+                      target.focus()
+                    }
+                    return
+                  }
+                  e.stopPropagation()
+                }}
                 placeholder={searchPlaceholder}
                 className={cn(
                   fieldTextClassName,
@@ -274,7 +314,7 @@ export function MultiSelect({
             )
           })}
           {searchable && items.length === 0 && (
-            <p className="px-3 py-2 text-body-3 text-neutral-500">No matches</p>
+            <p className="px-3 py-2 text-body-3 text-neutral-500">{t('common.noMatches')}</p>
           )}
           </div>
         </DropdownMenu.Content>
