@@ -208,8 +208,8 @@ export function DocumentUploadField({
   return (
     <div className={cn(uploaded && 'rounded-[8px] border border-[#2ecc70] bg-[#f4fcf7]')}>
       {/* Header row */}
-      <div className="flex items-center justify-between gap-4 p-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col items-stretch gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
               'flex size-11 shrink-0 items-center justify-center rounded-[10px]',
@@ -227,7 +227,7 @@ export function DocumentUploadField({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:gap-4">
           {uploading ? (
             <UploadingStatus />
           ) : (
@@ -250,7 +250,7 @@ export function DocumentUploadField({
             <Button
               type="button"
               variant="tertiary"
-              className="h-12 min-w-[140px] shrink-0 rounded-[8px] bg-[#F3F6FD]"
+              className="h-12 min-w-[140px] shrink-0 rounded-[8px] bg-[#F3F6FD] max-sm:min-w-0"
               onClick={() => fileInputRef.current?.click()}
               disabled={busy || uploading}
             >

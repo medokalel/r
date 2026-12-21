@@ -58,7 +58,7 @@ export function FormField({
   variant = 'default',
 }: FormFieldProps) {
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn('flex flex-col gap-2 max-sm:min-w-0', className)}>
       {variant === 'question' ? (
         <p className={questionLabelClassName}>
           {label}
