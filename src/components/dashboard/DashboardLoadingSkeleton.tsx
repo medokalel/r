@@ -4,11 +4,11 @@ function SkeletonBlock({ className }: { className?: string }) {
   return <div className={cn('skeleton', className)} />
 }
 
-/** Shimmer placeholder for the four stat cards at the top of the dashboard. */
+/** Shimmer placeholder for the stat cards at the top of the dashboard. */
 export function DashboardStatsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 @5xl:grid-cols-4" aria-hidden>
-      {Array.from({ length: 4 }).map((_, index) => (
+    <div className="grid grid-cols-1 gap-3 @sm:grid-cols-3" aria-hidden>
+      {Array.from({ length: 3 }).map((_, index) => (
         <div
           key={index}
           className="flex min-h-[120px] flex-col justify-between gap-3 rounded-[16px] border border-[#ececec] bg-white p-4 @sm:justify-start @sm:gap-6 @sm:p-5"

@@ -83,7 +83,7 @@ export function validateCabTaxForm(
   check('vatNumber', VAT_PATTERN.test(form.vatNumber.trim()), t('cab.companyProfile.tax.errors.vat'))
   check(
     'addressBuildingNumber',
-    /^\d{4}$/.test(form.addressBuildingNumber.trim()),
+    /^\d{1,4}$/.test(form.addressBuildingNumber.trim()),
     t('cab.companyProfile.tax.errors.building')
   )
   check(

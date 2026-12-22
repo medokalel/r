@@ -190,19 +190,23 @@ export async function registerCab(payload: CabRegisterPayload): Promise<CabRegis
   })
 }
 
-export type CabInviteLink = { token: string; url: string; expiresAt: string; expired: boolean }
+export type CabInviteLink = { token: string; url: string }
 
 export async function getCabInviteLink(): Promise<{ invite: CabInviteLink | null }> {
   return authorizedRequest('/cab-invite-link')
 }
 
-/** Creates a new link (new expiry); the previous link stops working. */
-export async function regenerateCabInviteLink(): Promise<{ invite: CabInviteLink }> {
-  return authorizedRequest('/cab-invite-link', { method: 'POST' })
-}
+
+/**
+ * Uploads saved before the server had a public https address are stored as http://<ip>:5000/uploads/...,
+ * which an https page refuses to show. nginx serves /uploads on the app's own host, so use that.
+ */
+const sameOriginUploads = (text: string) =>
+  window.location.protocol === 'https:' ? text.replace(/https?:\/\/[^"/]+\/uploads\//g, '/uploads/') : text
 
 export async function getCabProfile(): Promise<{ cab: CabProfile }> {
-  return authorizedRequest('/cab-profile')
+  const data = await authorizedRequest<{ cab: CabProfile }>('/cab-profile')
+  return JSON.parse(sameOriginUploads(JSON.stringify(data))) as { cab: CabProfile }
 }
 
 export type CabProfileUpdatePayload = {

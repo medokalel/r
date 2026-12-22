@@ -18,7 +18,7 @@ export function PrepareCertificateDialog({ onClose, onReady }: { onClose: () => 
   const [items, setItems] = useState<GrantableApplication[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [clientId, setClientId] = useState('')
-  const [applicationId, setApplicationId] = useState('')
+  const [decisionId, setDecisionId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -41,12 +41,12 @@ export function PrepareCertificateDialog({ onClose, onReady }: { onClose: () => 
   const applications = (items ?? []).filter((i) => i.clientId === clientId)
 
   const submit = async () => {
-    const app = applications.find((a) => a.applicationId === applicationId)
+    const app = applications.find((a) => a.decisionId === decisionId)
     if (!app || busy) return
     setBusy(true)
     setError('')
     try {
-      const certificate = app.certificate ?? (await prepareCertificate(app.applicationId))
+      const certificate = app.certificate ?? (await prepareCertificate(app.applicationId, app.decisionId))
       onReady(certificate.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('cab.certificateRegister.prepareDialog.failed'))
@@ -83,7 +83,7 @@ export function PrepareCertificateDialog({ onClose, onReady }: { onClose: () => 
                 value={clientId}
                 onChange={(value) => {
                   setClientId(value)
-                  setApplicationId('')
+                  setDecisionId('')
                 }}
                 placeholder={t('cab.certificateRegister.prepareDialog.selectClient')}
                 options={clients}
@@ -95,18 +95,18 @@ export function PrepareCertificateDialog({ onClose, onReady }: { onClose: () => 
                 <span className="text-[13px] font-semibold text-neutral-700">{t('cab.certificateRegister.prepareDialog.applications')}</span>
                 {applications.map((app) => (
                   <button
-                    key={app.applicationId}
+                    key={app.decisionId}
                     type="button"
                     role="radio"
-                    aria-checked={applicationId === app.applicationId}
-                    onClick={() => setApplicationId(app.applicationId)}
+                    aria-checked={decisionId === app.decisionId}
+                    onClick={() => setDecisionId(app.decisionId)}
                     className={cn(
                       'rounded-[8px] border px-4 py-3 text-start transition-colors',
-                      applicationId === app.applicationId ? 'border-primary bg-[#e8edfc]/50' : 'border-[#e2e2e2] hover:bg-neutral-50',
+                      decisionId === app.decisionId ? 'border-primary bg-[#e8edfc]/50' : 'border-[#e2e2e2] hover:bg-neutral-50',
                     )}
                   >
                     <span className="flex items-center justify-between gap-3">
-                      <span className="text-[14px] font-semibold text-neutral-900" dir="ltr">{app.applicationNumber}</span>
+                      <span className="text-[14px] font-semibold text-neutral-900" dir="ltr">{app.applicationNumber}{app.auditPlanNumber ? ` · ${t('cab.decisions.specialAudit', { plan: app.auditPlanNumber })}` : ''}</span>
                       <span className="text-[12px] text-neutral-500" dir="ltr">{app.decisionNumber}</span>
                     </span>
                     <span className="mt-0.5 block text-[13px] text-neutral-600">{app.standard}</span>
@@ -126,7 +126,7 @@ export function PrepareCertificateDialog({ onClose, onReady }: { onClose: () => 
 
         <div className="mt-6 flex justify-end gap-3 border-t border-[#eef0f4] pt-4">
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button onClick={() => void submit()} disabled={!applicationId || busy}>
+          <Button onClick={() => void submit()} disabled={!decisionId || busy}>
             {busy ? t('common.loading') : t('cab.certificateRegister.prepareDialog.continue')}
           </Button>
         </div>

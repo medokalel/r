@@ -315,7 +315,7 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
               onClick={() =>
                 onPatchSetup({ locations: [...form.cabSetup.locations, createLocationRecord()] })
               }
-              className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-white px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
             >
               {t('cab.setup.locations.addLocation')}
             </button>

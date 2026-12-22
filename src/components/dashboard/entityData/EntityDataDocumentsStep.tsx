@@ -11,7 +11,7 @@ import { DocumentsSectionHeader } from '@/components/dashboard/entityData/Docume
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
-import { formatFileSize } from '@/lib/files'
+import { formatFileSize, formatUploadedFileName } from '@/lib/files'
 import { cn } from '@/lib/utils'
 
 interface DocumentItem {
@@ -167,7 +167,7 @@ export function EntityDataDocumentsStep() {
 
             <div className="min-w-0 flex-1">
               <p className={cn(fieldTitleClassName, 'text-neutral-900')}>
-                {doc.originalName || doc.fileName}
+                {formatUploadedFileName(doc.originalName || doc.fileName, doc.fileUrl, t('accreditation.entityData.documents.otherTitle'))}
               </p>
               <p className="text-[14px] leading-[1.6] text-neutral-600">
                 {formatFileSize(doc.fileSize)}

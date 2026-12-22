@@ -149,6 +149,30 @@ function formatFieldList(labels: string[], t: TFunction): string {
   return hidden > 0 ? `${shown} ${t('cab.companyProfile.issues.andMore', { count: hidden })}` : shown
 }
 
+export interface CabProfileIssueDisplayItem {
+  fieldId: string
+  label: string
+  kind: CabSetupFieldIssue['kind']
+}
+
+/** Deduplicated list of missing/invalid field items with localized labels and target field IDs. */
+export function getCabProfileIssueItems(
+  issues: CabSetupFieldIssue[],
+  t: TFunction,
+): CabProfileIssueDisplayItem[] {
+  const seen = new Set<string>()
+  const result: CabProfileIssueDisplayItem[] = []
+  for (const issue of issues) {
+    const labelKey = getCabProfileIssueLabelKey(issue.fieldId)
+    const label = labelKey ? t(labelKey) : issue.fieldId
+    const dedupeKey = `${issue.kind}:${label}`
+    if (seen.has(dedupeKey)) continue
+    seen.add(dedupeKey)
+    result.push({ fieldId: issue.fieldId, label, kind: issue.kind })
+  }
+  return result
+}
+
 /**
  * Toast text for a page with missing or invalid fields: a title, the page it is on (when it is
  * not the one in view) and the field names. Lines are split by "\n" the way the Toaster expects.

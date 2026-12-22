@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import * as Checkbox from '@radix-ui/react-checkbox'
@@ -28,22 +28,23 @@ export function AbAccountBasicsStep({ form, onPatch }: AbAccountBasicsStepProps)
   const [showConfirm, setShowConfirm] = useState(false)
   const countries = useMemo(() => getCountryOptions(i18n.language), [i18n.language])
   const ipLocation = useIpLocation()
+  const mobileCodeTouchedRef = useRef(false)
 
-  // Pre-fill the dial code and address country from the visitor's IP once it
-  // resolves — only for fields the user hasn't already touched, and only if
-  // the detected country is one we support.
   useEffect(() => {
     if (!ipLocation) return
     const detected = ipLocation.countryCode as CountryCode
     if (!countries.some((country) => country.code === detected)) return
-    if (form.mobileCountryCode && form.country) return
 
-    onPatch({
-      ...(form.mobileCountryCode ? {} : { mobileCountryCode: detected }),
-      ...(form.country ? {} : { country: detected }),
-    })
-    // Runs once per resolved IP lookup; form/onPatch identity changes on every
-    // keystroke and would otherwise fight the user's own selection.
+    const patch: Partial<AbAccountBasicsForm> = {}
+    if (!mobileCodeTouchedRef.current && !form.mobile.trim()) {
+      patch.mobileCountryCode = detected
+    }
+    if (!form.country) {
+      patch.country = detected
+    }
+    if (Object.keys(patch).length > 0) {
+      onPatch(patch)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, countries])
 
@@ -94,7 +95,10 @@ export function AbAccountBasicsStep({ form, onPatch }: AbAccountBasicsStepProps)
           <PhoneInputRow
             rowClassName="gap-3"
             value={form.mobileCountryCode}
-            onChange={(code) => onPatch({ mobileCountryCode: code })}
+            onChange={(code) => {
+              mobileCodeTouchedRef.current = true
+              onPatch({ mobileCountryCode: code })
+            }}
             aria-label={t('register.countryCode')}
             className="border border-neutral-200"
           >

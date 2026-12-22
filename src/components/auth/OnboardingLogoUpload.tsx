@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { AppIcon, UploadOutlineIcon } from '@/components/icons'
@@ -8,16 +8,9 @@ import {
   uploadOrganizationLogo,
 } from '@/lib/api/organizationProfileApi'
 import { deleteCabLogo, getCabProfile, uploadCabLogo } from '@/lib/api/cabApi'
-import {
-  CAB_LOGO_UPLOAD_LIMITS,
-  LOGO_ACCEPT,
-  LOGO_UPLOAD_LIMITS,
-} from '@/components/dashboard/companyProfile/constants'
+import { LOGO_ACCEPT, LOGO_MAX_BYTES } from '@/components/dashboard/companyProfile/constants'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
-import { fileUploadRejection } from '@/lib/fileUpload'
-import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
-import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 
 interface OnboardingLogoUploadProps {
@@ -34,13 +27,7 @@ export function OnboardingLogoUpload({
 }: OnboardingLogoUploadProps) {
   const { t } = useTranslation()
   const logoInputRef = useRef<HTMLInputElement>(null)
-  const logoUpload = useUploadState<'logo'>()
-  const rejectionMessage = useUploadRejectionMessage()
-  const uploadingLogo = logoUpload.isUploading('logo')
-  // /organizations/profile/logo is 5 MB; the CAB logo goes through
-  // /uploads/onboarding-asset, which declares 10 MB.
-  const limits =
-    target === 'cab' ? CAB_LOGO_UPLOAD_LIMITS : LOGO_UPLOAD_LIMITS
+  const [uploadingLogo, setUploadingLogo] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -68,22 +55,22 @@ export function OnboardingLogoUpload({
     event.target.value = ''
     if (!file) return
 
-    const rejection = fileUploadRejection(file, limits)
-    if (rejection) {
-      logoUpload.setError('logo', rejectionMessage(rejection, file, limits))
+    if (file.size > LOGO_MAX_BYTES) {
+      toast.error(t('validation.fileTooLarge', { size: 5 }))
       return
     }
-    logoUpload.dismissError('logo')
 
-    await logoUpload.run('logo', async () => {
-      try {
-        const result =
-          target === 'cab' ? await uploadCabLogo(file) : await uploadOrganizationLogo(file)
-        onLogoUrlChange(result.logoUrl ?? null)
-      } catch (uploadError) {
-        logoUpload.setError('logo', getUserErrorMessage(uploadError, t))
-      }
-    })
+    setUploadingLogo(true)
+
+    try {
+      const result =
+        target === 'cab' ? await uploadCabLogo(file) : await uploadOrganizationLogo(file)
+      onLogoUrlChange(result.logoUrl ?? null)
+    } catch (uploadError) {
+      toast.error(getUserErrorMessage(uploadError, t))
+    } finally {
+      setUploadingLogo(false)
+    }
   }
 
   const onDeleteLogo = async () => {
@@ -166,11 +153,7 @@ export function OnboardingLogoUpload({
               disabled={uploadingLogo}
               className="z-10 w-[170px] border-[#E6E6E6]"
             >
-              {uploadingLogo ? (
-                <UploadingStatus />
-              ) : (
-                t('companyProfile.profileHeader.selectFile')
-              )}
+              {uploadingLogo ? t('common.loading') : t('companyProfile.profileHeader.selectFile')}
             </Button>
           </>
         )}
@@ -181,11 +164,6 @@ export function OnboardingLogoUpload({
           className="hidden"
           accept={LOGO_ACCEPT}
           onChange={(event) => void onLogoSelected(event)}
-        />
-        <UploadErrorBanner
-          message={logoUpload.errors.logo}
-          onDismiss={() => logoUpload.dismissError('logo')}
-          className="z-10 w-full"
         />
       </div>
 

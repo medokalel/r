@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getBrowserLanguage } from '@/i18n'
+import i18nInstance, { getBrowserLanguage } from '@/i18n'
 
 type Direction = 'ltr' | 'rtl'
 
@@ -13,40 +13,49 @@ interface DirectionContextValue {
   toggleLanguage: () => void
 }
 
-const initialLang = getBrowserLanguage()
+function resolveCurrentLang(lang?: string): AppLanguage {
+  const active = lang || i18nInstance.resolvedLanguage || i18nInstance.language || getBrowserLanguage()
+  return active.toLowerCase().startsWith('ar') ? 'ar' : 'en'
+}
+
+const initialResolvedLang = resolveCurrentLang()
 
 const DirectionContext = createContext<DirectionContextValue>({
-  dir: initialLang === 'ar' ? 'rtl' : 'ltr',
-  lang: initialLang,
-  setLanguage: () => {},
-  toggleLanguage: () => {},
+  dir: initialResolvedLang === 'ar' ? 'rtl' : 'ltr',
+  lang: initialResolvedLang,
+  setLanguage: (next) => {
+    void i18nInstance.changeLanguage(next)
+  },
+  toggleLanguage: () => {
+    const next = resolveCurrentLang() === 'ar' ? 'en' : 'ar'
+    void i18nInstance.changeLanguage(next)
+  },
 })
 
 export function DirectionProvider({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation()
-  const [dir, setDir] = useState<Direction>(() =>
-    i18n.language?.startsWith('ar') ? 'rtl' : 'ltr'
-  )
+  const activeLang = resolveCurrentLang(i18n.resolvedLanguage || i18n.language)
+  const dir: Direction = activeLang === 'ar' ? 'rtl' : 'ltr'
 
   useEffect(() => {
-    const newDir: Direction = i18n.language === 'ar' ? 'rtl' : 'ltr'
-    setDir(newDir)
-    document.documentElement.dir = newDir
-    document.documentElement.lang = i18n.language
-  }, [i18n.language])
+    document.documentElement.dir = dir
+    document.documentElement.lang = activeLang
+  }, [dir, activeLang])
 
   const setLanguage = (next: AppLanguage) => {
-    if (i18n.language !== next) {
-      i18n.changeLanguage(next)
+    if (activeLang !== next) {
+      document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr'
+      document.documentElement.lang = next
+      void i18n.changeLanguage(next)
     }
   }
 
   const toggleLanguage = () => {
-    setLanguage(i18n.language === 'ar' ? 'en' : 'ar')
+    setLanguage(activeLang === 'ar' ? 'en' : 'ar')
   }
 
   return (
-    <DirectionContext.Provider value={{ dir, lang: i18n.language, setLanguage, toggleLanguage }}>
+    <DirectionContext.Provider value={{ dir, lang: activeLang, setLanguage, toggleLanguage }}>
       {children}
     </DirectionContext.Provider>
   )

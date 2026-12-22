@@ -236,8 +236,13 @@ export function createCabClientAccount(form: ClientRegistrationForm): Promise<Cr
 }
 
 export async function listAllCabAuditClients(): Promise<CabAuditClientListItem[]> {
-  const data = await apiRequestWithAuth<CabAuditClientListItem[]>('/cab-clients', requireToken())
-  return Array.isArray(data) ? data : []
+  const data = await apiRequestWithAuth<CabAuditClientListItem[] | CabClientList>(
+    '/cab-clients',
+    requireToken(),
+  )
+  if (Array.isArray(data)) return data
+  if (data && typeof data === 'object' && Array.isArray(data.items)) return data.items
+  return []
 }
 
 export interface ClientRegisterEntry {

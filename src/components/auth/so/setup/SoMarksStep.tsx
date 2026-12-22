@@ -94,7 +94,7 @@ export function SoMarksStep({ form, onPatchSetup }: SoSetupStepProps) {
           fileName={setup.usageGuideFileName}
           onFileNameChange={(usageGuideFileName) => onPatchSetup({ usageGuideFileName })}
           selectLabel={t('so.setup.marks.uploadPdf')}
-          changeLabel={t('companyProfile.profileHeader.changeFile')}
+          changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
         />
       </SetupSection>

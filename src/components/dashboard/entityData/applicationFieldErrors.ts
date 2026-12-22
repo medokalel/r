@@ -16,7 +16,7 @@ import {
 
 const filled = (value: string) => value.trim().length > 0
 
-const FIELD_LABELS: Record<string, string> = {
+export const FIELD_LABELS: Record<string, string> = {
   'legalInfo.organizationName': 'accreditation.form.organizationName',
   'legalInfo.website': 'accreditation.form.website',
   'legalInfo.auditSiteAddress': 'accreditation.form.auditPlaceAddress',

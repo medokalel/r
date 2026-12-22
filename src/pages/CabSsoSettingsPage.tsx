@@ -160,7 +160,7 @@ export function CabSsoSettingsPage() {
             {t('cab.sso.page.breadcrumbHub')}
           </Link>
           <Chevron />
-          <Link to={ROUTES.cabCompanyProfile} className="font-light text-neutral-400 hover:text-primary">
+          <Link to={ROUTES.cabSettings} className="font-light text-neutral-400 hover:text-primary">
             {t('cab.sso.page.breadcrumbSettings')}
           </Link>
           <Chevron />

@@ -114,6 +114,7 @@ export function AbRegisterFlow({ onBackToEntityType, onSubmittedChange }: AbRegi
         activity: basicsForm.abName,
         legalCapacity: basicsForm.abName,
         city: countryName,
+        country: getCountryOptions('en').find((c) => c.code === basicsForm.country)?.name ?? countryName,
         phone: formatPhoneNumber(basicsForm.mobileCountryCode, basicsForm.mobile),
         password: basicsForm.password,
         confirmPassword: basicsForm.confirmPassword,

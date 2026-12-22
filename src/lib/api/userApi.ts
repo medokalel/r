@@ -7,6 +7,10 @@ export interface UserProfile {
   status: 'ACTIVE' | 'PENDING' | 'SUSPENDED'
 }
 
+export function updateUserPhone(phone: string): Promise<UserProfile> {
+  return authorizedRequest('/users/profile', { method: 'PUT', body: JSON.stringify({ phone }) })
+}
+
 export function getUserProfile(): Promise<UserProfile> {
   return authorizedRequest('/users/profile')
 }

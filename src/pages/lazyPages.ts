@@ -10,6 +10,7 @@ function lazyNamed(importer: () => Promise<Record<string, unknown>>, exportName:
 export const LoginPage = lazyNamed(() => import('@/pages/LoginPage'), 'LoginPage')
 export const RegisterPage = lazyNamed(() => import('@/pages/RegisterPage'), 'RegisterPage')
 export const ForgotPasswordPage = lazyNamed(() => import('@/pages/ForgotPasswordPage'), 'ForgotPasswordPage')
+export const VerifyCertificatePage = lazyNamed(() => import('@/pages/VerifyCertificatePage'), 'VerifyCertificatePage')
 export const PrivacyPolicyPage = lazyNamed(() => import('@/pages/PrivacyPolicyPage'), 'PrivacyPolicyPage')
 export const WorkspacePage = lazyNamed(() => import('@/pages/WorkspacePage'), 'WorkspacePage')
 export const CabDashboardPage = lazyNamed(() => import('@/pages/CabDashboardPage'), 'CabDashboardPage')
@@ -22,6 +23,7 @@ export const CabApplicationSubmissionPage = lazyNamed(
   'CabApplicationSubmissionPage',
 )
 export const CabCompanyProfilePage = lazyNamed(() => import('@/pages/CabCompanyProfilePage'), 'CabCompanyProfilePage')
+export const CabSettingsPage = lazyNamed(() => import('@/pages/CabSettingsPage'), 'CabSettingsPage')
 export const CabTravelPolicyPage = lazyNamed(() => import('@/pages/CabTravelPolicyPage'), 'CabTravelPolicyPage')
 export const CabSsoSettingsPage = lazyNamed(() => import('@/pages/CabSsoSettingsPage'), 'CabSsoSettingsPage')
 export const CabAuditChecklistsPage = lazyNamed(() => import('@/pages/CabAuditChecklistsPage'), 'CabAuditChecklistsPage')
@@ -184,6 +186,7 @@ export const CertificationRequestsPage = lazyNamed(
   'CertificationRequestsPage',
 )
 export const CompanyProfilePage = lazyNamed(() => import('@/pages/CompanyProfilePage'), 'CompanyProfilePage')
+export const ClientSettingsPage = lazyNamed(() => import('@/pages/ClientSettingsPage'), 'ClientSettingsPage')
 export const DashboardPage = lazyNamed(() => import('@/pages/DashboardPage'), 'DashboardPage')
 export const DashboardTasksPage = lazyNamed(() => import('@/pages/DashboardTasksPage'), 'DashboardTasksPage')
 export const UsersPage = lazyNamed(() => import('@/pages/UsersPage'), 'UsersPage')

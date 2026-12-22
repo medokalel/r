@@ -32,7 +32,7 @@ export function downloadExcelCsv<T>(
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
-function dataUrlToBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
+export function dataUrlToBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
   const base64 = dataUrl.split(',')[1] ?? ''
   const bin = atob(base64)
   const bytes = new Uint8Array(bin.length)
@@ -42,10 +42,12 @@ function dataUrlToBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
-function buildLandscapePdfBlob(
+export function buildLandscapePdfBlob(
   pages: Uint8Array<ArrayBuffer>[],
   pxW: number,
   pxH: number,
+  /** Page size in points; A4 landscape unless told otherwise (portrait certificate passes 595.28 × 841.89). */
+  [pageW, pageH]: [number, number] = [841.89, 595.28],
 ): Blob {
   const encoder = new TextEncoder()
   const chunks: BlobPart[] = []
@@ -87,11 +89,11 @@ function buildLandscapePdfBlob(
 
     startObj(pageId)
     pushStr(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`,
     )
     endObj()
 
-    const streamCmd = 'q 841.89 0 0 595.28 0 0 cm /Im0 Do Q'
+    const streamCmd = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`
     startObj(contentId)
     pushStr(`<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}\nendstream`)
     endObj()

@@ -18,6 +18,15 @@ const EMPTY_RESULT: CabClientList = {
   totalPages: 1,
 }
 
+/** City and address, without repeating the city when the address already contains it. */
+const locationOf = (c: CabAuditClientListItem) => {
+  const city = c.city?.trim() ?? ''
+  const address = c.address?.trim() ?? ''
+  if (city && address.toLowerCase().includes(city.toLowerCase())) return address
+  if (address && city.toLowerCase().includes(address.toLowerCase())) return city
+  return [city, address].filter(Boolean).join(', ') || '—'
+}
+
 export function CabClientsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -143,7 +152,7 @@ export function CabClientsPage() {
                           <div>{client.owner?.fullName || '—'}</div>
                           <div className="text-[13px] text-neutral-500">{client.owner?.email || '—'}</div>
                         </td>
-                        <td className="px-4 py-4 text-neutral-700">{[client.city, client.address].filter(Boolean).join(', ') || '—'}</td>
+                        <td className="px-4 py-4 text-neutral-700">{locationOf(client)}</td>
                         <td className="px-4 py-4">
                           <span className="rounded-full bg-[#e8edfc] px-3 py-1 text-[12px] font-medium text-primary">
                             {t(`cab.clientsPage.status.${statusKey(client)}`)}

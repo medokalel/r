@@ -1,7 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Select from '@radix-ui/react-select'
 import { useEffect, useState } from 'react'
-import { SelectDropdownIcon } from '@/components/auth/SelectDropdownIcon'
+import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { WesternDigits } from '@/components/WesternDigits'
 import { cn } from '@/lib/utils'
 

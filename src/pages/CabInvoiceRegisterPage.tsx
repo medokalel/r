@@ -127,12 +127,12 @@ export function CabInvoiceRegisterPage() {
     if (!selectedInvoice) return
     const amt = parseFloat(paymentAmount) || 0
     if (amt <= 0) {
-      setPaymentError(t('invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
+      setPaymentError(t('cab.invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
       return
     }
     if (amt - selectedInvoice.balance > 0.009) {
       setPaymentError(
-        t('invoices.register.amountExceedsError', 'Amount cannot exceed the balance.', {
+        t('cab.invoices.register.amountExceedsError', 'Amount cannot exceed the balance.', {
           balance: selectedInvoice.balance.toFixed(2),
           currency: selectedInvoice.currency,
         })
@@ -147,11 +147,11 @@ export function CabInvoiceRegisterPage() {
         reference: paymentReference,
       })
       setShowPaymentModal(false)
-      setListNotice(t('invoices.register.paymentSuccessNotice', 'Payment recorded successfully.'))
+      setListNotice(t('cab.invoices.register.paymentSuccessNotice', 'Payment recorded successfully.'))
       setTimeout(() => setListNotice(null), 3000)
       loadInvoices()
     } catch {
-      setPaymentError(t('invoices.register.paymentFailedError', 'Could not record payment. Please try again.'))
+      setPaymentError(t('cab.invoices.register.paymentFailedError', 'Could not record payment. Please try again.'))
     }
   }
 
@@ -160,12 +160,12 @@ export function CabInvoiceRegisterPage() {
     if (!selectedInvoice) return
     const amt = parseFloat(creditAmount) || 0
     if (amt <= 0) {
-      setCreditError(t('invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
+      setCreditError(t('cab.invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
       return
     }
     if (amt - selectedInvoice.balance > 0.009) {
       setCreditError(
-        t('invoices.register.creditExceedsBalance', 'Credit amount cannot exceed the remaining balance of {{balance}} {{currency}}.', {
+        t('cab.invoices.register.creditExceedsBalance', 'Credit amount cannot exceed the remaining balance of {{balance}} {{currency}}.', {
           balance: selectedInvoice.balance.toFixed(2),
           currency: selectedInvoice.currency,
         })
@@ -179,34 +179,34 @@ export function CabInvoiceRegisterPage() {
         reason: creditReason,
       })
       setShowCreditNoteModal(false)
-      setListNotice(t('invoices.register.creditSuccessNotice', 'Credit note created successfully.'))
+      setListNotice(t('cab.invoices.register.creditSuccessNotice', 'Credit note created successfully.'))
       setTimeout(() => setListNotice(null), 3000)
       loadInvoices()
     } catch {
-      setCreditError(t('invoices.register.creditFailedError', 'Could not create credit note. Please try again.'))
+      setCreditError(t('cab.invoices.register.creditFailedError', 'Could not create credit note. Please try again.'))
     } finally {
       setSavingCredit(false)
     }
   }
 
   const invoiceExportColumns: TableColumn<CabInvoiceItem>[] = [
-    { header: t('invoices.register.colInvoice', 'Invoice'), value: (row) => row.invoiceNumber },
-    { header: t('invoices.register.colClient', 'Client'), value: (row) => row.clientName },
-    { header: t('invoices.register.colIssued', 'Issued'), value: (row) => row.issuedDate },
-    { header: t('invoices.register.colDue', 'Due'), value: (row) => row.dueDate },
+    { header: t('cab.invoices.register.colInvoice', 'Invoice'), value: (row) => row.invoiceNumber },
+    { header: t('cab.invoices.register.colClient', 'Client'), value: (row) => row.clientName },
+    { header: t('cab.invoices.register.colIssued', 'Issued'), value: (row) => row.issuedDate },
+    { header: t('cab.invoices.register.colDue', 'Due'), value: (row) => row.dueDate },
     {
-      header: t('invoices.register.colAmount', 'Amount'),
+      header: t('cab.invoices.register.colAmount', 'Amount'),
       value: (row) => `${row.currency} ${row.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
     {
-      header: t('invoices.register.colPaid', 'Paid'),
+      header: t('cab.invoices.register.colPaid', 'Paid'),
       value: (row) => `${row.currency} ${row.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
     {
-      header: t('invoices.register.colBalance', 'Balance'),
+      header: t('cab.invoices.register.colBalance', 'Balance'),
       value: (row) => `${row.currency} ${row.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
-    { header: t('invoices.register.colStatus', 'Status'), value: (row) => row.status },
+    { header: t('cab.invoices.register.colStatus', 'Status'), value: (row) => row.status },
   ]
 
   const handleExportExcel = async () => {
@@ -225,7 +225,7 @@ export function CabInvoiceRegisterPage() {
     try {
       downloadPdfFromTable(
         'cab-invoices.pdf',
-        t('invoices.register.title', 'Invoices Register'),
+        t('cab.invoices.register.title', 'Invoices Register'),
         invoiceExportColumns,
         invoices
       )
@@ -259,8 +259,8 @@ export function CabInvoiceRegisterPage() {
     <CabLayout sidebarVariant="invoices" tourId="invoices-register-tour" tourSteps={tourSteps}>
       <CabTourStep steps={tourSteps} stepId="invoices-header">
         <CabHeader
-          title={t('invoices.register.title', 'Invoices Register')}
-          subtitle={t('invoices.register.subtitle', 'Create, view and manage invoices issued to clients.')}
+          title={t('cab.invoices.register.title', 'Invoices Register')}
+          subtitle={t('cab.invoices.register.subtitle', 'Create, view and manage invoices issued to clients.')}
           notificationCount={3}
         />
       </CabTourStep>
@@ -295,7 +295,7 @@ export function CabInvoiceRegisterPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                    placeholder={t('invoices.register.searchPlaceholder', 'Search invoice or client...')}
+                    placeholder={t('cab.invoices.register.searchPlaceholder', 'Search invoice or client...')}
                     className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white ps-10 pe-3 text-[14px] text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
                   />
                 </div>
@@ -307,35 +307,35 @@ export function CabInvoiceRegisterPage() {
                     onClick={handleSearch}
                     className="h-11 flex-1 shrink-0 rounded-[8px] bg-primary px-6 text-[14px] font-medium text-white hover:opacity-90 sm:flex-none"
                   >
-                    {t('invoices.register.search', 'Search')}
+                    {t('cab.invoices.register.search', 'Search')}
                   </button>
                   <TableFilterSelect
-                    label={t('invoices.register.countryLabel', 'Country')}
+                    label={t('cab.invoices.register.countryLabel', 'Country')}
                     value={country}
                     onChange={(val) => {
                       setPage(1)
                       setCountry(val)
                     }}
                     options={[
-                      { value: 'all', label: t('invoices.register.allCountries', 'All countries') },
+                      { value: 'all', label: t('cab.invoices.register.allCountries', 'All countries') },
                       { value: 'Saudi Arabia', label: 'Saudi Arabia' },
                       { value: 'United Arab Emirates', label: 'United Arab Emirates' },
                       { value: 'Egypt', label: 'Egypt' },
                     ]}
                   />
                   <TableFilterSelect
-                    label={t('invoices.register.paymentStatusLabel', 'Payment status')}
+                    label={t('cab.invoices.register.paymentStatusLabel', 'Payment status')}
                     value={paymentStatus}
                     onChange={(val) => {
                       setPage(1)
                       setPaymentStatus(val)
                     }}
                     options={[
-                      { value: 'all', label: t('invoices.register.allStatuses', 'All statuses') },
-                      { value: 'Unpaid', label: t('invoices.register.unpaid', 'Unpaid') },
-                      { value: 'Paid', label: t('invoices.register.paid', 'Paid') },
-                      { value: 'Partially paid', label: t('invoices.register.partiallyPaid', 'Partially paid') },
-                      { value: 'Draft', label: t('invoices.register.draft', 'Draft') },
+                      { value: 'all', label: t('cab.invoices.register.allStatuses', 'All statuses') },
+                      { value: 'Unpaid', label: t('cab.invoices.register.unpaid', 'Unpaid') },
+                      { value: 'Paid', label: t('cab.invoices.register.paid', 'Paid') },
+                      { value: 'Partially paid', label: t('cab.invoices.register.partiallyPaid', 'Partially paid') },
+                      { value: 'Draft', label: t('cab.invoices.register.draft', 'Draft') },
                     ]}
                   />
                   <button
@@ -361,7 +361,7 @@ export function CabInvoiceRegisterPage() {
                     className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
                   >
                     <AppIcon icon={DownloadTrayIcon} size={18} />
-                    <span>{t('invoices.register.export', 'Export')}</span>
+                    <span>{t('cab.invoices.register.export', 'Export')}</span>
                   </button>
 
                   {showExportMenu && (
@@ -372,7 +372,7 @@ export function CabInvoiceRegisterPage() {
                         disabled={exporting}
                         className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-emerald-700 disabled:opacity-50"
                       >
-                        <span>{exporting ? t('common.loading') : t('invoices.register.exportExcel', 'Export to Excel')}</span>
+                        <span>{exporting ? t('common.loading') : t('cab.invoices.register.exportExcel', 'Export to Excel')}</span>
                       </button>
                       <button
                         type="button"
@@ -380,7 +380,7 @@ export function CabInvoiceRegisterPage() {
                         disabled={exporting}
                         className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-red-600 disabled:opacity-50"
                       >
-                        <span>{t('invoices.register.exportPdf', 'Export to PDF')}</span>
+                        <span>{t('cab.invoices.register.exportPdf', 'Export to PDF')}</span>
                       </button>
                     </div>
                   )}
@@ -392,7 +392,7 @@ export function CabInvoiceRegisterPage() {
                   className="flex h-11 items-center gap-2 rounded-[8px] bg-primary px-5 text-[14px] font-medium text-white hover:opacity-90 transition-opacity"
                 >
                   <AppIcon icon={AddCircleIcon} size={18} />
-                  <span>{t('invoices.register.createInvoice', 'Create Invoice')}</span>
+                  <span>{t('cab.invoices.register.createInvoice', 'Create Invoice')}</span>
                 </button>
               </div>
             </CabTourStep>
@@ -412,14 +412,14 @@ export function CabInvoiceRegisterPage() {
                         className="size-4 rounded border-white/30 bg-white/10 text-primary focus:ring-0"
                       />
                     </th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colInvoice', 'Invoice')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colClient', 'Client')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colIssued', 'Issued')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colDue', 'Due')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colAmount', 'Amount')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colPaid', 'Paid')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colBalance', 'Balance')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.register.colStatus', 'Status')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colInvoice', 'Invoice')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colClient', 'Client')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colIssued', 'Issued')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colDue', 'Due')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colAmount', 'Amount')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colPaid', 'Paid')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colBalance', 'Balance')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.register.colStatus', 'Status')}</th>
                     <th className="p-[18px] text-center text-[14px] font-medium">{t('common.actions', 'Actions')}</th>
                   </tr>
                 </thead>
@@ -496,28 +496,28 @@ export function CabInvoiceRegisterPage() {
                                   onClick={() => { setActiveMenuId(null); navigate(`/cab/invoices/${inv.id}`) }}
                                   className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-neutral-800"
                                 >
-                                  <span>{t('invoices.register.viewInvoice', 'View invoice')}</span>
+                                  <span>{t('cab.invoices.register.viewInvoice', 'View invoice')}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenPayment(inv)}
                                   className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-neutral-800"
                                 >
-                                  <span>{t('invoices.register.recordPayment', 'Record payment')}</span>
+                                  <span>{t('cab.invoices.register.recordPayment', 'Record payment')}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenCreditNote(inv)}
                                   className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-neutral-800"
                                 >
-                                  <span>{t('invoices.register.createCreditNote', 'Create credit note')}</span>
+                                  <span>{t('cab.invoices.register.createCreditNote', 'Create credit note')}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => { setActiveMenuId(null); alert(`Downloading PDF for ${inv.invoiceNumber}...`) }}
                                   className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-neutral-800"
                                 >
-                                  <span>{t('invoices.register.downloadPdf', 'Download PDF')}</span>
+                                  <span>{t('cab.invoices.register.downloadPdf', 'Download PDF')}</span>
                                 </button>
                               </div>
                             )}
@@ -570,7 +570,7 @@ export function CabInvoiceRegisterPage() {
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-md overflow-hidden">
               <div className="p-4 border-b border-[#ececec] flex items-center justify-between">
                 <h3 className="text-[16px] font-bold text-neutral-900">
-                  {t('invoices.register.recordPaymentTitle', { invoiceNumber: selectedInvoice.invoiceNumber })}
+                  {t('cab.invoices.register.recordPaymentTitle', { invoiceNumber: selectedInvoice.invoiceNumber })}
                 </h3>
                 <button type="button" onClick={() => setShowPaymentModal(false)} className="text-neutral-400 hover:text-neutral-600 text-[20px] font-bold">
                   ×
@@ -584,7 +584,7 @@ export function CabInvoiceRegisterPage() {
                   </div>
                 )}
                 <div className="p-3.5 bg-[#e8edfc] border border-[#c9d8ff] rounded-[8px] font-medium text-primary text-[13px]">
-                  {t('invoices.register.allocationPreview', {
+                  {t('cab.invoices.register.allocationPreview', {
                     amount: (parseFloat(paymentAmount) || 0).toFixed(2),
                     currency: selectedInvoice.currency,
                     remaining: Math.max(0, selectedInvoice.balance - (parseFloat(paymentAmount) || 0)).toFixed(2),
@@ -592,7 +592,7 @@ export function CabInvoiceRegisterPage() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.amountLabel', { currency: selectedInvoice.currency })} <span className="text-red-500">*</span>
+                    {t('cab.invoices.register.amountLabel', { currency: selectedInvoice.currency })} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number" step="0.01" required
@@ -604,7 +604,7 @@ export function CabInvoiceRegisterPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.paymentDateLabel', 'Payment Date')} <span className="text-red-500">*</span>
+                    {t('cab.invoices.register.paymentDateLabel', 'Payment Date')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="date" required
@@ -616,27 +616,27 @@ export function CabInvoiceRegisterPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.paymentMethodLabel', 'Payment Method')} <span className="text-red-500">*</span>
+                    {t('cab.invoices.register.paymentMethodLabel', 'Payment Method')} <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
                     className="h-11 w-full px-4 bg-white border border-[#e2e2e2] rounded-[8px] text-neutral-900 focus:border-primary focus:outline-none"
                   >
-                    <option value="Bank transfer">{t('invoices.register.bankTransfer', 'Bank transfer')}</option>
-                    <option value="Credit Card">{t('invoices.register.creditCard', 'Credit Card')}</option>
-                    <option value="Cheque">{t('invoices.register.cheque', 'Cheque')}</option>
-                    <option value="Cash">{t('invoices.register.cash', 'Cash')}</option>
+                    <option value="Bank transfer">{t('cab.invoices.register.bankTransfer', 'Bank transfer')}</option>
+                    <option value="Credit Card">{t('cab.invoices.register.creditCard', 'Credit Card')}</option>
+                    <option value="Cheque">{t('cab.invoices.register.cheque', 'Cheque')}</option>
+                    <option value="Cash">{t('cab.invoices.register.cash', 'Cash')}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-neutral-800">{t('invoices.register.referenceLabel', 'Reference')}</label>
+                  <label className="text-[13px] font-medium text-neutral-800">{t('cab.invoices.register.referenceLabel', 'Reference')}</label>
                   <input
                     type="text"
                     value={paymentReference}
                     onChange={(e) => setPaymentReference(e.target.value)}
-                    placeholder={t('invoices.register.referencePlaceholder', 'Reference number...')}
+                    placeholder={t('cab.invoices.register.referencePlaceholder', 'Reference number...')}
                     className="h-11 w-full px-4 bg-white border border-[#e2e2e2] rounded-[8px] text-neutral-900 font-mono focus:border-primary focus:outline-none"
                   />
                 </div>
@@ -647,13 +647,13 @@ export function CabInvoiceRegisterPage() {
                     onClick={() => setShowPaymentModal(false)}
                     className="h-10 px-4 bg-white border border-[#e2e2e2] hover:bg-neutral-50 text-neutral-700 font-medium rounded-[8px] text-[13px]"
                   >
-                    {t('invoices.register.cancel', 'Cancel')}
+                    {t('cab.invoices.register.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     className="h-10 px-5 bg-primary hover:opacity-90 text-white font-medium rounded-[8px] text-[13px] shadow-sm"
                   >
-                    {t('invoices.register.save', 'Save Payment')}
+                    {t('cab.invoices.register.save', 'Save Payment')}
                   </button>
                 </div>
               </form>
@@ -667,13 +667,13 @@ export function CabInvoiceRegisterPage() {
             <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-sm p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-3">
-                <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.register.createInvoiceTitle', 'Create Invoice')}</h3>
+                <h3 className="text-[16px] font-bold text-neutral-900">{t('cab.invoices.register.createInvoiceTitle', 'Create Invoice')}</h3>
                 <button type="button" onClick={() => setShowCreateModal(false)} className="text-neutral-400 hover:text-neutral-600 text-[20px] font-bold">
                   ×
                 </button>
               </div>
               <p className="text-[13px] text-neutral-600 leading-relaxed">
-                {t('invoices.register.createInvoiceDesc', 'Create a new invoice draft for client services.')}
+                {t('cab.invoices.register.createInvoiceDesc', 'Create a new invoice draft for client services.')}
               </p>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -681,14 +681,14 @@ export function CabInvoiceRegisterPage() {
                   onClick={() => setShowCreateModal(false)}
                   className="h-10 px-4 bg-white border border-[#e2e2e2] hover:bg-neutral-50 text-neutral-700 text-[13px] font-medium rounded-[8px]"
                 >
-                  {t('invoices.register.cancel', 'Cancel')}
+                  {t('cab.invoices.register.cancel', 'Cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setShowCreateModal(false); navigate('/cab/invoices/inv-0024') }}
                   className="h-10 px-5 bg-primary hover:opacity-90 text-white text-[13px] font-medium rounded-[8px] shadow-sm"
                 >
-                  {t('invoices.register.saveAsDraft', 'Save Draft')}
+                  {t('cab.invoices.register.saveAsDraft', 'Save Draft')}
                 </button>
               </div>
             </div>
@@ -701,13 +701,13 @@ export function CabInvoiceRegisterPage() {
             <ScrollLock />
             <div className="bg-white rounded-[16px] shadow-2xl border border-[#ececec] w-full max-w-sm p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-3">
-                <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.register.creditNoteTitle', 'Create Credit Note')}</h3>
+                <h3 className="text-[16px] font-bold text-neutral-900">{t('cab.invoices.register.creditNoteTitle', 'Create Credit Note')}</h3>
                 <button type="button" onClick={() => setShowCreditNoteModal(false)} className="text-neutral-400 hover:text-neutral-600 text-[20px] font-bold">
                   ×
                 </button>
               </div>
               <p className="text-[13px] text-neutral-600 leading-relaxed">
-                {t('invoices.register.creditNoteDesc', { invoiceNumber: selectedInvoice.invoiceNumber })}
+                {t('cab.invoices.register.creditNoteDesc', { invoiceNumber: selectedInvoice.invoiceNumber })}
               </p>
               <form onSubmit={handleSaveCreditNote} className="space-y-3 text-[13px]">
                 {creditError && (
@@ -717,7 +717,7 @@ export function CabInvoiceRegisterPage() {
                 )}
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.amountLabel', { currency: selectedInvoice.currency })} <span className="text-red-500">*</span>
+                    {t('cab.invoices.register.amountLabel', { currency: selectedInvoice.currency })} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number" step="0.01" required
@@ -728,13 +728,13 @@ export function CabInvoiceRegisterPage() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.creditReasonLabel', 'Reason')} <span className="text-red-500">*</span>
+                    {t('cab.invoices.register.creditReasonLabel', 'Reason')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text" required
                     value={creditReason}
                     onChange={(e) => setCreditReason(e.target.value)}
-                    placeholder={t('invoices.register.creditReasonPlaceholder', 'e.g. Overbilled inspection fee')}
+                    placeholder={t('cab.invoices.register.creditReasonPlaceholder', 'e.g. Overbilled inspection fee')}
                     className="h-11 w-full px-4 bg-white border border-[#e2e2e2] rounded-[8px] text-neutral-900 focus:border-primary focus:outline-none"
                   />
                 </div>
@@ -744,14 +744,14 @@ export function CabInvoiceRegisterPage() {
                     onClick={() => setShowCreditNoteModal(false)}
                     className="h-10 px-4 bg-white border border-[#e2e2e2] hover:bg-neutral-50 text-neutral-700 text-[13px] font-medium rounded-[8px]"
                   >
-                    {t('invoices.register.cancel', 'Cancel')}
+                    {t('cab.invoices.register.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={savingCredit}
                     className="h-10 px-5 bg-primary hover:opacity-90 disabled:opacity-50 text-white text-[13px] font-medium rounded-[8px] shadow-sm"
                   >
-                    {savingCredit ? t('common.loading', 'Saving...') : t('invoices.register.creditNoteTitle', 'Create Credit Note')}
+                    {savingCredit ? t('common.loading', 'Saving...') : t('cab.invoices.register.creditNoteTitle', 'Create Credit Note')}
                   </button>
                 </div>
               </form>

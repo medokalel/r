@@ -946,7 +946,7 @@ export function CabDecisionDetailsPage() {
               </div>
               <div className="space-y-3.5 px-5 py-4">
                 <SummaryField label={t('cab.decisionDetails.client', 'Client')} value={detail.clientName} />
-                <SummaryField label={t('cab.decisionDetails.application', 'Application')} value={detail.applicationId} />
+                <SummaryField label={t('cab.decisionDetails.application', 'Application')} value={detail.auditPlanNumber ? `${detail.applicationId} · ${t('cab.decisions.specialAudit', { plan: detail.auditPlanNumber, defaultValue: 'Special audit {{plan}}' })}` : detail.applicationId} />
                 <SummaryField label={t('cab.decisionDetails.scheme', 'Scheme')} value={detail.applicationScheme || detail.scheme} />
                 <SummaryField label={t('cab.decisionDetails.country', 'Country')} value={translateCountry(detail.clientCountry || detail.country)} />
                 <SummaryField label={t('cab.decisionDetails.stage', 'Stage')} value={`${translateStage(detail.currentStage)}${detail.currentStageDetail ? ` — ${translateStage(detail.currentStageDetail)}` : ''}`} />

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GeocodeResult, LatLng } from '@/components/maps/LocationPicker'
 import { AddBranchForm } from './AddBranchForm'
@@ -23,19 +23,10 @@ import { cn } from '@/lib/utils'
 import { addressFieldsFromGeocode, googleMapsUrlFor, parseLatLngFromGoogleMapsUrl } from './mappers'
 
 export function BasicDataStep() {
-  // Company location preview — independent from the official address on step 2
-  const [companyLocation, setCompanyLocation] = useState<LatLng | null>(null)
   return (
     <>
       <ProfileHeaderCard />
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
-        <div className="w-full lg:w-[42%] lg:shrink-0">
-          <MapCard location={companyLocation} onLocationChange={setCompanyLocation} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <BasicDataCard />
-        </div>
-      </div>
+      <BasicDataCard />
     </>
   )
 }
@@ -104,10 +95,13 @@ export function AddressStep() {
 
 export function BranchesStep() {
   const { t } = useTranslation()
-  const { branches } = useProfileForm()
-  const [hasBranches, setHasBranches] = useState<'yes' | 'no'>(
-    branches.length > 0 ? 'yes' : 'no'
-  )
+  const { form, update, branches } = useProfileForm()
+  const hasBranches: 'yes' | 'no' =
+    branches.length > 0 ? 'yes' : form.hasBranches
+
+  const setHasBranches = (value: 'yes' | 'no') => {
+    update('hasBranches', value)
+  }
 
   return (
     <>
@@ -117,7 +111,7 @@ export function BranchesStep() {
 
       <div className={profileCardClassName}>
         <h3 className="text-[18px] font-semibold text-primary">
-          {t('companyProfile.branchesCard.hasBranchesTitle', 'Does the client have branches?')}
+          {t('companyProfile.branchesCard.hasBranchesTitle', 'Does your organization have branches?')}
         </h3>
         <div className="flex items-center gap-4">
           {(['yes', 'no'] as const).map((option) => {

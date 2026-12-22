@@ -85,6 +85,10 @@ export function DashboardTasksPage() {
   ]
 
   const handleProcedureClick = (task: DashboardTask) => {
+    if (task.targetPath) {
+      navigate(task.targetPath)
+      return
+    }
     if (task.taskType === 'documentReview') {
       navigate(certificationRequestFormPath(task.id, 'feedback'))
     }

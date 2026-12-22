@@ -8,6 +8,11 @@ import { useContactsListTourSteps } from '@/config/contactsListTourSteps'
 import { TableFilterSelect } from '@/components/dashboard/TableFilterSelect'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import { getContacts, type ContactItem } from '@/lib/api/cabContactsApi'
+import {
+  deriveClientCode,
+  listAllCabAuditClients,
+  type CabAuditClientListItem,
+} from '@/lib/api/clientRegistrationApi'
 import { AddCircleIcon, AppIcon, FilterFunnelIcon, SearchIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
@@ -19,11 +24,18 @@ export function CabContactsListPage() {
   const tourSteps = useContactsListTourSteps()
 
   const [contacts, setContacts] = useState<ContactItem[]>([])
+  const [clientOptions, setClientOptions] = useState<CabAuditClientListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedClient, setSelectedClient] = useState('all')
   const [selectedStatus, setSelectedStatus] = useState('all')
   const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    listAllCabAuditClients()
+      .then(setClientOptions)
+      .catch(() => setClientOptions([]))
+  }, [])
 
   const fetchContacts = async () => {
     setLoading(true)
@@ -59,7 +71,7 @@ export function CabContactsListPage() {
     >
       <CabTourStep steps={tourSteps} stepId="contacts-header">
         <div>
-          <CabHeader title={t('cab.contacts.title', 'Contacts')} notificationCount={3} />
+          <CabHeader title={t('cab.contacts.title', 'Contacts')} />
         </div>
       </CabTourStep>
 
@@ -101,9 +113,13 @@ export function CabContactsListPage() {
                     }}
                     options={[
                       { value: 'all', label: t('cab.contacts.filters.allClients', 'All Clients') },
-                      { value: 'CL-0001', label: 'Al Noor Food Industries (CL-0001)' },
-                      { value: 'CLT-2025-0148', label: 'GreenLeaf Pvt. Ltd. (CLT-2025-0148)' },
-                      { value: 'CL-0019', label: 'Apex Health Systems (CL-0019)' },
+                      ...clientOptions.map((c) => {
+                        const code = deriveClientCode(c.id)
+                        return {
+                          value: code,
+                          label: `${c.name} (${code})`,
+                        }
+                      }),
                     ]}
                   />
                   <TableFilterSelect

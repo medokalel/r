@@ -25,65 +25,7 @@ export interface ContactsFilterParams {
   status?: string
 }
 
-let contactsMemoryStore: ContactItem[] = [
-  {
-    id: 'cnt-001',
-    contactCode: 'CNT-001',
-    clientName: 'Al Noor Food Industries',
-    clientCode: 'CL-0001',
-    country: 'Saudi Arabia',
-    firstName: 'Sara',
-    lastName: 'Ali',
-    email: 'sara@alnoor.example',
-    jobTitle: 'Quality Manager',
-    phoneNumber: '50 123 4567',
-    phonePrefix: '+966',
-    linkedSites: ['SITE-001'],
-    isPrimaryContact: true,
-    isAuthorizedSignatory: false,
-    inviteToPortal: false,
-    status: 'active',
-    createdAt: '2025-01-15',
-  },
-  {
-    id: 'cnt-002',
-    contactCode: 'CNT-002',
-    clientName: 'GreenLeaf Pvt. Ltd.',
-    clientCode: 'CLT-2025-0148',
-    country: 'United Arab Emirates',
-    firstName: 'Ahmed',
-    lastName: 'Mansour',
-    email: 'ahmed.m@greenleaf.example',
-    jobTitle: 'Operations Director',
-    phoneNumber: '52 987 6543',
-    phonePrefix: '+971',
-    linkedSites: ['SITE-001', 'SITE-002'],
-    isPrimaryContact: true,
-    isAuthorizedSignatory: true,
-    inviteToPortal: true,
-    status: 'active',
-    createdAt: '2025-02-10',
-  },
-  {
-    id: 'cnt-003',
-    contactCode: 'CNT-003',
-    clientName: 'Apex Health Systems',
-    clientCode: 'CL-0019',
-    country: 'Egypt',
-    firstName: 'Nour',
-    lastName: 'El-Din',
-    email: 'nour.eldin@apex.example',
-    jobTitle: 'Compliance Officer',
-    phoneNumber: '10 1122 3344',
-    phonePrefix: '+20',
-    linkedSites: ['SITE-001'],
-    isPrimaryContact: false,
-    isAuthorizedSignatory: true,
-    inviteToPortal: true,
-    status: 'pending',
-    createdAt: '2025-02-28',
-  },
-]
+let contactsMemoryStore: ContactItem[] = [] // no backend yet: the register starts empty (was sample data)
 
 export function getContacts(params?: ContactsFilterParams): Promise<ContactItem[]> {
   return new Promise((resolve) => {

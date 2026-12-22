@@ -143,7 +143,8 @@
         "allStages": "All stages",
         "confirmation": "Confirmation",
         "allConfirmations": "All confirmations"
-      }
+      },
+      "headOffice": "Head office"
     },
     "confirmation": {
       "pending": "Pending your confirmation",
@@ -348,7 +349,9 @@
     "expiryDate": "Expiry date",
     "status": {
       "superseded": "Superseded"
-    }
+    },
+    "suspendedTitle": "This certificate is suspended",
+    "suspendedBody": "This certificate is currently suspended or withdrawn, so its document is not available to view, print or download. Contact your certification body."
   },
   "clientInvoices": {
     "subtitle": "Invoices issued to you by the certification body.",
@@ -412,6 +415,7 @@
     }
   },
   "common": {
+    "comingSoon": "Coming soon",
     "searchIafCode": "Search IAF code",
     "noMatches": "No matches",
     "remove": "Remove",
@@ -500,6 +504,7 @@
     "emailTaken": "This email address is already registered. Please use a different one.",
     "profileMissing": "Please save the organization's profile first.",
     "noFile": "Please choose a file to upload.",
+    "meetingAttendeesMissing": "The opening and the closing meeting each need at least one client attendee and one audit team attendee. Add them, then complete the report step again.",
     "cannotModify": "This application can no longer be edited. Its current status is: {{status}}.",
     "validationTitle": "Please check the following:",
     "fieldLine": "{{field}} — {{reason}}",
@@ -1055,7 +1060,7 @@
         "dueDate": "Due date: {{value}}",
         "replyTo": "Replying to",
         "sending": "Sending...",
-        "closed": "This application has been decided, so the conversation is closed. Contact the certification body if you need to add something."
+        "closed": "The certificate has been issued, so the conversation is closed. Contact the certification body if you need to add something."
       },
       "fields": {
         "common": {
@@ -1215,10 +1220,17 @@
           "sectionTwoTitle": "Section Two: Confidentiality Terms",
           "certificateDataTitle": "Data as it will appear on the certificate",
           "greeting": "Dear [CB Name],",
+          "defaultCbPlaceholder": "Certification Body",
           "applicationBody": "We, [Name of the Entity], wish to obtain a certificate / certificates for the [Name of the Standard] management system(s) through your company. We hereby confirm that the information provided in this application and the attached documents is accurate.",
           "closing": "Best regards,,",
           "authorizedSignatory": "Authorized signatory",
           "signatoryPlaceholder": "Type the full name",
+          "signatureLabel": "Authorized Signature",
+          "confirmSignature": "Confirm signature",
+          "signatureConfirmed": "Signature confirmed",
+          "clearSignature": "Clear signature",
+          "signaturePreviewHint": "Your signature preview will appear here",
+          "uploadSignatureHint": "PNG, JPG or WebP signature / stamp image (up to 2 MB)",
           "date": "Date",
           "confidentialityIntro": "[CB Name] employees and auditors commit to maintaining the confidentiality and not using or disclosing to any third party any information obtained from the client during the performance of certification services, except in the following cases:",
           "confidentialityItem1": "Any information that [CB Name] had prior to the client providing it.",
@@ -1243,6 +1255,8 @@
     "form": {
       "mainData": "Main data",
       "regulatoryData": "Regulatory data",
+      "certificationBody": "Certification Body (CAB)",
+      "certificationBodyPlaceholder": "Enter certification body name",
       "requiredStandard": "Required Standard Specification",
       "otherStandardOption": "Other",
       "requiredStandardPlaceholder": "Select a standard specification",
@@ -1574,7 +1588,7 @@
       }
     },
     "branchesCard": {
-      "hasBranchesTitle": "Does the client have branches?",
+      "hasBranchesTitle": "Does your company have branches?",
       "title": "Company Branches",
       "registryLabel": "Branch Registry No.",
       "employeesLabel": "Employees",
@@ -1584,6 +1598,7 @@
       "edit": "Edit"
     },
     "addBranch": {
+      "saveHint": "Fill in every required field and pick at least one sector to enable saving.",
       "title": "Add Branch",
       "branchNameLabel": "Branch Name",
       "branchNamePlaceholder": "Enter branch name",
@@ -1752,7 +1767,7 @@
   "dashboard": {
     "stats": {
       "approvedCertificates": "Approved certificates",
-      "currentOrders": "Current orders",
+      "currentOrders": "Current applications",
       "pendingRequests": "Pending requests",
       "users": "Users"
     },
@@ -1764,8 +1779,10 @@
       "taskType": "Task type",
       "statusHeader": "Status",
       "procedures": "Procedures",
-      "companyCode": "Company code",
+      "companyCode": "Order no.",
       "openDocument": "Open the document",
+      "viewRequest": "View request",
+      "viewQuotation": "View quotation",
       "sendContract": "Send Contract",
       "sendMessage": "Send a message",
       "status": {
@@ -1840,7 +1857,7 @@
       },
       "keyMetrics": {
         "title": "Your Certification at a Glance",
-        "description": "Check your approved certificates, current orders, and pending requests whenever you need to."
+        "description": "Check your approved certificates, current applications, and pending requests whenever you need to."
       },
       "pendingTasks": {
         "title": "Action Needed From You",
@@ -2988,6 +3005,12 @@
       "recommendation": "Lead auditor recommendation",
       "openRegister": "Open Audit Reporting register",
       "markHandoffReady": "Mark hand-off ready",
+      "handoffDoneLabel": "Hand-off ready",
+      "goToDecision": "Go to certification decision",
+      "goToDecisionBody": "The stage report is issued. The next step is the certification decision: its technical review, then the decision.",
+      "handoffDoneTitle": "This step is complete",
+      "handoffDoneBody": "The hand-off is already marked ready. Continue in the stage report.",
+      "handoffDoneIssuedBody": "The stage report is issued. Nothing is left to do on this page.",
       "handoffReadyToast": "Hand-off prepared. You can open the stage report.",
       "handoffReadyState": "Hand-off prepared. The stage report opens with this data.",
       "openReadyHint": "Review, approve and issue the report from the stage report page.",
@@ -3127,7 +3150,11 @@
       "captured": "✓ Signature captured",
       "typePlaceholder": "Type full name as signature",
       "signatureHint": "Optional now: the attendee can also sign later.",
-      "add": "Add attendee"
+      "add": "Add attendee",
+      "quickPickTitle": "Saved & plan participants (click to fill or add directly)",
+      "addAllKnown": "Add all participants",
+      "importFromOpening": "Import from opening meeting",
+      "fillForm": "Select"
     },
     "dropzone": {
       "dragDrop": "Drag and drop your file here or",
@@ -3253,6 +3280,17 @@
       "ncDue": "Nonconformity responses are due by {{date}}."
     },
     "completedElsewhere": "The audit was marked completed before this report was issued. The report is not issued yet. Finish the review and issue it to record the issued version."
+  },
+  "applicationFeedback": {
+    "title": "Feedback chat",
+    "empty": "No messages yet.",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "sendError": "Could not send the message. Try again.",
+    "markWrong": "Mark as incorrect",
+    "markedFields": "{{count}} fields marked for correction",
+    "flaggedHint": "Fields ticked as incorrect in the review: {{count}}. The client will see them in red.",
+    "fixBanner": "Your certification body marked these fields for correction:"
   },
   "cab": {
     "sidebar": {
@@ -3563,11 +3601,21 @@
         "activity": "Activity"
       },
       "status": {
-        "active": "Active",
-        "upcoming": "Upcoming",
+        "issued": "Issued",
         "suspended": "Suspended",
-        "expired": "Expired"
+        "withdrawn": "Withdrawn",
+        "scopeChange": "Change scope",
+        "siteChange": "Change site"
       },
+      "dateFrom": "Date from",
+      "dateTo": "Date to",
+      "clientsTitle": "Clients",
+      "certCount": "{{count}} certificates",
+      "clientCount": "{{count}} clients",
+      "allClients": "All clients",
+      "searchCertificate": "Search certificate",
+      "certificatesOf": "Certificates",
+      "selectClient": "Select a client to see its certificates.",
       "dueIn": "Due in {{count}} days",
       "overdueBy": "Overdue by {{count}} days",
       "tour": {
@@ -4132,6 +4180,7 @@
           "hideDetails": "Hide recommendations",
           "needLeader": "Choose a team leader to confirm the team.",
           "noneEligible": "No eligible person",
+          "blockedReason": "{{count}} people are blocked. Example: {{reason}} Open \"Show recommendations and reasons\" to see everyone.",
           "score": "Score {{score}}",
           "showDetails": "Show recommendations and reasons"
         },
@@ -4281,7 +4330,7 @@
         "fromApplication": "From application {{number}}",
         "generated": {
           "objectives": "Evaluate conformity and implementation for {{stage}} ({{standard}}).",
-          "scope": "Integrated Management System and operational processes at {{site}} ({{code}}).",
+          "scope": "Integrated Management System and operational processes at {{site}}.",
           "specialObjectives": "Special audit: {{reason}}"
         },
         "intro": "Start from an application or the next due event of a certification cycle. What earlier stages know is filled in: check it and confirm.",
@@ -5627,6 +5676,7 @@
       "subtitle": "Your certification body’s identity, accreditation and certificate settings, one page at a time.",
       "saved": "Company profile saved.",
       "progress": "Profile completed",
+      "notCompleted": "Not completed",
       "pagesLabel": "Profile pages",
       "pageOf": "Page {{current}} of {{total}}",
       "nextHint": "Next: {{page}}",
@@ -5635,6 +5685,9 @@
       "finish": "Save and finish",
       "issues": {
         "goToField": "Go to the field",
+        "goToFirstField": "Go to first missing field",
+        "selectFieldHint": "Click any field below to jump directly to it:",
+        "missingListHint": "Please complete the following required fields:",
         "onPage": "On the “{{page}}” page",
         "fieldsRequired": "Fill in: {{fields}}",
         "fieldsInvalid": "Fix: {{fields}}",
@@ -5655,7 +5708,7 @@
         "fixErrors": "Check the tax invoice details before saving.",
         "errors": {
           "vat": "VAT number must be 15 digits starting and ending with 3.",
-          "building": "Building number must be 4 digits.",
+          "building": "Building number must be 1 to 4 digits.",
           "additional": "Additional number must be 4 digits.",
           "postal": "Postal code must be 5 digits.",
           "tooLong": "This value is too long."
@@ -5663,7 +5716,7 @@
       },
       "email": "Email",
       "phone": "Phone",
-      "accountNote": "Email and phone come from your account and cannot be changed here.",
+      "accountNote": "Your email comes from your account and cannot be changed here. You can add your phone.",
       "organizationType": "Organization type",
       "organizationTypePlaceholder": "Select organization type",
       "organizationTypes": {
@@ -6483,7 +6536,10 @@
           "informationRequiredFollowUp": "Information Required Follow-up",
           "auditTeamProposalReview": "Audit Team Proposal Review",
           "contractReviewApproval": "Contract Review & Approval",
-          "stage1AuditReportReview": "Stage 1 Audit Report Review"
+          "stage1AuditReportReview": "Stage 1 Audit Report Review",
+          "reviewNewApplication": "Review new application",
+          "finishApplicationReview": "Finish application review",
+          "recordDecision": "Record certification decision"
         }
       },
       "recentActivity": {
@@ -6751,13 +6807,19 @@
         "active": "Active"
       },
       "table": {
+        "registration": "Trade Name",
+        "contact": "Contact",
+        "location": "Location",
         "serial": "#",
         "client": "Audit Client",
         "applicationNumber": "Application No.",
         "assignedPerson": "Assigned Person",
         "status": "Status",
         "createdAt": "Date of Creation",
-        "actions": "Actions"
+        "actions": "Actions",
+        "registration": "Trade / Registration",
+        "contact": "Primary Contact",
+        "location": "Location"
       }
     },
     "contacts": {
@@ -6966,6 +7028,7 @@
       "due": "Due",
       "decisionMaker": "Decision maker",
       "selectedTitle": "Selected decision",
+      "specialAudit": "Special audit {{plan}}",
       "openDecision": "Open decision",
       "selectPrompt": "Select a decision from the queue to review its summary.",
       "empty": "No decisions match the current filters.",
@@ -8054,7 +8117,7 @@
         }
       },
       "receipt": {
-        "title": "4. Application Receipt",
+        "title": "Application Receipt",
         "subtitle": "The application has been received successfully and is under preliminary processing.",
         "selectApplication": "Select an application receipt",
         "selectApplicationHint": "Search and select a submitted application to view its receipt.",
@@ -8205,7 +8268,7 @@
         }
       },
       "review": {
-        "title": "5. Application Review",
+        "title": "Application Review",
         "subtitle": "Review the application for completeness, accuracy, eligibility and compliance with certification requirements.",
         "selectApplication": "Select an application to review",
         "selectApplicationHint": "Search and select a submitted application from the register.",
@@ -8486,7 +8549,7 @@
         }
       },
       "informationRequired": {
-        "title": "6. Information Required",
+        "title": "Information Required",
         "subtitle": "Track and manage information requests sent to the client during application review.",
         "help": "Help",
         "tour": {
@@ -8650,7 +8713,7 @@
         }
       },
       "technicalFeasibility": {
-        "title": "7. Technical Feasibility",
+        "title": "Technical Feasibility",
         "subtitle": "Assess technical feasibility based on scope, standards, team availability, and resource allocation.",
         "help": "Help",
         "tour": {
@@ -8743,12 +8806,15 @@
           }
         },
         "comments": {
-          "title": "Comments & Justification"
+          "title": "Comments & Justification",
+          "empty": "No internal comments recorded yet.",
+          "placeholder": "Write an internal technical note..."
         },
         "auditTeam": {
           "title": "Assigned Audit Team (Proposed)",
           "edit": "Edit Team",
           "experience": "Experience: {{value}}",
+          "empty": "No auditors are registered in your CAB Competence Register yet.",
           "roles": {
             "leadAuditor": "Lead Auditor",
             "auditor": "Auditor"
@@ -8757,6 +8823,7 @@
         "resources": {
           "title": "Available Resources",
           "available": "Available",
+          "unavailable": "Not assigned",
           "items": {
             "technicalExpertsOnCall": "Technical Experts (On Call)",
             "sectorSpecialists": "Sector Specialists",
@@ -8828,7 +8895,7 @@
         }
       },
       "quotation": {
-        "title": "8. Quotation",
+        "title": "Quotation",
         "subtitle": "Prepare and send quotation based on the audit scope, standards, sites and audit duration.",
         "help": "Help",
         "tour": {
@@ -9005,7 +9072,7 @@
         }
       },
       "quotationApproval": {
-        "title": "9. Quotation Approval",
+        "title": "Quotation Approval",
         "subtitle": "Review and approve the quotation before sending it to the client.",
         "tour": {
           "header": {
@@ -9854,24 +9921,24 @@
         "result": {
           "working": "Working",
           "failed": "Not working: the check failed. Try again or contact support.",
-          "notConnected": "Not connected: no live API yet, so demo or benchmark values are used.",
+          "notConnected": "Not connected: no live API configured, so your policy benchmark rates are used.",
           "local": "calculated locally from city coordinates"
         },
         "allWorking": "All connected: every API is working.",
         "someFailed": "Not working: {{names}}.",
         "intro": "Live prices need a connected provider. Without one, every price is a labelled benchmark from this policy.",
-        "phase2": "Phase 2: provider integration (flight, hotel and FX APIs) and the CAB's own confirmed rates. Until then, estimates use the configurable sample rates of this policy.",
+        "phase2": "Provider integration (flight, hotel and FX APIs) uses your configured travel policy benchmark rates whenever a live feed is not connected.",
         "flights": {
           "name": "Flights",
-          "detail": "Amadeus Self-Service · Sample data: shown as Demo, never as live prices."
+          "detail": "Not connected · Uses the configured benchmark rates of this policy."
         },
         "hotels": {
           "name": "Hotels",
-          "detail": "Amadeus Self-Service · Sample data: shown as Demo, never as live prices."
+          "detail": "Not connected · Uses the configured benchmark rates of this policy."
         },
         "transfers": {
           "name": "Airport transfers",
-          "detail": "Amadeus Self-Service · Sample data: shown as Demo, never as live prices."
+          "detail": "Not connected · Uses the configured benchmark rates of this policy."
         },
         "trains": {
           "name": "Trains",
@@ -12103,6 +12170,7 @@
       "applicationApproved": "Your request {{reference}} was approved",
       "applicationRejected": "Your request {{reference}} was rejected",
       "informationRequested": "Information was requested for your request {{reference}}",
+      "feedbackMessage": "New message in the feedback chat of request {{reference}}",
       "planSent": "Audit plan {{reference}} is waiting for your confirmation",
       "planRescheduled": "Audit plan {{reference}} was rescheduled",
       "applicationSubmitted": "New request {{reference}} is pending review",
@@ -12122,6 +12190,69 @@
       "decisionReturned": "Decision {{reference}} was returned for correction",
       "nonconformityClosed": "Nonconformity {{reference}} was closed",
       "decisionReadyToReopen": "All nonconformities of decision {{reference}} are closed: take it back to Decisions"
+    }
+  },
+  "settingsPage": {
+    "title": "Settings",
+    "cabSubtitle": "Manage your account, language, notifications, and certification body configuration.",
+    "clientSubtitle": "Manage your account preferences, language, notifications, and organization links.",
+    "cabDefaultName": "Certification Body",
+    "clientDefaultName": "Organization Account",
+    "accountSectionTitle": "Account & Security",
+    "accountSectionDesc": "Your active certification body workspace account and sign-in security.",
+    "clientAccountDesc": "Your signed-in organization account and security options.",
+    "openCompanyProfile": "Company Profile",
+    "changePassword": "Reset Password",
+    "languageSectionTitle": "Language & Display",
+    "languageSectionDesc": "Choose your preferred interface language and layout direction.",
+    "languageUpdated": "Interface language updated.",
+    "workspaceConfigTitle": "Workspace & Administration Settings",
+    "workspaceConfigDesc": "Configure policies, single sign-on, agreement templates, checklists, and data imports.",
+    "clientQuickLinksTitle": "Organization & Billing Shortcuts",
+    "clientQuickLinksDesc": "Quickly access your company profile, signed agreements, and payment wallet.",
+    "notificationsTitle": "Notification Preferences",
+    "notificationsDesc": "Choose which platform alerts and updates you want to receive.",
+    "savePreferences": "Save Preferences",
+    "preferencesSaved": "Notification preferences saved.",
+    "modules": {
+      "companyProfileTitle": "Company Profile",
+      "companyProfileDesc": "Identity, locations, accreditation scope, schemes, and pricing.",
+      "travelPolicyTitle": "Travel Policy & Rates",
+      "travelPolicyDesc": "Travel cost rules, country per-diems, city hotel caps, and rail routes.",
+      "ssoTitle": "Single Sign-On (SSO)",
+      "ssoDesc": "Connect Microsoft Entra ID, Google Workspace, Okta, or SAML 2.0.",
+      "agreementTermsTitle": "Agreement Terms",
+      "agreementTermsDesc": "Certification agreement template, variables, and signing rules.",
+      "auditChecklistsTitle": "Audit Checklists",
+      "auditChecklistsDesc": "Clause-by-clause standard checklists used during audit execution.",
+      "dataMigrationTitle": "Data Migration",
+      "dataMigrationDesc": "Import existing clients, certificates, and historical records."
+    },
+    "clientLinks": {
+      "companyProfileTitle": "Company Profile & Branches",
+      "companyProfileDesc": "Update legal data, headquarters location on map, branches, and documents.",
+      "agreementsTitle": "Certification Agreements",
+      "agreementsDesc": "Review and electronically sign certification agreements.",
+      "walletTitle": "Payments & Digital Wallet",
+      "walletDesc": "Track payment receipts, balances, and billing history."
+    },
+    "notifications": {
+      "cabApplicationsTitle": "New Application Submissions",
+      "cabApplicationsDesc": "Notify when an audit client submits a new certification request.",
+      "cabResponsesTitle": "Client Information Responses",
+      "cabResponsesDesc": "Notify when a client replies to an information request or corrective action.",
+      "cabQuotationsTitle": "Quotation & Agreement Decisions",
+      "cabQuotationsDesc": "Notify when a client accepts, rejects, or signs an offer or agreement.",
+      "cabAuditsTitle": "Audit Schedule & Execution Alerts",
+      "cabAuditsDesc": "Notify on audit plan confirmations, objections, and stage reports.",
+      "clientApplicationsTitle": "Application & Review Updates",
+      "clientApplicationsDesc": "Notify when your certification request is reviewed or needs information.",
+      "clientOffersTitle": "Offers, Quotations & Invoices",
+      "clientOffersDesc": "Notify when a new offer or invoice is issued or receipt is verified.",
+      "clientAuditsTitle": "Audit Plans & Findings",
+      "clientAuditsDesc": "Notify when an audit plan is scheduled or a nonconformity requires action.",
+      "clientCertificatesTitle": "Certificates & Renewal Reminders",
+      "clientCertificatesDesc": "Notify when certificates are issued or surveillance visits approach."
     }
   }
 }

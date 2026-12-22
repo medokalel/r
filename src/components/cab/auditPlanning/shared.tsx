@@ -396,6 +396,8 @@ interface ExecutionGateFooterProps {
   onComplete: () => void
   /** Disables the complete button (e.g. the report step before the opening meeting). */
   completeDisabled?: boolean
+  /** The step is already complete: replaces the gate text (and its "you can complete this step") with this. */
+  done?: { title: string; body: string }
 }
 
 /**
@@ -403,13 +405,15 @@ interface ExecutionGateFooterProps {
  * what is still missing, or confirms the step is ready, next to its complete
  * button. Blocker texts come from the execution.blockers.* locale keys.
  */
-export function ExecutionGateFooter({ blockers, completeLabel, onComplete, completeDisabled }: ExecutionGateFooterProps) {
+export function ExecutionGateFooter({ blockers, completeLabel, onComplete, completeDisabled, done }: ExecutionGateFooterProps) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col justify-between gap-4 rounded-[12px] border border-[#fde68a] bg-[#fffbeb] p-4 sm:flex-row sm:items-center">
       <div className="text-[13px]">
-        <p className="font-bold text-[#92400e]">{t('execution.blockers.title', 'To complete this step')}</p>
-        {blockers.length === 0 ? (
+        <p className="font-bold text-[#92400e]">{done ? done.title : t('execution.blockers.title', 'To complete this step')}</p>
+        {done ? (
+          <p className="mt-1 text-[12px] text-[#b45309]">{done.body}</p>
+        ) : blockers.length === 0 ? (
           <p className="mt-1 text-[12px] text-[#b45309]">
             {t('execution.readyToComplete', 'All gates are met. You can complete this step.')}
           </p>

@@ -1,4 +1,6 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
+import { isAuditClientSession } from '@/lib/authStorage'
 
 export type PeriodicVisitProcedure = 'PERIODIC' | 'PERIODIC_AND_EXPANDING'
 
@@ -28,7 +30,7 @@ export interface ListPeriodicVisitsParams {
   specification?: string
 }
 
-export function listPeriodicVisits(
+export async function listPeriodicVisits(
   params: ListPeriodicVisitsParams = {}
 ): Promise<PaginatedResult<PeriodicVisit>> {
   const query = new URLSearchParams()
@@ -39,7 +41,26 @@ export function listPeriodicVisits(
   if (params.specification?.trim()) query.set('specification', params.specification.trim())
 
   const suffix = query.toString() ? `?${query.toString()}` : ''
-  return authorizedRequest<PaginatedResult<PeriodicVisit>>(`/billing/periodic-visits${suffix}`)
+  const res = await authorizedRequest<PaginatedResult<PeriodicVisit>>(`/billing/periodic-visits${suffix}`)
+  let items = res.items ?? []
+
+  if (isAuditClientSession()) {
+    const clientCerts = await listClientCertificates().catch(() => [])
+    const ownedCertNumbers = new Set(
+      clientCerts.map((c) => c.certificateNumber.trim().toUpperCase()).filter(Boolean),
+    )
+    items = items.filter((visit) =>
+      ownedCertNumbers.has((visit.certificateNumber ?? '').trim().toUpperCase()),
+    )
+  }
+
+  const limit = params.limit ?? res.limit ?? 10
+  return {
+    ...res,
+    items,
+    total: items.length,
+    totalPages: Math.max(1, Math.ceil(items.length / limit)),
+  }
 }
 
 export function formatVisitDate(value: string): string {

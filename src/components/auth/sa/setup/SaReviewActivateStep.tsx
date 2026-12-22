@@ -113,6 +113,7 @@ export function SaReviewActivateStep({ form, onGoToStep }: SaReviewActivateStepP
             key={row.key}
             type="button"
             onClick={() => onGoToStep(row.step)}
+            data-review-missing={row.status === 'MISSING' ? '' : undefined}
             className="flex w-full items-center justify-between gap-4 border-b border-[var(--cab-border)] px-5 py-4 text-start transition-colors last:border-b-0 hover:bg-[var(--cab-panel)]"
           >
             <div className="min-w-0">

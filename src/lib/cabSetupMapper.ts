@@ -1,4 +1,4 @@
-import { getSchemeOptions } from '@/lib/api/cabSetupApi'
+import { ACCREDITATION_BODY_OPTIONS, getSchemeOptions } from '@/lib/api/cabSetupApi'
 import type {
   CabAccreditationRecord as ApiAccreditation,
   CabBranchRecord as ApiBranch,
@@ -158,7 +158,11 @@ function upsertScheme(schemes: Map<string, ApiScheme>, next: ApiScheme) {
   })
 }
 
-function buildSchemes(form: UnifiedOnboardingForm, existing?: CabProfile | null): ApiScheme[] {
+function buildSchemes(
+  form: UnifiedOnboardingForm,
+  existing?: CabProfile | null,
+  accreditationIds: Map<string, string> = new Map()
+): ApiScheme[] {
   const setup = form.cabSetup
   const schemes = new Map<string, ApiScheme>()
   const scopeListFileUrl = asDraftAssetUri(setup.scopeFileName)
@@ -187,7 +191,7 @@ function buildSchemes(form: UnifiedOnboardingForm, existing?: CabProfile | null)
     const schemeName = resolveSchemeName(scope.scheme, setup.activities, setup.customSchemes)
     upsertScheme(schemes, {
       schemeName,
-      accreditationRecordId: asUuid(scope.accreditationRecordId) ?? null,
+      accreditationRecordId: accreditationIds.get(scope.accreditationRecordId) ?? asUuid(scope.accreditationRecordId) ?? null,
       location: scope.locationId ? scope.locationId : null,
       approvedScopeCodes: scope.codes,
       scopeListFileUrl,
@@ -333,6 +337,8 @@ export function mapFormToCabSetupDraft(
   const parsedYear = year ? Number.parseInt(year, 10) : NaN
   const signatory = primarySignatory(form)
 
+  // A new record only has a draft id, so give it a real one now: the scopes link to it by this id.
+  const accreditationIds = new Map<string, string>()
   const accreditations = setup.accreditationRecords
     .filter(
       (record) =>
@@ -344,7 +350,10 @@ export function mapFormToCabSetupDraft(
     )
     .map((record) => {
       const mapped = mapAccreditationToApi(record)
-      return attachExistingId(mapped, findExistingAccreditationId(existing, mapped))
+      const withId = attachExistingId(mapped, findExistingAccreditationId(existing, mapped))
+      const id = withId.id ?? crypto.randomUUID()
+      accreditationIds.set(record.id, id)
+      return { ...withId, id }
     })
 
   const branches = (setup.hasAdditionalLocations ? setup.locations : [])
@@ -380,7 +389,7 @@ export function mapFormToCabSetupDraft(
     primaryServiceMarket: nullIfEmpty(setup.primaryServiceMarket),
     schemeOwner: nullIfEmpty(setup.schemeOwner),
     selectedServices: setup.services,
-    schemes: buildSchemes(form, existing),
+    schemes: buildSchemes(form, existing, accreditationIds),
     applyAccreditationMarkOnlyToAccreditedSchemes: setup.applyMarkOnlyToAccredited,
     blockMarkUseAfterExpiry: setup.blockMarkAfterExpiry,
     keepMarkUseAuditTrail: setup.keepMarkAuditTrail,
@@ -428,7 +437,7 @@ export function mapFormToCabSetupDraft(
 
 function mapAccreditationFromApi(record: ApiAccreditation): CabAccreditationRecord {
   const body = record.accreditationBody ?? ''
-  const isOther = body !== '' && !['GAC', 'EGAC', 'UKAS', 'DAKKS', 'ANAB', 'COFRAC', 'SAC', 'JAS_ANZ'].includes(body)
+  const isOther = body !== '' && !ACCREDITATION_BODY_OPTIONS.some((o) => o.value === body)
 
   return {
     id: record.id ?? createRecordId('acc'),
@@ -591,7 +600,9 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
       ? cab.schemes.map((scheme) => ({
           id: scheme.id ?? createRecordId('scope'),
           scheme: schemeIdForName(scheme.schemeName),
-          accreditationRecordId: scheme.accreditationRecordId ?? '',
+          // older saves lost the link; with a single record there is only one it can be
+          accreditationRecordId:
+            scheme.accreditationRecordId ?? (accreditationRecords.length === 1 ? accreditationRecords[0].id : ''),
           locationId: scheme.location ?? '',
           codes: scheme.approvedScopeCodes ?? [],
         }))

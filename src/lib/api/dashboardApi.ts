@@ -1,15 +1,10 @@
-/**
- * Dashboard data layer.
- *
- * The iCasco Platform API doc does not (yet) expose dashboard endpoints
- * (stats / tasks / activity feed), so everything below is mocked. Each
- * function returns a Promise so the call sites in DashboardPage already
- * behave exactly like a real network call (loading state, etc.) — once the
- * backend ships real endpoints, only the bodies of these functions need to
- * change to call `client`/`authorizedClient`, the page itself needs no edits.
- */
+import { ROUTES, certificationRequestFormPath } from '@/lib/routes'
+/** Dashboard data layer: every number is read from the signed-in client's own records. */
 
 import { listClientPlanNotifications } from '@/lib/api/clientNotificationsApi'
+import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
+import { listApplications } from '@/lib/api/certificationApplicationApi'
+import { getUsersStats } from '@/lib/api/usersApi'
 import { listClientQuotationActivities } from '@/lib/api/clientQuotationsApi'
 
 export interface DashboardStats {
@@ -26,6 +21,7 @@ export interface DashboardTask {
   id: string
   applicantName: string
   companyCode: string
+  targetPath?: string
   taskType: DashboardTaskType
   status: DashboardTaskStatus
 }
@@ -51,64 +47,44 @@ export interface DashboardActivity {
   statusNote?: string
 }
 
-const MOCK_STATS: DashboardStats = {
-  approvedCertificates: 6674,
-  currentOrders: 9577,
-  pendingRequests: 6674,
-  users: 4,
+function delay<T>(value: T): Promise<T> {
+  return Promise.resolve(value)
 }
 
-const MOCK_TASKS: DashboardTask[] = [
-  {
-    id: '1',
-    applicantName: 'International Food Industries',
-    companyCode: '76794793',
-    taskType: 'documentReview',
-    status: 'urgent',
-  },
-  {
-    id: '2',
-    applicantName: 'Big chips',
-    companyCode: '76794793',
-    taskType: 'contractProcessing',
-    status: 'underReview',
-  },
-  {
-    id: '3',
-    applicantName: 'Foods Egypt',
-    companyCode: '76794793',
-    taskType: 'feeCollection',
-    status: 'pending',
-  },
-  {
-    id: '4',
-    applicantName: 'Egyptian Sweets',
-    companyCode: '76794793',
-    taskType: 'contractProcessing',
-    status: 'underReview',
-  },
-]
+const OPEN_STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'QUOTATION_CREATED', 'QUOTATION_ISSUED', 'QUOTATION_ACCEPTED']
 
-function delay<T>(value: T, ms = 300): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms))
+/** Counts come from the client's own certificates, applications and users. */
+export async function getDashboardStats(): Promise<DashboardStats> {
+  const [certificates, applications, users] = await Promise.all([
+    listClientCertificates().catch(() => []),
+    listApplications().catch(() => []),
+    getUsersStats().catch(() => ({ total: 0 })),
+  ])
+  return {
+    approvedCertificates: certificates.length,
+    currentOrders: applications.filter((a) => OPEN_STATUSES.includes(a.status)).length,
+    pendingRequests: applications.filter((a) => a.status === 'SUBMITTED' || a.status === 'UNDER_REVIEW').length,
+    users: users.total,
+  }
 }
 
-// TODO: replace with `authorizedRequest<DashboardStats>('/dashboard/stats')`
-// once the backend exposes this endpoint (see userApi.ts for the pattern).
-export function getDashboardStats(): Promise<DashboardStats> {
-  return delay(MOCK_STATS)
+/** What is waiting on the client, taken from the status of each of their applications. */
+export async function getDashboardTasks(): Promise<DashboardTask[]> {
+  const applications = await listApplications().catch(() => [])
+  const taskFor = (status: string): Pick<DashboardTask, 'taskType' | 'status'> | null => {
+    if (status === 'SUBMITTED') return { taskType: 'documentReview', status: 'pending' }
+    if (status === 'UNDER_REVIEW') return { taskType: 'documentReview', status: 'underReview' }
+    if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
+    if (status === 'QUOTATION_ACCEPTED') return { taskType: 'feeCollection', status: 'pending' }
+    return null
+  }
+  return applications.flatMap((a) => {
+    const task = taskFor(a.status)
+    if (!task) return []
+    return [{ id: a.id, applicantName: a.legalInfo?.organizationName ?? a.orderNumber ?? '', companyCode: a.orderNumber ?? '', targetPath: task.taskType === 'contractProcessing' ? ROUTES.quotations : certificationRequestFormPath(a.id, 'status'), ...task }]
+  })
 }
 
-// TODO: replace with `authorizedRequest<DashboardTask[]>('/dashboard/tasks')`
-export function getDashboardTasks(): Promise<DashboardTask[]> {
-  return delay(MOCK_TASKS)
-}
-
-// TODO: replace with `authorizedRequest<DashboardActivity[]>('/dashboard/activities')`
-// once the backend exposes this endpoint. Only real events are listed (no
-// placeholder entries): the audit-plan entries are the client's real planning events (plan sent, plan
-// rescheduled) derived from the shared plan store (client-side phase 3), so
-// the home activity feed reflects what the CAB actually did.
 export async function getDashboardActivities(): Promise<DashboardActivity[]> {
   const notifications = await listClientPlanNotifications()
   const planActivities: DashboardActivity[] = notifications

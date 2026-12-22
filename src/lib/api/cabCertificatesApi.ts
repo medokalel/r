@@ -157,6 +157,8 @@ export function listCabCertificates(): Promise<CertificateRegisterItem[]> {
 /** An application whose decision is a recorded GRANT, i.e. one a certificate can be prepared for. */
 export interface GrantableApplication {
   decisionId: string
+  /** Set when the decision is the one of a special audit. */
+  auditPlanNumber: string | null
   decisionNumber: string
   decisionDate: string | null
   applicationId: string
@@ -174,8 +176,8 @@ export function listGrantableApplications(): Promise<GrantableApplication[]> {
 }
 
 /** Creates the draft certificate of a GRANT application (or returns the one that exists). */
-export function prepareCertificate(applicationId: string): Promise<CertificateRegisterItem> {
-  return authorizedRequest<CertificateRegisterItem>(BASE, { method: 'POST', body: JSON.stringify({ applicationId }) })
+export function prepareCertificate(applicationId: string, decisionId?: string): Promise<CertificateRegisterItem> {
+  return authorizedRequest<CertificateRegisterItem>(BASE, { method: 'POST', body: JSON.stringify({ applicationId, ...(decisionId ? { decisionId } : {}) }) })
 }
 
 /** Returns null when the certificate does not exist (or is not visible to this CAB). */

@@ -9,9 +9,9 @@ const statusStyles: Record<DashboardTaskStatus, string> = {
 }
 
 const procedureLabelKeys: Record<DashboardTask['taskType'], string> = {
-  documentReview: 'dashboard.tasks.openDocument',
-  contractProcessing: 'dashboard.tasks.sendContract',
-  feeCollection: 'dashboard.tasks.sendMessage',
+  documentReview: 'dashboard.tasks.viewRequest',
+  contractProcessing: 'dashboard.tasks.viewQuotation',
+  feeCollection: 'dashboard.tasks.viewRequest',
 }
 
 interface DashboardTasksTableProps {

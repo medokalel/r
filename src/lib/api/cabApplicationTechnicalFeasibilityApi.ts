@@ -49,166 +49,100 @@ export interface CabApplicationTechnicalFeasibility {
   workflowSteps: Array<{ key: string; status: WorkflowStepStatus }>
 }
 
-const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+const AREAS = [
+  'scopeComplexity',
+  'applicableStandards',
+  'auditTeamAvailability',
+  'technicalExpertise',
+  'siteAccessibility',
+  'resourceAvailability',
+  'timelineScheduling',
+  'regulatoryRequirements',
+] as const
 
-const MOCK: CabApplicationTechnicalFeasibility = {
-  applicationId: 'APP-2025-0086',
+const EMPTY_STEPS: CabApplicationTechnicalFeasibility['workflowSteps'] = [
+  'application', 'applicationReview', 'informationRequired', 'technicalFeasibility', 'quotation',
+  'quotationApproval', 'payment', 'invoicing', 'contracting', 'auditPlanning',
+].map((key) => ({ key, status: 'pending' as WorkflowStepStatus }))
+
+const BLANK: CabApplicationTechnicalFeasibility = {
+  applicationId: '',
   status: 'inProgress',
-  applicationStatus: 'UNDER_REVIEW',
-  client: 'GreenLeaf Pvt. Ltd.',
-  applicationType: 'Initial Certification',
-  certificationBody: 'CASCO',
-  primaryStandard: 'ISO 9001:2015',
-  sitesCount: 2,
-  requestedOnDate: 'May 19, 2025',
-  requestedOnTime: '02:35 PM (IST)',
-  requestedBy: { name: 'Neha Sharma', initials: 'NS', role: 'Lead Auditor' },
-  documentCount: 7,
-  assessmentDueDate: 'May 26, 2025',
-  assessments: [
-    {
-      id: 1,
-      areaKey: 'scopeComplexity',
-      assessment: 'Standard manufacturing scope with moderate complexity',
-      status: 'feasible',
-      comments: 'Scope is well-defined and within CAB competence',
-    },
-    {
-      id: 2,
-      areaKey: 'applicableStandards',
-      assessment: 'ISO 9001:2015 — fully accredited',
-      status: 'feasible',
-      comments: 'Accreditation scope covers requested standard',
-    },
-    {
-      id: 3,
-      areaKey: 'auditTeamAvailability',
-      assessment: 'Lead Auditor and Auditor available for proposed dates',
-      status: 'feasible',
-      comments: 'Team confirmed for Jun 15–19, 2025',
-    },
-    {
-      id: 4,
-      areaKey: 'technicalExpertise',
-      assessment: 'Technical Expert available for valves & flow control',
-      status: 'feasible',
-      comments: 'Expert assigned for 2 days on-site',
-    },
-    {
-      id: 5,
-      areaKey: 'siteAccessibility',
-      assessment: 'Both sites accessible; no travel restrictions',
-      status: 'feasible',
-      comments: 'Sites in Pune and Mumbai, India',
-    },
-    {
-      id: 6,
-      areaKey: 'resourceAvailability',
-      assessment: 'All required resources available',
-      status: 'feasible',
-      comments: 'Support staff and equipment confirmed',
-    },
-    {
-      id: 7,
-      areaKey: 'timelineScheduling',
-      assessment: 'Proposed audit dates feasible',
-      status: 'feasible',
-      comments: '5 audit days sufficient for scope',
-    },
-    {
-      id: 8,
-      areaKey: 'regulatoryRequirements',
-      assessment: 'No additional regulatory barriers identified',
-      status: 'feasible',
-      comments: 'Standard certification requirements apply',
-    },
-  ],
-  feasibleCount: 8,
-  totalAssessments: 8,
-  feasibilityPercent: 100,
-  auditTeam: [
-    {
-      name: 'Neha Sharma',
-      initials: 'NS',
-      roleKey: 'leadAuditor',
-      certification: 'IRCA ISO 9001:2015 LA',
-      experience: '10+ years',
-      color: '#1236a3',
-    },
-    {
-      name: 'Rakesh Kumar',
-      initials: 'RK',
-      roleKey: 'auditor',
-      certification: 'IRCA ISO 9001:2015 Auditor',
-      experience: '6+ years',
-      color: '#7c3aed',
-    },
-  ],
-  resources: [
-    { key: 'technicalExpertsOnCall', available: true },
-    { key: 'sectorSpecialists', available: true },
-    { key: 'documentReviewers', available: true },
-    { key: 'supportStaff', available: true },
-    { key: 'travelResources', available: true },
-  ],
-  internalComments: [
-    {
-      author: 'Neha Sharma',
-      initials: 'NP',
-      role: 'Lead Auditor',
-      date: 'May 19, 2025',
-      time: '03:15 PM',
-      color: '#7c3aed',
-      text: 'All assessment areas reviewed. Application is technically feasible based on scope, team availability, and resource allocation.',
-    },
-    {
-      author: 'Rakesh Kumar',
-      initials: 'RK',
-      role: 'Technical Reviewer',
-      date: 'May 19, 2025',
-      time: '03:25 PM',
-      color: '#1236a3',
-      text: 'Technical expertise confirmed for valves and flow control domain. Recommend proceeding to quotation phase.',
-    },
-  ],
-  workflowSteps: [
-    { key: 'application', status: 'completed' },
-    { key: 'applicationReview', status: 'completed' },
-    { key: 'informationRequired', status: 'completed' },
-    { key: 'technicalFeasibility', status: 'inProgress' },
-    { key: 'quotation', status: 'pending' },
-    { key: 'quotationApproval', status: 'pending' },
-    { key: 'payment', status: 'pending' },
-    { key: 'invoicing', status: 'pending' },
-    { key: 'contracting', status: 'pending' },
-    { key: 'auditPlanning', status: 'pending' },
-  ],
+  applicationStatus: '',
+  client: '',
+  applicationType: '',
+  certificationBody: '',
+  primaryStandard: '',
+  sitesCount: 0,
+  requestedOnDate: '',
+  requestedOnTime: '',
+  requestedBy: { name: '', initials: '', role: '' },
+  documentCount: 0,
+  assessmentDueDate: '',
+  assessments: [],
+  feasibleCount: 0,
+  totalAssessments: 0,
+  feasibilityPercent: 0,
+  auditTeam: [],
+  resources: [],
+  internalComments: [],
+  workflowSteps: EMPTY_STEPS,
 }
 
+/** Feasibility checks that can be answered from the application itself and the CAB's own scheme list. */
 export async function getCabApplicationTechnicalFeasibility(
   applicationId?: string,
   clientId?: string,
 ): Promise<CabApplicationTechnicalFeasibility> {
-  const { loadCabApplicationOverlay } = await import(
-    '@/lib/api/cabCertificationApplicationApi'
-  )
+  const { loadCabApplicationOverlay } = await import('@/lib/api/cabCertificationApplicationApi')
   const overlay = await loadCabApplicationOverlay(applicationId, clientId)
-  if (!overlay) {
-    await delay()
-    return MOCK
-  }
+  if (!overlay) return BLANK
 
   const { application, standards, submittedDate, clientName } = overlay
+  const { getCabProfile } = await import('@/lib/api/cabApi')
+  const cab = await getCabProfile().then((r) => r.cab).catch(() => null)
+  const cabSchemes = (cab?.schemes ?? []).map((x) => x.schemeName.toLowerCase())
+  const covered = standards.filter((x) => cabSchemes.some((c) => x.toLowerCase().includes(c) || c.includes(x.toLowerCase())))
+  const sites = Math.max(1, application.branches?.length ?? 1)
+  const scopeText = application.legalInfo?.mainActivity || application.operationalInfo?.productsServices || ''
+  const NA = { status: 'notApplicable' as AssessmentStatus, assessment: 'Not assessed yet', comments: '' }
+
+  const rows: Record<string, Omit<FeasibilityAssessmentRow, 'id' | 'areaKey'>> = {
+    scopeComplexity: scopeText
+      ? { status: 'feasible', assessment: scopeText, comments: application.operationalInfo?.fieldOfWork ?? '' }
+      : { status: 'partiallyFeasible', assessment: 'No scope description in the application', comments: '' },
+    applicableStandards: standards.length === 0
+      ? { status: 'partiallyFeasible', assessment: 'No standard selected', comments: '' }
+      : covered.length === standards.length
+        ? { status: 'feasible', assessment: standards.join(', '), comments: 'Covered by the certification body schemes' }
+        : { status: 'notFeasible', assessment: standards.join(', '), comments: 'Not all requested standards are in the certification body schemes' },
+    siteAccessibility: { status: 'feasible', assessment: `${sites} site(s) declared`, comments: application.legalInfo?.auditSiteAddress ?? '' },
+  }
+  const assessments: FeasibilityAssessmentRow[] = AREAS.map((areaKey, i) => ({ id: i + 1, areaKey, ...(rows[areaKey] ?? NA) }))
+  const feasible = assessments.filter((r) => r.status === 'feasible').length
+  const assessed = assessments.filter((r) => r.status !== 'notApplicable').length
+  const beyondReview = ['APPROVED', 'QUOTATION_CREATED', 'QUOTATION_ISSUED', 'QUOTATION_ACCEPTED', 'QUOTATION_REJECTED'].includes(application.status)
+  const done = (key: string): WorkflowStepStatus => (key === 'application' || (key === 'applicationReview' && application.status !== 'SUBMITTED') ? 'completed' : 'pending')
+
   return {
-    ...MOCK,
+    ...BLANK,
     applicationId: application.orderNumber || application.id,
     applicationStatus: application.status,
-    client: clientName || MOCK.client,
+    client: clientName,
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
-    primaryStandard: standards[0] || MOCK.primaryStandard,
-    sitesCount: Math.max(1, application.branches?.length ?? 1),
+    certificationBody: cab?.legalEntityName ?? '',
+    primaryStandard: standards[0] ?? '',
+    sitesCount: sites,
     requestedOnDate: submittedDate.toLocaleDateString(),
     requestedOnTime: submittedDate.toLocaleTimeString(),
-    documentCount: application.documents?.length ?? MOCK.documentCount,
+    documentCount: application.documents?.length ?? 0,
+    assessments,
+    feasibleCount: feasible,
+    totalAssessments: assessed,
+    feasibilityPercent: assessed ? Math.round((feasible / assessed) * 100) : 0,
+    workflowSteps: EMPTY_STEPS.map((step) => ({
+      key: step.key,
+      status: step.key === 'technicalFeasibility' ? (beyondReview ? 'completed' : 'inProgress') : step.key === 'quotation' && beyondReview ? 'inProgress' : done(step.key),
+    })),
   }
 }

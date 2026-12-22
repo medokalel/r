@@ -206,9 +206,9 @@ export function BuildPlanReviewStep({
               </span>
               <span className="text-[12px] font-medium text-neutral-500">{t('cab.auditPlanning.fields.site', 'Site')}</span>
             </div>
-            <p className="text-[14px] font-bold text-neutral-900">{siteCode}</p>
+            <p className="text-[14px] font-bold text-neutral-900">{plan.siteName || siteCode}</p>
             <p className="text-[12px] text-neutral-500">
-              {plan.clientName} · {localizeCountry(plan.country, i18n.language)}
+              {plan.siteAddress || `${plan.clientName} · ${localizeCountry(plan.country, i18n.language)}`}
             </p>
           </div>
 

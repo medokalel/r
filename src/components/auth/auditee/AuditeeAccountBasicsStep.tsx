@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import * as Checkbox from '@radix-ui/react-checkbox'
@@ -28,6 +28,7 @@ export function AuditeeAccountBasicsStep({ form, onPatch }: AuditeeAccountBasics
   const countries = useMemo(() => getCountryOptions(i18n.language), [i18n.language])
   const [governorates, setGovernorates] = useState<GovernorateOption[]>([])
   const ipLocation = useIpLocation()
+  const mobileCodeTouchedRef = useRef(false)
 
   useEffect(() => {
     if (!form.country) {
@@ -49,12 +50,17 @@ export function AuditeeAccountBasicsStep({ form, onPatch }: AuditeeAccountBasics
     if (!ipLocation) return
     const detected = ipLocation.countryCode as CountryCode
     if (!countries.some((country) => country.code === detected)) return
-    if (form.mobileCountryCode && form.country) return
 
-    onPatch({
-      ...(form.mobileCountryCode ? {} : { mobileCountryCode: detected }),
-      ...(form.country ? {} : { country: detected }),
-    })
+    const patch: Partial<AuditeeAccountBasicsForm> = {}
+    if (!mobileCodeTouchedRef.current && !form.mobile.trim()) {
+      patch.mobileCountryCode = detected
+    }
+    if (!form.country) {
+      patch.country = detected
+    }
+    if (Object.keys(patch).length > 0) {
+      onPatch(patch)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, countries])
 
@@ -144,7 +150,10 @@ export function AuditeeAccountBasicsStep({ form, onPatch }: AuditeeAccountBasics
         <PhoneInputRow
           rowClassName="gap-3"
           value={form.mobileCountryCode}
-          onChange={(code) => onPatch({ mobileCountryCode: code })}
+          onChange={(code) => {
+            mobileCodeTouchedRef.current = true
+            onPatch({ mobileCountryCode: code })
+          }}
           aria-label={t('register.countryCode')}
           className="border border-neutral-200"
         >

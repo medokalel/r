@@ -10,7 +10,9 @@ export function RequireAuth({ children }: RequireAuthProps) {
   const location = useLocation()
 
   if (!getAuthToken()) {
-    return <Navigate to={ROUTES.login} replace />
+    // keep where the user was going (an email link), so login can send them there
+    const next = encodeURIComponent(location.pathname + location.search)
+    return <Navigate to={`${ROUTES.login}?next=${next}`} replace />
   }
 
   const session = getAuthSession()
@@ -37,6 +39,15 @@ export function RequireAuth({ children }: RequireAuthProps) {
     (route) =>
       location.pathname === route || location.pathname.startsWith(`${route}/`)
   )
+
+  // a new audit client finishes the company profile before anything else, so the CAB sees all their data
+  if (
+    isAuditClientSession(session) &&
+    session?.organization?.onboardingCompleted === false &&
+    !location.pathname.startsWith(ROUTES.companyProfile)
+  ) {
+    return <Navigate to={ROUTES.companyProfile} replace />
+  }
 
   if (!isCab && isCabRoute) {
     return <Navigate to={ROUTES.dashboard} replace />

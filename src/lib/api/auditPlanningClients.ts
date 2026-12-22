@@ -1,4 +1,5 @@
 import { getCountryOptions } from '@/lib/countries'
+import { getCabProfile } from './cabApi'
 import { getCabCertificationApplication } from './cabCertificationApplicationApi'
 import { listCertificationAgreements } from './cabCertificationAgreementsApi'
 import { listQuotations, type Quotation } from './cabQuotationApi'
@@ -40,6 +41,8 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
   )
   const countries = new Map<string, string>(getCountryOptions('en').map((option) => [option.code, option.name]))
   const clients = new Map<string, AuditPlanningClient>()
+  const cab = (await getCabProfile().catch(() => null))?.cab
+  const cabLocation = [cab?.mainOfficeAddress, cab?.city].filter(Boolean).join(', ')
 
   for (const application of applications) {
     const quotation = newest.get(application.id)!
@@ -47,12 +50,14 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
     const number = application.orderNumber ?? shortCode(application.id)
     const standards = (application.certificates ?? []).map((c) => c.certificateName || c.certificateCode || '').filter(Boolean)
     const standardName = standards.join(', ')
-    const branch = (application.branches ?? [])[0] as { id?: string; branchName?: string; address?: string } | undefined
+    // "No Branch" / "N/A" is a placeholder: the site is then the CAB's own registered location.
+    const real = ((application.branches ?? [])[0] as { id?: string; branchName?: string; address?: string } | undefined)
+    const branch = real && real.branchName !== 'No Branch' ? real : undefined
     const legal = application.legalInfo
     const site = {
       siteCode: `SITE-${shortCode(branch?.id ?? application.id).slice(0, 4)}`,
       siteName: branch?.branchName || legal?.organizationName || application.organization?.name || '',
-      siteAddress: branch?.address || legal?.auditSiteAddress || legal?.headOfficeAddress || '',
+      siteAddress: (branch?.address !== 'N/A' && branch?.address) || cabLocation || legal?.auditSiteAddress || legal?.headOfficeAddress || '',
     }
     const present = STAGES.filter(([code]) => quotation.events.some((event) => event.auditEventType === code))
     const stages = present.length ? present : STAGES.slice(0, 1)
@@ -98,23 +103,26 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
     client.options.push(...options)
   }
 
+  // A special audit is for one certificate, so each application gets its own special option.
   for (const client of clients.values()) {
-    const first = client.options[0]
-    client.options.push({
-      id: `special:${first.applicationId}`,
-      applicationId: first.applicationId,
-      branchId: first.branchId,
-      type: 'special',
-      label: 'None: special audit (reason required)',
-      stage: 'Special Audit',
-      applicationNumber: first.applicationNumber,
-      standardName: 'Special Audit',
-      standards: first.standards,
-      reviewedDurationDays: 1,
-      siteCode: first.siteCode,
-      siteName: first.siteName,
-      siteAddress: first.siteAddress,
-    })
+    const applications = new Map(client.options.map((option) => [option.applicationId, option]))
+    for (const first of applications.values()) {
+      client.options.push({
+        id: `special:${first.applicationId}`,
+        applicationId: first.applicationId,
+        branchId: first.branchId,
+        type: 'special',
+        label: 'None: special audit (reason required)',
+        stage: 'Special Audit',
+        applicationNumber: first.applicationNumber,
+        standardName: 'Special Audit',
+        standards: first.standards,
+        reviewedDurationDays: 1,
+        siteCode: first.siteCode,
+        siteName: first.siteName,
+        siteAddress: first.siteAddress,
+      })
+    }
   }
   return [...clients.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

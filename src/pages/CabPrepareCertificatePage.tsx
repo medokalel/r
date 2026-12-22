@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { downloadCertificatePdf } from '@/lib/certificatePdf'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { Badge, CalloutCard, ReadOnlyField, SectionCard } from '@/components/dashboard/cab/ReviewPrimitives'
@@ -170,13 +171,22 @@ function PrepareCertificateWorkspace({
     patch({ expiryDate })
   }
 
-  // The browser's "Save as PDF" is the download; the document title becomes the file name.
-  const handleDownload = () => {
-    const previous = document.title
-    document.title = preparation.certificateNumber
-    window.print()
-    document.title = previous
+  // The certificate is rendered offscreen at its design width and saved as a PDF file.
+  const pdfRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const handleDownload = async () => {
+    if (pdfRef.current) await downloadCertificatePdf(pdfRef.current, preparation.certificateNumber)
   }
+  // `?download=1` (from the cycle page): save the PDF as soon as the certificate is drawn, then go back.
+  useEffect(() => {
+    if (searchParams.get('download') !== '1') return
+    const timer = window.setTimeout(() => {
+      handleDownload().finally(() => navigate(-1))
+    }, 800)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleIssue = async () => {
     if (!canIssue) return
@@ -554,6 +564,9 @@ function PrepareCertificateWorkspace({
         </WalletModalBody>
       </WalletModalShell>
 
+      <div ref={pdfRef} aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 1749, pointerEvents: 'none' }}>
+        <CertificatePreview data={previewData} />
+      </div>
       <style>{PRINT_CSS}</style>
       {createPortal(
         <div id="certificate-print-root" className="hidden">

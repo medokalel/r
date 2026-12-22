@@ -81,6 +81,7 @@ export function CabReviewActivateStep({ form, onGoToStep }: CabReviewActivateSte
               key={section.key}
               type="button"
               onClick={() => onGoToStep(section.step, section.issues[0]?.fieldId)}
+              data-review-missing={status === 'MISSING' ? '' : undefined}
               className="group flex w-full items-center justify-between gap-4 border-b border-neutral-200 px-5 py-4 text-start transition-all last:border-b-0 hover:bg-neutral-50/80 active:bg-neutral-100"
             >
               <div className="min-w-0 flex-1">

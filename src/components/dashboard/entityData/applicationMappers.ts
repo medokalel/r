@@ -304,6 +304,10 @@ export function payloadFromForm(
     consultancyMonths: int(form.consultancyMonths),
     qualificationRate: rateToApi(form.qualificationRate),
     recommendationRate: rateToApi(form.recommendationRate),
+    // the 1-5 stars as picked (the coarse value above is what other screens read)
+    qualificationRating: form.qualificationRate ?? undefined,
+    recommendationRating: form.recommendationRate ?? undefined,
+    previousGrants: boolFromYesNo(form.previousGrants),
     systemLanguage: primarySystemLanguage(form.systemLanguages),
     systemLanguages: apiSystemLanguages(form.systemLanguages),
     easyAccess: boolFromYesNo(form.easyAccess),
@@ -332,6 +336,8 @@ export function payloadFromForm(
     certificateAddressAr: text(form.certificateAddressAr),
     certificateScopeEn: text(form.certificateScopeEn),
     certificateScopeAr: text(form.certificateScopeAr),
+    signatoryName: text(form.signatoryName),
+    declarationDate: form.declarationDate?.toISOString(),
     agreed: form.agreed || undefined,
   })
 
@@ -466,6 +472,122 @@ const SLOT_FROM_DOCUMENT_TYPE: Record<string, string> = {
   OTHER: 'other',
 }
 
+const APP_EXTRAS_STORAGE_PREFIX = 'icasco_app_extras_v1:'
+
+interface ApplicationLocalExtras {
+  targetCabName?: string
+  systemLanguage?: string
+  previousGrants?: ApplicationFormValues['previousGrants']
+  otherSystemSelected?: boolean
+  otherSpecification?: string
+  otherStandardSelected?: boolean
+  otherStandard?: string
+  signatoryName?: string
+  signatorySignature?: string
+  declarationDate?: string
+  draftForm?: Partial<ApplicationFormValues> & {
+    declarationDateIso?: string
+  }
+}
+
+export function saveApplicationLocalExtras(
+  appId: string,
+  form: ApplicationFormValues,
+  options?: { includeDraftSnapshot?: boolean },
+): void {
+  if (!appId || typeof localStorage === 'undefined') return
+  try {
+    const extras: ApplicationLocalExtras = {
+      targetCabName: form.targetCabName || undefined,
+      previousGrants: form.previousGrants || undefined,
+      otherSystemSelected: form.otherSystemSelected || undefined,
+      otherSpecification: form.otherSpecification || undefined,
+      otherStandardSelected: form.otherStandardSelected || undefined,
+      otherStandard: form.otherStandard || undefined,
+      signatoryName: form.signatoryName || undefined,
+      signatorySignature: form.signatorySignature || undefined,
+      declarationDate: form.declarationDate?.toISOString(),
+    }
+    if (options?.includeDraftSnapshot) {
+      extras.draftForm = {
+        usedConsultant: form.usedConsultant,
+        consultantName: form.consultantName,
+        consultantCvAttached: form.consultantCvAttached,
+        consultancyMonths: form.consultancyMonths,
+        qualificationRate: form.qualificationRate,
+        recommendationRate: form.recommendationRate,
+        easyAccess: form.easyAccess,
+        safetyProcedures: form.safetyProcedures,
+        usesSubcontractors: form.usesSubcontractors,
+        previousGrants: form.previousGrants,
+        currentSystems: form.currentSystems,
+        otherSystemSelected: form.otherSystemSelected,
+        otherSpecification: form.otherSpecification,
+        designActivity: form.designActivity,
+        designException: form.designException,
+      }
+    }
+    localStorage.setItem(`${APP_EXTRAS_STORAGE_PREFIX}${appId}`, JSON.stringify(extras))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearApplicationLocalExtras(appId: string): void {
+  if (!appId || typeof localStorage === 'undefined') return
+  try {
+    localStorage.removeItem(`${APP_EXTRAS_STORAGE_PREFIX}${appId}`)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function applyApplicationLocalExtras(
+  appId: string | null | undefined,
+  form: ApplicationFormValues,
+): ApplicationFormValues {
+  if (!appId || typeof localStorage === 'undefined') return form
+  try {
+    const raw = localStorage.getItem(`${APP_EXTRAS_STORAGE_PREFIX}${appId}`)
+    if (!raw) return form
+    const parsed = JSON.parse(raw) as ApplicationLocalExtras
+    const snap = parsed.draftForm
+    return {
+      ...form,
+      ...(snap
+        ? {
+            usedConsultant: form.usedConsultant || snap.usedConsultant || '',
+            consultantName: form.consultantName || snap.consultantName || '',
+            consultantCvAttached: form.consultantCvAttached || snap.consultantCvAttached || '',
+            consultancyMonths: form.consultancyMonths || snap.consultancyMonths || '',
+            qualificationRate: form.qualificationRate ?? snap.qualificationRate ?? null,
+            recommendationRate: form.recommendationRate ?? snap.recommendationRate ?? null,
+            easyAccess: form.easyAccess || snap.easyAccess || '',
+            safetyProcedures: form.safetyProcedures || snap.safetyProcedures || '',
+            usesSubcontractors: form.usesSubcontractors || snap.usesSubcontractors || '',
+            currentSystems: form.currentSystems.length
+              ? form.currentSystems
+              : (snap.currentSystems ?? []),
+            designActivity: form.designActivity || snap.designActivity || '',
+            designException: form.designException || snap.designException || '',
+          }
+        : {}),
+      targetCabName: parsed.targetCabName || form.targetCabName,
+      previousGrants: parsed.previousGrants || form.previousGrants,
+      otherSystemSelected:
+        parsed.otherSystemSelected ?? (Boolean(form.otherSpecification) || form.otherSystemSelected),
+      otherSpecification: parsed.otherSpecification ?? form.otherSpecification,
+      otherStandardSelected: parsed.otherStandardSelected ?? form.otherStandardSelected,
+      otherStandard: parsed.otherStandard ?? form.otherStandard,
+      signatoryName: parsed.signatoryName || form.signatoryName,
+      signatorySignature: parsed.signatorySignature || form.signatorySignature,
+      declarationDate: dateFromApi(parsed.declarationDate) ?? form.declarationDate,
+    }
+  } catch {
+    return form
+  }
+}
+
 export function formValuesFromApplication(
   app: ApplicationResponse
 ): ApplicationFormValues {
@@ -526,9 +648,8 @@ export function formValuesFromApplication(
   form.safetyProcedures = yesNoFromBool(consultant.safetyProcedures)
   form.usesSubcontractors = yesNoFromBool(consultant.usesSubcontractors)
   form.otherSpecification = consultant.previousCertificates ?? ''
-  form.previousGrants = yesNoFromBool(
-    consultant.previousCertificates ? true : undefined
-  )
+  form.otherSystemSelected = Boolean(consultant.previousCertificates)
+  form.previousGrants = yesNoFromBool(consultant.previousGrants ?? (consultant.previousCertificates ? true : undefined))
   form.currentSystems = (consultant.currentSystems ?? [])
     .map((system) => system.code?.toLowerCase() ?? '')
     .filter((code) => code in CURRENT_SYSTEM_NAMES)
@@ -542,6 +663,8 @@ export function formValuesFromApplication(
   form.certificateAddressAr = declaration.certificateAddressAr ?? ''
   form.certificateScopeEn = declaration.certificateScopeEn ?? ''
   form.certificateScopeAr = declaration.certificateScopeAr ?? ''
+  form.signatoryName = declaration.signatoryName ?? ''
+  form.declarationDate = dateFromApi(declaration.declarationDate)
   form.agreed = declaration.agreed ?? false
 
   const savedBranches = (app.branches ?? []).filter((branch) => branch.branchName !== NO_BRANCH_NAME)
@@ -614,5 +737,5 @@ export function formValuesFromApplication(
     return entry
   })
 
-  return form
+  return applyApplicationLocalExtras(app.id, form)
 }

@@ -66,25 +66,34 @@ export function CabInvoiceDetailsPage() {
     loadInvoice()
   }, [invoiceId])
 
-  if (loading || !invoice) {
+  if (loading) {
     return (
       <CabLayout sidebarVariant="invoices">
-        <CabHeader title={t('invoices.details.breadcrumb')} notificationCount={3} />
+        <CabHeader title={t('cab.invoices.details.breadcrumb', 'Invoice details')} notificationCount={0} />
         <main className="flex flex-1 flex-col gap-5 overflow-auto p-6">
-          {loadError ? (
-            <div className="p-8 text-center space-y-3">
-              <p className="text-sm text-error-600">{loadError}</p>
-              <button
-                type="button"
-                onClick={loadInvoice}
-                className="px-4 py-2 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary/90"
-              >
-                {t('common.retry', 'Retry')}
-              </button>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-sm text-neutral-500">{t('common.loading')}</div>
-          )}
+          <div className="p-8 text-center text-sm text-neutral-500">{t('common.loading')}</div>
+        </main>
+      </CabLayout>
+    )
+  }
+
+  if (loadError || !invoice) {
+    return (
+      <CabLayout sidebarVariant="invoices">
+        <CabHeader title={t('cab.invoices.details.breadcrumb', 'Invoice details')} notificationCount={0} />
+        <main className="flex flex-1 flex-col items-center justify-center gap-4 overflow-auto p-6">
+          <div className="max-w-md rounded-[16px] border border-[#ececec] bg-white p-8 text-center space-y-4">
+            <p className="text-[15px] font-medium text-neutral-700">
+              {loadError || t('cab.invoices.empty', 'No invoice found.')}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.cabInvoices)}
+              className="h-10 rounded-[8px] bg-primary px-5 text-[14px] font-medium text-white hover:opacity-90"
+            >
+              {t('cab.invoices.backToList', 'Back to invoices')}
+            </button>
+          </div>
         </main>
       </CabLayout>
     )
@@ -114,13 +123,13 @@ export function CabInvoiceDetailsPage() {
       await updateInvoiceTax(invoice.id, rateObj)
       setShowTaxModal(false)
       setTaxWarning(false)
-      setToastMessage(t('invoices.details.taxSuccessToast'))
+      setToastMessage(t('cab.invoices.details.taxSuccessToast'))
       setTimeout(() => setToastMessage(null), 3000)
       loadInvoice()
     } catch (err) {
       setActionError(
         err instanceof Error && err.message === 'INVOICE_IMMUTABLE'
-          ? t('invoices.details.immutableError', 'Finalized invoices cannot be changed.')
+          ? t('cab.invoices.details.immutableError', 'Finalized invoices cannot be changed.')
           : t('common.saveFailed', 'Save failed. Your values were preserved — please try again.')
       )
     }
@@ -131,13 +140,13 @@ export function CabInvoiceDetailsPage() {
     setSavingDraft(true)
     try {
       await saveInvoiceDraft(invoice.id, {})
-      setToastMessage(t('invoices.details.draftSavedToast'))
+      setToastMessage(t('cab.invoices.details.draftSavedToast'))
       setTimeout(() => setToastMessage(null), 3000)
       loadInvoice()
     } catch (err) {
       setActionError(
         err instanceof Error && err.message === 'INVOICE_IMMUTABLE'
-          ? t('invoices.details.immutableError', 'Finalized invoices cannot be changed.')
+          ? t('cab.invoices.details.immutableError', 'Finalized invoices cannot be changed.')
           : t('common.saveFailed', 'Save failed. Your values were preserved — please try again.')
       )
     } finally {
@@ -151,8 +160,8 @@ export function CabInvoiceDetailsPage() {
       setTaxWarning(true)
       setActionError(
         gate.missingBilling
-          ? t('invoices.details.billingRequired', 'Billing details are required before issuing.')
-          : t('invoices.details.taxWarning')
+          ? t('cab.invoices.details.billingRequired', 'Billing details are required before issuing.')
+          : t('cab.invoices.details.taxWarning')
       )
       return
     }
@@ -160,18 +169,18 @@ export function CabInvoiceDetailsPage() {
     setIssuing(true)
     try {
       await issueInvoice(invoice.id)
-      setToastMessage(t('invoices.details.issuedToast'))
+      setToastMessage(t('cab.invoices.details.issuedToast'))
       setTimeout(() => setToastMessage(null), 3500)
       loadInvoice()
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
       setActionError(
         code === 'BILLING_REQUIRED'
-          ? t('invoices.details.billingRequired', 'Billing details are required before issuing.')
+          ? t('cab.invoices.details.billingRequired', 'Billing details are required before issuing.')
           : code === 'TAX_REQUIRED'
-            ? t('invoices.details.taxWarning')
+            ? t('cab.invoices.details.taxWarning')
             : code === 'INVOICE_IMMUTABLE'
-              ? t('invoices.details.immutableError', 'Finalized invoices cannot be changed.')
+              ? t('cab.invoices.details.immutableError', 'Finalized invoices cannot be changed.')
               : t('common.saveFailed', 'Save failed. Your values were preserved — please try again.')
       )
     } finally {
@@ -183,12 +192,12 @@ export function CabInvoiceDetailsPage() {
     e.preventDefault()
     const amt = parseFloat(paymentAmount) || 0
     if (amt <= 0) {
-      setPaymentError(t('invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
+      setPaymentError(t('cab.invoices.register.amountPositiveError', 'Amount must be greater than zero.'))
       return
     }
     if (invoice && amt - invoice.balance > 0.009) {
       setPaymentError(
-        t('invoices.register.amountExceedsError', 'Amount cannot exceed the remaining balance ({{balance}} {{currency}}).', {
+        t('cab.invoices.register.amountExceedsError', 'Amount cannot exceed the remaining balance ({{balance}} {{currency}}).', {
           balance: invoice.balance.toFixed(2),
           currency: invoice.currency,
         })
@@ -206,19 +215,19 @@ export function CabInvoiceDetailsPage() {
       })
 
       setShowPaymentModal(false)
-      setToastMessage(t('invoices.details.paymentSuccessToast'))
+      setToastMessage(t('cab.invoices.details.paymentSuccessToast'))
       setTimeout(() => setToastMessage(null), 3000)
       loadInvoice()
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
       setPaymentError(
         code === 'AMOUNT_EXCEEDS_BALANCE'
-          ? t('invoices.register.amountExceedsError', 'Amount cannot exceed the remaining balance ({{balance}} {{currency}}).', {
+          ? t('cab.invoices.register.amountExceedsError', 'Amount cannot exceed the remaining balance ({{balance}} {{currency}}).', {
               balance: invoice.balance.toFixed(2),
               currency: invoice.currency,
             })
           : code === 'INVOICE_SETTLED'
-            ? t('invoices.register.settledError', 'This invoice is already settled.')
+            ? t('cab.invoices.register.settledError', 'This invoice is already settled.')
             : t('common.saveFailed', 'Save failed. Your values were preserved — please try again.')
       )
     }
@@ -228,7 +237,7 @@ export function CabInvoiceDetailsPage() {
     <CabLayout sidebarVariant="invoices" tourId="invoice-details-tour" tourSteps={tourSteps}>
       <CabHeader
         title={invoice.invoiceNumber}
-        subtitle={`${t('invoices.details.client')} ${invoice.clientCode} – ${invoice.clientName}`}
+        subtitle={`${t('cab.invoices.details.client')} ${invoice.clientCode} – ${invoice.clientName}`}
         notificationCount={3}
       />
 
@@ -257,7 +266,7 @@ export function CabInvoiceDetailsPage() {
                   onClick={() => navigate(ROUTES.cabInvoices)}
                   className="cursor-pointer hover:underline text-neutral-500 font-medium"
                 >
-                  {t('invoices.details.breadcrumb')}
+                  {t('cab.invoices.details.breadcrumb')}
                 </span>
                 <span>›</span>
                 <span className="font-semibold text-primary">{invoice.invoiceNumber}</span>
@@ -282,7 +291,7 @@ export function CabInvoiceDetailsPage() {
               </div>
 
               <p className="text-[13px] text-neutral-500 mt-1 flex flex-wrap items-center gap-2">
-                <span>{t('invoices.details.fromOrder')}</span>
+                <span>{t('cab.invoices.details.fromOrder')}</span>
                 <span className="text-primary font-semibold hover:underline cursor-pointer">
                   {invoice.relatedOrder}
                 </span>
@@ -290,7 +299,7 @@ export function CabInvoiceDetailsPage() {
                   {invoice.orderStatus}
                 </span>
                 <span className="text-neutral-300">|</span>
-                <span>{t('invoices.details.client')}</span>
+                <span>{t('cab.invoices.details.client')}</span>
                 <span className="text-primary font-semibold hover:underline cursor-pointer">
                   {invoice.clientCode} – {invoice.clientName}
                 </span>
@@ -304,27 +313,27 @@ export function CabInvoiceDetailsPage() {
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={!isDraft || savingDraft}
-                title={isFinalized ? t('invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
+                title={isFinalized ? t('cab.invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
                 className="h-11 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
               >
-                {savingDraft ? t('common.saving', 'Saving...') : t('invoices.details.saveDraft')}
+                {savingDraft ? t('common.saving', 'Saving...') : t('cab.invoices.details.saveDraft')}
               </button>
 
               <button
                 type="button"
                 onClick={() => !isFinalized && setShowTaxModal(true)}
                 disabled={isFinalized}
-                title={isFinalized ? t('invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
+                title={isFinalized ? t('cab.invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
                 className="h-11 rounded-[8px] bg-primary px-4 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                {t('invoices.details.configureTax')}
+                {t('cab.invoices.details.configureTax')}
               </button>
 
               <button
                 type="button"
                 onClick={handleIssueInvoice}
                 disabled={isFinalized || issuing}
-                title={isFinalized ? t('invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
+                title={isFinalized ? t('cab.invoices.details.immutableHint', 'Finalized invoices cannot be changed.') : undefined}
                 className={cn(
                   'h-11 rounded-[8px] px-4 text-[14px] font-medium transition-colors disabled:cursor-not-allowed',
                   invoice.taxRate
@@ -332,7 +341,7 @@ export function CabInvoiceDetailsPage() {
                     : 'bg-neutral-100 text-neutral-400 border border-[#e2e2e2]'
                 )}
               >
-                {issuing ? t('common.saving', 'Saving...') : t('invoices.details.issueInvoice')}
+                {issuing ? t('common.saving', 'Saving...') : t('cab.invoices.details.issueInvoice')}
               </button>
 
               <button
@@ -344,7 +353,7 @@ export function CabInvoiceDetailsPage() {
                 }}
                 disabled={invoice.balance <= 0}
                 className="h-11 w-11 flex items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white text-neutral-600 hover:bg-neutral-50 transition-colors disabled:opacity-40"
-                title={t('invoices.register.recordPayment')}
+                title={t('cab.invoices.register.recordPayment')}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
@@ -360,7 +369,7 @@ export function CabInvoiceDetailsPage() {
               <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span className="font-semibold">{t('invoices.details.taxWarning')}</span>
+              <span className="font-semibold">{t('cab.invoices.details.taxWarning')}</span>
             </div>
             <button
               type="button"
@@ -368,13 +377,13 @@ export function CabInvoiceDetailsPage() {
               disabled={isFinalized}
               className="px-3 py-1.5 bg-[#ea580c] text-white rounded-[6px] font-medium text-[12px] hover:bg-[#c2410c] disabled:opacity-50"
             >
-              {t('invoices.details.configureNow')}
+              {t('cab.invoices.details.configureNow')}
             </button>
           </div>
         )}
         {isFinalized && (
           <div className="p-3.5 bg-[#e8edfc] border border-[#c5d7fa] rounded-[8px] text-[13px] font-semibold text-primary">
-            {t('invoices.details.immutableHint', 'Finalized invoices cannot be changed.')}
+            {t('cab.invoices.details.immutableHint', 'Finalized invoices cannot be changed.')}
           </div>
         )}
 
@@ -384,11 +393,11 @@ export function CabInvoiceDetailsPage() {
             {/* Column 1: Dates & Numbers */}
             <div className="space-y-3 md:border-r border-[#ececec] md:pe-6">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.invoiceNumber')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.invoiceNumber')}</span>
                 <span className="font-bold text-neutral-900">{invoice.invoiceNumber}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.issueDate')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.issueDate')}</span>
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-neutral-50 border border-[#e2e2e2] rounded-[8px] text-neutral-800">
                   <span>Mar 8, 2025</span>
                   <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -397,7 +406,7 @@ export function CabInvoiceDetailsPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.dueDate')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.dueDate')}</span>
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-neutral-50 border border-[#e2e2e2] rounded-[8px] text-neutral-800">
                   <span>Apr 7, 2025</span>
                   <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -406,7 +415,7 @@ export function CabInvoiceDetailsPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.status')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.status')}</span>
                 <span className="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium bg-[#e8edfc] text-primary">
                   {invoice.status}
                 </span>
@@ -416,21 +425,21 @@ export function CabInvoiceDetailsPage() {
             {/* Column 2: Client Details */}
             <div className="space-y-3 md:border-r border-[#ececec] md:pe-6">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.clientLabel')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.clientLabel')}</span>
                 <span className="font-semibold text-primary hover:underline cursor-pointer">
                   {invoice.clientCode} – {invoice.clientName}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.country')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.country')}</span>
                 <span className="font-medium text-neutral-800">{invoice.country}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.primaryContact')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.primaryContact')}</span>
                 <span className="font-medium text-neutral-800">{invoice.primaryContact}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.email')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.email')}</span>
                 <span className="text-primary hover:underline cursor-pointer">{invoice.contactEmail}</span>
               </div>
             </div>
@@ -438,19 +447,19 @@ export function CabInvoiceDetailsPage() {
             {/* Column 3: Order, App, Currency */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.relatedOrder')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.relatedOrder')}</span>
                 <span className="font-semibold text-primary hover:underline cursor-pointer">
                   {invoice.relatedOrder}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.application')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.application')}</span>
                 <span className="font-semibold text-primary hover:underline cursor-pointer">
                   {invoice.relatedApplication}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.poReference')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.poReference')}</span>
                 <input
                   type="text"
                   defaultValue={invoice.poReference || 'PO-7789'}
@@ -458,7 +467,7 @@ export function CabInvoiceDetailsPage() {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500 font-medium">{t('invoices.details.currency')}</span>
+                <span className="text-neutral-500 font-medium">{t('cab.invoices.details.currency')}</span>
                 <div className="relative">
                   <select
                     defaultValue={invoice.currency}
@@ -509,7 +518,7 @@ export function CabInvoiceDetailsPage() {
                 Amounts ({invoice.currency})
               </h3>
               <div className="flex justify-between items-center text-[13px] text-neutral-600">
-                <span>{t('invoices.details.subtotal')}</span>
+                <span>{t('cab.invoices.details.subtotal')}</span>
                 <span className="font-bold text-neutral-900">{subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between items-center text-[13px] text-neutral-600">
@@ -521,7 +530,7 @@ export function CabInvoiceDetailsPage() {
                     </span>
                   ) : (
                     <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500 italic">
-                      {t('invoices.details.noTax')}
+                      {t('cab.invoices.details.noTax')}
                     </span>
                   )}
                 </div>
@@ -530,15 +539,15 @@ export function CabInvoiceDetailsPage() {
                 </span>
               </div>
               <div className="border-t border-[#ececec] pt-3 flex justify-between items-center text-[15px] font-bold text-neutral-900">
-                <span>{t('invoices.details.total')}</span>
+                <span>{t('cab.invoices.details.total')}</span>
                 <span className="text-[16px] text-neutral-900">{total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between items-center text-[13px] text-neutral-600">
-                <span>{t('invoices.details.amountPaid')}</span>
+                <span>{t('cab.invoices.details.amountPaid')}</span>
                 <span className="font-semibold text-neutral-900">{invoice.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="border-t border-[#ececec] pt-2 flex justify-between items-center text-[15px] font-bold text-primary">
-                <span>{t('invoices.details.balanceDue')}</span>
+                <span>{t('cab.invoices.details.balanceDue')}</span>
                 <span className="text-[18px] font-bold text-primary">{balanceDue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
@@ -550,10 +559,10 @@ export function CabInvoiceDetailsPage() {
           <div className="space-y-4">
             <div className="border-b border-[#ececec] flex items-center gap-6 text-[14px]">
               {[
-                { key: 'items', label: t('invoices.details.tabItems') },
-                { key: 'installments', label: t('invoices.details.tabInstallments') },
-                { key: 'attachments', label: t('invoices.details.tabAttachments') },
-                { key: 'moreDetails', label: t('invoices.details.tabMoreDetails') },
+                { key: 'items', label: t('cab.invoices.details.tabItems') },
+                { key: 'installments', label: t('cab.invoices.details.tabInstallments') },
+                { key: 'attachments', label: t('cab.invoices.details.tabAttachments') },
+                { key: 'moreDetails', label: t('cab.invoices.details.tabMoreDetails') },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -579,10 +588,10 @@ export function CabInvoiceDetailsPage() {
                   <tr className="bg-[#1236a3] text-white">
                     <th className="w-12 p-[18px] text-center text-[14px] font-medium">#</th>
                     <th className="p-[18px] text-start text-[14px] font-medium">Item / Service</th>
-                    <th className="p-[18px] text-start text-[14px] font-medium">{t('invoices.details.colDescription')}</th>
-                    <th className="p-[18px] text-center text-[14px] font-medium">{t('invoices.details.colQty')}</th>
-                    <th className="p-[18px] text-end text-[14px] font-medium">{t('invoices.details.colUnit')} ({invoice.currency})</th>
-                    <th className="p-[18px] text-end text-[14px] font-medium">{t('invoices.details.colAmount')} ({invoice.currency})</th>
+                    <th className="p-[18px] text-start text-[14px] font-medium">{t('cab.invoices.details.colDescription')}</th>
+                    <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.invoices.details.colQty')}</th>
+                    <th className="p-[18px] text-end text-[14px] font-medium">{t('cab.invoices.details.colUnit')} ({invoice.currency})</th>
+                    <th className="p-[18px] text-end text-[14px] font-medium">{t('cab.invoices.details.colAmount')} ({invoice.currency})</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -603,7 +612,7 @@ export function CabInvoiceDetailsPage() {
                 </tbody>
               </table>
               <div className="p-4 bg-[#f8fafc] border-t border-[#ececec] flex justify-end gap-6 text-[14px] font-bold text-neutral-900">
-                <span>{t('invoices.details.subtotal')} ({invoice.currency})</span>
+                <span>{t('cab.invoices.details.subtotal')} ({invoice.currency})</span>
                 <span className="text-primary">{subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
@@ -614,16 +623,16 @@ export function CabInvoiceDetailsPage() {
             {/* Installments Card */}
             <div className="rounded-[12px] border border-[#ececec] bg-white p-5 shadow-none space-y-3">
               <h3 className="text-[16px] font-bold text-neutral-900 border-b border-[#ececec] pb-3">
-                {t('invoices.details.tabInstallments')}
+                {t('cab.invoices.details.tabInstallments')}
               </h3>
               <div className="overflow-hidden rounded-[8px] border border-[#ececec] bg-white">
                 <table className="w-full border-collapse text-start text-[14px]">
                   <thead>
                     <tr className="bg-[#1236a3] text-white">
                       <th className="w-10 p-3.5 text-center text-[13px] font-medium">#</th>
-                      <th className="p-3.5 text-start text-[13px] font-medium">{t('invoices.details.dueDate')}</th>
-                      <th className="p-3.5 text-end text-[13px] font-medium">{t('invoices.details.colAmount')} ({invoice.currency})</th>
-                      <th className="p-3.5 text-center text-[13px] font-medium">{t('invoices.details.status')}</th>
+                      <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.invoices.details.dueDate')}</th>
+                      <th className="p-3.5 text-end text-[13px] font-medium">{t('cab.invoices.details.colAmount')} ({invoice.currency})</th>
+                      <th className="p-3.5 text-center text-[13px] font-medium">{t('cab.invoices.details.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -649,7 +658,7 @@ export function CabInvoiceDetailsPage() {
             {/* Attachments Card */}
             <div className="rounded-[12px] border border-[#ececec] bg-white p-5 shadow-none space-y-3">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-3">
-                <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.details.tabAttachments')}</h3>
+                <h3 className="text-[16px] font-bold text-neutral-900">{t('cab.invoices.details.tabAttachments')}</h3>
                 <button type="button" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#e8edfc] text-primary hover:bg-primary/20 border border-primary/30 text-[13px] font-semibold rounded-[8px] transition-colors">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
@@ -701,7 +710,7 @@ export function CabInvoiceDetailsPage() {
             <ScrollLock />
             <div className="bg-white rounded-[12px] shadow-2xl border border-[#ececec] w-full max-w-sm overflow-hidden">
               <div className="p-4 border-b border-[#ececec] flex items-center justify-between">
-                <h3 className="text-[16px] font-bold text-neutral-900">{t('invoices.details.taxModalTitle')}</h3>
+                <h3 className="text-[16px] font-bold text-neutral-900">{t('cab.invoices.details.taxModalTitle')}</h3>
                 <button
                   type="button"
                   onClick={() => setShowTaxModal(false)}
@@ -712,7 +721,7 @@ export function CabInvoiceDetailsPage() {
               </div>
               <form onSubmit={handleConfigureTax} className="p-4 space-y-4 text-[14px]">
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-neutral-800">{t('invoices.details.taxModalSubtitle')}</label>
+                  <label className="text-[13px] font-medium text-neutral-800">{t('cab.invoices.details.taxModalSubtitle')}</label>
                   <div className="relative">
                     <select
                       value={selectedTax}
@@ -732,13 +741,13 @@ export function CabInvoiceDetailsPage() {
                     onClick={() => setShowTaxModal(false)}
                     className="h-11 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50"
                   >
-                    {t('invoices.register.cancel')}
+                    {t('cab.invoices.register.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="h-11 rounded-[8px] bg-primary px-5 text-[14px] font-semibold text-white hover:bg-primary/90"
                   >
-                    {t('invoices.details.applyTax')}
+                    {t('cab.invoices.details.applyTax')}
                   </button>
                 </div>
               </form>
@@ -753,7 +762,7 @@ export function CabInvoiceDetailsPage() {
             <div className="bg-white rounded-[12px] shadow-2xl border border-[#ececec] w-full max-w-md overflow-hidden">
               <div className="p-4 border-b border-[#ececec] flex items-center justify-between">
                 <h3 className="text-[16px] font-bold text-neutral-900">
-                  {t('invoices.details.recordPaymentTitle', { invoiceNumber: invoice.invoiceNumber })}
+                  {t('cab.invoices.details.recordPaymentTitle', { invoiceNumber: invoice.invoiceNumber })}
                 </h3>
                 <button
                   type="button"
@@ -781,11 +790,11 @@ export function CabInvoiceDetailsPage() {
                       }
                     )}
                   </span>{' '}
-                  {t('invoices.register.paymentInfoNote')}
+                  {t('cab.invoices.register.paymentInfoNote')}
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-neutral-800">
-                    {t('invoices.register.amountLabel', { currency: invoice.currency })}
+                    {t('cab.invoices.register.amountLabel', { currency: invoice.currency })}
                   </label>
                   <input
                     type="number"
@@ -797,7 +806,7 @@ export function CabInvoiceDetailsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-neutral-800">{t('invoices.register.paymentDateLabel')}</label>
+                  <label className="text-[13px] font-medium text-neutral-800">{t('cab.invoices.register.paymentDateLabel')}</label>
                   <input
                     type="date"
                     required
@@ -807,20 +816,20 @@ export function CabInvoiceDetailsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-neutral-800">{t('invoices.register.paymentMethodLabel')}</label>
+                  <label className="text-[13px] font-medium text-neutral-800">{t('cab.invoices.register.paymentMethodLabel')}</label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
                     className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[14px] text-neutral-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <option value="Bank transfer">{t('invoices.register.bankTransfer')}</option>
-                    <option value="Credit Card">{t('invoices.register.creditCard')}</option>
-                    <option value="Cheque">{t('invoices.register.cheque')}</option>
-                    <option value="Cash">{t('invoices.register.cash')}</option>
+                    <option value="Bank transfer">{t('cab.invoices.register.bankTransfer')}</option>
+                    <option value="Credit Card">{t('cab.invoices.register.creditCard')}</option>
+                    <option value="Cheque">{t('cab.invoices.register.cheque')}</option>
+                    <option value="Cash">{t('cab.invoices.register.cash')}</option>
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium text-neutral-800">{t('invoices.register.referenceLabel')}</label>
+                  <label className="text-[13px] font-medium text-neutral-800">{t('cab.invoices.register.referenceLabel')}</label>
                   <input
                     type="text"
                     value={paymentReference}
@@ -834,13 +843,13 @@ export function CabInvoiceDetailsPage() {
                     onClick={() => setShowPaymentModal(false)}
                     className="h-11 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50"
                   >
-                    {t('invoices.register.cancel')}
+                    {t('cab.invoices.register.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="h-11 rounded-[8px] bg-primary px-5 text-[14px] font-semibold text-white hover:bg-primary/90"
                   >
-                    {t('invoices.register.save')}
+                    {t('cab.invoices.register.save')}
                   </button>
                 </div>
               </form>

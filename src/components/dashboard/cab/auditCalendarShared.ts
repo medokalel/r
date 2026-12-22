@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { DateRange } from '@/components/ui'
 import { getAuditCalendarEntries, type AuditCalendarEntry, type AuditCalendarStatus } from '@/lib/api/auditCalendarApi'
 
-/** Mock "today" — matches the seeded audit data until a real endpoint exists. */
-export const MOCK_TODAY_ISO = '2025-01-18'
+/** Today, in local time. */
+export const MOCK_TODAY_ISO = new Date().toLocaleDateString('en-CA')
 
 export const STATUS_KEYS: AuditCalendarStatus[] = [
   'planned',

@@ -96,6 +96,7 @@ export function AuditeeRegisterFlow({ onBackToEntityType, onSubmittedChange }: A
         activity: basicsForm.companyName,
         legalCapacity: 'Audit Client',
         city: basicsForm.city || countryName,
+        country: getCountryOptions('en').find((c) => c.code === basicsForm.country)?.name ?? countryName,
         phone: formatPhoneNumber(basicsForm.mobileCountryCode, basicsForm.mobile),
         password: basicsForm.password,
         confirmPassword: basicsForm.confirmPassword,

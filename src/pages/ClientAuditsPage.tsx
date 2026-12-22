@@ -132,11 +132,19 @@ export function ClientAuditsPage() {
   const dates = (plan: AuditPlan) =>
     `${formatAuditDate(plan.proposedStartDate, i18n.language)} - ${formatAuditDate(plan.proposedEndDate, i18n.language)}`
 
+  const formatSiteName = (siteName?: string | null) => {
+    const trimmed = siteName?.trim() ?? ''
+    if (!trimmed || trimmed.toLowerCase() === 'no branch') {
+      return t('clientAudits.list.headOffice', 'Head office')
+    }
+    return trimmed
+  }
+
   const exportColumns: TableColumn<AuditPlan>[] = [
     { header: '#', value: (_, index) => index + 1 },
     { header: t('clientAudits.list.columns.planNumber'), value: (plan) => plan.planNumber },
     { header: t('clientAudits.list.columns.specification'), value: (plan) => plan.standards.join(', ') },
-    { header: t('clientAudits.list.columns.site'), value: (plan) => plan.siteName },
+    { header: t('clientAudits.list.columns.site'), value: (plan) => formatSiteName(plan.siteName) },
     { header: t('clientAudits.list.columns.dates'), value: (plan) => dates(plan) },
     { header: t('clientAudits.list.columns.stage'), value: (plan) => auditStageLabel(t, plan.stage) },
     {
@@ -382,7 +390,7 @@ export function ClientAuditsPage() {
                           </div>
                         </td>
                         <td className={cn(tdTextClass, bgClass)}>
-                          <bdi>{plan.siteName}</bdi>
+                          <bdi>{formatSiteName(plan.siteName)}</bdi>
                         </td>
                         <td className={cn(tdTextClass, bgClass)}>
                           <bdi>{formatAuditDate(plan.proposedStartDate, i18n.language)}</bdi>
@@ -461,7 +469,7 @@ export function ClientAuditsPage() {
                         ))}
                       </div>
                       <p className="mt-2 text-[13px] text-neutral-500">
-                        <bdi>{plan.siteName}</bdi>
+                        <bdi>{formatSiteName(plan.siteName)}</bdi>
                       </p>
                       <p className="mt-1 text-[13px] text-neutral-500">
                         <bdi>{formatAuditDate(plan.proposedStartDate, i18n.language)}</bdi>

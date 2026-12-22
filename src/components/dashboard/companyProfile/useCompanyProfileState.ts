@@ -6,7 +6,8 @@ import { useIpLocation } from '@/hooks/useIpLocation'
 import { ApiError } from '@/lib/api/client'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { CLIENT_REGISTRATION_FIELD_LABELS } from '@/lib/clientRegistrationForm'
-import { clearAuthSession } from '@/lib/authStorage'
+import { ROUTES } from '@/lib/routes'
+import { clearAuthSession, getAuthSession, isAuditClientSession, patchOrganizationOnboarded } from '@/lib/authStorage'
 import {
   getOrganizationProfile,
   saveOrganizationProfile,
@@ -173,6 +174,7 @@ export function useCompanyProfileState(): CompanyProfileState {
   }, [form, handleApiError, t])
 
   const submitProfile = useCallback(async () => {
+    const wasLocked = isAuditClientSession() && getAuthSession()?.organization?.onboardingCompleted === false
     if (hasProfileFormatErrors(form, false)) {
       setNotification({ type: 'error', message: t('validation.fixErrors') })
       return
@@ -183,13 +185,16 @@ export function useCompanyProfileState(): CompanyProfileState {
       await saveOrganizationProfile(payloadFromForm(form))
       await submitOrganizationProfile()
       setProfileStatus('COMPLETED')
+      patchOrganizationOnboarded()
+      // an audit client held on this page is released: back to the dashboard
+      if (wasLocked) navigate(ROUTES.dashboard, { replace: true })
       setNotification({ type: 'success', message: t('companyProfile.messages.submitted') })
     } catch (error) {
       handleApiError(error)
     } finally {
       setSubmitting(false)
     }
-  }, [form, handleApiError, t])
+  }, [form, handleApiError, navigate, t])
 
   const contextValue = useMemo<ProfileFormContextValue>(
     () => ({

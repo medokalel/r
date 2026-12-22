@@ -7,7 +7,6 @@ import { EntityDataFeedbackStep } from '@/components/dashboard/entityData/Entity
 import { EntityDataFieldStep } from '@/components/dashboard/entityData/EntityDataFieldStep'
 import { LegalDeclarationsStep } from '@/components/dashboard/entityData/LegalDeclarationsStep'
 import { LegalIdentityStep } from '@/components/dashboard/entityData/LegalIdentityStep'
-import { QuotationStatusStep } from '@/components/dashboard/entityData/QuotationStatusStep'
 import { RejectedStep } from '@/components/dashboard/entityData/RejectedStep'
 import { ScopeOfActivityStep } from '@/components/dashboard/entityData/ScopeOfActivityStep'
 import { SpecificationQuestionsStep } from '@/components/dashboard/entityData/SpecificationQuestionsStep'
@@ -23,6 +22,8 @@ interface EntityDataFormProps {
   onSelectedStandardsChange?: (standards: StandardKey[]) => void
   selectedCodes?: Record<string, string[]>
   onSelectedCodesChange?: (codes: Record<string, string[]>) => void
+  onEditRejected?: () => void
+  onOpenFeedback?: () => void
 }
 
 interface EntityDataSectionsStepProps {
@@ -67,6 +68,8 @@ export function EntityDataForm({
   onSelectedStandardsChange,
   selectedCodes = {},
   onSelectedCodesChange,
+  onEditRejected,
+  onOpenFeedback,
 }: EntityDataFormProps) {
   switch (viewTab) {
     case 'field':
@@ -89,9 +92,12 @@ export function EntityDataForm({
     case 'underReview':
       return <UnderReviewStep />
     case 'rejected':
-      return <RejectedStep />
-    case 'quotation':
-      return <QuotationStatusStep />
+      return (
+        <RejectedStep
+          onEditAndResubmit={onEditRejected}
+          onOpenFeedback={onOpenFeedback}
+        />
+      )
     case 'entityData':
     default:
       return (

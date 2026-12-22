@@ -1,8 +1,9 @@
-import { useState, useEffect, type FormEvent, type ChangeEvent } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCountryCallingCode } from 'libphonenumber-js'
 import { Button } from '@/components/ui/Button'
-import { getCountryOptions } from '@/lib/countries'
+import { useIpLocation } from '@/hooks/useIpLocation'
+import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { isValidPhoneNumber } from '@/lib/validators'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
@@ -83,6 +84,8 @@ export function PersonnelProfileForm({
 
   const localDate = toIsoDate(new Date())
   const initialPhone = parsePersonPhone(person?.phone)
+  const ipLocation = useIpLocation()
+  const ipPhoneAppliedRef = useRef(false)
 
   const [form, setForm] = useState<PersonnelFormState>({
     name: person?.name ?? '',
@@ -109,6 +112,20 @@ export function PersonnelProfileForm({
     authorizedScope: person?.authorizedScope ?? '',
     expiryDate: person?.expiryDate ? person.expiryDate.split('T')[0] : '',
   })
+
+  useEffect(() => {
+    if (ipPhoneAppliedRef.current || person?.phone || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((country) => country.code === detected)) return
+    ipPhoneAppliedRef.current = true
+    setForm((prev) => ({
+      ...prev,
+      phoneCountryCode: prev.phone ? prev.phoneCountryCode : detected,
+      baseCountry: prev.baseCountry || (!person ? detected : prev.baseCountry),
+      baseCity: prev.baseCity || (!person && ipLocation.city ? ipLocation.city : prev.baseCity),
+      country: prev.country || (!person ? detected : prev.country),
+    }))
+  }, [ipLocation, person])
 
   useEffect(() => {
     if (!person) return

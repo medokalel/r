@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { SelectField } from '@/components/ui/Select'
@@ -6,11 +6,24 @@ import { IcascoFileDropzone } from '@/components/cab/auditPlanning/shared'
 import type { AttendeeRecord } from '@/lib/api/cabAuditPlanningApi'
 import { cn } from '@/lib/utils'
 
+export interface SuggestedAttendee {
+  name: string
+  position: string
+  organization: AttendeeRecord['organization']
+  attendedRemotely?: boolean
+  signatureMode?: AttendeeRecord['signatureMode']
+  signatureValue?: string
+}
+
 interface AttendanceSignaturePanelProps {
   title: string
   attendees: AttendeeRecord[]
   onAddAttendee: (attendee: AttendeeRecord) => void
+  onAddAttendees?: (attendees: AttendeeRecord[]) => void
   onRemoveAttendee: (id: string) => void
+  suggestedAttendees?: SuggestedAttendee[]
+  importAttendees?: SuggestedAttendee[]
+  importLabel?: string
 }
 
 /** Stored organization values stay English; labels map to locale keys. */
@@ -24,9 +37,14 @@ export function AttendanceSignaturePanel({
   title,
   attendees,
   onAddAttendee,
+  onAddAttendees,
   onRemoveAttendee,
+  suggestedAttendees = [],
+  importAttendees = [],
+  importLabel,
 }: AttendanceSignaturePanelProps) {
   const { t } = useTranslation()
+  const datalistId = useId()
   const [name, setName] = useState('')
   const [position, setPosition] = useState('')
   const [organization, setOrganization] = useState<AttendeeRecord['organization']>('Client')
@@ -36,6 +54,62 @@ export function AttendanceSignaturePanel({
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [capturedSignature, setCapturedSignature] = useState('')
   const [hasDrawn, setHasDrawn] = useState(false)
+
+  const existingNames = useMemo(
+    () => new Set(attendees.map((a) => a.name.trim().toLowerCase())),
+    [attendees],
+  )
+
+  const remainingSuggestions = useMemo(() => {
+    const seen = new Set<string>()
+    const result: SuggestedAttendee[] = []
+    for (const item of suggestedAttendees) {
+      const normalized = item.name.trim().toLowerCase()
+      if (!normalized || existingNames.has(normalized) || seen.has(normalized)) continue
+      seen.add(normalized)
+      result.push(item)
+    }
+    return result
+  }, [existingNames, suggestedAttendees])
+
+  const remainingImports = useMemo(
+    () =>
+      importAttendees.filter((item) => {
+        const normalized = item.name.trim().toLowerCase()
+        return Boolean(normalized) && !existingNames.has(normalized)
+      }),
+    [existingNames, importAttendees],
+  )
+
+  const applySuggestionToForm = (item: SuggestedAttendee) => {
+    setName(item.name)
+    setPosition(item.position || '')
+    setOrganization(item.organization)
+    setAttendedRemotely(Boolean(item.attendedRemotely))
+    if (item.signatureValue) {
+      setCapturedSignature(item.signatureValue)
+      if (item.signatureMode) setSignatureMode(item.signatureMode)
+    }
+  }
+
+  const quickAddAttendees = (items: SuggestedAttendee[]) => {
+    if (items.length === 0) return
+    const now = Date.now()
+    const records: AttendeeRecord[] = items.map((item, index) => ({
+      id: `att-${now}-${index}`,
+      name: item.name.trim(),
+      position: item.position.trim(),
+      organization: item.organization,
+      attendedRemotely: Boolean(item.attendedRemotely),
+      signatureMode: item.signatureMode,
+      signatureValue: item.signatureValue,
+    }))
+    if (onAddAttendees) {
+      onAddAttendees(records)
+    } else {
+      records.forEach((record) => onAddAttendee(record))
+    }
+  }
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const isDrawingRef = useRef(false)
@@ -145,9 +219,32 @@ export function AttendanceSignaturePanel({
 
   return (
     <section className="space-y-4 rounded-[12px] border border-[#ececec] bg-white p-5 shadow-none">
-      <div>
-        <h3 className="text-[15px] font-bold text-neutral-900">{title}</h3>
-        <p className="mt-0.5 text-[12px] text-neutral-500">{t('execution.attendance.description')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-[15px] font-bold text-neutral-900">{title}</h3>
+          <p className="mt-0.5 text-[12px] text-neutral-500">{t('execution.attendance.description')}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {remainingImports.length > 0 && (
+            <button
+              type="button"
+              onClick={() => quickAddAttendees(remainingImports)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#1236a3] px-3.5 text-[12px] font-semibold text-white transition hover:bg-[#0e2a80]"
+            >
+              + {importLabel ?? t('execution.attendance.importFromOpening')} ({remainingImports.length})
+            </button>
+          )}
+          {remainingImports.length === 0 && remainingSuggestions.length > 1 && (
+            <button
+              type="button"
+              onClick={() => quickAddAttendees(remainingSuggestions)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#1236a3] bg-[#f3f6fd] px-3.5 text-[12px] font-semibold text-[#1236a3] transition hover:bg-[#e8edfc]"
+            >
+              + {t('execution.attendance.addAllKnown')} ({remainingSuggestions.length})
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Recorded Attendees */}
@@ -216,6 +313,43 @@ export function AttendanceSignaturePanel({
       >
         <h4 className="text-[14px] font-bold text-neutral-900">{t('execution.attendance.addTitle')}</h4>
 
+        {remainingSuggestions.length > 0 && (
+          <div className="space-y-2 rounded-[8px] border border-[#dbe4f7] bg-white p-3">
+            <p className="text-[11px] font-semibold text-neutral-600">
+              {t('execution.attendance.quickPickTitle')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {remainingSuggestions.map((person) => (
+                <div
+                  key={`${person.organization}-${person.name}`}
+                  className="inline-flex items-center overflow-hidden rounded-[8px] border border-[#c7d7fa] bg-[#f3f6fd] text-[12px]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => applySuggestionToForm(person)}
+                    className="px-2.5 py-1 text-start font-medium text-[#1236a3] transition hover:bg-[#e8edfc]"
+                    title={t('execution.attendance.fillForm')}
+                  >
+                    <span className="font-semibold">{person.name}</span>
+                    {person.position ? (
+                      <span className="ms-1 text-[11px] text-neutral-500">· {person.position}</span>
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => quickAddAttendees([person])}
+                    className="border-s border-[#c7d7fa] bg-[#1236a3] px-2 py-1 font-bold text-white transition hover:bg-[#0e2a80]"
+                    aria-label={`${t('execution.attendance.add')} ${person.name}`}
+                    title={t('execution.attendance.add')}
+                  >
+                    +
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
@@ -223,26 +357,36 @@ export function AttendanceSignaturePanel({
             </label>
             <input
               type="text"
+              list={datalistId}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value
+                setName(val)
+                const matched = suggestedAttendees.find(
+                  (item) => item.name.trim().toLowerCase() === val.trim().toLowerCase(),
+                )
+                if (matched) {
+                  if (!position.trim() && matched.position) setPosition(matched.position)
+                  setOrganization(matched.organization)
+                }
+              }}
               required
               className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:border-[#1236a3] focus:outline-none"
             />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.attendance.position')}</label>
-            <input
-              type="text"
-              value={position}
-              onChange={(e) => setPosition(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:border-[#1236a3] focus:outline-none"
-            />
+            {suggestedAttendees.length > 0 && (
+              <datalist id={datalistId}>
+                {suggestedAttendees.map((item) => (
+                  <option key={`${item.organization}-${item.name}`} value={item.name}>
+                    {item.position}
+                  </option>
+                ))}
+              </datalist>
+            )}
           </div>
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
-              {t('execution.attendance.party')}
+              {t('execution.attendance.position')}
             </label>
             <SelectField
               value={organization}
@@ -252,6 +396,16 @@ export function AttendanceSignaturePanel({
                 label: t(`execution.attendance.parties.${ORG_LABEL_KEYS[org]}`),
               }))}
               className="h-10"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.attendance.organization')}</label>
+            <input
+              type="text"
+              value={position}
+              onChange={(e) => setPosition(e.target.value)}
+              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:border-[#1236a3] focus:outline-none"
             />
           </div>
         </div>

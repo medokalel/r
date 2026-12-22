@@ -70,6 +70,8 @@ export interface ProfileFormValues {
   location: LatLng | null
   // Step 2 – national address (separate certificate-backed address, distinct from the general address above)
   nationalAddress: NationalAddressFormValues
+  // Step 3 – whether the organization has branches
+  hasBranches: 'yes' | 'no'
 }
 
 export const EMPTY_PROFILE_FORM: ProfileFormValues = {
@@ -99,6 +101,7 @@ export const EMPTY_PROFILE_FORM: ProfileFormValues = {
   googleMapUrl: '',
   location: null,
   nationalAddress: EMPTY_NATIONAL_ADDRESS,
+  hasBranches: 'no',
 }
 
 export interface BranchFormValues {

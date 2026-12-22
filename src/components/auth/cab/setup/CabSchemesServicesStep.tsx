@@ -32,8 +32,14 @@ export function CabSchemesServicesStep({ form, onPatchSetup }: CabSetupStepProps
     [t]
   )
   const marketOptions = useMemo(
-    () => SERVICE_MARKET_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
-    [t]
+    () => {
+      const options = SERVICE_MARKET_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))
+      // keep a saved value that is not in the list (free text from an older save) instead of showing nothing
+      return primaryServiceMarket && !options.some((o) => o.value === primaryServiceMarket)
+        ? [...options, { value: primaryServiceMarket, label: primaryServiceMarket }]
+        : options
+    },
+    [t, primaryServiceMarket]
   )
 
   const toggleScheme = (value: string) => {
@@ -94,7 +100,7 @@ export function CabSchemesServicesStep({ form, onPatchSetup }: CabSetupStepProps
           <button
             type="button"
             onClick={() => onPatchSetup({ customSchemes: [...customSchemes, createCustomScheme()] })}
-            className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-white px-3.5 text-[13px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
           >
             {t('cab.setup.schemes.addCustomScheme')}
           </button>

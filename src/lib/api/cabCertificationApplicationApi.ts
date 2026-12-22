@@ -1,15 +1,46 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { listAllCabAuditClients } from '@/lib/api/clientRegistrationApi'
 import type {
   ApplicationResponse,
   DraftApplicationRequest,
 } from '@/lib/api/certificationApplicationApi'
 
 export interface CabCertificationApplication extends ApplicationResponse {
+  clientName?: string | null
+  organizationName?: string | null
   organization?: {
     id: string
     name: string
     city?: string | null
   }
+  client?: {
+    id?: string
+    name?: string | null
+    tradeName?: string | null
+  }
+}
+
+export function extractApplicationClientName(
+  item?: CabCertificationApplication | null,
+): string {
+  if (!item) return ''
+  const candidates = [
+    item.organization?.name,
+    item.legalInfo?.organizationName,
+    item.declarationInfo?.certificateNameEn,
+    item.declarationInfo?.certificateNameAr,
+    item.clientName,
+    item.organizationName,
+    item.client?.name,
+    item.client?.tradeName,
+    item.branches?.[0]?.branchName,
+    item.legalInfo?.representativeName,
+  ]
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim()
+    if (trimmed && trimmed !== '—') return trimmed
+  }
+  return ''
 }
 
 const clientApplicationsPath = (clientId: string) =>
@@ -32,13 +63,69 @@ export function listCabCertificationApplications(): Promise<
   }
   if (listInFlight) return listInFlight
 
-  listInFlight = authorizedRequest<CabCertificationApplication[]>(
-    '/cab/certification-applications',
-  )
-    .then((data) => {
-      listCached = { at: Date.now(), data }
-      return data
+  listInFlight = (async () => {
+    const raw = await authorizedRequest<
+      CabCertificationApplication[] | { items?: CabCertificationApplication[]; applications?: CabCertificationApplication[] }
+    >('/cab/certification-applications')
+    const rows: CabCertificationApplication[] = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.items)
+        ? raw.items
+        : Array.isArray(raw?.applications)
+          ? raw.applications
+          : []
+
+    const clientsPromise = listAllCabAuditClients().catch(() => [])
+
+    const hydrated = await Promise.all(
+      rows.map(async (item) => {
+        const hasName = Boolean(extractApplicationClientName(item))
+        const hasCerts = Boolean(item.certificates && item.certificates.length > 0)
+        if (hasName && hasCerts) return item
+        try {
+          const full = await getCabCertificationApplication(item.id)
+          return {
+            ...item,
+            ...full,
+            organization: full.organization ?? item.organization,
+            legalInfo: full.legalInfo ?? item.legalInfo,
+            declarationInfo: full.declarationInfo ?? item.declarationInfo,
+            branches: full.branches?.length ? full.branches : item.branches,
+            certificates: full.certificates?.length ? full.certificates : item.certificates,
+          }
+        } catch {
+          return item
+        }
+      })
+    )
+
+    const clients = await clientsPromise
+    const clientNameById = new Map(
+      clients.map((c) => [c.id, (c.name || c.tradeName || '').trim()])
+    )
+
+    const enriched = hydrated.map((item) => {
+      const existingName = extractApplicationClientName(item)
+      const orgId = item.organization?.id ?? item.organizationId ?? ''
+      const fallbackClientName = orgId ? clientNameById.get(orgId) : ''
+      const resolvedName = existingName || fallbackClientName || ''
+      if (resolvedName && !item.organization?.name?.trim()) {
+        return {
+          ...item,
+          clientName: resolvedName,
+          organization: {
+            id: orgId,
+            name: resolvedName,
+            city: item.organization?.city ?? null,
+          },
+        }
+      }
+      return item
     })
+
+    listCached = { at: Date.now(), data: enriched }
+    return enriched
+  })()
     .catch((error) => {
       if (listCached) return listCached.data
       throw error
@@ -161,10 +248,7 @@ export async function loadCabApplicationOverlay(
     return {
       application,
       clientId: clientIdOf(application),
-      clientName:
-        application.organization?.name ||
-        application.legalInfo?.organizationName ||
-        '',
+      clientName: extractApplicationClientName(application),
       standards: (application.certificates ?? [])
         .map(
           (certificate) =>

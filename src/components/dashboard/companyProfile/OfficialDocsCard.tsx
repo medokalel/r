@@ -14,67 +14,41 @@ import {
   type UploadedDocumentFile,
 } from '@/components/dashboard/DocumentUploadField'
 import { SectionTitle } from '@/components/dashboard/SectionTitle'
-import { formatFileSize } from '@/lib/files'
-import { getUserErrorMessage } from '@/lib/errorMessages'
-import { ApiError } from '@/lib/api/client'
-import { fileUploadRejection } from '@/lib/fileUpload'
-import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
-import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
+import { formatFileSize, formatUploadedFileName, rememberUploadedFileName } from '@/lib/files'
 import {
   uploadOrganizationDocument,
   deleteOrganizationDocument,
   type OrgDocument,
   type OrgDocumentType,
 } from '@/lib/api/organizationProfileApi'
-import {
-  DOC_ACCEPT,
-  DOC_TYPE_BY_KEY,
-  DOC_UPLOAD_LIMITS,
-  profileCardClassName,
-} from './constants'
+import { DOC_ACCEPT, DOC_MAX_BYTES, DOC_TYPE_BY_KEY, profileCardClassName } from './constants'
 import { CardHeader } from './Primitives'
 import { useProfileForm } from './ProfileFormContext'
 
-/**
- * Upload and delete one organization document. Upload state is keyed by
- * document type, so the field that is working shows the spinner and its own
- * message while the other fields stay usable.
- */
-export function useDocumentActions() {
+export function useDocumentActions(onBusyChange?: (busy: boolean) => void) {
   const { t } = useTranslation()
   const { refreshDocuments, notify, handleApiError } = useProfileForm()
-  const [removing, setRemoving] = useState(false)
-  const uploadState = useUploadState<OrgDocumentType>()
-  const rejectionMessage = useUploadRejectionMessage()
 
   const upload = async (documentType: OrgDocumentType, file: File) => {
-    // Same limits the API enforces, checked before the request leaves
-    const rejection = fileUploadRejection(file, DOC_UPLOAD_LIMITS)
-    if (rejection) {
-      uploadState.setError(
-        documentType,
-        rejectionMessage(rejection, file, DOC_UPLOAD_LIMITS)
-      )
+    if (file.size > DOC_MAX_BYTES) {
+      notify({ type: 'error', message: t('validation.fileTooLarge', { size: 10 }) })
       return
     }
-    uploadState.dismissError(documentType)
-    await uploadState.run(documentType, async () => {
-      try {
-        await uploadOrganizationDocument(documentType, file)
-        await refreshDocuments()
-        notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          handleApiError(error)
-          return
-        }
-        uploadState.setError(documentType, getUserErrorMessage(error, t))
-      }
-    })
+    onBusyChange?.(true)
+    try {
+      const created = await uploadOrganizationDocument(documentType, file)
+      rememberUploadedFileName(created?.fileUrl || created?.fileName, file.name)
+      await refreshDocuments()
+      notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
+    } catch (error) {
+      handleApiError(error)
+    } finally {
+      onBusyChange?.(false)
+    }
   }
 
   const remove = async (id: string) => {
-    setRemoving(true)
+    onBusyChange?.(true)
     try {
       await deleteOrganizationDocument(id)
       await refreshDocuments()
@@ -82,18 +56,11 @@ export function useDocumentActions() {
     } catch (error) {
       handleApiError(error)
     } finally {
-      setRemoving(false)
+      onBusyChange?.(false)
     }
   }
 
-  return {
-    upload,
-    remove,
-    removing,
-    isUploading: uploadState.isUploading,
-    errors: uploadState.errors,
-    dismissError: uploadState.dismissError,
-  }
+  return { upload, remove }
 }
 
 function toUploadedFile(doc: OrgDocument, locale: string): UploadedDocumentFile {
@@ -112,8 +79,8 @@ function openDocumentUrl(file: UploadedDocumentFile) {
 
 function DocumentTypeField({ docKey, documents }: { docKey: string; documents: OrgDocument[] }) {
   const { t, i18n } = useTranslation()
-  const { upload, remove, removing, isUploading, errors, dismissError } = useDocumentActions()
-  const documentType = DOC_TYPE_BY_KEY[docKey]
+  const [busy, setBusy] = useState(false)
+  const { upload, remove } = useDocumentActions(setBusy)
 
   // Newest first — the API appends new uploads while keeping history
   const files = [...documents].reverse().map((doc) => toUploadedFile(doc, i18n.language))
@@ -123,12 +90,9 @@ function DocumentTypeField({ docKey, documents }: { docKey: string; documents: O
       title={t(`companyProfile.officialDocs.docs.${docKey}`)}
       required
       files={files}
-      busy={removing}
-      uploading={isUploading(documentType)}
-      error={errors[documentType]}
-      onDismissError={() => dismissError(documentType)}
+      busy={busy}
       accept={DOC_ACCEPT}
-      onSelectFile={(file) => upload(documentType, file)}
+      onSelectFile={(file) => upload(DOC_TYPE_BY_KEY[docKey], file)}
       onDeleteFile={remove}
       onOpenFile={openDocumentUrl}
     />
@@ -143,21 +107,21 @@ function OtherDocumentsList({ documents }: { documents: OrgDocument[] }) {
   return (
     <div className="flex flex-col divide-y divide-[#f0f0f0] rounded-[12px] border border-[#ececec] p-3">
       {documents.map((doc) => (
-        <div key={doc.id} className="flex items-center justify-between gap-3 p-4 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <div key={doc.id} className="flex items-center justify-between gap-4 p-4">
+          <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#eef0fb] text-primary">
               <AppIcon icon={DocumentFileIcon} size={20} />
             </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p dir="ltr" className="truncate text-[18px] font-medium leading-[1.6] text-neutral-900">
-                {doc.originalName ?? doc.fileName}
+            <div className="flex flex-col gap-0.5">
+              <p dir="auto" className="text-[18px] font-medium leading-[1.6] text-neutral-900">
+                {formatUploadedFileName(doc.originalName ?? doc.fileName, doc.fileUrl)}
               </p>
               <span dir="ltr" className="text-[12px] font-light text-[#666]">
                 {formatFileSize(doc.fileSize)}
               </span>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label="delete"
@@ -193,8 +157,8 @@ export function OfficialDocsCard() {
   const { t } = useTranslation()
   const addDocRef = useRef<HTMLInputElement>(null)
   const { documents } = useProfileForm()
-  const { upload, isUploading, errors, dismissError } = useDocumentActions()
-  const uploadingOther = isUploading('OTHER')
+  const [uploadingOther, setUploadingOther] = useState(false)
+  const { upload } = useDocumentActions(setUploadingOther)
 
   const documentsOfType = (type: OrgDocumentType) =>
     documents.filter((doc) => doc.documentType === type)
@@ -237,11 +201,7 @@ export function OfficialDocsCard() {
           onClick={() => addDocRef.current?.click()}
           disabled={uploadingOther}
         >
-          {uploadingOther ? (
-            <UploadingStatus />
-          ) : (
-            t('companyProfile.officialDocs.selectFile')
-          )}
+          {uploadingOther ? t('common.loading') : t('companyProfile.officialDocs.selectFile')}
         </Button>
         <input
           ref={addDocRef}
@@ -249,11 +209,6 @@ export function OfficialDocsCard() {
           className="hidden"
           accept={DOC_ACCEPT}
           onChange={onOtherFileSelected}
-        />
-        <UploadErrorBanner
-          message={errors.OTHER}
-          onDismiss={() => dismissError('OTHER')}
-          className="w-full max-w-[520px]"
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { evaluateAgreementGate, type AgreementGate } from '@/lib/api/auditPlanGate'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { valueLabel } from '@/components/cab/auditPlanning/displayValue'
@@ -100,6 +101,32 @@ export function CabAuditExecutionPage() {
     load()
   }, [planId])
 
+  // A report step that was completed while the server refused to close the execution (before the meetings were
+  // sent with it) is retried once when the page opens; a closed execution answers with nothing to do.
+  const closeTried = useRef<string | null>(null)
+  useEffect(() => {
+    if (!plan || !execution?.completedSteps.includes(7) || closeTried.current === plan.id) return
+    closeTried.current = plan.id
+    closeExecution(plan.id, execution).catch((error) => toast.error(getUserErrorMessage(error, t)))
+  }, [plan, execution, t])
+
+  const [agreementGate, setAgreementGate] = useState<AgreementGate | null>(null)
+  useEffect(() => {
+    if (!plan?.organizationId) return
+    let active = true
+    evaluateAgreementGate(plan.organizationId, plan.stage)
+      .then((gate) => active && setAgreementGate(gate))
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [plan?.organizationId, plan?.stage])
+  // Show the live agreement in the preparation step too.
+  useEffect(() => {
+    if (!agreementGate?.active || !execution || execution.preparation.agreementActive) return
+    setExecution({ ...execution, preparation: { ...execution.preparation, agreementActive: true, agreementId: agreementGate.agreement } })
+  }, [agreementGate, execution])
+
   useEffect(() => {
     let active = true
     fetchAuditChecklists()
@@ -139,7 +166,7 @@ export function CabAuditExecutionPage() {
       // and is refused once the client has approved the plan.
       await saveExecutionWorkspace(plan.id, nextExecution)
       const reportClosed = nextExecution.completedSteps.includes(7) && !(previous?.completedSteps ?? []).includes(7)
-      if (reportClosed) await closeExecution(plan.id)
+      if (reportClosed) await closeExecution(plan.id, nextExecution)
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
       return
@@ -216,7 +243,10 @@ export function CabAuditExecutionPage() {
     })
   }
 
-  const startBlockers = execution ? getStartBlockers(execution) : []
+  // The agreement shown in the plan is a snapshot from when the plan was made: check the live one.
+  const startBlockers = (execution ? getStartBlockers(execution) : []).filter(
+    (blocker) => !(blocker.code === 'agreementMissing' && agreementGate?.satisfied),
+  )
 
   /** The checklists for the plan's standards at its stage: the CAB's default, else the library one. */
   const loadMatchedSections = async (current: AuditPlan): Promise<AuditChecklistSection[]> => {
@@ -605,6 +635,7 @@ export function CabAuditExecutionPage() {
                 execution={execution}
                 planNumber={plan.planNumber}
                 reportStatus={plan.stageReport?.status}
+                endsInDecision={plan.stage === 'Stage 2' || plan.stage === 'Special Audit'}
                 totalItems={totalItems}
                 auditedItems={auditedItems}
                 findingsCount={countFindingsRaised(execution)}

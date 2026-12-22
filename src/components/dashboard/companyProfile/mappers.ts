@@ -217,6 +217,7 @@ export function formValuesFromProfile(data: OrganizationProfileData): ProfileFor
     googleMapUrl: address.googleMapUrl ?? '',
     location,
     nationalAddress: nationalAddressFormFrom(profile.nationalAddress),
+    hasBranches: (data.branches?.length ?? 0) > 0 ? 'yes' : 'no',
   }
 }
 

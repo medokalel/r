@@ -22,15 +22,15 @@ export function GoogleMapUrlField({
 }: GoogleMapUrlFieldProps) {
   return (
     <FormField label={label} required={required}>
-      <div className="relative flex items-center">
-        <span className="pointer-events-none absolute start-3">
+      <div className="relative flex w-full items-center">
+        <span className="pointer-events-none absolute start-3 z-10">
           <GoogleMapIcon />
         </span>
         <TextField
           type="url"
           dir="ltr"
           placeholder={placeholder}
-          className="ps-10"
+          className="w-full ps-10"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}

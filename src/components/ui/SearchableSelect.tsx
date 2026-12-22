@@ -97,6 +97,7 @@ export function SearchableSelect({
         id={id}
         disabled={disabled}
         aria-haspopup="listbox"
+        data-empty={selected ? undefined : ''}
         aria-expanded={open}
         onClick={() => {
           if (disabled) return

@@ -13,11 +13,11 @@ import {
   type SsoErrorCode,
 } from '@/lib/sso'
 import {
-  SSO_MOCK_ADMINS,
-  SSO_MOCK_OPTIONS,
   SSO_MOCK_UNVERIFIABLE_WORD,
   buildMockServiceProvider,
   createInitialSsoMockState,
+  getSsoAdmins,
+  getSsoMockOptions,
 } from '@/lib/api/ssoMockData'
 import type {
   SsoConnection,
@@ -91,11 +91,12 @@ function findConnection(id: string): SsoConnection {
 }
 
 function record(connectionId: string, action: string): void {
+  const actorName = getSsoAdmins()[0]?.name ?? 'CAB Admin'
   const event: SsoEvent = {
     id: makeId('sso-event'),
     connectionId,
     action,
-    actorName: SSO_MOCK_ADMINS[0].name,
+    actorName,
     createdAt: new Date().toISOString(),
   }
   state.events = [event, ...state.events].slice(0, MAX_EVENTS)
@@ -120,7 +121,7 @@ function emptyToNull(value: string | null | undefined): string | null {
 
 export async function getSsoOptions(): Promise<SsoOptions> {
   await delay()
-  return clone(SSO_MOCK_OPTIONS)
+  return clone(getSsoMockOptions())
 }
 
 export async function listSsoConnections(): Promise<SsoConnection[]> {
@@ -201,7 +202,7 @@ export async function updateSsoConnection(id: string, patch: SsoConnectionPatch)
     events.push('jit.changed')
   }
   if (patch.breakGlassUserId !== undefined) {
-    next.breakGlassUser = SSO_MOCK_ADMINS.find((admin) => admin.id === patch.breakGlassUserId) ?? null
+    next.breakGlassUser = getSsoAdmins().find((admin) => admin.id === patch.breakGlassUserId) ?? null
   }
 
   if (patch.domains !== undefined) {
@@ -288,7 +289,11 @@ export async function testSsoConnection(id: string): Promise<SsoConnection> {
     status = 'FAILED'
     result = { code: 'SSO_CONNECTION_INCOMPLETE', error: 'The identity provider settings are incomplete.' }
   } else {
-    const admin = current.breakGlassUser ?? SSO_MOCK_ADMINS[0]
+    const admin = current.breakGlassUser ?? getSsoAdmins()[0] ?? {
+      id: 'cab-session-admin',
+      name: 'CAB Admin',
+      email: 'admin@icasco.co',
+    }
     const verifiedDomain = current.domains.find((domain) => domain.verified)
     // The simulated person signs in with an address on the connection's first verified domain.
     const person = {

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { FormField, MultiSelect, Textarea } from '@/components/ui'
@@ -7,16 +7,7 @@ import {
   uploadOrganizationLogo,
   deleteOrganizationLogo,
 } from '@/lib/api/organizationProfileApi'
-import {
-  LOGO_ACCEPT,
-  LOGO_UPLOAD_LIMITS,
-  getLocalizedSectorOptions,
-} from './constants'
-import { fileUploadRejection } from '@/lib/fileUpload'
-import { getUserErrorMessage } from '@/lib/errorMessages'
-import { ApiError } from '@/lib/api/client'
-import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
-import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
+import { LOGO_ACCEPT, LOGO_MAX_BYTES, getLocalizedSectorOptions } from './constants'
 import { useProfileForm } from './ProfileFormContext'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 
@@ -24,37 +15,26 @@ export function ProfileHeaderCard() {
   const { t } = useTranslation()
   const logoInputRef = useRef<HTMLInputElement>(null)
   const { form, update, refreshProfile, notify, handleApiError } = useProfileForm()
-  const logoUpload = useUploadState<'logo'>()
-  const rejectionMessage = useUploadRejectionMessage()
-  const uploadingLogo = logoUpload.isUploading('logo')
+  const [uploadingLogo, setUploadingLogo] = useState(false)
 
   const onLogoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-
-    const rejection = fileUploadRejection(file, LOGO_UPLOAD_LIMITS)
-    if (rejection) {
-      logoUpload.setError(
-        'logo',
-        rejectionMessage(rejection, file, LOGO_UPLOAD_LIMITS)
-      )
+    if (file.size > LOGO_MAX_BYTES) {
+      notify({ type: 'error', message: t('validation.fileTooLarge', { size: 5 }) })
       return
     }
-    logoUpload.dismissError('logo')
-    await logoUpload.run('logo', async () => {
-      try {
-        await uploadOrganizationLogo(file)
-        await refreshProfile()
-        notify({ type: 'success', message: t('companyProfile.messages.logoUploaded') })
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          handleApiError(error)
-          return
-        }
-        logoUpload.setError('logo', getUserErrorMessage(error, t))
-      }
-    })
+    setUploadingLogo(true)
+    try {
+      await uploadOrganizationLogo(file)
+      await refreshProfile()
+      notify({ type: 'success', message: t('companyProfile.messages.logoUploaded') })
+    } catch (error) {
+      handleApiError(error)
+    } finally {
+      setUploadingLogo(false)
+    }
   }
 
   const onDeleteLogo = async () => {
@@ -136,11 +116,7 @@ export function ProfileHeaderCard() {
                   disabled={uploadingLogo}
                   className="z-10 w-[170px] border-[#E6E6E6]"
                 >
-                  {uploadingLogo ? (
-                    <UploadingStatus />
-                  ) : (
-                    t('companyProfile.profileHeader.selectFile')
-                  )}
+                  {uploadingLogo ? t('common.loading') : t('companyProfile.profileHeader.selectFile')}
                 </Button>
               </>
             )}
@@ -150,11 +126,6 @@ export function ProfileHeaderCard() {
               className="hidden"
               accept={LOGO_ACCEPT}
               onChange={onLogoSelected}
-            />
-            <UploadErrorBanner
-              message={logoUpload.errors.logo}
-              onDismiss={() => logoUpload.dismissError('logo')}
-              className="z-10 w-full"
             />
           </div>
         </div>

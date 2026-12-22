@@ -143,7 +143,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
         <button
           type="button"
           onClick={addRecord}
-          className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
         >
           {t('cab.setup.accreditationRecords.addAnother')}
         </button>
@@ -157,32 +157,42 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
     activeRecord.expiryDate <= activeRecord.issueDate
 
   return (
-    <div className="w-full space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-2.5">
         {records.map((record, index) => {
+          const isActive = index === activeIndex
           const incomplete =
             index < recordsToValidate.length && !isAccreditationRecordComplete(record)
           return (
-          <button
-            key={record.id}
-            type="button"
-            onClick={() => setActiveIndex(index)}
-            className={cn(
-              'rounded-full border px-4 py-2 text-body-3-medium transition-colors',
-              index === activeIndex
-                ? 'border-primary bg-primary-subtle text-primary'
-                : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300',
-              incomplete && index !== activeIndex && 'border-warning-400 text-warning-700'
-            )}
-          >
-            {t('cab.setup.accreditationRecords.recordTab', { index: index + 1 })}
-            {incomplete ? ' •' : ''}
-          </button>
-        )})}
+            <button
+              key={record.id}
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              className={cn(
+                'inline-flex h-10 items-center gap-2 rounded-[var(--radius-sm)] border px-4 text-[14px] font-semibold leading-none transition-all',
+                isActive
+                  ? 'border-primary bg-primary text-white shadow-sm'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary/40 hover:bg-primary-subtle hover:text-primary',
+                incomplete && !isActive && 'border-warning-400 text-warning-700'
+              )}
+            >
+              <span>{t('cab.setup.accreditationRecords.recordTab', { index: index + 1 })}</span>
+              {incomplete && (
+                <span
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    isActive ? 'bg-white/85' : 'bg-warning-500'
+                  )}
+                  aria-hidden
+                />
+              )}
+            </button>
+          )
+        })}
         <button
           type="button"
           onClick={addRecord}
-          className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
         >
           {t('cab.setup.accreditationRecords.addAnother')}
         </button>

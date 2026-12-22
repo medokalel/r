@@ -25,11 +25,16 @@ import {
   type OrgBranch,
 } from "@/lib/api/organizationProfileApi";
 import {
+  applyApplicationLocalExtras,
+  clearApplicationLocalExtras,
   formValuesFromApplication,
   payloadFromForm,
   prefillFromOrganization,
   profilePayloadFromForm,
+  saveApplicationLocalExtras,
 } from "@/components/dashboard/entityData/applicationMappers";
+import { listClientQuotations } from "@/lib/api/clientQuotationsApi";
+import { listClientAgreements } from "@/lib/api/cabCertificationAgreementsApi";
 import type { ApplicationFormContextValue } from "@/components/dashboard/entityData/ApplicationFormContext";
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
 import {
@@ -104,9 +109,15 @@ export function useApplicationState(): ApplicationState {
   const update = useCallback(
     <K extends keyof ApplicationFormValues>(key: K, value: ApplicationFormValues[K]) => {
       if (key === 'mobileCountryCode') mobileCodeTouchedRef.current = true
-      setForm((prev) => ({ ...prev, [key]: value }))
+      setForm((prev) => {
+        const next = { ...prev, [key]: value }
+        saveApplicationLocalExtras(applicationId ?? 'draft:client', next, {
+          includeDraftSnapshot: true,
+        })
+        return next
+      })
     },
-    []
+    [applicationId]
   );
 
   const notify = useCallback(
@@ -209,12 +220,17 @@ export function useApplicationState(): ApplicationState {
         const data = await getOrganizationProfile();
         if (cancelled) return;
         orgProfileRef.current = data;
+        if (data.cabName?.trim()) {
+          setForm((prev) => (prev.targetCabName.trim() ? prev : { ...prev, targetCabName: data.cabName!.trim() }));
+        }
         setOrgBranches(data.branches ?? []);
         orgBranchIdsRef.current = (data.branches ?? []).map(
           (branch) => branch.id,
         );
         if (!editingId) {
-          setForm((prev) => prefillFromOrganization(prev, data));
+          setForm((prev) =>
+            applyApplicationLocalExtras("draft:client", prefillFromOrganization(prev, data)),
+          );
         }
       } catch {
         // Prefill is best-effort; the draft can still be saved without it
@@ -224,6 +240,33 @@ export function useApplicationState(): ApplicationState {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Resolve the client's linked CAB name from issued offers or agreements when present
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [quotations, agreements] = await Promise.all([
+          listClientQuotations().catch(() => []),
+          listClientAgreements().catch(() => []),
+        ]);
+        if (cancelled) return;
+        const linkedCab =
+          quotations.find((q) => q.quotation.cabName?.trim())?.quotation.cabName?.trim() ||
+          agreements.find((a) => (a.values.cabName || a.values.cabLegalNameEn)?.trim())?.values.cabName?.trim() ||
+          agreements.find((a) => a.values.cabLegalNameEn?.trim())?.values.cabLegalNameEn?.trim() ||
+          "";
+        if (linkedCab) {
+          setForm((prev) => (prev.targetCabName.trim() ? prev : { ...prev, targetCabName: linkedCab }));
+        }
+      } catch {
+        // Optional discovery
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const updateBranch = useCallback(
@@ -443,11 +486,12 @@ export function useApplicationState(): ApplicationState {
     ],
   );
 
-  // Mirror the shared legal-identity fields back to the company profile on Next.
-  // Best-effort — a profile-save failure never blocks the application draft.
+  // Mirror the shared legal-identity fields back to the company profile on Next,
+  // ONLY while the organization profile is still a draft (never downgrade a completed profile back to DRAFT).
   const syncOrganizationProfile = useCallback(async () => {
     const snapshot = orgProfileRef.current;
     if (!snapshot) return;
+    if (snapshot.status && snapshot.status.toUpperCase() !== "DRAFT") return;
     const payload = profilePayloadFromForm(form, snapshot);
     try {
       const updated = await saveOrganizationProfile(payload);
@@ -463,22 +507,25 @@ export function useApplicationState(): ApplicationState {
   }, [form]);
 
   const saveDraft = useCallback(async (): Promise<boolean> => {
-    // Submitted applications can be browsed but no longer edited
-    if (status !== "DRAFT") return true;
+    // Submitted applications (except DRAFT or REJECTED being resubmitted) can be browsed but no longer edited
+    if (status !== "DRAFT" && status !== "REJECTED") return true;
     setSaving(true);
     setNotification(null);
     try {
       await waitForPendingBranchSaves();
       const payload = payloadFromForm(form, t);
       let id = applicationId;
-      if (id) {
+      if (id && status === "DRAFT") {
         await updateDraftApplication(id, payload);
       } else {
         const created = await createDraftApplication(payload);
         id = created.id;
         setApplicationId(id);
+        setStatus("DRAFT");
         setSearchParams({ id }, { replace: true });
+        clearApplicationLocalExtras("draft:client");
       }
+      if (id) saveApplicationLocalExtras(id, form);
       await syncOrganizationProfile();
       setNotification({
         type: "success",
@@ -503,21 +550,24 @@ export function useApplicationState(): ApplicationState {
   ]);
 
   const submit = useCallback(async (): Promise<boolean> => {
-    if (status !== "DRAFT") return true;
+    if (status !== "DRAFT" && status !== "REJECTED") return true;
     setSubmitting(true);
     setNotification(null);
     try {
       await waitForPendingBranchSaves();
       const payload = payloadFromForm(form, t);
       let id = applicationId;
-      if (id) {
+      if (id && status === "DRAFT") {
         await updateDraftApplication(id, payload);
       } else {
         const created = await createDraftApplication(payload);
         id = created.id;
         setApplicationId(id);
+        setStatus("DRAFT");
         setSearchParams({ id }, { replace: true });
+        clearApplicationLocalExtras("draft:client");
       }
+      if (id) saveApplicationLocalExtras(id, form);
       const result = await submitApplication(id);
       setStatus(result.status);
       setOrderNumber(result.orderNumber);
@@ -543,6 +593,22 @@ export function useApplicationState(): ApplicationState {
     t,
     waitForPendingBranchSaves,
   ]);
+
+  // Persist local extras & readiness selections immediately so browser refresh never loses answers
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (loading) return;
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      if (!searchParams.get("id")) {
+        setForm((prev) => applyApplicationLocalExtras("draft:client", prev));
+      }
+      return;
+    }
+    saveApplicationLocalExtras(applicationId ?? "draft:client", form, {
+      includeDraftSnapshot: status === "DRAFT",
+    });
+  }, [applicationId, form, loading, searchParams, status]);
 
   const contextValue = useMemo<ApplicationFormContextValue>(
     () => ({

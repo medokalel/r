@@ -1,3 +1,4 @@
+import { DisabledNextGuard } from '@/components/ui/DisabledNextGuard'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
@@ -58,6 +59,7 @@ export function DashboardFooter({
         >
           {t('common.back')}
         </Button>
+        <DisabledNextGuard disabled={nextDisabled}>
         <Button
           variant="primary"
           disabled={nextDisabled}
@@ -66,6 +68,7 @@ export function DashboardFooter({
         >
           {nextLabel ?? t('common.next')}
         </Button>
+        </DisabledNextGuard>
       </div>
     </footer>
   )

@@ -7,6 +7,8 @@ import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { getAuthSession, clearAuthSession } from '@/lib/authStorage'
+import { getCabProfile } from '@/lib/api/cabApi'
+import { ROUTES } from '@/lib/routes'
 import { clearPendingRegistration } from '@/lib/pendingRegistrationStorage'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
@@ -63,7 +65,20 @@ export function CabHeader({
     year: 'numeric',
   }).format(now)
 
-  const userName = session?.user?.email ?? ''
+  const [cabName, setCabName] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    getCabProfile()
+      .then(({ cab }) => {
+        if (!cancelled) setCabName(cab?.tradingBrandName?.trim() || cab?.legalEntityName?.trim() || '')
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const userName = cabName || session?.organization?.name || session?.user?.email || ''
+  const openProfile = () => navigate(ROUTES.cabCompanyProfile)
   const roleName = session?.role?.name ?? ''
 
   return (
@@ -132,14 +147,14 @@ export function CabHeader({
 
         <div className="flex items-center gap-6">
           {/* Name + role — desktop only */}
-          <div className="hidden text-end min-[924px]:block">
+          <button type="button" onClick={openProfile} className="hidden text-end min-[924px]:block">
             <p className="text-body-3-medium text-neutral-900">{userName}</p>
             {roleName && (
               <p className="text-body-3 text-neutral-600" dir="ltr">
                 {roleName}
               </p>
             )}
-          </div>
+          </button>
 
           {/* Avatar — tapping it on mobile opens name/role/logout */}
           <div className="relative">
@@ -160,12 +175,14 @@ export function CabHeader({
                   aria-hidden
                 />
                 <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-[#ececec] bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
+                  <button type="button" onClick={openProfile} className="block w-full text-start">
                   <p className="truncate text-body-3-medium text-neutral-900">{userName}</p>
                   {roleName && (
                     <p className="truncate text-body-3 text-neutral-600" dir="ltr">
                       {roleName}
                     </p>
                   )}
+                  </button>
                   <button
                     type="button"
                     onClick={handleLogout}

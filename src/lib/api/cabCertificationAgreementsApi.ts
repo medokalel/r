@@ -1,5 +1,6 @@
 ﻿import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { DEFAULT_AGREEMENT_SECTIONS, type AgreementSection } from '@/lib/api/cabAgreementTermsApi'
+import { listApplications } from '@/lib/api/certificationApplicationApi'
 
 export type CertificationAgreementStatus =
   | 'draft'
@@ -220,6 +221,45 @@ function buildFallbackEvents(dto: CertificationAgreementDto): AgreementEvent[] {
   return events
 }
 
+const AGREEMENT_SEGMENT_STANDARDS: Record<string, string> = {
+  QMS: 'ISO 9001',
+  EMS: 'ISO 14001',
+  OHSMS: 'ISO 45001',
+  FSMS: 'ISO 22000',
+  ISMS: 'ISO/IEC 27001',
+  ENMS: 'ISO 50001',
+  BCMS: 'ISO 22301',
+  MDQMS: 'ISO 13485',
+}
+
+function deriveAgreementStandards(dto: CertificationAgreementDto): string[] {
+  const existing = Array.isArray(dto.values?.standards)
+    ? dto.values.standards.map((s) => s?.trim()).filter((s): s is string => Boolean(s && s !== '—'))
+    : []
+  if (existing.length > 0) return existing
+
+  const sources = [
+    dto.values?.applicationNumber,
+    dto.values?.offerNumber,
+    dto.values?.offerRef,
+    dto.values?.agreementNumber,
+    dto.reference,
+  ]
+  const matched: string[] = []
+  for (const src of sources) {
+    if (!src) continue
+    for (const seg of src.toUpperCase().split(/[-_\s/]+/)) {
+      const std = AGREEMENT_SEGMENT_STANDARDS[seg]
+      if (std && !matched.includes(std)) matched.push(std)
+    }
+  }
+  if (matched.length > 0) return matched
+
+  const scopeText = `${dto.values?.scopeEn ?? ''} ${dto.values?.scopeAr ?? ''}`
+  const isoMatches = [...scopeText.matchAll(/\bISO(?:\/IEC)?\s*\d{4,5}(?::\d{4})?\b/gi)]
+  return [...new Set(isoMatches.map((m) => m[0].toUpperCase().replace(/\s+/g, ' ')))]
+}
+
 function fromDto(dto: CertificationAgreementDto): CertificationAgreement {
   const signature = (record?: SignatureDto): AgreementSignRecord | undefined =>
     record ? { ...record, signedAt: formatDateTime(record.signedAt) } : undefined
@@ -230,7 +270,7 @@ function fromDto(dto: CertificationAgreementDto): CertificationAgreement {
     status: normalizeStatus(dto.status),
     values: {
       ...dto.values,
-      standards: Array.isArray(dto.values?.standards) ? dto.values.standards : [],
+      standards: deriveAgreementStandards(dto),
     },
     sections: Array.isArray(dto.sections) ? dto.sections : [],
     events,
@@ -283,7 +323,33 @@ const clientPath = '/client/certification-agreements'
 
 export async function listClientAgreements(): Promise<CertificationAgreement[]> {
   const items = await authorizedRequest<CertificationAgreementDto[]>(clientPath)
-  return items.map(fromDto)
+  const mapped = items.map(fromDto)
+  if (mapped.every((item) => item.values.standards.length > 0)) return mapped
+
+  const applications = await listApplications().catch(() => [])
+  const fallbackStandards = [
+    ...new Set(
+      applications.flatMap((app) =>
+        (app.certificates ?? [])
+          .map((c) => c.certificateName || c.certificateCode || '')
+          .filter(Boolean),
+      ),
+    ),
+  ]
+
+  return mapped.map((item) => {
+    if (item.values.standards.length > 0) return item
+    const appMatch = applications.find(
+      (app) => app.orderNumber && app.orderNumber === item.values.applicationNumber,
+    )
+    const appStds = (appMatch?.certificates ?? [])
+      .map((c) => c.certificateName || c.certificateCode || '')
+      .filter(Boolean)
+    const resolved = appStds.length > 0 ? appStds : fallbackStandards
+    return resolved.length > 0
+      ? { ...item, values: { ...item.values, standards: resolved } }
+      : item
+  })
 }
 
 export const getClientAgreement = (id: string) => request(`${clientPath}/${encodeURIComponent(id)}`)

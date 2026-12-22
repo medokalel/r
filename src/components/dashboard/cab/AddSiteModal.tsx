@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/Button'
@@ -6,7 +6,8 @@ import { FormField, SelectField, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { PhoneInputRow } from '@/components/auth/CountryCodeSelect'
 import { MailIcon, PhoneIcon } from '@/components/icons'
-import type { CountryCode } from '@/lib/countries'
+import { getCountryOptions, type CountryCode } from '@/lib/countries'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import { useFieldValidation } from '@/hooks/useFieldValidation'
 import { isValidEmailFormat, isValidPhoneNumber } from '@/lib/validators'
 import { SITE_TYPE_OPTIONS, SITE_ACTIVITY_OPTIONS } from '@/lib/api/applicationDraftApi'
@@ -33,7 +34,22 @@ const emptyState = {
 export function AddSiteModal({ open, onOpenChange, onAdd }: AddSiteModalProps) {
   const { t } = useTranslation()
   const [form, setForm] = useState(emptyState)
-  const [contactCountryCode, setContactCountryCode] = useState<CountryCode>('EG')
+  const ipLocation = useIpLocation()
+  const detectedCountry: CountryCode =
+    ipLocation?.countryCode &&
+    getCountryOptions('en').some((c) => c.code === ipLocation.countryCode)
+      ? (ipLocation.countryCode as CountryCode)
+      : 'SA'
+  const [contactCountryCode, setContactCountryCode] = useState<CountryCode>(detectedCountry)
+  const ipAppliedRef = useRef(false)
+
+  useEffect(() => {
+    if (ipAppliedRef.current || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    ipAppliedRef.current = true
+    if (!form.contactPhone) setContactCountryCode(detected)
+  }, [ipLocation, form.contactPhone])
 
   const patch = (f: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...f }))
 
@@ -58,7 +74,7 @@ export function AddSiteModal({ open, onOpenChange, onAdd }: AddSiteModalProps) {
 
   const reset = () => {
     setForm(emptyState)
-    setContactCountryCode('EG')
+    setContactCountryCode(detectedCountry)
   }
 
   const handleAdd = () => {

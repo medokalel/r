@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils'
  * page renders the exact same badge instead of redefining the color map.
  */
 const LIFECYCLE_STATUS_STYLES: Record<CertificationLifecycleStatus, string> = {
-  active: 'bg-[#eafaf1] text-[#16a34a]',
-  upcoming: 'bg-[#e8edfc] text-primary',
+  issued: 'bg-[#eafaf1] text-[#16a34a]',
   suspended: 'bg-[#fff7ed] text-[#ea580c]',
-  expired: 'bg-[#fef2f2] text-[#dc2626]',
+  withdrawn: 'bg-[#fef2f2] text-[#dc2626]',
+  scopeChange: 'bg-[#e8edfc] text-primary',
+  siteChange: 'bg-[#e8edfc] text-primary',
 }
 
 interface CertificationLifecycleBadgeProps {

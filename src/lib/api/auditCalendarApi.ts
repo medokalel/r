@@ -1,3 +1,5 @@
+import { fetchAuditPlans, type AuditPlanStatus } from '@/lib/api/cabAuditPlanningApi'
+
 export type AuditCalendarStatus =
   | 'planned'
   | 'inProgress'
@@ -8,7 +10,7 @@ export type AuditCalendarStatus =
 
 export interface AuditCalendarEntry {
   id: string
-  /** ISO date (YYYY-MM-DD), local to the calendar's mock "today" of 2025-01-18. */
+  /** ISO date (YYYY-MM-DD). */
   date: string
   clientName: string
   standard: string
@@ -18,80 +20,37 @@ export interface AuditCalendarEntry {
   status: AuditCalendarStatus
 }
 
-// TODO: replace with a real lookup once the backend exposes a scheduled-audits endpoint
-const MOCK_AUDIT_ENTRIES: AuditCalendarEntry[] = [
-  {
-    id: '1',
-    date: '2025-01-18',
-    clientName: 'GreenLeaf Pvt.',
-    standard: 'ISO 45001:2015',
-    auditType: 'Surveillance Audit - 1',
-    auditTeam: ['AK', 'JD'],
-    timeRange: '10:00 AM - 01:00 PM',
-    status: 'inProgress',
-  },
-  {
-    id: '2',
-    date: '2025-01-18',
-    clientName: 'GreenLeaf Pvt.',
-    standard: 'ISO 45001:2015',
-    auditType: 'Surveillance Audit - 1',
-    auditTeam: ['AK', 'JD'],
-    timeRange: '10:00 AM - 01:00 PM',
-    status: 'planned',
-  },
-  {
-    id: '3',
-    date: '2025-01-18',
-    clientName: 'GreenLeaf Pvt.',
-    standard: 'ISO 45001:2015',
-    auditType: 'Surveillance Audit - 1',
-    auditTeam: ['AK', 'JD'],
-    timeRange: '10:00 AM - 01:00 PM',
-    status: 'reportFinalization',
-  },
-  {
-    id: '4',
-    date: '2025-01-18',
-    clientName: 'GreenLeaf Pvt.',
-    standard: 'ISO 45001:2015',
-    auditType: 'Surveillance Audit - 1',
-    auditTeam: ['AK', 'JD'],
-    timeRange: '10:00 AM - 01:00 PM',
-    status: 'inProgress',
-  },
-  {
-    id: '5',
-    date: '2025-01-18',
-    clientName: 'GreenLeaf Pvt.',
-    standard: 'ISO 45001:2015',
-    auditType: 'Surveillance Audit - 1',
-    auditTeam: ['AK', 'JD'],
-    timeRange: '10:00 AM - 01:00 PM',
-    status: 'reportFinalization',
-  },
-  {
-    id: '6',
-    date: '2025-01-10',
-    clientName: 'Acme Industries',
-    standard: 'ISO 9001:2015',
-    auditType: 'Stage 2 Audit',
-    auditTeam: ['RM'],
-    timeRange: '09:00 AM - 12:00 PM',
-    status: 'completed',
-  },
-  {
-    id: '7',
-    date: '2025-01-24',
-    clientName: 'BuildWell Constructions',
-    standard: 'ISO 14001:2015',
-    auditType: 'Stage 1 Audit',
-    auditTeam: ['PN', 'AK'],
-    timeRange: '01:00 PM - 04:00 PM',
-    status: 'postponed',
-  },
-]
+const STATUS_BY_PLAN: Record<AuditPlanStatus, AuditCalendarStatus> = {
+  Draft: 'planned',
+  Planned: 'planned',
+  Approved: 'planned',
+  'In progress': 'inProgress',
+  'Under review': 'reportFinalization',
+  Completed: 'completed',
+}
 
-export function getAuditCalendarEntries(): Promise<AuditCalendarEntry[]> {
-  return new Promise((resolve) => setTimeout(() => resolve(MOCK_AUDIT_ENTRIES), 300))
+const iso = (d: Date) => d.toISOString().slice(0, 10)
+
+/** One calendar entry per audit day, built from the CAB's real audit plans. */
+export async function getAuditCalendarEntries(): Promise<AuditCalendarEntry[]> {
+  const plans = await fetchAuditPlans()
+  return plans.flatMap((plan) => {
+    const start = new Date(plan.proposedStartDate)
+    const end = new Date(plan.proposedEndDate || plan.proposedStartDate)
+    if (Number.isNaN(start.getTime())) return []
+    const days: AuditCalendarEntry[] = []
+    for (let d = new Date(start), n = 0; d <= end && n < 60; d.setUTCDate(d.getUTCDate() + 1), n++) {
+      days.push({
+        id: `${plan.id}-${iso(d)}`,
+        date: iso(d),
+        clientName: plan.clientName,
+        standard: plan.standardName,
+        auditType: plan.stage,
+        auditTeam: plan.teamMembers.map((m) => m.initials),
+        timeRange: '',
+        status: STATUS_BY_PLAN[plan.status] ?? 'planned',
+      })
+    }
+    return days
+  })
 }

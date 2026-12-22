@@ -31,9 +31,10 @@ const DATE_ERROR_DEFAULTS: Record<AuditDateError, string> = {
 
 export function CabNewAuditPlanPage() {
   const { t } = useTranslation()
-  const optionLabel = (opt: { type: string; label: string; stage: string }) => {
+  const optionLabel = (opt: { type: string; label: string; stage: string; applicationNumber: string; standards: string[] }) => {
     if (opt.type === 'special') {
-      return t('cab.auditPlanning.create.specialOption', 'None: special audit (reason required)')
+      // one per certificate: name which one
+      return `${t('cab.auditPlanning.create.specialOption', 'None: special audit (reason required)')} · ${opt.applicationNumber}${opt.standards.length ? ` (${opt.standards.join(', ')})` : ''}`
     }
     return opt.label
       .replace(opt.stage, auditStageLabel(t, opt.stage))
@@ -117,7 +118,10 @@ export function CabNewAuditPlanPage() {
         dueStageOption
       if (target) setSelectedOptionId(target.id)
     } else {
-      const special = selectedClient.options.find((o) => o.type === 'special')
+      // the special audit of the certificate (application) that is selected now
+      const special =
+        selectedClient.options.find((o) => o.type === 'special' && o.applicationId === selectedOption?.applicationId) ||
+        selectedClient.options.find((o) => o.type === 'special')
       if (special) {
         setLastNonSpecialOptionId(selectedOptionId)
         setSelectedOptionId(special.id)
@@ -164,7 +168,8 @@ export function CabNewAuditPlanPage() {
         auditObjectives: isSpecialAudit
           ? t('cab.auditPlanning.create.generated.specialObjectives', 'Special audit: {{reason}}', { reason: specialReason.trim() })
           : t('cab.auditPlanning.create.generated.objectives', 'Evaluate conformity and implementation for {{stage}} ({{standard}}).', { stage: auditStageLabel(t, selectedOption.stage), standard: selectedOption.standardName }),
-        scopeSummary: t('cab.auditPlanning.create.generated.scope', 'Integrated Management System and operational processes at {{site}} ({{code}}).', { site: selectedOption.siteName, code: selectedOption.siteCode }),
+        // the real site (its name and address), not the internal SITE- code
+        scopeSummary: t('cab.auditPlanning.create.generated.scope', 'Integrated Management System and operational processes at {{site}}.', { site: [selectedOption.siteName, selectedOption.siteAddress].filter(Boolean).join(', ') }),
       })
 
       navigate(`/cab/audit-planning/build/${created.planNumber}`)

@@ -101,7 +101,7 @@ export function NotificationsBell() {
         aria-label={t('notifications.title', 'Notifications')}
         aria-expanded={open}
       >
-        <AppIcon icon={NotificationIcon} size={30} />
+        <AppIcon icon={NotificationIcon} size={26} />
         {unreadCount > 0 && (
           <span className="absolute end-1 top-0.5 flex size-[18px] items-center justify-center rounded-full bg-[#1236a3] text-[11px] font-semibold leading-none text-white">
             {unreadCount > 99 ? '99+' : unreadCount}

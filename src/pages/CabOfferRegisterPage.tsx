@@ -271,7 +271,9 @@ export function CabOfferRegisterPage() {
                           </td>
                           <td className="px-4 py-4">
                             <p className="text-[15px] font-medium text-neutral-900">{offer.clientName}</p>
-                            <p className="text-[13px] text-neutral-500">{offer.clientCode} · {offer.country}</p>
+                            <p className="text-[13px] text-neutral-500">
+                              {[offer.clientCode, offer.country].filter(Boolean).join(' · ') || '—'}
+                            </p>
                           </td>
                           <td className="px-4 py-4 text-[15px] font-medium text-neutral-900">
                             {totalAmount.toLocaleString()}
@@ -362,7 +364,9 @@ export function CabOfferRegisterPage() {
                   {getStatusBadge(offer.status, offer.statusLabel)}
                 </div>
                 <p className="text-[15px] font-semibold text-neutral-900">{offer.clientName}</p>
-                <p className="text-[13px] text-neutral-500">{offer.clientCode} · {offer.country}</p>
+                <p className="text-[13px] text-neutral-500">
+                  {[offer.clientCode, offer.country].filter(Boolean).join(' · ') || '—'}
+                </p>
                 <div className="mt-2 flex items-center justify-between text-[13px] border-t border-[#ececec] pt-2">
                   <span className="text-neutral-500">Valid: {offer.validUntil}</span>
                   <span className="font-bold text-neutral-900">

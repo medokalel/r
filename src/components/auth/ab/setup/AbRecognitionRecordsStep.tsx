@@ -102,18 +102,18 @@ export function AbRecognitionRecordsStep({ form, onPatchSetup }: AbSetupStepProp
     activeRecord.nextPeerEvaluation <= activeRecord.signatorySince
 
   return (
-    <div className="w-full space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-2.5">
         {records.map((record, index) => (
           <button
             key={record.id}
             type="button"
             onClick={() => setActiveIndex(index)}
             className={cn(
-              'rounded-full border px-5 py-2 text-[12px] font-bold transition-colors',
+              'inline-flex h-10 items-center gap-2 rounded-[var(--radius-sm)] border px-4 text-[14px] font-semibold leading-none transition-all',
               index === activeIndex
-                ? 'border-[var(--cab-primary)] bg-[var(--cab-subtle)] text-[var(--cab-primary)]'
-                : 'border-[var(--cab-border)] bg-white text-[var(--cab-muted)] hover:border-[#b9c8e4]'
+                ? 'border-primary bg-primary text-white shadow-sm'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary/40 hover:bg-primary-subtle hover:text-primary'
             )}
           >
             {t('ab.setup.recognitionRecords.recordTab', { index: index + 1 })}

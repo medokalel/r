@@ -8,6 +8,9 @@
  *
  * Works from anywhere (components, hooks, plain functions). Render <Toaster /> once at the app root.
  */
+/** Fired on window for every error toast, so the page can scroll to and redden the field it is about (see ValidationFocus). */
+export const TOAST_ERROR_EVENT = 'icasco:error-toast'
+
 export type ToastType = 'success' | 'warning' | 'error'
 
 /** A quick link rendered under the message, e.g. "Go to the field". */
@@ -16,8 +19,15 @@ export interface ToastAction {
   onClick: () => void
 }
 
+/** An individual missing/invalid field chip rendered inside a validation toast. */
+export interface ToastFieldItem {
+  label: string
+  onClick?: () => void
+}
+
 export interface ToastOptions {
   action?: ToastAction
+  fields?: ToastFieldItem[]
 }
 
 export interface ToastItem {
@@ -27,6 +37,7 @@ export interface ToastItem {
   /** How long the toast stays, in ms (also drives the progress bar). */
   duration: number
   action?: ToastAction
+  fields?: ToastFieldItem[]
 }
 
 const SUCCESS_MS = 3500
@@ -75,11 +86,19 @@ function push(type: ToastType, message: string, options?: ToastOptions) {
 
   const lines = text.split('\n').length
   const base = type === 'success' ? SUCCESS_MS : type === 'warning' ? WARNING_MS : ERROR_MS
-  const extra = options?.action ? ACTION_EXTRA_MS : 0
+  const fieldCount = options?.fields?.length ?? 0
+  const extra =
+    (options?.action || fieldCount > 0 ? ACTION_EXTRA_MS : 0) +
+    Math.min(fieldCount * 600, 3000)
   const duration = Math.min(base + (lines - 1) * EXTRA_MS_PER_LINE + extra, MAX_MS)
 
+  if (type === 'error' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(TOAST_ERROR_EVENT, { detail: text }))
+
   const id = nextId++
-  items = [...items, { id, type, message: text, duration, action: options?.action }].slice(-MAX_VISIBLE)
+  items = [
+    ...items,
+    { id, type, message: text, duration, action: options?.action, fields: options?.fields },
+  ].slice(-MAX_VISIBLE)
   emit()
   timers.set(id, setTimeout(() => dismiss(id), duration))
 }

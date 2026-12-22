@@ -12,17 +12,20 @@ import { DirectionProvider } from "@/context/DirectionContext";
 import { CabSidebarProvider } from "@/context/CabSidebarContext";
 import { PageLoadingSkeleton, RouteSkeletonOverlay } from "@/components/routing/PageLoadingSkeleton";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
+import { ValidationFocus } from "@/components/routing/ValidationFocus";
 import { Toaster } from "@/components/ui/Toaster";
 import {
   LoginPage,
   RegisterPage,
   ForgotPasswordPage,
   PrivacyPolicyPage,
+  VerifyCertificatePage,
   WorkspacePage,
   CabDashboardPage,
   CabApplicationRegisterPage,
   CabApplicationSubmissionPage,
   CabCompanyProfilePage,
+  CabSettingsPage,
   CabTravelPolicyPage,
   CabSsoSettingsPage,
   CabAuditChecklistsPage,
@@ -89,6 +92,7 @@ import {
   CertificationRequestFormPage,
   CertificationRequestsPage,
   CompanyProfilePage,
+  ClientSettingsPage,
   DashboardPage,
   DashboardTasksPage,
   ClientAgreementsPage,
@@ -148,6 +152,7 @@ export default function App() {
         <Toaster />
         <BrowserRouter>
           <ScrollToTop />
+          <ValidationFocus />
           <CabSidebarProvider>
           <RouteSkeletonOverlay>
           <Suspense fallback={<PageLoadingSkeleton />}>
@@ -163,6 +168,8 @@ export default function App() {
                 path={ROUTES.privacyPolicy}
                 element={<PrivacyPolicyPage />}
               />
+
+              <Route path="/verify/:certificateNumber" element={<VerifyCertificatePage />} />
 
               <Route
                 path={ROUTES.workspace}
@@ -193,6 +200,16 @@ export default function App() {
                   <RequireAuth>
                     <RequireCabOnboarded>
                       <CabCompanyProfilePage />
+                    </RequireCabOnboarded>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.cabSettings}
+                element={
+                  <RequireAuth>
+                    <RequireCabOnboarded>
+                      <CabSettingsPage />
                     </RequireCabOnboarded>
                   </RequireAuth>
                 }
@@ -787,6 +804,16 @@ export default function App() {
                 }
               />
               <Route
+                path={ROUTES.cabCertificationClient}
+                element={
+                  <RequireAuth>
+                    <RequireCabOnboarded>
+                      <CabCertificationCyclesPage />
+                    </RequireCabOnboarded>
+                  </RequireAuth>
+                }
+              />
+              <Route
                 path={ROUTES.cabCertificationCycles}
                 element={
                   <RequireAuth>
@@ -913,6 +940,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <DashboardActivitiesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+                path={ROUTES.settings}
+              element={
+                <RequireAuth>
+                  <ClientSettingsPage />
                 </RequireAuth>
               }
             />
@@ -1074,7 +1109,7 @@ export default function App() {
                 path={ROUTES.portalApplications}
                 element={
                   <RequireAuth>
-                    <ClientPortalGate><CertificationRequestsPage /></ClientPortalGate>
+                    <ClientPortalGate><CabApplicationRegisterPage /></ClientPortalGate>
                   </RequireAuth>
                 }
               />
@@ -1106,7 +1141,7 @@ export default function App() {
                 path={ROUTES.portalAudits}
                 element={
                   <RequireAuth>
-                    <ClientPortalGate><PeriodicVisitsPage /></ClientPortalGate>
+                    <ClientPortalGate><CabAuditSchedulePage /></ClientPortalGate>
                   </RequireAuth>
                 }
               />
@@ -1114,7 +1149,7 @@ export default function App() {
                 path={ROUTES.portalFindings}
                 element={
                   <RequireAuth>
-                    <ClientPortalGate><DashboardTasksPage /></ClientPortalGate>
+                    <ClientPortalGate><CabNonconformitiesPage /></ClientPortalGate>
                   </RequireAuth>
                 }
               />
@@ -1122,7 +1157,7 @@ export default function App() {
                 path={ROUTES.portalCertificates}
                 element={
                   <RequireAuth>
-                    <ClientPortalGate><DigitalWalletPage /></ClientPortalGate>
+                    <ClientPortalGate><CabCertificateRegisterPage /></ClientPortalGate>
                   </RequireAuth>
                 }
               />

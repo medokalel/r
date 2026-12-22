@@ -3,12 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
-import { InteractiveInvoiceModal } from '@/components/dashboard/InteractiveInvoiceModal'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { ErrorState } from '@/components/ui'
 import { RequestCardsSkeleton } from '@/components/dashboard/entityData/ApplicationLoadingSkeleton'
 import { AddCircle } from 'iconsax-reactjs'
-import { AppIcon, ReceiptIcon } from '@/components/icons'
 import { useCertificationRequestsTourSteps } from '@/config/auditeeTourSteps'
 import { TourProvider } from '@/context/TourContext'
 import { ApiError } from '@/lib/api/client'
@@ -293,7 +291,6 @@ export function CertificationRequestsPage() {
   const [hasError, setHasError] = useState(false)
   const [isRateLimited, setIsRateLimited] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -378,24 +375,18 @@ export function CertificationRequestsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsInvoiceOpen(true)}
-                className="flex h-12 flex-1 items-center justify-center rounded-[8px] border border-[#1236a3] bg-white px-6 text-body-2-semibold leading-[1.6] text-[#1236a3] transition-colors hover:bg-[#f3f6fd] lg:flex-none"
+                disabled
+                title={t('common.comingSoon') as string}
+                className="flex h-12 flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-[8px] border border-neutral-200 bg-white px-6 text-body-2-semibold leading-[1.6] text-neutral-400 lg:flex-none"
               >
                 {t('certificationRequests.interactiveInvoice')}
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">{t('common.comingSoon')}</span>
               </button>
             </div>
           </DashboardTourStep>
 
           {/* Mobile floating action buttons */}
           <div className="fixed end-4 top-1/3 z-20 flex flex-col gap-3 md:hidden">
-            <button
-              type="button"
-              onClick={() => setIsInvoiceOpen(true)}
-              className="flex size-15 items-center justify-center rounded-full border-1 border-[#1236a3] bg-white text-[#1236a3] shadow-[0_6px_20px_rgba(153,155,168,0.2)]"
-              aria-label={t('certificationRequests.interactiveInvoice')}
-            >
-              <AppIcon icon={ReceiptIcon} size={26} />
-            </button>
             <button
               type="button"
               onClick={() => navigate(ROUTES.certificationRequestNew)}
@@ -444,7 +435,6 @@ export function CertificationRequestsPage() {
             )}
           </DashboardTourStep>
         </div>
-        <InteractiveInvoiceModal open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen} />
       </AppLayout>
     </TourProvider>
   )

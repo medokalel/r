@@ -92,6 +92,7 @@ export function ClientCertificateDetailsPage() {
   )
 
   const item = certificate?.item
+  const withheld = item?.status === 'SUSPENDED' || item?.status === 'WITHDRAWN'
   const formatDate = (value: string | null | undefined) => formatCertificateDate(value, i18n.language)
 
   return (
@@ -206,10 +207,10 @@ export function ClientCertificateDetailsPage() {
                   <AppIcon icon={DocumentFileIcon} size={26} />
                 </span>
                 <p className="text-[16px] font-semibold text-neutral-900">
-                  {t('clientCertificates.documentUnavailableTitle')}
+                  {withheld ? t('clientCertificates.suspendedTitle') : t('clientCertificates.documentUnavailableTitle')}
                 </p>
                 <p className="max-w-md text-[13px] text-neutral-500">
-                  {t('clientCertificates.documentUnavailableBody')}
+                  {withheld ? t('clientCertificates.suspendedBody') : t('clientCertificates.documentUnavailableBody')}
                 </p>
               </div>
             )}

@@ -69,6 +69,9 @@ export interface ApplicationConsultantInfo {
   consultancyMonths?: number
   qualificationRate?: string
   recommendationRate?: string
+  qualificationRating?: number
+  recommendationRating?: number
+  previousGrants?: boolean
   /** Legacy single value. Kept so the payload still matches the current contract. */
   systemLanguage?: 'AR' | 'EN'
   /**
@@ -94,6 +97,8 @@ export interface ApplicationDeclarationInfo {
   certificateScopeEn?: string
   certificateScopeAr?: string
   agreed?: boolean
+  signatoryName?: string
+  declarationDate?: string
 }
 
 export interface ApplicationBranch {

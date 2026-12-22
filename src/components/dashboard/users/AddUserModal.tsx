@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
 import { getCountryCallingCode } from 'libphonenumber-js'
 import { PhoneInputRow, type CountryCode } from '@/components/auth/CountryCodeSelect'
+import { useIpLocation } from '@/hooks/useIpLocation'
+import { getCountryOptions } from '@/lib/countries'
 import { AppIcon, EditIcon, LockIcon, MailIcon, PhoneIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
@@ -43,8 +45,18 @@ function isFormComplete(form: typeof EMPTY_FORM): boolean {
 
 function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const { t } = useTranslation()
+  const ipLocation = useIpLocation()
+  const ipAppliedRef = useRef(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (ipAppliedRef.current || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    ipAppliedRef.current = true
+    setForm((prev) => (prev.phone ? prev : { ...prev, countryCode: detected }))
+  }, [ipLocation])
 
   const set = <K extends keyof typeof EMPTY_FORM>(key: K, value: (typeof EMPTY_FORM)[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))

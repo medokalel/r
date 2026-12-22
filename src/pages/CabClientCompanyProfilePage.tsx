@@ -5,6 +5,8 @@ import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useClientCompanyProfileTourSteps } from '@/config/clientCompanyProfileTourSteps'
+import { useIpLocation } from '@/hooks/useIpLocation'
+import { getCountryOptions } from '@/lib/countries'
 import { Button } from '@/components/ui/Button'
 import {
   AppIcon,
@@ -12,13 +14,14 @@ import {
   DocumentFileIcon,
   DocumentTextOutlineIcon,
   TrashIcon,
+  UploadOutlineIcon,
 } from '@/components/icons'
 import {
   DocumentUploadField,
   type UploadedDocumentFile,
 } from '@/components/dashboard/DocumentUploadField'
 import { SectionTitle } from '@/components/dashboard/SectionTitle'
-import { FormField, MultiSelect, RadioGroup, TextField, Textarea } from '@/components/ui'
+import { FormField, MultiSelect, RadioGroup, Textarea } from '@/components/ui'
 import { BasicDataCard } from '@/components/dashboard/companyProfile/BasicDataCard'
 import { AddressStep } from '@/components/dashboard/companyProfile/steps'
 import { BranchFormFields } from '@/components/dashboard/companyProfile/BranchFormFields'
@@ -29,16 +32,16 @@ import {
 import { ProfileLoadingSkeleton } from '@/components/dashboard/companyProfile/ProfileLoadingSkeleton'
 import { CardHeader, Stepper } from '@/components/dashboard/companyProfile/Primitives'
 import {
-  CAB_CLIENT_DOC_UPLOAD_LIMITS,
   DOC_ACCEPT,
+  DOC_MAX_BYTES,
   DOC_TYPE_BY_KEY,
+  LOGO_ACCEPT,
+  LOGO_MAX_BYTES,
   getLocalizedSectorOptions,
   profileCardClassName,
 } from '@/components/dashboard/companyProfile/constants'
-import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
-import { fileUploadRejection } from '@/lib/fileUpload'
-import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
-import { ApiError } from '@/lib/api/client'
+import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import {
   branchPayloadFrom,
   formValuesFromProfile,
@@ -76,7 +79,6 @@ import type {
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { CLIENT_REGISTRATION_FIELD_LABELS } from '@/lib/clientRegistrationForm'
-import { urlRule } from '@/lib/fieldRules'
 import { ROUTES } from '@/lib/routes'
 import { formatFileSize } from '@/lib/files'
 import { cn } from '@/lib/utils'
@@ -93,39 +95,125 @@ function isBasicProfileComplete(form: ProfileFormValues): boolean {
 
 function CabBasicDataStep() {
   const { t } = useTranslation()
-  const { form, update } = useProfileForm()
+  const { form, update, notify, handleApiError } = useProfileForm()
   const sectorOptions = useMemo(() => getLocalizedSectorOptions(t), [t])
+  const logoInputRef = useRef<HTMLInputElement>(null)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+
+  const onLogoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (file.size > LOGO_MAX_BYTES) {
+      notify({ type: 'error', message: t('validation.fileTooLarge', { size: 5 }) })
+      return
+    }
+
+    setUploadingLogo(true)
+    try {
+      const uploaded = await uploadOnboardingAsset(file)
+      update('logoUrl', uploaded.fileUrl)
+      notify({ type: 'success', message: t('companyProfile.messages.logoUploaded', 'Logo uploaded successfully.') })
+    } catch (error) {
+      handleApiError(error)
+    } finally {
+      setUploadingLogo(false)
+    }
+  }
 
   return (
     <div className="space-y-5">
       <div className={profileCardClassName}>
         <div className="grid gap-5 md:grid-cols-2">
-          <FormField label={t('companyProfile.profileHeader.companySummaryLabel')}>
-            <Textarea
-              value={form.companySummary}
-              onChange={(event) => update('companySummary', event.target.value)}
-              placeholder={t('companyProfile.profileHeader.companySummaryPlaceholder')}
-              readOnly
-              className="cursor-not-allowed border-[#f2f2f2] bg-[#f9fafc] text-neutral-400"
-              rows={4}
-            />
+          <FormField label={t('companyProfile.profileHeader.companyLogoLabel')}>
+            <div className="relative flex flex-col items-center gap-3 rounded-[16px] bg-[#f3f6fd] px-6 py-5">
+              <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="15.5" fill="none" stroke="#1236a3" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="14 8" />
+              </svg>
+              {form.logoUrl ? (
+                <>
+                  <img
+                    src={resolvePublicAssetUrl(form.logoUrl)}
+                    alt={t('companyProfile.profileHeader.companyLogoLabel')}
+                    className="h-[72px] max-w-[200px] object-contain"
+                  />
+                  <div className="z-10 flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={() => logoInputRef.current?.click()}
+                      disabled={uploadingLogo}
+                      className="min-w-[130px] border-[#E6E6E6]"
+                    >
+                      {uploadingLogo ? t('common.loading') : t('companyProfile.profileHeader.changeFile')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={() => update('logoUrl', null)}
+                      disabled={uploadingLogo}
+                      className="min-w-[130px] border-[#E6E6E6] text-error-500"
+                    >
+                      {t('companyProfile.profileHeader.deleteLogo')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <AppIcon icon={UploadOutlineIcon} size={36} className="text-primary" />
+                  <div className="flex flex-col items-center gap-1 text-center">
+                    <p className="text-[15px] font-medium leading-[1.6] text-neutral-900">
+                      {t('companyProfile.profileHeader.uploadTitle')}
+                    </p>
+                    <p className="text-[13px] font-light leading-[1.6] text-[#666]">
+                      {t('companyProfile.profileHeader.uploadSubtitle')}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={uploadingLogo}
+                    className="z-10 w-[170px] border-[#E6E6E6]"
+                  >
+                    {uploadingLogo ? t('common.loading') : t('companyProfile.profileHeader.selectFile')}
+                  </Button>
+                </>
+              )}
+              <input
+                ref={logoInputRef}
+                type="file"
+                className="hidden"
+                accept={LOGO_ACCEPT}
+                onChange={(e) => void onLogoSelected(e)}
+              />
+            </div>
           </FormField>
-          <FormField label={t('companyProfile.profileHeader.industrySectorLabel')} required>
-            <MultiSelect
-              tags={form.industries}
-              options={sectorOptions}
-              onChange={(industries) => update('industries', industries)}
-            />
-          </FormField>
-          <FormField label={t('cab.clientCompanyProfile.logoUrl', 'Logo URL')}>
-            <TextField
-              type="url"
-              value={form.logoUrl ?? ''}
-              onChange={(event) => update('logoUrl', event.target.value || null)}
-              error={form.logoUrl ? urlRule(t)(form.logoUrl) : undefined}
-              placeholder="https://example.com/logo.png"
-            />
-          </FormField>
+
+          <div className="flex flex-col gap-5">
+            <FormField label={t('companyProfile.profileHeader.companySummaryLabel')}>
+              <Textarea
+                value={form.companySummary}
+                onChange={(event) => update('companySummary', event.target.value)}
+                placeholder={t('companyProfile.profileHeader.companySummaryPlaceholder')}
+                readOnly
+                className="cursor-not-allowed border-[#f2f2f2] bg-[#f9fafc] text-neutral-400"
+                rows={4}
+              />
+            </FormField>
+            <FormField label={t('companyProfile.profileHeader.industrySectorLabel')} required>
+              <MultiSelect
+                tags={form.industries}
+                options={sectorOptions}
+                onChange={(industries) => update('industries', industries)}
+              />
+            </FormField>
+          </div>
+
           <FormField
             label={t(
               'cab.clientCompanyProfile.productionLines',
@@ -181,8 +269,20 @@ function CabBranchesStep({
   )
   const [form, setForm] = useState<BranchFormValues>(EMPTY_BRANCH_FORM)
   const [saving, setSaving] = useState(false)
-  const set = <K extends keyof BranchFormValues>(key: K, value: BranchFormValues[K]) =>
+  const ipLocation = useIpLocation()
+  const branchPhoneTouchedRef = useRef(false)
+  const set = <K extends keyof BranchFormValues>(key: K, value: BranchFormValues[K]) => {
+    if (key === 'countryCode') branchPhoneTouchedRef.current = true
     setForm((previous) => ({ ...previous, [key]: value }))
+  }
+
+  useEffect(() => {
+    if (branchPhoneTouchedRef.current || form.phoneNumber.trim() || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    setForm((previous) => ({ ...previous, countryCode: detected }))
+  }, [form.phoneNumber, ipLocation])
+
   const countryCode: CountryCode = form.countryCode ?? 'SA'
 
   const saveBranch = async () => {
@@ -318,37 +418,25 @@ function CabDocumentsStep({
   const { t, i18n } = useTranslation()
   const addDocRef = useRef<HTMLInputElement>(null)
   const [busyType, setBusyType] = useState<OrgDocumentType | null>(null)
-  const uploadState = useUploadState<OrgDocumentType>()
-  const rejectionMessage = useUploadRejectionMessage()
 
   const documentsOfType = (type: OrgDocumentType) =>
     documents.filter((document) => document.documentType === type)
 
-  // Same pre-upload check and the same per-type feedback as the organization
-  // profile; this screen is the CAB editing a client's documents.
   const upload = async (type: OrgDocumentType, file: File) => {
-    const rejection = fileUploadRejection(file, CAB_CLIENT_DOC_UPLOAD_LIMITS)
-    if (rejection) {
-      uploadState.setError(
-        type,
-        rejectionMessage(rejection, file, CAB_CLIENT_DOC_UPLOAD_LIMITS)
-      )
+    if (file.size > DOC_MAX_BYTES) {
+      notify({ type: 'error', message: t('validation.fileTooLarge', { size: 10 }) })
       return
     }
-    uploadState.dismissError(type)
-    await uploadState.run(type, async () => {
-      try {
-        await uploadCabClientDocument(clientId, type, file)
-        await refresh()
-        notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          handleError(error)
-          return
-        }
-        uploadState.setError(type, getUserErrorMessage(error, t))
-      }
-    })
+    setBusyType(type)
+    try {
+      await uploadCabClientDocument(clientId, type, file)
+      await refresh()
+      notify({ type: 'success', message: t('companyProfile.messages.documentUploaded') })
+    } catch (error) {
+      handleError(error)
+    } finally {
+      setBusyType(null)
+    }
   }
 
   const remove = async (id: string) => {
@@ -388,11 +476,8 @@ function CabDocumentsStep({
               required
               files={files}
               busy={busyType === type}
-              uploading={uploadState.isUploading(type)}
-              error={uploadState.errors[type]}
-              onDismissError={() => uploadState.dismissError(type)}
               accept={DOC_ACCEPT}
-              onSelectFile={(file) => void upload(type, file)}
+              onSelectFile={(file) => upload(type, file)}
               onDeleteFile={remove}
               onOpenFile={openDocumentUrl}
             />
@@ -454,11 +539,7 @@ function CabDocumentsStep({
           onClick={() => addDocRef.current?.click()}
           disabled={busyType === 'OTHER'}
         >
-          {uploadState.isUploading('OTHER') ? (
-            <UploadingStatus />
-          ) : (
-            t('companyProfile.officialDocs.selectFile')
-          )}
+          {busyType === 'OTHER' ? t('common.loading') : t('companyProfile.officialDocs.selectFile')}
         </Button>
         <input
           ref={addDocRef}
@@ -466,11 +547,6 @@ function CabDocumentsStep({
           className="hidden"
           accept={DOC_ACCEPT}
           onChange={(event) => void onOtherFileSelected(event)}
-        />
-        <UploadErrorBanner
-          message={uploadState.errors.OTHER}
-          onDismiss={() => uploadState.dismissError('OTHER')}
-          className="w-full max-w-[520px]"
         />
       </div>
     </div>
@@ -491,6 +567,10 @@ export function CabClientCompanyProfilePage() {
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [notification, setNotification] = useState<ProfileNotification | null>(null)
+  const ipLocation = useIpLocation()
+  const apiCountryCodeRef = useRef(false)
+  const apiAddressRef = useRef(false)
+  const countryCodeTouchedRef = useRef(false)
 
   // Save / upload results are shown as toasts.
   useEffect(() => {
@@ -502,6 +582,8 @@ export function CabClientCompanyProfilePage() {
     if (!data.profile?.nationalAddress) {
       values.nationalAddress = { ...values.nationalAddress, hasNationalAddress: false }
     }
+    if (data.profile?.phoneCountryCode) apiCountryCodeRef.current = true
+    if (data.address?.country) apiAddressRef.current = true
     setForm(values)
     setProfileStatus(data.status ?? 'DRAFT')
     setBranches(data.branches ?? [])
@@ -539,8 +621,24 @@ export function CabClientCompanyProfilePage() {
     }
   }, [applyProfile, clientId, handleError])
 
+  useEffect(() => {
+    if (loading || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    setForm((previous) => ({
+      ...previous,
+      countryCode:
+        apiCountryCodeRef.current || countryCodeTouchedRef.current || previous.phoneNumber.trim()
+          ? previous.countryCode
+          : detected,
+      country: apiAddressRef.current || previous.country ? previous.country : detected,
+      city: apiAddressRef.current || previous.city ? previous.city : (ipLocation.city ?? previous.city),
+    }))
+  }, [ipLocation, loading])
+
   const update = useCallback(
     <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => {
+      if (key === 'countryCode') countryCodeTouchedRef.current = true
       setForm((previous) => ({ ...previous, [key]: value }))
     },
     []

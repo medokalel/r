@@ -13,9 +13,9 @@ type CheckResult = 'working' | 'failed' | 'notConnected'
 // TODO: read flight, hotel, transfer and train status from the pricing-provider endpoint once it exists.
 // Distances need no provider: great-circle distance is computed from city coordinates.
 const PROVIDERS: { key: string; status?: ProviderStatus }[] = [
-  { key: 'flights', status: 'demo' },
-  { key: 'hotels', status: 'demo' },
-  { key: 'transfers', status: 'demo' },
+  { key: 'flights', status: 'benchmark' },
+  { key: 'hotels', status: 'benchmark' },
+  { key: 'transfers', status: 'benchmark' },
   { key: 'trains', status: 'benchmark' },
   { key: 'fx', status: 'benchmark' },
   { key: 'distances', status: 'connected' },

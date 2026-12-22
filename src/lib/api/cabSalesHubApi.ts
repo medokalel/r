@@ -154,14 +154,8 @@ export const LEAD_STAGES: LeadStageConfig[] = [
   },
 ]
 
-const ALL_CHECKLIST_ITEMS = LEAD_STAGES.flatMap((s) => s.checklist)
-
 export const LEAD_OWNERS = [
   'Unassigned',
-  'Sara Al-Harbi',
-  'Omar Al-Qahtani',
-  'Khalid Al-Otaibi',
-  'Noura Al-Dosari',
 ] as const
 
 export const LEAD_SOURCES: LeadSource[] = [
@@ -172,170 +166,10 @@ export const LEAD_SOURCES: LeadSource[] = [
   'Tender',
 ]
 
-const STORAGE_KEY = 'icasco_cab_sales_hub_leads_v3'
-const LOST_COUNT_DEFAULT = 1
+const STORAGE_KEY = 'icasco_cab_sales_hub_leads_v4'
+const LOST_COUNT_DEFAULT = 0
 
-const DEFAULT_DEMO_LEADS: SalesLead[] = [
-  {
-    id: 'lead-1',
-    leadCode: 'LD-0201',
-    companyName: 'Al Noor Food Industries',
-    contactPerson: 'Sara Ali',
-    contactRole: 'Quality Manager',
-    email: 'sara.ali@alnoor-foods.example',
-    phone: '+966 50 123 4567',
-    city: 'Jeddah',
-    sector: 'Food Manufacturing · IAF 03',
-    standards: ['ISO 9001:2015', 'ISO 22000:2018'],
-    employees: 240,
-    sites: 3,
-    estimatedValueSar: 91488,
-    source: 'Client portal',
-    owner: 'Sara Al-Harbi',
-    stage: 'won',
-    checklistCompleted: [...ALL_CHECKLIST_ITEMS],
-    nextAction: '',
-    nextActionDate: '',
-    activities: [
-      {
-        id: 'act-8',
-        title: 'Stage moved to Won — Offer accepted and agreement signed',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-28 14:20',
-        type: 'stage',
-      },
-      {
-        id: 'act-7',
-        title: 'Completed checklist: Handed over to audit planning',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-28 11:05',
-        type: 'checklist',
-      },
-      {
-        id: 'act-6',
-        title: 'Completed checklist: Converted to an audit client',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-27 16:40',
-        type: 'checklist',
-      },
-      {
-        id: 'act-5',
-        title: 'Stage moved to Negotiation',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-24 10:15',
-        type: 'stage',
-      },
-      {
-        id: 'act-4',
-        title: 'Quotation QT-2026-019 sent to Sara Ali (91,488 SAR)',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-21 15:30',
-        type: 'stage',
-      },
-      {
-        id: 'act-3',
-        title: 'Stage moved to Needs analysis — 3 sites & 240 employees verified',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-18 09:45',
-        type: 'stage',
-      },
-      {
-        id: 'act-2',
-        title: 'Lead qualified — IAF 03 accreditation scope confirmed',
-        actor: 'Sara Al-Harbi',
-        timestamp: '2026-10-15 13:10',
-        type: 'stage',
-      },
-      {
-        id: 'act-1',
-        title: 'Lead registered automatically from Client portal',
-        actor: 'System',
-        timestamp: '2026-10-12 09:30',
-        type: 'created',
-      },
-    ],
-    overdue: false,
-    createdAt: '2026-10-12',
-  },
-  {
-    id: 'lead-2',
-    leadCode: 'LD-0202',
-    companyName: 'Gulf Horizon Logistics',
-    contactPerson: 'Fahad Al-Mutairi',
-    contactRole: 'HSE Director',
-    email: 'f.almutairi@gulfhorizon.sa',
-    phone: '+966 55 831 2044',
-    city: 'Riyadh',
-    sector: 'Transport & Storage · IAF 31',
-    standards: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018'],
-    employees: 540,
-    sites: 4,
-    estimatedValueSar: 1744719,
-    source: 'Added by team',
-    owner: 'Omar Al-Qahtani',
-    stage: 'won',
-    checklistCompleted: [...ALL_CHECKLIST_ITEMS],
-    nextAction: '',
-    nextActionDate: '',
-    activities: [
-      {
-        id: 'act-202-2',
-        title: 'Stage moved to Won — Agreement signed',
-        actor: 'Omar Al-Qahtani',
-        timestamp: '2026-10-25 12:00',
-        type: 'stage',
-      },
-      {
-        id: 'act-202-1',
-        title: 'Lead added by business development team',
-        actor: 'Omar Al-Qahtani',
-        timestamp: '2026-10-18 11:15',
-        type: 'created',
-      },
-    ],
-    overdue: false,
-    createdAt: '2026-10-18',
-  },
-  {
-    id: 'lead-3',
-    leadCode: 'LD-0203',
-    companyName: 'Red Sea Industrial Systems',
-    contactPerson: 'Maha Al-Zahrani',
-    contactRole: 'Compliance Lead',
-    email: 'm.alzahrani@redseaind.sa',
-    phone: '+966 54 902 1173',
-    city: 'Dammam',
-    sector: 'Industrial Engineering · IAF 18',
-    standards: ['ISO 9001:2015', 'ISO/IEC 27001:2022'],
-    employees: 210,
-    sites: 2,
-    estimatedValueSar: 1800000,
-    source: 'Referral',
-    owner: 'Khalid Al-Otaibi',
-    stage: 'won',
-    checklistCompleted: [...ALL_CHECKLIST_ITEMS],
-    nextAction: '',
-    nextActionDate: '',
-    activities: [
-      {
-        id: 'act-203-2',
-        title: 'Stage moved to Won — Agreement signed',
-        actor: 'Khalid Al-Otaibi',
-        timestamp: '2026-10-29 15:10',
-        type: 'stage',
-      },
-      {
-        id: 'act-203-1',
-        title: 'Lead created via partner referral',
-        actor: 'Khalid Al-Otaibi',
-        timestamp: '2026-10-24 14:00',
-        type: 'created',
-      },
-    ],
-    overdue: false,
-    createdAt: '2026-10-24',
-  },
-]
+const DEFAULT_DEMO_LEADS: SalesLead[] = []
 
 export function getSalesHubLeads(): SalesLead[] {
   try {

@@ -94,7 +94,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   }
 
   const { application, cab, pricing, reviewComplete } = data
-  if (!reviewComplete) {
+  if (!reviewComplete && !quotation) {
     return (
       <section className={cardClassName}>
         <p role="alert" className="mb-4 text-error-500">{t('cab.quotationEditor.reviewIncomplete')}</p>

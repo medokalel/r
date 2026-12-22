@@ -1,4 +1,5 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { rememberServerCompetence } from '@/lib/api/cabCompetenceApi'
 
 /** POST /cab-employees — creates a CAB employee (User + CabEmployeeProfile atomically). */
 export const CAB_EMPLOYEES_PATH = '/cab-employees'
@@ -101,6 +102,7 @@ export interface CabEmployee {
   userId: string
   cabId: string
   employeeCode?: string | null
+  competenceRecord?: Parameters<typeof rememberServerCompetence>[0][number]['competenceRecord']
   fullName?: string | null
   email?: string | null
   phone?: string | null
@@ -170,7 +172,10 @@ export function listCabEmployees(params?: {
   const qs = query.toString() ? `?${query.toString()}` : ''
   return authorizedRequest<ListCabEmployeesResponse | CabEmployee[]>(
     `${CAB_EMPLOYEES_PATH}${qs}`,
-  )
+  ).then((res) => {
+    rememberServerCompetence(Array.isArray(res) ? res : res?.employees ?? res?.items ?? [])
+    return res
+  })
 }
 
 export function uploadCabEmployeeImage(
@@ -338,7 +343,10 @@ export function getCabEmployeeDetail(
 ): Promise<{ employee: CabEmployeeDetail }> {
   return authorizedRequest<{ employee: CabEmployeeDetail }>(
     `${CAB_EMPLOYEES_PATH}/${id}`,
-  )
+  ).then((res) => {
+    if (res?.employee) rememberServerCompetence([res.employee])
+    return res
+  })
 }
 
 /**

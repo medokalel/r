@@ -26,6 +26,7 @@ export function CertificationCycleTimeline({
         const isLast = index === stages.length - 1
         const isCompleted = stage.status === 'completed'
         const isUpcoming = stage.status === 'upcoming'
+        const isCancelled = stage.status === 'cancelled'
 
         return (
           <li key={stage.id} className="relative flex min-w-0 flex-1 flex-col items-center text-center">
@@ -57,10 +58,11 @@ export function CertificationCycleTimeline({
             <p className="mt-0.5 text-[12px] text-neutral-500">{stage.date}</p>
             <span
               className={cn(
-                'mt-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium',
+                'mt-2 rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium',
                 isCompleted && 'bg-[#eafaf1] text-[#16a34a]',
                 isUpcoming && 'bg-[#e8edfc] text-primary',
-                !isCompleted && !isUpcoming && 'bg-[#f0f0f0] text-neutral-500',
+                !isCompleted && !isUpcoming && !isCancelled && 'bg-[#f0f0f0] text-neutral-500',
+                isCancelled && 'bg-[#fef2f2] text-[#dc2626]',
               )}
             >
               {statusLabels[stage.status]}

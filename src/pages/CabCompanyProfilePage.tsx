@@ -1,3 +1,4 @@
+import { getUserProfile, updateUserPhone } from '@/lib/api/userApi'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CabInviteLinkCard } from '@/components/dashboard/cab/CabInviteLinkCard'
 import { useSearchParams } from 'react-router-dom'
@@ -34,8 +35,8 @@ import { listPricingConfigs } from '@/lib/api/cabQuotationApi'
 import { mapFormToCabSetupDraft, mergeCabProfileIntoForm } from '@/lib/cabSetupMapper'
 import {
   CAB_PROFILE_PAGES,
-  buildCabProfileIssuesMessage,
   getCabProfileCompletion,
+  getCabProfileIssueItems,
   getCabProfilePageIssues,
   isCabProfilePage,
   type CabProfilePage,
@@ -56,11 +57,25 @@ import { getAuthSession } from '@/lib/authStorage'
 import { emptyUnifiedOnboardingForm, type UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 import type { CabSetupFieldIssue, CabSetupForm } from '@/lib/cabSetupForm'
 
-/** Scrolls a field into view and focuses it (non-focusable custom fields still scroll). */
+/** Scrolls a field into view, focuses its interactive control, and briefly highlights it. */
 function focusField(fieldId: string) {
   const element = document.getElementById(fieldId)
-  element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  element?.focus({ preventScroll: true })
+  if (!element) return
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const target =
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLButtonElement
+      ? element
+      : element.querySelector<HTMLElement>(
+          'input, textarea, select, button, [tabindex]:not([tabindex="-1"])',
+        ) ?? element
+  target.focus({ preventScroll: true })
+  element.classList.add('ring-2', 'ring-[#1236a3]/45', 'rounded-[8px]', 'transition-shadow')
+  window.setTimeout(() => {
+    element.classList.remove('ring-2', 'ring-[#1236a3]/45', 'rounded-[8px]', 'transition-shadow')
+  }, 1600)
 }
 
 export function CabCompanyProfilePage() {
@@ -72,6 +87,7 @@ export function CabCompanyProfilePage() {
   const [cab, setCab] = useState<CabProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [phone, setPhone] = useState(session?.user?.phone ?? '')
   const [error, setError] = useState<string | null>(null)
   const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const [pricingConfigured, setPricingConfigured] = useState(false)
@@ -83,6 +99,11 @@ export function CabCompanyProfilePage() {
   const pageIndex = isCabProfilePage(pageParam) ? CAB_PROFILE_PAGES.indexOf(pageParam) : 0
   const page = CAB_PROFILE_PAGES[pageIndex]
   const isLastPage = pageIndex === CAB_PROFILE_PAGES.length - 1
+
+  // the login session is a snapshot, so read the phone from the account itself
+  useEffect(() => {
+    getUserProfile().then((u) => setPhone(u.phone ?? '')).catch(() => undefined)
+  }, [])
 
   const hydrate = (profile: CabProfile) => {
     setCab(profile)
@@ -184,11 +205,19 @@ export function CabCompanyProfilePage() {
     if (page === 'identity') {
       const errors = validateCabTaxForm(tax, t)
       setTaxErrors(errors)
-      const firstInvalid = CAB_TAX_FIELDS.find((field) => errors[field])
-      if (firstInvalid) {
+      const invalidFields = CAB_TAX_FIELDS.filter((field) => errors[field])
+      if (invalidFields.length > 0) {
+        const [firstInvalid] = invalidFields
         toast.error(t('cab.companyProfile.tax.fixErrors'), {
+          fields: invalidFields.map((field) => ({
+            label: t(`cab.companyProfile.tax.${field}`),
+            onClick: () => focusField(CAB_TAX_FIELD_IDS[field]),
+          })),
           action: {
-            label: t('cab.companyProfile.issues.goToField'),
+            label:
+              invalidFields.length > 1
+                ? t('cab.companyProfile.issues.goToFirstField')
+                : t('cab.companyProfile.issues.goToField'),
             onClick: () => focusField(CAB_TAX_FIELD_IDS[firstInvalid]),
           },
         })
@@ -213,25 +242,41 @@ export function CabCompanyProfilePage() {
     }
   }
 
-  /** Explains what is missing in a toast, with a link that opens the page and focuses the field. */
+  /** Explains what is missing in a toast, with interactive field chips and a link to focus the field. */
   const raiseIssues = (target: CabProfilePage, issues: CabSetupFieldIssue[]) => {
     const [first] = issues
-    toast.error(
-      buildCabProfileIssuesMessage(
-        issues,
-        t,
-        target === page ? undefined : t(`cab.companyProfile.pages.${target}.title`),
-      ),
-      {
-        action: {
-          label: t('cab.companyProfile.issues.goToField'),
-          onClick: () => {
-            goToPage(CAB_PROFILE_PAGES.indexOf(target))
-            setPendingFocus({ page: target, fieldId: first.fieldId })
-          },
-        },
+    const items = getCabProfileIssueItems(issues, t)
+    const hasRequired = items.some((entry) => entry.kind === 'required')
+    const title = hasRequired
+      ? t('cab.setup.review.issues.required')
+      : t('cab.setup.review.issues.invalid')
+    const subtitleLines = [
+      target !== page ? t('cab.companyProfile.issues.onPage', { page: t(`cab.companyProfile.pages.${target}.title`) }) : '',
+      items.length > 1 ? t('cab.companyProfile.issues.selectFieldHint') : '',
+    ].filter(Boolean)
+
+    const jumpTo = (fieldId: string) => {
+      if (target !== page) {
+        goToPage(CAB_PROFILE_PAGES.indexOf(target))
+        setPendingFocus({ page: target, fieldId })
+      } else {
+        focusField(fieldId)
+      }
+    }
+
+    toast.error([title, ...subtitleLines].join('\n'), {
+      fields: items.map((entry) => ({
+        label: entry.label,
+        onClick: () => jumpTo(entry.fieldId),
+      })),
+      action: {
+        label:
+          items.length > 1
+            ? t('cab.companyProfile.issues.goToFirstField')
+            : t('cab.companyProfile.issues.goToField'),
+        onClick: () => jumpTo(first.fieldId),
       },
-    )
+    })
   }
 
   const saveAndContinue = async () => {
@@ -309,6 +354,7 @@ export function CabCompanyProfilePage() {
                 currentIndex={pageIndex}
                 onSelect={goToPage}
                 ariaLabel={t('cab.companyProfile.pagesLabel')}
+                notCompletedLabel={t('cab.companyProfile.notCompleted')}
                 className="xl:sticky xl:top-0 xl:self-start"
               />
             </CabTourStep>
@@ -349,8 +395,13 @@ export function CabCompanyProfilePage() {
                               id="cab-profile-phone"
                               label={t('cab.companyProfile.phone')}
                               type="text"
-                              value={session?.user?.phone ?? ''}
-                              disabled
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              onBlur={() => {
+                                const next = phone.trim()
+                                if (next === (session?.user?.phone ?? '')) return
+                                updateUserPhone(next).catch((e: unknown) => toast.error(getUserErrorMessage(e, t)))
+                              }}
                             />
                           </div>
                           <p className="mt-3 text-[12px] text-[var(--cab-muted)]">

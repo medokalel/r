@@ -64,12 +64,21 @@ export function ApplicationPicker({
 
   const options = useMemo(
     () =>
-      applications.map((application) => ({
-        value: application.id,
-        label: `${application.applicationCode} — ${application.clientName} (${statusLabel ?? t(
-          `cab.applicationRegister.status.${STATUS_LABEL_KEYS[application.status]}`,
-        )})`,
-      })),
+      applications.map((application) => {
+        const statusText =
+          statusLabel ??
+          t(`cab.applicationRegister.status.${STATUS_LABEL_KEYS[application.status]}`)
+        const cleanClientName =
+          application.clientName && application.clientName !== '—'
+            ? application.clientName.trim()
+            : ''
+        return {
+          value: application.id,
+          label: cleanClientName
+            ? `${application.applicationCode} — ${cleanClientName} (${statusText})`
+            : `${application.applicationCode} (${statusText})`,
+        }
+      }),
     [applications, statusLabel, t],
   )
 

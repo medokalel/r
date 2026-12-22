@@ -5,6 +5,8 @@ export type DecisionReviewStatus = 'awaiting_technical_review' | 'ready_for_deci
 export type DecisionOutcome = 'grant' | 'defer' | 'refuse'
 export interface DecisionQueueItem {
   id: string; decisionId: string; applicationId: string
+  /** Set when this is the decision of a special audit (its audit plan number). */
+  auditPlanNumber: string | null
   clientName: string; clientId: string; scheme: string
   country: string; receivedDate: string; receivedDateRaw: string
   dueDate: string; dueDateRaw: string
@@ -97,6 +99,7 @@ interface DecisionDto {
   id: string
   applicationId: string
   decisionNumber: string
+  auditPlanNumber?: string | null
   status: 'DRAFT' | 'RECORDED'
   decisionMakerId: string | null
   decisionMaker: { fullName: string | null } | null
@@ -145,6 +148,7 @@ function toQueueItem(d: DecisionDto): DecisionQueueItem {
     id: d.id,
     decisionId: d.decisionNumber,
     applicationId: a.orderNumber ?? d.applicationId,
+    auditPlanNumber: d.auditPlanNumber ?? null,
     clientName: a.clientName,
     clientId: (a.clientId ?? '').slice(0, 8).toUpperCase(),
     scheme: a.scheme,

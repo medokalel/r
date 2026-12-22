@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
@@ -252,67 +253,17 @@ function DiamondDivider({ y, width }: { y: number; width: number }) {
   )
 }
 
-/**
- * Decorative stand-in for the verification QR code: three finder squares plus a
- * data area seeded from the certificate number. It is intentionally NOT
- * scannable — swap it for a real QR encoder once the backend returns the
- * verification URL.
- */
-const QR_MODULES = 21
-const FINDER_ORIGINS: ReadonlyArray<readonly [number, number]> = [
-  [0, 0],
-  [QR_MODULES - 7, 0],
-  [0, QR_MODULES - 7],
-]
-
-function hashSeed(value: string): number {
-  let hash = 2166136261
-  for (let index = 0; index < value.length; index += 1) {
-    hash = Math.imul(hash ^ value.charCodeAt(index), 16777619)
-  }
-  return hash >>> 0
-}
-
-function isFinderZone(x: number, y: number): boolean {
-  return FINDER_ORIGINS.some(([originX, originY]) => x >= originX - 1 && x <= originX + 7 && y >= originY - 1 && y <= originY + 7)
-}
-
-function finderModules(): string[] {
-  return FINDER_ORIGINS.flatMap(([originX, originY]) => {
-    const cells: string[] = []
-    for (let y = 0; y < 7; y += 1) {
-      for (let x = 0; x < 7; x += 1) {
-        const onRing = x === 0 || x === 6 || y === 0 || y === 6
-        const onCore = x >= 2 && x <= 4 && y >= 2 && y <= 4
-        if (onRing || onCore) cells.push(`M${originX + x} ${originY + y}h1v1h-1z`)
-      }
-    }
-    return cells
-  })
-}
-
-function QrCodePlaceholder({ seed }: { seed: string }) {
-  const path = useMemo(() => {
-    let state = hashSeed(seed) || 1
-    const next = () => {
-      state ^= state << 13
-      state ^= state >>> 17
-      state ^= state << 5
-      state >>>= 0
-      return state / 4294967296
-    }
-
-    const cells = finderModules()
-    for (let y = 0; y < QR_MODULES; y += 1) {
-      for (let x = 0; x < QR_MODULES; x += 1) {
-        if (!isFinderZone(x, y) && next() > 0.52) cells.push(`M${x} ${y}h1v1h-1z`)
-      }
-    }
-    return cells.join('')
-  }, [seed])
+/** Scannable QR that opens the public verification page for this certificate number. */
+function QrCode({ certificateNumber }: { certificateNumber: string }) {
+  const { size, path } = useMemo(() => {
+    const { size, data } = QRCode.create(`${window.location.origin}/verify/${encodeURIComponent(certificateNumber)}`, { errorCorrectionLevel: 'L' }).modules
+    let path = ''
+    for (let i = 0; i < data.length; i += 1) if (data[i]) path += `M${i % size} ${Math.floor(i / size)}h1v1h-1z`
+    return { size, path }
+  }, [certificateNumber])
 
   return (
-    <svg viewBox={`0 0 ${QR_MODULES} ${QR_MODULES}`} shapeRendering="crispEdges" className="size-full" aria-hidden>
+    <svg viewBox={`-4 -4 ${size + 8} ${size + 8}`} shapeRendering="crispEdges" className="size-full" aria-hidden>
       <path d={path} fill="currentColor" />
     </svg>
   )
@@ -569,7 +520,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
                 color: COLOR.text,
               }}
             >
-              <QrCodePlaceholder seed={data.certificateNumber} />
+              <QrCode certificateNumber={data.certificateNumber} />
             </div>
           </div>
         )}

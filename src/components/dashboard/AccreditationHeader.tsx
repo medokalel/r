@@ -10,6 +10,7 @@ import { getUserProfile, type UserProfile } from '@/lib/api/userApi'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
+import { ROUTES } from '@/lib/routes'
 import { useScrollLock } from '@/components/ui/ScrollLock'
 
 function HeaderDivider({ className }: { className?: string }) {
@@ -69,7 +70,7 @@ export function AccreditationHeader({
   }, [])
 
   const displayName = session?.organization?.name ?? user?.email ?? ''
-  const secondaryLine = session?.organization?.name ? (user?.email ?? '') : (session?.role?.name ?? '')
+  const secondaryLine = session?.role?.name ?? ''
 
   const timeLabel = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', hour12: true })
     .formatToParts(now)
@@ -172,12 +173,12 @@ export function AccreditationHeader({
 
         <div className="flex items-center gap-6">
           {/* Name + email — desktop only */}
-          <div className="hidden text-end lg:block">
+          <button type="button" onClick={() => navigate(ROUTES.companyProfile)} className="hidden text-end lg:block">
             <p className="text-body-3-medium text-neutral-900 whitespace-nowrap">{displayName}</p>
             {secondaryLine && (
               <p className="text-body-3 text-neutral-600 whitespace-nowrap" dir="ltr">{secondaryLine}</p>
             )}
-          </div>
+          </button>
 
           {/* Avatar — tapping it on mobile opens name/email/logout */}
           <div className="relative">

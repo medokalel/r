@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { valueLabel } from '@/components/cab/auditPlanning/displayValue'
@@ -8,14 +8,17 @@ import type {
   AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
 import { getStepBlockers, isNonconformingResult } from '@/lib/api/auditExecutionGates'
-import { AttendanceSignaturePanel } from '@/components/cab/auditPlanning/AttendanceSignaturePanel'
+import {
+  AttendanceSignaturePanel,
+  type SuggestedAttendee,
+} from '@/components/cab/auditPlanning/AttendanceSignaturePanel'
 import {
   ExecutionGateFooter,
   IsoDateField,
   formatIcascoDate,
 } from '@/components/cab/auditPlanning/shared'
 import { Checkbox } from '@/components/ui/Checkbox'
-import { cabAuditReportingPath, cabStageReportPath } from '@/lib/routes'
+import { cabAuditReportingPath, cabStageReportPath, ROUTES } from '@/lib/routes'
 import type { StageReportStatus } from '@/lib/api/stageReport'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +31,115 @@ export const RESULT_LABEL_KEYS: Record<string, string> = {
   'Major NC': 'majorNc',
   'Not audited': 'notAudited',
   'N/A': 'notApplicable',
+}
+
+const ATTENDEE_ROSTER_PREFIX = 'icasco_attendee_roster_v1:'
+
+function rosterStorageKey(plan: AuditPlan): string {
+  return `${ATTENDEE_ROSTER_PREFIX}${plan.organizationId || plan.clientCode || plan.id}`
+}
+
+function loadSavedRoster(plan: AuditPlan): SuggestedAttendee[] {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(rosterStorageKey(plan))
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? (parsed as SuggestedAttendee[]) : []
+  } catch {
+    return []
+  }
+}
+
+function persistToRoster(plan: AuditPlan, records: AttendeeRecord[]): void {
+  if (typeof localStorage === 'undefined' || records.length === 0) return
+  try {
+    const existing = loadSavedRoster(plan)
+    const byName = new Map<string, SuggestedAttendee>()
+    for (const item of existing) {
+      if (item?.name?.trim()) byName.set(item.name.trim().toLowerCase(), item)
+    }
+    for (const rec of records) {
+      if (!rec.name.trim()) continue
+      const key = rec.name.trim().toLowerCase()
+      const prev = byName.get(key)
+      byName.set(key, {
+        name: rec.name.trim(),
+        position: rec.position.trim() || prev?.position || '',
+        organization: rec.organization,
+        attendedRemotely: rec.attendedRemotely,
+        signatureMode: rec.signatureMode ?? prev?.signatureMode,
+        signatureValue: rec.signatureValue ?? prev?.signatureValue,
+      })
+    }
+    localStorage.setItem(rosterStorageKey(plan), JSON.stringify(Array.from(byName.values())))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function buildKnownAttendees(
+  plan: AuditPlan,
+  execution: AuditExecutionData,
+): SuggestedAttendee[] {
+  const byName = new Map<string, SuggestedAttendee>()
+  const add = (entry: SuggestedAttendee) => {
+    const clean = entry.name.trim()
+    if (!clean) return
+    const key = clean.toLowerCase()
+    const prev = byName.get(key)
+    byName.set(key, {
+      name: clean,
+      position: entry.position.trim() || prev?.position || '',
+      organization: entry.organization,
+      attendedRemotely: entry.attendedRemotely ?? prev?.attendedRemotely,
+      signatureMode: entry.signatureMode ?? prev?.signatureMode,
+      signatureValue: entry.signatureValue ?? prev?.signatureValue,
+    })
+  }
+
+  // 1. Plan contact & audit team
+  if (plan.primaryContactName?.trim()) {
+    add({
+      name: plan.primaryContactName,
+      position: 'Client Representative',
+      organization: 'Client',
+    })
+  }
+  for (const person of plan.siteAllocation?.onSitePersonnel ?? []) {
+    add({ name: person, position: '', organization: 'Client' })
+  }
+  if (plan.teamMembers?.length) {
+    for (const member of plan.teamMembers) {
+      add({
+        name: member.name,
+        position: member.role,
+        organization: member.role === 'Observer' ? 'Observer' : 'Audit team',
+      })
+    }
+  } else {
+    if (plan.leadAuditor?.trim()) {
+      add({ name: plan.leadAuditor, position: 'Lead Auditor', organization: 'Audit team' })
+    }
+    for (const auditor of plan.auditTeam ?? []) {
+      add({ name: auditor, position: 'Auditor', organization: 'Audit team' })
+    }
+  }
+
+  // 2. Saved client/plan roster
+  for (const saved of loadSavedRoster(plan)) {
+    add(saved)
+  }
+
+  // 3. Opening & closing meeting attendees (most up-to-date details & signatures win)
+  for (const att of execution.closingMeeting.attendees) {
+    add(att)
+  }
+  for (const att of execution.openingMeeting.attendees) {
+    add(att)
+  }
+
+  return Array.from(byName.values())
 }
 
 interface ExecutionOpeningStepProps {
@@ -48,6 +160,10 @@ export function ExecutionOpeningStep({
   const blockers = getStepBlockers(execution, 2)
   const update = (patch: Partial<AuditExecutionData['openingMeeting']>) =>
     onUpdateExecution({ ...execution, openingMeeting: { ...om, ...patch } })
+  const suggestedAttendees = useMemo(
+    () => buildKnownAttendees(plan, execution),
+    [plan, execution],
+  )
 
   return (
     <div className="space-y-5">
@@ -155,7 +271,15 @@ export function ExecutionOpeningStep({
       <AttendanceSignaturePanel
         title={t('execution.attendance.titleOpening')}
         attendees={om.attendees}
-        onAddAttendee={(att: AttendeeRecord) => update({ attendees: [...om.attendees, att] })}
+        suggestedAttendees={suggestedAttendees}
+        onAddAttendee={(att: AttendeeRecord) => {
+          persistToRoster(plan, [att])
+          update({ attendees: [...om.attendees, att] })
+        }}
+        onAddAttendees={(records: AttendeeRecord[]) => {
+          persistToRoster(plan, records)
+          update({ attendees: [...om.attendees, ...records] })
+        }}
         onRemoveAttendee={(id: string) =>
           update({ attendees: om.attendees.filter((a) => a.id !== id) })
         }
@@ -382,9 +506,33 @@ export function ExecutionClosingStep({
 }: ExecutionClosingStepProps) {
   const { t } = useTranslation()
   const cm = execution.closingMeeting
+  const om = execution.openingMeeting
   const blockers = getStepBlockers(execution, 5)
   const update = (patch: Partial<AuditExecutionData['closingMeeting']>) =>
     onUpdateExecution({ ...execution, closingMeeting: { ...cm, ...patch } })
+
+  // Automatically carry over opening meeting attendees once when entering closing meeting empty
+  const autoSeededClosingRef = useRef(false)
+  useEffect(() => {
+    if (autoSeededClosingRef.current) return
+    if (cm.attendees.length === 0 && om.attendees.length > 0) {
+      autoSeededClosingRef.current = true
+      const now = Date.now()
+      const copied: AttendeeRecord[] = om.attendees.map((att, idx) => ({
+        ...att,
+        id: `att-close-${now}-${idx}`,
+      }))
+      onUpdateExecution({
+        ...execution,
+        closingMeeting: { ...cm, attendees: copied },
+      })
+    }
+  }, [cm, execution, om.attendees, onUpdateExecution])
+
+  const suggestedAttendees = useMemo(
+    () => buildKnownAttendees(plan, execution),
+    [plan, execution],
+  )
 
   const plannedDays = plan.reviewedDurationDays || 2.5
   const diffPercent =
@@ -510,7 +658,17 @@ export function ExecutionClosingStep({
       <AttendanceSignaturePanel
         title={t('execution.attendance.titleClosing')}
         attendees={cm.attendees}
-        onAddAttendee={(att: AttendeeRecord) => update({ attendees: [...cm.attendees, att] })}
+        suggestedAttendees={suggestedAttendees}
+        importAttendees={om.attendees}
+        importLabel={t('execution.attendance.importFromOpening')}
+        onAddAttendee={(att: AttendeeRecord) => {
+          persistToRoster(plan, [att])
+          update({ attendees: [...cm.attendees, att] })
+        }}
+        onAddAttendees={(records: AttendeeRecord[]) => {
+          persistToRoster(plan, records)
+          update({ attendees: [...cm.attendees, ...records] })
+        }}
         onRemoveAttendee={(id: string) =>
           update({ attendees: cm.attendees.filter((a) => a.id !== id) })
         }
@@ -532,6 +690,8 @@ interface ExecutionReportStepProps {
   planNumber: string
   /** Stage report state once it exists (draft, in review, approved, issued...). */
   reportStatus?: StageReportStatus
+  /** The audit ends in a certification decision (Stage 2, special audit): once its report is issued the footer leads there. */
+  endsInDecision?: boolean
   /** Hand-off data the stage report page (phase 3) will open with. */
   totalItems: number
   auditedItems: number
@@ -545,6 +705,7 @@ export function ExecutionReportStep({
   execution,
   planNumber,
   reportStatus,
+  endsInDecision,
   totalItems,
   auditedItems,
   findingsCount,
@@ -557,6 +718,7 @@ export function ExecutionReportStep({
   const openingCompleted = execution.completedSteps.includes(2)
   const blockers = getStepBlockers(execution, 6)
   const rpt = execution.report
+  const toDecision = Boolean(endsInDecision) && reportStatus === 'issued' && rpt.handoffReady
   const update = (patch: Partial<AuditExecutionData['report']>) =>
     onUpdateExecution({ ...execution, report: { ...rpt, ...patch } })
 
@@ -682,9 +844,23 @@ export function ExecutionReportStep({
           is reviewed and issued from the stage report workspace (phase 3). */}
       <ExecutionGateFooter
         blockers={blockers}
-        completeLabel={t('execution.reportStep.markHandoffReady')}
-        onComplete={onComplete}
-        completeDisabled={blockers.length > 0 || rpt.handoffReady}
+        completeLabel={
+          toDecision ? t('execution.reportStep.goToDecision') : rpt.handoffReady ? t('execution.reportStep.handoffDoneLabel') : t('execution.reportStep.markHandoffReady')
+        }
+        onComplete={toDecision ? () => navigate(ROUTES.cabDecisions) : onComplete}
+        completeDisabled={!toDecision && (blockers.length > 0 || rpt.handoffReady)}
+        done={
+          rpt.handoffReady
+            ? {
+                title: t('execution.reportStep.handoffDoneTitle'),
+                body: toDecision
+                  ? t('execution.reportStep.goToDecisionBody')
+                  : reportStatus === 'issued'
+                    ? t('execution.reportStep.handoffDoneIssuedBody')
+                    : t('execution.reportStep.handoffDoneBody'),
+              }
+            : undefined
+        }
       />
     </div>
   )

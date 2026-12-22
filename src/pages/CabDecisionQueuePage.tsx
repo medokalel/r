@@ -293,6 +293,11 @@ export function CabDecisionQueuePage() {
                           >
                             <td className="p-[18px] text-center text-[15px] font-semibold text-primary hover:underline">
                               {row.decisionId}
+                              {row.auditPlanNumber && (
+                                <span className="mt-0.5 block text-[12px] font-medium text-neutral-500" dir="auto">
+                                  {t('cab.decisions.specialAudit', { plan: row.auditPlanNumber, defaultValue: 'Special audit {{plan}}' })}
+                                </span>
+                              )}
                             </td>
                             <td className="p-[18px] text-center">
                               <div className="text-[15px] font-semibold text-neutral-900">{row.clientName}</div>
@@ -350,6 +355,9 @@ export function CabDecisionQueuePage() {
                       <div>
                         <h2 className="text-[17px] font-bold text-neutral-900">{t('cab.decisions.selectedTitle', 'Selected decision')}</h2>
                         <p className="text-[13px] font-semibold text-primary font-mono">{selected.decisionId}</p>
+                        {selected.auditPlanNumber && (
+                          <p className="text-[12px] text-neutral-500">{t('cab.decisions.specialAudit', { plan: selected.auditPlanNumber, defaultValue: 'Special audit {{plan}}' })}</p>
+                        )}
                       </div>
                     </div>
                     <button

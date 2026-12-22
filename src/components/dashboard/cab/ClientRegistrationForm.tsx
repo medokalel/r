@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormField, SelectField, TextField, Textarea } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
@@ -6,6 +6,7 @@ import { SectionHeading } from '@/components/dashboard/SectionHeading'
 import { PhoneInputRow } from '@/components/auth/CountryCodeSelect'
 import { MailIcon, PhoneIcon } from '@/components/icons'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import { LEGAL_CAPACITY_OPTIONS } from '@/lib/api/clientRegistrationApi'
@@ -32,6 +33,36 @@ export function ClientRegistrationForm({ form, onPatch, fieldProps }: ClientRegi
   }, [i18n.language])
 
   const [governorates, setGovernorates] = useState<GovernorateOption[]>([])
+  const ipLocation = useIpLocation()
+  const countryTouchedRef = useRef(false)
+  const phoneCodeTouchedRef = useRef(false)
+
+  useEffect(() => {
+    if (!ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!countries.some((c) => c.value === detected)) return
+    const patch: Partial<ClientRegistrationFormData> = {}
+    if (!countryTouchedRef.current && !form.city) {
+      patch.country = detected
+    }
+    if (!phoneCodeTouchedRef.current && !form.phoneNumber.trim()) {
+      patch.phoneCountryCode = detected
+    }
+    if (Object.keys(patch).length > 0) {
+      onPatch(patch)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, countries])
+
+  useEffect(() => {
+    if (!ipLocation?.city || form.city || governorates.length === 0) return
+    if (form.country !== ipLocation.countryCode) return
+    const match = governorates.find(
+      (g) => g.name.toLowerCase() === ipLocation.city?.toLowerCase(),
+    )
+    if (match) onPatch({ city: match.name })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, governorates])
 
   useEffect(() => {
     let cancelled = false
@@ -96,13 +127,16 @@ export function ClientRegistrationForm({ form, onPatch, fieldProps }: ClientRegi
                 label={t('cab.clientRegistration.fields.country')}
                 required
                 value={form.country}
-                onChange={(country) =>
+                onChange={(country) => {
+                  countryTouchedRef.current = true
                   onPatch({
                     country: country as CountryCode,
                     city: '',
-                    phoneCountryCode: (country as CountryCode) || form.phoneCountryCode,
+                    phoneCountryCode: phoneCodeTouchedRef.current
+                      ? form.phoneCountryCode
+                      : ((country as CountryCode) || form.phoneCountryCode),
                   })
-                }
+                }}
                 options={countries}
                 placeholder={t('register.countryPlaceholder')}
                 searchPlaceholder={t('common.search')}

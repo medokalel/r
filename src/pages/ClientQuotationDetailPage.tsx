@@ -416,6 +416,8 @@ export function ClientQuotationDetailPage() {
               scope="client"
               quotationId={record.quotationId}
               canPost={state === 'pending' || state === 'accepted' || state === 'expired'}
+              cabName={quotation.cabName}
+              clientName={record.clientName}
             />
           </>
         )}

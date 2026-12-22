@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { RequiredMark } from '@/components/ui/FormField'
@@ -10,6 +10,7 @@ import {
   DocumentFileIcon,
   TrashIcon,
 } from '@/components/icons'
+import { formatUploadedFileName, rememberUploadedFileName } from '@/lib/files'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
@@ -43,11 +44,11 @@ interface DocumentUploadFieldProps {
   onOpenFile?: (file: UploadedDocumentFile) => void
 }
 
-async function triggerFileDownload(file: UploadedDocumentFile) {
+async function triggerFileDownload(file: UploadedDocumentFile, fallbackTitle?: string) {
   const rawUrl = file.url ? resolvePublicAssetUrl(file.url) : ''
   if (!rawUrl) return
 
-  const fileName = file.name || 'document'
+  const fileName = formatUploadedFileName(file.name, file.url, fallbackTitle) || 'document'
 
   if (rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) {
     const a = document.createElement('a')
@@ -94,17 +95,20 @@ function triggerFilePreview(file: UploadedDocumentFile, onOpen?: (file: Uploaded
 
 function FileRow({
   file,
+  fallbackTitle,
   disabled,
   onDelete,
   onOpen,
 }: {
   file: UploadedDocumentFile
+  fallbackTitle?: string
   disabled?: boolean
   onDelete?: (id: string) => void
   onOpen?: (file: UploadedDocumentFile) => void
 }) {
   const meta = [file.sizeLabel, file.dateLabel].filter(Boolean).join(' | ')
   const canOpen = Boolean(onOpen || file.url)
+  const displayName = formatUploadedFileName(file.name, file.url, fallbackTitle)
 
   return (
     <div className="flex items-center justify-between gap-4 rounded-[8px] bg-white px-4 py-3">
@@ -113,8 +117,8 @@ function FileRow({
           <AppIcon icon={DocumentFileIcon} size={16} />
         </span>
         <div className="flex min-w-0 flex-col">
-          <p dir="ltr" className="truncate text-[14px] font-medium text-neutral-900">
-            {file.name}
+          <p dir="auto" className="truncate text-[14px] font-medium text-neutral-900">
+            {displayName}
           </p>
           {meta && (
             <span dir="ltr" className="text-[12px] font-light text-[#666]">
@@ -141,7 +145,7 @@ function FileRow({
                   icon: DownloadIcon,
                   label: 'download',
                   hover: 'hover:text-primary',
-                  onClick: () => void triggerFileDownload(file),
+                  onClick: () => void triggerFileDownload(file, fallbackTitle),
                 },
                 {
                   icon: EyeIcon,
@@ -193,14 +197,26 @@ export function DocumentUploadField({
 }: DocumentUploadFieldProps) {
   const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const pendingOriginalNameRef = useRef<string | null>(null)
   const [expanded, setExpanded] = useState(true)
 
   const uploaded = files.length > 0
+
+  useEffect(() => {
+    if (!pendingOriginalNameRef.current || files.length === 0) return
+    const newest = files[0]
+    if (newest) {
+      rememberUploadedFileName(newest.url || newest.name, pendingOriginalNameRef.current)
+      rememberUploadedFileName(newest.name, pendingOriginalNameRef.current)
+      pendingOriginalNameRef.current = null
+    }
+  }, [files])
 
   const onFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || readOnly || !onSelectFile) return
+    pendingOriginalNameRef.current = file.name
     onSelectFile(file)
     setExpanded(true)
   }
@@ -295,6 +311,7 @@ export function DocumentUploadField({
             <FileRow
               key={file.id}
               file={file}
+              fallbackTitle={title}
               disabled={busy}
               onDelete={readOnly ? undefined : onDeleteFile}
               onOpen={onOpenFile}

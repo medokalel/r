@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -7,6 +7,15 @@ import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useCreateOfferTourSteps } from '@/config/createOfferTourSteps'
 import { ROUTES } from '@/lib/routes'
 import { createOffer, type OfferFeeItem } from '@/lib/api/cabOffersApi'
+import {
+  listCabClientCertificationApplications,
+  type CabCertificationApplication,
+} from '@/lib/api/cabCertificationApplicationApi'
+import {
+  deriveClientCode,
+  listAllCabAuditClients,
+  type CabAuditClientListItem,
+} from '@/lib/api/clientRegistrationApi'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 
@@ -15,25 +24,79 @@ export function CabCreateOfferPage() {
   const navigate = useNavigate()
   const tourSteps = useCreateOfferTourSteps()
 
-  // Form states matching Screenshot 2 & 3
-  const [client] = useState('CL-0001 - Al Noor Food Industries')
-  const [application, setApplication] = useState('APP-0024 (Accepted)')
+  const [clients, setClients] = useState<CabAuditClientListItem[]>([])
+  const [selectedClientId, setSelectedClientId] = useState('')
+  const [applications, setApplications] = useState<CabCertificationApplication[]>([])
+  const [application, setApplication] = useState('')
   const [offerNumber] = useState('AUTO')
-  const [currency, setCurrency] = useState('USD')
-  const [validUntil, setValidUntil] = useState('2025-04-30')
+  const [currency, setCurrency] = useState('SAR')
+  const [validUntil, setValidUntil] = useState('')
   const [paymentTerms, setPaymentTerms] = useState('30 days from invoice date')
   const [notes, setNotes] = useState('')
+  const termsInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    listAllCabAuditClients()
+      .then(setClients)
+      .catch(() => setClients([]))
+  }, [])
+
+  useEffect(() => {
+    if (!selectedClientId) {
+      setApplications([])
+      setApplication('')
+      return
+    }
+    let cancelled = false
+    listCabClientCertificationApplications(selectedClientId)
+      .then((apps) => {
+        if (cancelled) return
+        setApplications(apps.filter((app) => app.status !== 'DRAFT'))
+      })
+      .catch(() => {
+        if (!cancelled) setApplications([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedClientId])
+
+  const selectedClient = clients.find((c) => c.id === selectedClientId)
+  const selectedApp = applications.find((a) => a.id === application)
+  const clientName =
+    selectedClient?.name?.trim() ||
+    selectedApp?.legalInfo?.organizationName?.trim() ||
+    selectedApp?.organization?.name?.trim() ||
+    ''
+  const clientCode =
+    (selectedClient ? deriveClientCode(selectedClient.id) : '') ||
+    selectedApp?.orderNumber ||
+    (selectedApp ? selectedApp.id.slice(0, 8).toUpperCase() : '')
+  const selectedStandard = selectedApp
+    ? (selectedApp.certificates ?? [])
+        .map((c) => c.certificateName || c.certificateCode)
+        .filter(Boolean)
+        .join(', ') || '—'
+    : '—'
+  const selectedScope = selectedApp
+    ? selectedApp.declarationInfo?.certificateScopeEn ||
+      selectedApp.declarationInfo?.certificateScopeAr ||
+      selectedApp.operationalInfo?.fieldOfWork ||
+      '—'
+    : '—'
+  const selectedCountry = selectedApp?.legalInfo?.country || selectedClient?.city || '—'
+  const selectedContact =
+    selectedApp?.legalInfo?.representativeName || selectedClient?.owner?.fullName || '—'
+  const selectedEmail =
+    selectedApp?.legalInfo?.email || selectedClient?.owner?.email || '—'
 
   // Fee items
-  const [fees, setFees] = useState<OfferFeeItem[]>([
-    { id: '1', description: 'Audit fee', amount: 2000.0 },
-    { id: '2', description: 'Administration fee', amount: 300.0 },
-  ])
+  const [fees, setFees] = useState<OfferFeeItem[]>([])
 
   // Add fee modal / inline state
   const [showAddFeeModal, setShowAddFeeModal] = useState(false)
-  const [newFeeDescription, setNewFeeDescription] = useState('Surveillance audit fee')
-  const [newFeeAmount, setNewFeeAmount] = useState('500.00')
+  const [newFeeDescription, setNewFeeDescription] = useState('')
+  const [newFeeAmount, setNewFeeAmount] = useState('')
 
   // More details accordion & fields
   const [moreDetailsOpen, setMoreDetailsOpen] = useState(true)
@@ -42,10 +105,7 @@ export function CabCreateOfferPage() {
   const [termsAttachment, setTermsAttachment] = useState<{
     name: string
     size: string
-  } | null>({
-    name: 'Offer_Terms_Conditions.pdf',
-    size: 'PDF • 248 KB',
-  })
+  } | null>(null)
   const [approvalRoute, setApprovalRoute] = useState('Commercial Approval')
 
   // UI status & validation
@@ -93,14 +153,14 @@ export function CabCreateOfferPage() {
     setIsSubmitting(true)
     try {
       await createOffer({
-        clientName: 'Al Noor Food Industries',
-        clientCode: 'CL-0001',
-        country: 'Saudi Arabia',
-        primaryContact: 'Sara Ali',
-        contactEmail: 'sara@alnoor.example',
-        relatedApplication: application.split(' ')[0] || 'APP-0024',
-        applicationStandard: 'ISO 22000:2018',
-        applicationScope: 'Food safety management systems (ISO 22000)',
+        clientName: clientName || '—',
+        clientCode: clientCode || '—',
+        country: selectedCountry === '—' ? '' : selectedCountry,
+        primaryContact: selectedContact === '—' ? '' : selectedContact,
+        contactEmail: selectedEmail === '—' ? '' : selectedEmail,
+        relatedApplication: selectedApp?.orderNumber || application,
+        applicationStandard: selectedStandard === '—' ? '' : selectedStandard,
+        applicationScope: selectedScope === '—' ? '' : selectedScope,
         currency,
         validUntil,
         paymentTerms,
@@ -193,12 +253,26 @@ export function CabCreateOfferPage() {
                   <label className="text-[13px] font-medium text-neutral-800">
                     Client <span className="text-error-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={client}
-                    className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-neutral-50 px-4 text-[14px] text-neutral-700 focus:outline-none cursor-not-allowed"
-                  />
+                  <div className="relative">
+                    <select
+                      value={selectedClientId}
+                      onChange={(e) => {
+                        setSelectedClientId(e.target.value)
+                        setApplication('')
+                      }}
+                      className="h-11 w-full appearance-none rounded-[8px] border border-[#e2e2e2] bg-white px-4 pr-8 text-[14px] text-neutral-900 focus:border-primary focus:outline-none transition-colors"
+                    >
+                      <option value="">{t('common.select', 'Select client...')}</option>
+                      {clients.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {deriveClientCode(c.id)} — {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <svg className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -208,27 +282,33 @@ export function CabCreateOfferPage() {
                   <div className="relative">
                     <select
                       value={application}
+                      disabled={!selectedClientId}
                       onChange={(e) => {
                         setApplication(e.target.value)
                         if (errors.application) setErrors({ ...errors, application: '' })
                       }}
                       className={cn(
-                        'h-11 w-full appearance-none rounded-[8px] border bg-white px-4 text-[14px] pr-8 focus:outline-none transition-colors',
+                        'h-11 w-full appearance-none rounded-[8px] border bg-white px-4 text-[14px] pr-8 focus:outline-none transition-colors disabled:bg-neutral-50 disabled:text-neutral-400',
                         errors.application
                           ? 'border-error-500 text-error-900 focus:border-error-500'
                           : 'border-[#e2e2e2] text-neutral-900 focus:border-primary'
                       )}
                     >
-                      <option value="APP-0024 (Accepted)">APP-0024 (Accepted)</option>
-                      <option value="APP-0019 (In progress)" disabled>
-                        APP-0019 (In progress) — Not accepted
+                      <option value="">
+                        {selectedClientId
+                          ? applications.length > 0
+                            ? t('common.select', 'Select application...')
+                            : t('common.noData', 'No submitted applications')
+                          : t('common.select', 'Select client first...')}
                       </option>
-                      <option value="APP-0012 (Under review)" disabled>
-                        APP-0012 (Under review) — Not accepted
-                      </option>
-                      <option value="APP-0007 (Draft)" disabled>
-                        APP-0007 (Draft) — Not accepted
-                      </option>
+                      {applications.map((app) => {
+                        const ref = app.orderNumber || app.id.slice(0, 8).toUpperCase()
+                        return (
+                          <option key={app.id} value={app.id}>
+                            {ref} ({app.status})
+                          </option>
+                        )
+                      })}
                     </select>
                     <svg className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
@@ -244,25 +324,25 @@ export function CabCreateOfferPage() {
               <div className="grid grid-cols-2 gap-y-3 gap-x-4 pt-2 text-[13px] rounded-[8px] bg-[#f8fafc] border border-[#ececec] p-4">
                 <div>
                   <span className="text-neutral-500 block text-[12px]">Country</span>
-                  <span className="font-semibold text-neutral-900">Saudi Arabia</span>
+                  <span className="font-semibold text-neutral-900">{selectedCountry}</span>
                 </div>
                 <div>
                   <span className="text-neutral-500 block text-[12px]">Scope</span>
                   <span className="font-semibold text-neutral-900 leading-snug block">
-                    Food safety management systems (ISO 22000)
+                    {selectedScope}
                   </span>
                 </div>
                 <div>
                   <span className="text-neutral-500 block text-[12px]">Primary contact</span>
-                  <span className="font-semibold text-neutral-900">Sara Ali</span>
+                  <span className="font-semibold text-neutral-900">{selectedContact}</span>
                 </div>
                 <div>
                   <span className="text-neutral-500 block text-[12px]">Standard</span>
-                  <span className="font-semibold text-neutral-900">ISO 22000:2018</span>
+                  <span className="font-semibold text-neutral-900">{selectedStandard}</span>
                 </div>
                 <div className="col-span-2">
                   <span className="text-neutral-500 block text-[12px]">Email</span>
-                  <span className="font-semibold text-primary">sara@alnoor.example</span>
+                  <span className="font-semibold text-primary">{selectedEmail}</span>
                 </div>
               </div>
             </div>
@@ -543,21 +623,34 @@ export function CabCreateOfferPage() {
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTermsAttachment({
-                              name: 'Offer_Terms_Conditions.pdf',
-                              size: 'PDF • 248 KB',
-                            })
-                          }
-                          className="w-full py-3 px-4 border-2 border-dashed border-[#e2e2e2] rounded-[8px] text-[13px] text-neutral-500 hover:bg-neutral-50 flex items-center justify-center gap-2"
-                        >
-                          <svg className="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                          </svg>
-                          <span>Upload terms and conditions PDF</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => termsInputRef.current?.click()}
+                            className="w-full py-3 px-4 border-2 border-dashed border-[#e2e2e2] rounded-[8px] text-[13px] text-neutral-500 hover:bg-neutral-50 flex items-center justify-center gap-2"
+                          >
+                            <svg className="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                            </svg>
+                            <span>Upload terms and conditions PDF</span>
+                          </button>
+                          <input
+                            ref={termsInputRef}
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              e.target.value = ''
+                              if (!file) return
+                              const kb = Math.max(1, Math.round(file.size / 1024))
+                              setTermsAttachment({
+                                name: file.name,
+                                size: `PDF • ${kb} KB`,
+                              })
+                            }}
+                          />
+                        </>
                       )}
                     </div>
                   </div>

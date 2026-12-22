@@ -99,7 +99,6 @@ export function CabDashboardPage() {
         <CabHeader
           title={t('cab.dashboard.title')}
           subtitle={t('cab.dashboard.subtitle')}
-          notificationCount={3}
         />
       </CabDashboardTourStep>
 
@@ -145,18 +144,18 @@ export function CabDashboardPage() {
               entries={certificationDecisions.map((e) => ({ key: e.decisionKey, count: e.count, color: e.color }))}
               labelPrefix="cab.dashboard.certificationDecisions.decisions"
               totalLabel={t('cab.dashboard.total')}
-              footerLink={{ label: t('cab.dashboard.certificationDecisions.viewDecisions'), onClick: () => undefined }}
+              footerLink={{ label: t('cab.dashboard.certificationDecisions.viewDecisions'), onClick: () => navigate('/cab/decisions') }}
             />
           </div>
         </CabDashboardTourStep>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <CabDashboardTourStep stepId="work-queue">
-            <CabWorkQueue items={workQueue} onViewAll={() => undefined} />
+            <CabWorkQueue items={workQueue} onViewAll={() => navigate('/cab/applications')} />
           </CabDashboardTourStep>
 
           <CabDashboardTourStep stepId="recent-activity">
-            <CabRecentActivity activities={activities} onViewAll={() => undefined} />
+            <CabRecentActivity activities={activities} onViewAll={() => navigate('/cab/applications')} />
           </CabDashboardTourStep>
 
           <CabDashboardTourStep stepId="quick-actions">

@@ -6,7 +6,7 @@
  */
 
 import { authorizedRequest } from '@/lib/api/authorizedClient'
-import type { AuditExecutionData } from '@/lib/api/cabAuditPlanningApi'
+import type { AttendeeRecord, AuditExecutionData } from '@/lib/api/cabAuditPlanningApi'
 import type { FindingRecord } from '@/lib/api/cabAuditReportingApi'
 
 export interface BackendExecution {
@@ -223,12 +223,62 @@ export async function fetchExecutionWorkspaces(): Promise<Record<string, unknown
   }
 }
 
+const ORGANIZATION = { Client: 'CLIENT', 'Audit team': 'AUDIT_TEAM', Observer: 'OBSERVER' } as const
+const CLIENT_POSITION = { Agrees: 'AGREES', 'Partly agrees': 'PARTIALLY_AGREES', Disagrees: 'DISAGREES' } as const
+
+const attendeesOf = (list: AttendeeRecord[]) =>
+  list
+    .filter((a) => a.name.trim())
+    .map((a) => ({
+      name: a.name.trim(),
+      position: a.position,
+      attendeeOrganization: ORGANIZATION[a.organization],
+      attendedRemotely: a.attendedRemotely,
+      ...(a.signatureMode ? { signatureMethod: a.signatureMode.toUpperCase() } : {}),
+      ...(a.signatureValue ? { signatureValue: a.signatureValue } : {}),
+    }))
+
+/** The page's notes and both meetings, in the shape of the service's workspace. Checklists and time stay on the page. */
+function workspacePayload(data: AuditExecutionData) {
+  const due = data.closingMeeting.ncResponseDueBy
+  return {
+    clientDocumentsReviewed: data.preparation.clientDocumentsReviewed,
+    preparationNotes: data.preparation.preparationNotes,
+    gradingConsensusConfirmed: data.teamReview.gradingConsensus,
+    teamReviewNotes: data.teamReview.internalTeamNotes,
+    executiveSummary: data.report.executiveSummary,
+    leadAuditorRecommendation: data.report.recommendation,
+    openingMeeting: {
+      agendaConfirmed: data.openingMeeting.agendaConfirmed,
+      confidentialityStatementGiven: data.openingMeeting.confidentialityGiven,
+      meetingNotes: data.openingMeeting.meetingNotes,
+      attendees: attendeesOf(data.openingMeeting.attendees),
+    },
+    closingMeeting: {
+      findingsPresentedToClient: data.closingMeeting.findingsPresented,
+      clientPositionOnFindings: data.closingMeeting.clientPosition ? CLIENT_POSITION[data.closingMeeting.clientPosition] : null,
+      clientComments: data.closingMeeting.clientComments,
+      nonconformityResponseDueDate: /^\d{4}-\d{2}-\d{2}/.test(due) ? due : null,
+      meetingNotes: data.closingMeeting.closingNotes,
+      attendees: attendeesOf(data.closingMeeting.attendees),
+    },
+  }
+}
+
 /**
  * Closes the execution draft once the report step is completed: the service then checks the attendees
  * and that every Minor/Major NC item has a finding. A draft that was already closed is left alone.
  */
-export async function closeExecution(planId: string): Promise<void> {
+export async function closeExecution(planId: string, data: AuditExecutionData): Promise<void> {
   const executionId = await ensureExecution(planId)
+  try {
+    // The service completes an execution from its own records, so the page's meetings go there first.
+    await authorizedRequest(`/cab/audit-executions/${executionId}/workspace`, { method: 'PUT', body: JSON.stringify(workspacePayload(data)) })
+  } catch (error) {
+    // Already closed: nothing left to write.
+    if ((error as { status?: number }).status === 409) return
+    throw error
+  }
   try {
     await authorizedRequest(`/cab/audit-executions/${executionId}/start`, { method: 'POST', body: '{}' })
   } catch (error) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormField, SelectField, TextField, Textarea } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
@@ -7,8 +7,9 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { PhoneInputRow } from '@/components/auth/CountryCodeSelect'
 import { AppIcon, BuildingsIcon } from '@/components/icons'
 import { useFieldValidation } from '@/hooks/useFieldValidation'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import { isValidEmailFormat, isValidPhoneNumber } from '@/lib/validators'
-import type { CountryCode } from '@/lib/countries'
+import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import {
   APPLICATION_TYPE_OPTIONS,
   STANDARD_OPTIONS,
@@ -29,6 +30,19 @@ interface ApplicationDraftFormProps {
 export function ApplicationDraftForm({ form, onPatch, onViewClientDetails }: ApplicationDraftFormProps) {
   const { t } = useTranslation()
   const [client, setClient] = useState<DraftClientSummary | null>(null)
+  const ipLocation = useIpLocation()
+  const ipPhoneAppliedRef = useRef(false)
+
+  useEffect(() => {
+    if (ipPhoneAppliedRef.current || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    ipPhoneAppliedRef.current = true
+    if (!form.billingMobile.trim()) {
+      onPatch({ billingMobileCountryCode: detected })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation])
 
   useEffect(() => {
     let cancelled = false

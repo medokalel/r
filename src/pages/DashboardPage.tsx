@@ -83,11 +83,9 @@ export function DashboardPage() {
                   loading={loading}
                   onViewAll={() => navigate(ROUTES.dashboardTasks)}
                   onProcedureClick={(task) => {
-                    // Document-review tasks map to the application feedback view;
-                    // other task types don't have a dedicated page yet.
-                    if (task.taskType === 'documentReview') {
-                      navigate(certificationRequestFormPath(task.id, 'feedback'))
-                    }
+                    // A quotation waiting for an answer opens the quotations; the rest open the request itself.
+                    if (task.taskType === 'contractProcessing') navigate(ROUTES.quotations)
+                    else navigate(certificationRequestFormPath(task.id, 'status'))
                   }}
                 />
               )}

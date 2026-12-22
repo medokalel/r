@@ -1,9 +1,10 @@
+import i18n from 'i18next'
 import { ApiError } from '@/lib/api/client'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
-import { countryName } from '@/lib/countries'
+import { localizedCountry } from '@/lib/countries'
 
-export type CertificationLifecycleStatus = 'active' | 'upcoming' | 'suspended' | 'expired'
-export type CertificationStageStatus = 'completed' | 'upcoming' | 'pending'
+export type CertificationLifecycleStatus = 'issued' | 'suspended' | 'withdrawn' | 'scopeChange' | 'siteChange'
+export type CertificationStageStatus = 'completed' | 'upcoming' | 'pending' | 'cancelled'
 
 export interface CertificationCycleStage {
   id: string
@@ -34,6 +35,8 @@ export interface CertificationCycle {
   lifecycleStatus: CertificationLifecycleStatus
   lifecycleStatusLabel: string
   cycleStartDate: string
+  /** yyyy-mm-dd, for the date-range filter */
+  cycleStartIso: string
   cycleEndDate: string
   nextSurveillanceDue: string
   nextSurveillanceDueInDays: number
@@ -106,9 +109,10 @@ export interface CertificationCycleDetail extends CertificationCycle {
 
 export interface CertificationCycleFilterParams {
   searchQuery?: string
-  dueWithinDays?: number
   country?: string
-  lifecycleStatus?: string
+  /** yyyy-mm-dd; compared with the cycle start date */
+  dateFrom?: string
+  dateTo?: string
 }
 
 /** What `GET /cab/certification-cycles` returns: dates are ISO (yyyy-mm-dd), statuses are codes. */
@@ -141,14 +145,13 @@ interface ApiCycle {
 }
 
 const BASE = '/cab/certification-cycles'
+/** Labels built here follow the active language (read at call time, so they are right after a switch + reload of the data). */
+const lang = () => (i18n.language?.startsWith('ar') ? 'ar' : 'en')
+const tr = (key: string, defaultValue: string, options?: Record<string, unknown>) => i18n.t(key, { defaultValue, ...options }) as string
 const fmt = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const LIFECYCLE_LABELS: Record<CertificationLifecycleStatus, string> = {
-  active: 'Active',
-  upcoming: 'Upcoming',
-  suspended: 'Suspended',
-  expired: 'Expired',
-}
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang() === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const LIFECYCLE_DEFAULTS: Record<CertificationLifecycleStatus, string> = { issued: 'Issued', suspended: 'Suspended', withdrawn: 'Withdrawn', scopeChange: 'Change scope', siteChange: 'Change site' }
+const lifecycleLabel = (s: CertificationLifecycleStatus) => tr(`cab.certification.status.${s}`, LIFECYCLE_DEFAULTS[s])
 const STANDARD_LABELS: Record<string, string> = {
   ISO9001: 'Quality Management Systems',
   ISO14001: 'Environmental Management Systems',
@@ -156,7 +159,9 @@ const STANDARD_LABELS: Record<string, string> = {
   ISO45001: 'Occupational Health and Safety Management Systems',
   ISO13485: 'Medical Devices Quality Management Systems',
 }
-const EVENT_LABELS = { initial: 'Initial Certification', surveillance: 'Surveillance', recertification: 'Recertification' }
+const standardLabel = (key?: string) => (key && STANDARD_LABELS[`ISO${key}`] ? tr(`cab.certification.standardLabels.ISO${key}`, STANDARD_LABELS[`ISO${key}`]) : '')
+const EVENT_DEFAULTS = { initial: 'Initial Certification', surveillance: 'Surveillance', recertification: 'Recertification' }
+const eventLabel = (type: keyof typeof EVENT_DEFAULTS) => tr(`cab.certification.eventTypes.${type}`, EVENT_DEFAULTS[type])
 const STAGE_STATUS: Record<ApiCycleEvent['status'], CertificationStageStatus> = {
   completed: 'completed',
   next: 'upcoming',
@@ -175,28 +180,30 @@ function toCycle(api: ApiCycle): CertificationCycle {
     clientName: api.clientName,
     primaryContactName: api.primaryContactName,
     primaryContactEmail: api.primaryContactEmail,
-    country: api.country ? countryName(api.country) : '',
+    country: api.country ? localizedCountry(api.country, lang()) : '',
     certificateStandard: api.standard,
-    certificateStandardLabel: (standardKey && STANDARD_LABELS[`ISO${standardKey}`]) || '',
+    certificateStandardLabel: standardLabel(standardKey),
     lifecycleStatus: api.lifecycleStatus,
-    lifecycleStatusLabel: LIFECYCLE_LABELS[api.lifecycleStatus],
+    lifecycleStatusLabel: lifecycleLabel(api.lifecycleStatus),
     cycleStartDate: fmt(api.cycleStartDate),
+    cycleStartIso: api.cycleStartDate,
     cycleEndDate: fmt(api.cycleEndDate),
     nextSurveillanceDue: fmt(dueEvent.windowEnd),
     nextSurveillanceDueInDays: dueEvent.dueInDays,
     stages: api.events.map((e) => ({
       id: e.id,
-      label: e.type === 'surveillance' && e.status === 'next' && e.id !== 'surveillance-1' ? 'Next Surveillance' : EVENT_LABELS[e.type],
+      label: e.type === 'surveillance' && e.status === 'next' && e.id !== 'surveillance-1' ? tr('cab.certification.eventTypes.nextSurveillance', 'Next Surveillance') : eventLabel(e.type),
       date: fmt(e.windowEnd),
-      status: STAGE_STATUS[e.status],
+      // a withdrawn certificate has no future stages: what was not done is cancelled
+      status: api.lifecycleStatus === 'withdrawn' && e.status !== 'completed' ? 'cancelled' : STAGE_STATUS[e.status],
     })),
-    upcomingActivities: api.events
+    upcomingActivities: api.lifecycleStatus === 'withdrawn' ? [] : api.events
       .filter((e) => e.type !== 'initial' && e.status !== 'completed')
       .slice(0, 3)
       .map((e) => ({
         id: e.id,
         date: fmt(e.windowEnd),
-        activity: `${EVENT_LABELS[e.type]} Audit`,
+        activity: tr('cab.certification.activityAudit', '{{event}} Audit', { event: eventLabel(e.type) }),
         type: 'Audit' as const,
         status: e.scheduled ? ('Planned' as const) : ('Open' as const),
       })),
@@ -208,46 +215,61 @@ function toDetail(api: ApiCycle): CertificationCycleDetail {
   const event = (e: ApiCycleEvent): CertificationCycleEvent => ({
     id: e.id,
     type: e.type,
-    typeLabel: EVENT_LABELS[e.type],
+    typeLabel: eventLabel(e.type),
     windowStart: fmt(e.windowStart),
     windowEnd: fmt(e.windowEnd),
     status: e.status === 'completed' ? 'completed' : e.status,
-    statusLabel: e.status === 'completed' ? 'Completed' : e.scheduled ? (e.status === 'next' ? 'Next · Planned' : 'Planned') : e.status === 'next' ? 'Next · Not planned' : 'Not planned',
+    statusLabel:
+      e.status === 'completed'
+        ? tr('cab.manageCycle.eventStatus.completed', 'Completed')
+        : e.scheduled
+          ? e.status === 'next' ? tr('cab.manageCycle.eventStatus.nextPlanned', 'Next · Planned') : tr('cab.manageCycle.eventStatus.planned', 'Planned')
+          : e.status === 'next' ? tr('cab.manageCycle.eventStatus.nextNotPlanned', 'Next · Not planned') : tr('cab.manageCycle.eventStatus.notPlanned', 'Not planned'),
   })
   const standardKey = /ISO\s?(\d+)/i.exec(api.standard)?.[1]
-  const lifecycleLabel = LIFECYCLE_LABELS[api.lifecycleStatus]
   return {
     ...toCycle(api),
     cycleRangeLabel: `${api.cycleStartDate.slice(0, 4)} – ${api.cycleEndDate.slice(0, 4)}`,
-    cycleStatusLabel: api.lifecycleStatus === 'upcoming' ? 'Upcoming' : api.lifecycleStatus === 'expired' ? 'Completed' : 'In progress',
+    cycleStatusLabel: api.lifecycleStatus === 'withdrawn' ? tr('cab.manageCycle.cycleEnded', 'Ended (withdrawn)') : api.lifecycleStatus === 'suspended' ? tr('cab.manageCycle.cycleSuspended', 'Suspended') : tr('cab.manageCycle.cycleInProgress', 'In progress'),
     initialCertificationDate: fmt(api.cycleStartDate),
     certificationExpiryDate: fmt(api.cycleEndDate),
     primaryContactPhone: api.primaryContactPhone,
     certificate: {
       certificateNumber: api.certificateNumber,
       standard: api.standard,
-      standardLabel: (standardKey && STANDARD_LABELS[`ISO${standardKey}`]) || '',
+      standardLabel: standardLabel(standardKey),
       status: api.lifecycleStatus,
-      statusLabel: lifecycleLabel,
+      statusLabel: lifecycleLabel(api.lifecycleStatus),
       validFrom: fmt(api.cycleStartDate),
       validUntil: fmt(api.cycleEndDate),
     },
-    nextEvent: next
+    // a withdrawn certificate has no future events
+    nextEvent: next && api.lifecycleStatus !== 'withdrawn'
       ? {
           ...event(next),
           dueInDays: next.dueInDays,
           responsibleCoordinator: next.plan?.leadAuditor ?? '',
           scheduled: next.scheduled,
           schedulingStatusLabel: next.plan
-            ? `Planned ${next.plan.planNumber}${next.plan.startDate ? ` · ${fmt(next.plan.startDate)}` : ''}`
-            : 'Nothing planned yet',
+            ? tr('cab.manageCycle.plannedLabel', 'Planned {{plan}}', { plan: next.plan.planNumber }) + (next.plan.startDate ? ` · ${fmt(next.plan.startDate)}` : '')
+            : tr('cab.manageCycle.nothingPlanned', 'Nothing planned yet'),
           planId: next.plan?.id ?? null,
         }
       : null,
-    upcomingEvents: api.events.filter((e) => e.type !== 'initial' && e.status !== 'completed').map(event),
+    upcomingEvents: api.lifecycleStatus === 'withdrawn' ? [] : api.events.filter((e) => e.type !== 'initial' && e.status !== 'completed').map(event),
     // ponytail: scope/site changes, transfers and suspensions have no backend records yet
     recordGroups: ['scopeChanges', 'siteChanges', 'transfers', 'suspensions'].map((id) => ({ id, count: 0, records: [] })),
   }
+}
+
+/** Registers a cycle by hand for a certificate migrated from another system. */
+export async function createCertificationCycle(body: {
+  type: 'initial' | 'recertification'
+  initialCertificationDate?: string
+  notes?: string
+  certificate: { organizationId: string; standard: string; certificateNumber: string; scope: string; issueDate: string; expiryDate: string }
+}): Promise<CertificationCycle> {
+  return toCycle(await authorizedRequest<ApiCycle>(BASE, { method: 'POST', body: JSON.stringify(body) }))
 }
 
 export async function getCertificationCycles(
@@ -262,10 +284,8 @@ export async function getCertificationCycles(
       if (!haystack.includes(query)) return false
     }
     if (filters.country && filters.country !== 'all' && cycle.country !== filters.country) return false
-    if (filters.lifecycleStatus && filters.lifecycleStatus !== 'all' && cycle.lifecycleStatus !== filters.lifecycleStatus) {
-      return false
-    }
-    if (filters.dueWithinDays !== undefined && cycle.nextSurveillanceDueInDays > filters.dueWithinDays) return false
+    if (filters.dateFrom && cycle.cycleStartIso < filters.dateFrom) return false
+    if (filters.dateTo && cycle.cycleStartIso > filters.dateTo) return false
     return true
   })
 }
@@ -307,6 +327,7 @@ export function downloadCsv(filename: string, csv: string): void {
 /** What `GET /cab/certification-cycles/:id/details` returns for the manage page's read-only tabs. */
 export interface CertificationCycleExtras {
   certificate: {
+    revisionNumber?: number
     certificateNumber: string
     standard: string
     status: string
@@ -316,6 +337,8 @@ export interface CertificationCycleExtras {
     decisionNumber: string
     decisionDate: string | null
   }
+  versions?: { id: string; revision: number; status: string; from: string | null; to: string | null }[]
+  findings: { id: string; number: string; planNumber: string; type: string; classification: string; requirement: string; statement: string | null; status: string; dueDate: string | null }[]
   auditHistory: {
     id: string
     planNumber: string
@@ -326,19 +349,31 @@ export interface CertificationCycleExtras {
     executionStatus: string | null
     completedAt: string | null
     reportStatus: string | null
+    leadAuditor?: string | null
   }[]
   sites: { id: string; name: string; address: string | null; employees: number; employeesInScope: number; activities: string | null }[]
   scope: { certificateScope: string; confirmedScope: string | null; standards: { code: string; name: string }[] }
   documents: { id: string; source: 'application' | 'organization'; type: string | null; name: string; url: string; uploadedAt: string }[]
   relatedApplications: { id: string; applicationNumber: string; status: string; standards: string; createdAt: string }[]
+  /** A certificate migrated from another system: no application, audits or lifecycle actions here. */
+  manual?: boolean
   lifecycle: { id: string; type: string; fromStatus: string | null; toStatus: string; reason: string; by: string; at: string }[]
+  siteChanges: { id: string; title: string; changeType: string; siteName: string | null; status: string; by: string; at: string }[]
+  scopeChanges: { id: string; title: string; proposedScope: string | null; details: string | null; status: string; by: string; at: string }[]
   transfers: { id: string; title: string; direction: 'TRANSFER_IN' | 'TRANSFER_OUT'; otherCertificationBody: string | null; details: string | null; status: string; by: string; at: string }[]
 }
 
 const post = (path: string, body: unknown) => authorizedRequest<unknown>(path, { method: 'POST', body: JSON.stringify(body) })
+export const withdrawCertificate = (certificateId: string, reason: string) => post(`/cab/certificates/${encodeURIComponent(certificateId)}/withdraw`, { reason })
+export const extendCertificateValidity = (certificateId: string, newExpiryDate: string, reason: string) =>
+  post(`/cab/certificates/${encodeURIComponent(certificateId)}/extend-validity`, { newExpiryDate, reason })
+export const reissueCertificate = (certificateId: string, reason: string, newScope?: string) =>
+  post(`/cab/certificates/${encodeURIComponent(certificateId)}/reissue`, { reason, ...(newScope ? { newScope } : {}) })
 /** Suspend an ISSUED certificate, or reinstate a SUSPENDED one. */
 export const changeCertificateSuspension = (certificateId: string, action: 'suspend' | 'reinstate', reason: string) =>
   post(`/cab/certificates/${encodeURIComponent(certificateId)}/${action}`, { reason })
+export const createCertificateScopeChange = (certificateId: string, body: { title: string; proposedScope?: string; details?: string }) =>
+  post(`/cab/certificates/${encodeURIComponent(certificateId)}/scope-changes`, body)
 export const createCertificateTransfer = (
   certificateId: string,
   body: { title: string; direction: 'TRANSFER_IN' | 'TRANSFER_OUT'; otherCertificationBody?: string; details?: string }

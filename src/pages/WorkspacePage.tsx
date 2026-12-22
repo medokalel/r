@@ -117,22 +117,22 @@ export function WorkspacePage() {
         key: 'contacts',
         title: t('cab.workspace.apps.contacts'),
         description: t('cab.workspace.appDesc.contacts'),
-        route: ROUTES.cabContacts,
         icon: MailIcon,
+        comingSoon: true,
       },
       {
         key: 'offers',
         title: t('cab.workspace.apps.offers'),
         description: t('cab.workspace.appDesc.offers'),
-        route: ROUTES.cabOffers,
         icon: ExportIcon,
+        comingSoon: true,
       },
       {
         key: 'invoices',
         title: t('cab.workspace.apps.invoices'),
         description: t('cab.workspace.appDesc.invoices'),
-        route: ROUTES.cabInvoices,
         icon: ReceiptIcon,
+        comingSoon: true,
       },
       {
         key: 'auditPlanning',
@@ -197,7 +197,7 @@ export function WorkspacePage() {
         key: 'clientPortal',
         title: t('cab.workspace.apps.clientPortal'),
         description: t('cab.workspace.appDesc.clientPortal'),
-        route: ROUTES.portal,
+        comingSoon: true,
         icon: UserIcon,
       },
       {
@@ -213,13 +213,6 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.companyProfile'),
         route: ROUTES.cabCompanyProfile,
         icon: BuildingsIcon,
-      },
-      {
-        key: 'settings',
-        title: t('cab.workspace.apps.settings'),
-        description: t('cab.workspace.appDesc.settings'),
-        route: ROUTES.cabCompanyProfile,
-        icon: SettingsIcon,
       },
       {
         key: 'applicationReceipt',
@@ -263,8 +256,8 @@ export function WorkspacePage() {
           'cab.workspace.appDesc.singleSignOn',
           'Let your staff sign in with Microsoft Entra ID, Google Workspace, Okta.',
         ),
-        route: ROUTES.cabSso,
         icon: ShieldIcon,
+        comingSoon: true,
       },
       {
         key: 'travelPolicy',
@@ -333,7 +326,7 @@ export function WorkspacePage() {
   }
 
   const groups = [
-    { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'settings', 'dataMigration', 'singleSignOn', 'agreementTerms', 'travelPolicy'] },
+    { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'dataMigration', 'singleSignOn', 'agreementTerms', 'travelPolicy'] },
     { key: 'sales', title: 'Sales & business development', description: 'Capture every lead and move it to a signed agreement.', apps: ['salesHub'] },
     { key: 'clients', title: 'Clients', description: 'Register the organisations you certify and their contacts.', apps: ['auditClients', 'contacts', 'clientPortal'] },
     { key: 'application', title: 'Application', description: 'Receive the application and confirm you can certify it.', apps: ['applications', 'applicationReceipt', 'applicationReview', 'informationRequired', 'technicalFeasibility'] },

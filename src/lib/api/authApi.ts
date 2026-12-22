@@ -46,6 +46,7 @@ export interface RegisterPayload {
   activity: string
   legalCapacity: string
   city: string
+  country?: string
   authorizationLetterUrl?: string
   phone: string
   password: string
@@ -97,7 +98,7 @@ export async function uploadAuthorizationLetter(
 }
 
 /** Public: the CAB behind an invite link. Rejects with ApiError 404 when the link is invalid or expired. */
-export async function getInviteInfo(token: string): Promise<{ cabName: string; logoUrl: string | null; expiresAt: string }> {
+export async function getInviteInfo(token: string): Promise<{ cabName: string; logoUrl: string | null }> {
   return apiRequest(`/auth/invite/${encodeURIComponent(token)}`)
 }
 
@@ -119,6 +120,7 @@ export async function register(payload: RegisterPayload): Promise<{
       activity: payload.activity,
       legalCapacity: payload.legalCapacity,
       city: payload.city,
+      country: payload.country,
       authorizationLetterUrl: payload.authorizationLetterUrl,
       phone: payload.phone,
       password: payload.password,

@@ -65,7 +65,7 @@ import { OnboardingSummaryStep } from '@/components/auth/OnboardingSummaryStep'
 import { saveOrganizationProfile } from '@/lib/api/organizationProfileApi'
 import { completeCabSetup, getCabProfile, saveCabSetupDraft } from '@/lib/api/cabApi'
 import { ApiError } from '@/lib/api/client'
-import { getUserErrorMessage } from '@/lib/errorMessages'
+import { getUserErrorMessage, HIGHLIGHT_EVENT } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { completePendingRegistration, completePendingCabRegistration } from '@/lib/completePendingRegistration'
 import { clearPendingRegistration, hasPendingRegistration, loadPendingRegistration } from '@/lib/pendingRegistrationStorage'
@@ -887,6 +887,12 @@ export function UnifiedOnboardingFlow() {
     navigate(getAuthToken() ? ROUTES.dashboard : ROUTES.login)
   }
 
+  /** Going back to a step from the review page: its missing fields turn red once it has rendered. */
+  const goToStepFromReview = (target: number) => {
+    setStep(target)
+    setTimeout(() => window.dispatchEvent(new CustomEvent(HIGHLIGHT_EVENT, { detail: { strict: true } })), 500)
+  }
+
   const renderDetailsAndBeyond = () => {
     if (deck === 'cab') {
       // Screens 1-10 of the CAB onboarding deck, in deck order.
@@ -905,7 +911,7 @@ export function UnifiedOnboardingFlow() {
             <CabReviewActivateStep
               form={form}
               onGoToStep={(targetStep, fieldId) => {
-                setStep(targetStep)
+                goToStepFromReview(targetStep)
                 if (fieldId) setPendingFocusFieldId(fieldId)
               }}
             />
@@ -929,7 +935,7 @@ export function UnifiedOnboardingFlow() {
           {step === 9 && <AbCertificateStep {...abProps} />}
           {step === 10 && <AbKeyRolesStep {...abProps} />}
           {step === CAB_REVIEW_STEP && (
-            <AbReviewActivateStep form={form} onGoToStep={setStep} />
+            <AbReviewActivateStep form={form} onGoToStep={goToStepFromReview} />
           )}
         </>
       )
@@ -950,7 +956,7 @@ export function UnifiedOnboardingFlow() {
           {step === 9 && <SoMarksStep {...soProps} />}
           {step === 10 && <SoRolesStep {...soProps} />}
           {step === CAB_REVIEW_STEP && (
-            <SoReviewActivateStep form={form} onGoToStep={setStep} />
+            <SoReviewActivateStep form={form} onGoToStep={goToStepFromReview} />
           )}
         </>
       )
@@ -971,7 +977,7 @@ export function UnifiedOnboardingFlow() {
           {step === 9 && <SaFindingsStep {...saProps} />}
           {step === 10 && <SaRolesStep {...saProps} />}
           {step === CAB_REVIEW_STEP && (
-            <SaReviewActivateStep form={form} onGoToStep={setStep} />
+            <SaReviewActivateStep form={form} onGoToStep={goToStepFromReview} />
           )}
         </>
       )
@@ -992,7 +998,7 @@ export function UnifiedOnboardingFlow() {
           {step === 9 && <IaTemplatesStep {...iaProps} />}
           {step === 10 && <IaRolesStep {...iaProps} />}
           {step === CAB_REVIEW_STEP && (
-            <IaReviewActivateStep form={form} onGoToStep={setStep} />
+            <IaReviewActivateStep form={form} onGoToStep={goToStepFromReview} />
           )}
         </>
       )

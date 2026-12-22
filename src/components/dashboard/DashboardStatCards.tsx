@@ -4,7 +4,6 @@ import {
   CertificateBadgeIcon,
   OrdersFolderIcon,
   PendingBurstIcon,
-  UsersShieldIcon,
 } from '@/components/icons'
 import type { DashboardStats } from '@/lib/api/dashboardApi'
 import { cn } from '@/lib/utils'
@@ -39,13 +38,6 @@ const statCards: StatCardConfig[] = [
     iconColor: 'text-[#0f9488]',
     icon: PendingBurstIcon,
   },
-  {
-    key: 'users',
-    labelKey: 'dashboard.stats.users',
-    bgColor: 'bg-[#e2e5f9]',
-    iconColor: 'text-[#3730a3]',
-    icon: UsersShieldIcon,
-  },
 ]
 
 interface DashboardStatCardsProps {
@@ -57,7 +49,7 @@ export function DashboardStatCards({ stats, loading }: DashboardStatCardsProps) 
   const { t } = useTranslation()
 
   return (
-    <div className="grid grid-cols-2 gap-3 @5xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 @sm:grid-cols-3">
       {statCards.map(({ key, labelKey, bgColor, iconColor, icon: Icon }) => (
         <div
           key={key}
@@ -69,7 +61,7 @@ export function DashboardStatCards({ stats, loading }: DashboardStatCardsProps) 
           <AppIcon icon={Icon} size={38} className={cn('size-8 @sm:size-[38px]', iconColor)} />
           <div className="flex flex-col gap-1">
             <p className="text-[clamp(1.4rem,4cqw,2rem)] font-semibold leading-[1.3] text-neutral-900">
-              {loading || !stats ? '—' : stats[key].toLocaleString()}
+              {loading || !stats ? '—' : (stats[key] ?? 0).toLocaleString()}
             </p>
             <p className="text-[clamp(0.785rem,1.5cqw,1rem)] font-medium text-neutral-700">{t(labelKey)}</p>
           </div>

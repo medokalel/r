@@ -1,3 +1,5 @@
+import { authorizedRequest } from '@/lib/api/authorizedClient'
+
 export const PERSONNEL_QUALIFICATION_OPTIONS = [
   { value: "Bachelor's Degree", key: 'bachelor' },
   { value: "Master's Degree", key: 'master' },
@@ -100,8 +102,49 @@ export function getStoredPersonnel(): CompetencePerson[] {
   return []
 }
 
+type CompetenceSlice = Pick<CompetencePerson, 'evaluation' | 'trainings' | 'auditLogs' | 'witnessings' | 'restrictions'>
+
+/** What the server already has per employee, so only real changes are sent. */
+const pushed = new Map<string, string>()
+
+const sliceOf = (p: CompetencePerson): CompetenceSlice => ({
+  evaluation: p.evaluation,
+  trainings: p.trainings,
+  auditLogs: p.auditLogs,
+  witnessings: p.witnessings,
+  restrictions: p.restrictions,
+})
+
+/** Evaluation, trainings, audit logs, witnessings and restrictions live in the database; localStorage is only a cache. */
 export function savePersonnelList(list: CompetencePerson[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  for (const person of list) {
+    if (!person.id || person.id.startsWith('per-')) continue
+    const slice = sliceOf(person)
+    if (Object.values(slice).every((v) => v === undefined)) continue
+    const json = JSON.stringify(slice)
+    if (pushed.get(person.id) === json) continue
+    pushed.set(person.id, json)
+    authorizedRequest(`/cab-employees/${person.id}/competence`, { method: 'PUT', body: json }).catch(() => pushed.delete(person.id))
+  }
+}
+
+/** Merge the competence records the server returned with the employees into the local cache. */
+export function rememberServerCompetence(
+  employees: { id: string; employeeCode?: string | null; fullName?: string | null; email?: string | null; competenceRecord?: CompetenceSlice | null }[],
+): void {
+  const list = getStoredPersonnel()
+  let changed = false
+  for (const e of employees) {
+    const record = e.competenceRecord
+    if (!record) continue
+    pushed.set(e.id, JSON.stringify(sliceOf(record as CompetencePerson)))
+    const i = list.findIndex((p) => p.id === e.id)
+    if (i >= 0) list[i] = { ...list[i], ...record }
+    else list.push({ id: e.id, code: e.employeeCode ?? '', name: e.fullName ?? '', email: e.email ?? '', phone: '', role: 'Auditor', country: '', schemes: [], authorizedScope: '', expiryDate: '', status: 'Pending', statusDot: 'Active', ...record })
+    changed = true
+  }
+  if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
 }
 
 export function getPersonById(idOrCode: string): CompetencePerson | undefined {

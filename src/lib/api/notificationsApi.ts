@@ -22,6 +22,7 @@ import {
   clientAuditReportPath,
   clientFindingPath,
   clientQuotationPath,
+  certificationRequestFormPath,
 } from '@/lib/routes'
 
 export type NotificationKind =
@@ -53,6 +54,7 @@ export type NotificationKind =
   | 'decisionReturned'
   | 'decisionReadyToReopen'
   // both
+  | 'feedbackMessage'
   | 'quotationComment'
 
 interface NotificationDto {
@@ -90,6 +92,7 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
     ) {
       return clientQuotationPath(n.entityId)
     }
+    if (n.kind === 'feedbackMessage' && n.applicationId) return certificationRequestFormPath(n.applicationId, 'feedback')
     if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
     if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
     if (n.kind === 'nonconformityRaised' || n.kind === 'nonconformityClosed') return clientFindingPath(n.entityId)
@@ -99,6 +102,8 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
   switch (n.kind) {
     case 'applicationSubmitted':
       return cabApplicationReviewPath(n.entityId)
+    case 'feedbackMessage':
+      return cabApplicationReviewPath(n.applicationId ?? n.entityId)
     case 'agreementSigned':
       return cabCertificationAgreementDetailsPath(n.entityId)
     case 'informationResponded':

@@ -231,8 +231,10 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     ),
   ].sort()
   const site = plan.sites?.[0]
-  const siteName = site?.siteName ?? plan.organization?.name ?? ''
-  const siteAddress = site?.siteAddress ?? plan.organization?.address ?? plan.organization?.city ?? ''
+  // "No Branch" and "N/A" are placeholders of an application without branches, not a site.
+  const placeholder = (value?: string | null) => !value || /^(no branch|n\/a)$/i.test(value.trim())
+  const siteName = (placeholder(site?.siteName) ? '' : site?.siteName) || plan.organization?.name || ''
+  const siteAddress = (placeholder(site?.siteAddress) ? '' : site?.siteAddress) || plan.organization?.address || plan.organization?.city || ''
   const agenda: AgendaActivity[] = (plan.agendaItems ?? []).map((item, index) => {
     const assigned = nameOfMemberRow(item.assignedAuditorId)
     const all = extras.agendaAuditors?.[index]

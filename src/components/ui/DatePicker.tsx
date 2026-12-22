@@ -136,6 +136,8 @@ export function DatePicker({ value, onChange, placeholder, className, disabled }
         type="button"
         onClick={handleOpen}
         disabled={disabled}
+        aria-haspopup="dialog"
+        data-empty={selected ? undefined : ''}
         className={cn(
           fieldInputClassName,
           fieldHeightClassName,
@@ -151,6 +153,7 @@ export function DatePicker({ value, onChange, placeholder, className, disabled }
       {open && triggerRect && createPortal(
         <div
           ref={popoverRef}
+          data-datepicker-popover
           style={{
             position: 'fixed',
             left: triggerRect.left,
@@ -158,7 +161,7 @@ export function DatePicker({ value, onChange, placeholder, className, disabled }
               ? { bottom: window.innerHeight - triggerRect.top + 8 }
               : { top: triggerRect.bottom + 8 }),
           }}
-          className="z-50 w-[340px] rounded-[var(--radius-md)] border border-neutral-100 bg-white p-5 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          className="pointer-events-auto z-[60] w-[340px] rounded-[var(--radius-md)] border border-neutral-100 bg-white p-5 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
         >
           <CalendarGrid
             viewYear={viewYear}

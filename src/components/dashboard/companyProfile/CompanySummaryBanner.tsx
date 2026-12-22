@@ -1,10 +1,31 @@
 import { useTranslation } from 'react-i18next'
 import { AppIcon, BuildingIcon, SuccessCircleIcon } from '@/components/icons'
+import { getLocalizedSectorOptions } from './constants'
 import { useProfileForm } from './ProfileFormContext'
+
+function normalizeSectorKey(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '')
+}
+
+function humanizeSectorFallback(raw: string): string {
+  if (/[\u0600-\u06ff]/.test(raw)) return raw
+  const cleaned = raw.replace(/_/g, ' ').trim()
+  if (!cleaned) return raw
+  return cleaned
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
+}
 
 export function CompanySummaryBanner({ incompleteKey = 'incompleteBranches' }: { incompleteKey?: string }) {
   const { t } = useTranslation()
   const { form } = useProfileForm()
+  const localizedOptions = getLocalizedSectorOptions(t)
+  const sectorLabelMap = new Map<string, string>()
+  for (const opt of localizedOptions) {
+    sectorLabelMap.set(opt.value, opt.label)
+    sectorLabelMap.set(normalizeSectorKey(opt.value), opt.label)
+    sectorLabelMap.set(normalizeSectorKey(opt.label), opt.label)
+  }
 
   return (
     <div className="flex items-center gap-4 rounded-[12px] border border-[#ececec] bg-white p-5">
@@ -32,7 +53,9 @@ export function CompanySummaryBanner({ incompleteKey = 'incompleteBranches' }: {
               key={s}
               className="rounded-[8px] bg-[#f3f6fd] px-3 py-1 text-[14px] font-light text-primary"
             >
-              {s}
+              {sectorLabelMap.get(s) ??
+                sectorLabelMap.get(normalizeSectorKey(s)) ??
+                humanizeSectorFallback(s)}
             </span>
           ))}
         </div>

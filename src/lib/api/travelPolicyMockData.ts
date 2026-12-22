@@ -54,43 +54,12 @@ export const TRAVEL_POLICY_MOCK: TravelPolicyInput = {
     bookingLeadDays: 21,
     maxExtraHoursForSaving: 2,
   },
-  countries: [
-    { country: 'SA', perDiem: 300, hotelCap: 650, visaFee: 535, note: 'Visit e-visa incl. medical insurance (sample)', sample: true },
-    { country: 'AE', perDiem: 350, hotelCap: 750, visaFee: 350, note: '30-day visit visa (sample)', sample: true },
-    { country: 'EG', perDiem: 220, hotelCap: 500, visaFee: 95, note: 'Visa on arrival / e-visa (sample)', sample: true },
-    { country: 'TR', perDiem: 280, hotelCap: 600, visaFee: 0, note: 'Depends on nationality (sample)', sample: true },
-  ],
-  cities: [
-    { cityKey: 'riyadh', hotelCap: 700, sample: true },
-    { cityKey: 'jeddah', hotelCap: 650, sample: true },
-    { cityKey: 'dubai', hotelCap: 850, sample: true },
-  ],
-  railRoutes: [
-    { from: 'jeddah', to: 'makkah', fare: 60, hours: 0.6, operator: 'Haramain High Speed Railway', sample: true },
-    { from: 'jeddah', to: 'madinah', fare: 175, hours: 2, operator: 'Haramain High Speed Railway', sample: true },
-    { from: 'makkah', to: 'madinah', fare: 200, hours: 2.3, operator: 'Haramain High Speed Railway', sample: true },
-    { from: 'riyadh', to: 'dammam', fare: 140, hours: 4.3, operator: 'Saudi Arabia Railways (SAR)', sample: true },
-    { from: 'cairo', to: 'alexandria', fare: 25, hours: 2.5, operator: 'Egyptian National Railways', sample: true },
-  ],
+  countries: [],
+  cities: [],
+  railRoutes: [],
 }
 
-const AR_TEXT: Record<string, string> = {
-  'Visit e-visa incl. medical insurance (sample)': 'تأشيرة زيارة إلكترونية تشمل التأمين الطبي (مثال)',
-  '30-day visit visa (sample)': 'تأشيرة زيارة لمدة 30 يوماً (مثال)',
-  'Visa on arrival / e-visa (sample)': 'تأشيرة عند الوصول / تأشيرة إلكترونية (مثال)',
-  'Depends on nationality (sample)': 'تعتمد على الجنسية (مثال)',
-  'Haramain High Speed Railway': 'قطار الحرمين السريع',
-  'Saudi Arabia Railways (SAR)': 'الخطوط الحديدية السعودية (سار)',
-  'Egyptian National Railways': 'السكك الحديدية المصرية',
-}
-
-/** The sample policy with its notes and operator names in the page language. */
-export function getTravelPolicyMock(isArabic: boolean): TravelPolicyInput {
-  if (!isArabic) return TRAVEL_POLICY_MOCK
-  const tr = <T extends string | undefined>(text: T): T => ((text && AR_TEXT[text]) || text) as T
-  return {
-    ...TRAVEL_POLICY_MOCK,
-    countries: TRAVEL_POLICY_MOCK.countries.map((row) => ({ ...row, note: tr(row.note) })),
-    railRoutes: TRAVEL_POLICY_MOCK.railRoutes.map((row) => ({ ...row, operator: tr(row.operator) })),
-  }
+/** Initial default travel policy rules without pre-seeded demo/sample rates. */
+export function getTravelPolicyMock(_isArabic: boolean): TravelPolicyInput {
+  return TRAVEL_POLICY_MOCK
 }

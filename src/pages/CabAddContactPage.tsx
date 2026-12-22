@@ -1,11 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
+import { getCountryCallingCode } from 'libphonenumber-js'
 import { useAddContactTourSteps } from '@/config/addContactTourSteps'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import { createContact } from '@/lib/api/cabContactsApi'
+import {
+  deriveClientCode,
+  listAllCabAuditClients,
+  type CabAuditClientListItem,
+} from '@/lib/api/clientRegistrationApi'
+import type { CountryCode } from '@/lib/countries'
 import { cn } from '@/lib/utils'
 
 export function CabAddContactPage() {
@@ -14,38 +22,48 @@ export function CabAddContactPage() {
   const tourSteps = useAddContactTourSteps()
 
   // Form State
-  const [selectedClient, setSelectedClient] = useState('CL-0001')
-  const [firstName, setFirstName] = useState('Sara')
-  const [lastName, setLastName] = useState('Ali')
-  const [email, setEmail] = useState('sara@alnoor.example')
-  const [jobTitle, setJobTitle] = useState('Quality Manager')
+  const [clients, setClients] = useState<CabAuditClientListItem[]>([])
+  const [selectedClient, setSelectedClient] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [jobTitle, setJobTitle] = useState('')
   const [phonePrefix, setPhonePrefix] = useState('+966')
-  const [phoneNumber, setPhoneNumber] = useState('50 123 4567')
-  const [linkedSites, setLinkedSites] = useState<string[]>(['SITE-001'])
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const ipLocation = useIpLocation()
+
+  useEffect(() => {
+    if (!ipLocation?.countryCode || phoneNumber.trim()) return
+    try {
+      const dial = getCountryCallingCode(ipLocation.countryCode as CountryCode)
+      if (dial) setPhonePrefix(`+${dial}`)
+    } catch {
+      // Unsupported country code
+    }
+  }, [ipLocation, phoneNumber])
+  const [linkedSites, setLinkedSites] = useState<string[]>([])
   const [isPrimaryContact, setIsPrimaryContact] = useState(false)
   const [isAuthorizedSignatory, setIsAuthorizedSignatory] = useState(false)
   const [inviteToPortal, setInviteToPortal] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const clientsData: Record<string, { name: string; code: string; country: string }> = {
-    'CL-0001': {
-      name: 'Al Noor Food Industries',
-      code: 'CL-0001',
-      country: 'Saudi Arabia',
-    },
-    'CLT-2025-0148': {
-      name: 'GreenLeaf Pvt. Ltd.',
-      code: 'CLT-2025-0148',
-      country: 'United Arab Emirates',
-    },
-    'CL-0019': {
-      name: 'Apex Health Systems',
-      code: 'CL-0019',
-      country: 'Egypt',
-    },
-  }
+  useEffect(() => {
+    listAllCabAuditClients()
+      .then((list) => {
+        setClients(list)
+        if (list.length > 0) setSelectedClient(deriveClientCode(list[0].id))
+      })
+      .catch(() => setClients([]))
+  }, [])
 
-  const currentClient = clientsData[selectedClient] || clientsData['CL-0001']
+  const matchedClient = clients.find((c) => deriveClientCode(c.id) === selectedClient)
+  const currentClient = matchedClient
+    ? {
+        name: matchedClient.name,
+        code: deriveClientCode(matchedClient.id),
+        country: matchedClient.city || '—',
+      }
+    : { name: '—', code: '—', country: '—' }
 
   const handleRemoveSite = (site: string) => {
     setLinkedSites((prev) => prev.filter((s) => s !== site))
@@ -141,9 +159,17 @@ export function CabAddContactPage() {
                     className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] text-neutral-900 focus:border-primary focus:outline-none"
                     required
                   >
-                    <option value="CL-0001">CL-0001 — Al Noor Food Industries</option>
-                    <option value="CLT-2025-0148">CLT-2025-0148 — GreenLeaf Pvt. Ltd.</option>
-                    <option value="CL-0019">CL-0019 — Apex Health Systems</option>
+                    {clients.length === 0 && (
+                      <option value="">{t('common.noData', 'No clients available')}</option>
+                    )}
+                    {clients.map((c) => {
+                      const code = deriveClientCode(c.id)
+                      return (
+                        <option key={c.id} value={code}>
+                          {code} — {c.name}
+                        </option>
+                      )
+                    })}
                   </select>
                 </div>
 
@@ -205,7 +231,7 @@ export function CabAddContactPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="sara@alnoor.example"
+                    placeholder="name@company.com"
                     required
                     className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
                   />

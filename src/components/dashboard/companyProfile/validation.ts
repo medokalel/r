@@ -156,8 +156,11 @@ export function isAddressComplete(form: ProfileFormValues): boolean {
   )
 }
 
-export function isBranchesComplete(branches: OrgBranch[]): boolean {
-  return branches.length > 0
+export function isBranchesComplete(
+  branches: OrgBranch[],
+  hasBranches: 'yes' | 'no' = 'no'
+): boolean {
+  return hasBranches === 'no' || branches.length > 0
 }
 
 export function isDocumentsComplete(documents: OrgDocument[]): boolean {
@@ -173,10 +176,81 @@ export function isStepComplete(step: StepKey, data: ProfileStepData): boolean {
     case 'address':
       return isAddressComplete(data.form)
     case 'branches':
-      return isBranchesComplete(data.branches)
+      return isBranchesComplete(data.branches, data.form.hasBranches)
     case 'officialDocs':
       return isDocumentsComplete(data.documents)
   }
+}
+
+export function getStepMissingFields(
+  step: StepKey,
+  data: ProfileStepData,
+  t: TFunction
+): string[] {
+  const { form, branches, documents } = data
+  const missing: string[] = []
+
+  if (step === 'basicData') {
+    if (!form.logoUrl) missing.push(t('companyProfile.profileHeader.uploadLogo', 'Company Logo'))
+    if (!form.companySummary.trim()) {
+      missing.push(t('companyProfile.profileHeader.summaryPlaceholder', 'Company Summary'))
+    }
+    if (form.industries.length === 0) {
+      missing.push(t('companyProfile.profileHeader.sectorLabel', 'Sector / Industry'))
+    }
+    const errs = collectErrors(form, basicDataRules(t))
+    if (errs.organizationName) missing.push(t('companyProfile.basicData.organizationName', 'Company Name'))
+    if (errs.tradeName) missing.push(t('companyProfile.basicData.tradeName', 'Trading Name'))
+    if (errs.commercialRegisterNumber) {
+      missing.push(t('companyProfile.basicData.commercialRegisterNumber', 'Commercial Registry Number'))
+    }
+    if (errs.authorizedPersonName) {
+      missing.push(t('companyProfile.basicData.authorizedPersonName', 'Authorized Person Name'))
+    }
+    if (errs.email) missing.push(t('companyProfile.basicData.email', 'Email'))
+    if (errs.phoneNumber) missing.push(t('companyProfile.basicData.phoneNumber', 'Phone Number'))
+    if (!form.organizationStatus) {
+      missing.push(t('companyProfile.basicData.organizationStatus', 'Company Status'))
+    }
+    if (errs.employeeCount) {
+      missing.push(t('companyProfile.basicData.employeeCount', 'Total Number of Employees'))
+    }
+    if (errs.registrationDate) {
+      missing.push(t('companyProfile.basicData.registrationDate', 'Registration Date'))
+    }
+    if (errs.inactiveReason) {
+      missing.push(t('companyProfile.basicData.inactiveReason', 'Exclusion / Inactive Reason'))
+    }
+    return missing
+  }
+
+  if (step === 'address') {
+    if (!form.country) missing.push(t('companyProfile.address.country', 'Country'))
+    const errs = collectErrors(form, addressRules(t))
+    if (errs.city) missing.push(t('companyProfile.address.city', 'City'))
+    if (errs.district) missing.push(t('companyProfile.address.district', 'District'))
+    if (errs.street) missing.push(t('companyProfile.address.street', 'Street'))
+    if (errs.buildingNumber) missing.push(t('companyProfile.address.buildingNumber', 'Building Number'))
+    if (errs.postalCode) missing.push(t('companyProfile.address.postalCode', 'Postal Code'))
+    if (errs.googleMapUrl) missing.push(t('companyProfile.address.googleMapUrl', 'Google Maps URL'))
+    return missing
+  }
+
+  if (step === 'branches') {
+    if (!isBranchesComplete(branches, form.hasBranches)) {
+      missing.push(t('companyProfile.branchesCard.title', 'Save at least one branch or select No'))
+    }
+    return missing
+  }
+
+  if (step === 'officialDocs') {
+    if (!isDocumentsComplete(documents)) {
+      missing.push(t('companyProfile.steps.officialDocs', 'Required Official Documents'))
+    }
+    return missing
+  }
+
+  return missing
 }
 
 export function isBranchFormComplete(form: BranchFormValues, countryCode: CountryCode): boolean {

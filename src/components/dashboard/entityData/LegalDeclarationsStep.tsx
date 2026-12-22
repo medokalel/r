@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FormField,
@@ -7,6 +8,7 @@ import {
   fieldBodyTextClassName,
   fieldLabelClassName,
 } from '@/components/ui'
+import { AppIcon, SuccessCircleIcon, UploadOutlineIcon } from '@/components/icons'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { SectionHeading } from '@/components/dashboard/SectionHeading'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -14,10 +16,11 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { cn } from '@/lib/utils'
 
-/** Name of the granting certification body shown in the declaration letter. */
-const CB_NAME = 'iCasco'
-
 const AR_BOLD_PHRASES = ['اسم الجهة', 'اسم المواصفة', 'جهة المنح']
+const SIGNATURE_MAX_BYTES = 2 * 1024 * 1024
+const TYPED_SIGNATURE_FONT = "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive"
+
+type SignatureMode = 'draw' | 'type' | 'upload'
 
 function boldPlaceholders(text: string, replacements: Record<string, string>) {
   return text
@@ -33,6 +36,328 @@ function boldPlaceholders(text: string, replacements: Record<string, string>) {
     )
 }
 
+function DeclarationSignaturePad({
+  signatureValue,
+  signatoryName,
+  onChange,
+}: {
+  signatureValue: string
+  signatoryName: string
+  onChange: (value: string) => void
+}) {
+  const { t } = useTranslation()
+  const initialMode: SignatureMode = signatureValue.startsWith('typed:')
+    ? 'type'
+    : signatureValue.startsWith('upload:')
+      ? 'upload'
+      : 'draw'
+  const [mode, setMode] = useState<SignatureMode>(initialMode)
+  const [uploadError, setUploadError] = useState('')
+  const [draftSignature, setDraftSignature] = useState<string>(signatureValue)
+  const [confirmed, setConfirmed] = useState<boolean>(Boolean(signatureValue))
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const uploadInputRef = useRef<HTMLInputElement | null>(null)
+  const drawingRef = useRef(false)
+  const [hasDrawn, setHasDrawn] = useState(false)
+
+  // Hydrate signature state when form loads asynchronously on page refresh
+  useEffect(() => {
+    if (drawingRef.current) return
+    setDraftSignature(signatureValue)
+    setConfirmed(Boolean(signatureValue))
+    if (signatureValue) {
+      const canvas = canvasRef.current
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
+      setHasDrawn(false)
+      if (signatureValue.startsWith('typed:')) setMode('type')
+      else if (signatureValue.startsWith('upload:')) setMode('upload')
+      else setMode('draw')
+    }
+  }, [signatureValue])
+
+  const activeValue = draftSignature
+  const typedText = activeValue.startsWith('typed:')
+    ? activeValue.slice('typed:'.length)
+    : ''
+  const uploadedDataUrl = activeValue.startsWith('upload:')
+    ? activeValue.slice('upload:'.length)
+    : ''
+  const drawnDataUrl =
+    activeValue && !activeValue.startsWith('typed:') && !activeValue.startsWith('upload:')
+      ? activeValue
+      : ''
+
+  const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current!
+    const rect = canvas.getBoundingClientRect()
+    return {
+      x: ((e.clientX - rect.left) * canvas.width) / rect.width,
+      y: ((e.clientY - rect.top) * canvas.height) / rect.height,
+    }
+  }
+
+  const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    if (!hasDrawn) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drawingRef.current = true
+    setHasDrawn(true)
+    setConfirmed(false)
+    const { x, y } = point(e)
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineWidth = 2.8
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#1236a3'
+  }
+
+  const moveDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current) return
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx) return
+    const { x, y } = point(e)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+  }
+
+  const endDrawing = () => {
+    if (!drawingRef.current) return
+    drawingRef.current = false
+    if (canvasRef.current) {
+      setDraftSignature(canvasRef.current.toDataURL('image/png'))
+    }
+  }
+
+  const clearSignature = () => {
+    const canvas = canvasRef.current
+    canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
+    setHasDrawn(false)
+    setDraftSignature('')
+    setConfirmed(false)
+    onChange('')
+  }
+
+  const confirmSignature = () => {
+    let nextValue = draftSignature
+    if (mode === 'draw' && canvasRef.current && hasDrawn) {
+      nextValue = canvasRef.current.toDataURL('image/png')
+      canvasRef.current.getContext('2d')?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height)
+      setHasDrawn(false)
+      setDraftSignature(nextValue)
+    }
+    if (!nextValue.trim()) return
+    onChange(nextValue)
+    setConfirmed(true)
+  }
+
+  const switchMode = (next: SignatureMode) => {
+    setMode(next)
+    setUploadError('')
+    setConfirmed(false)
+    if (next === 'type' && !typedText && signatoryName.trim()) {
+      setDraftSignature(`typed:${signatoryName.trim()}`)
+    }
+  }
+
+  const handleUpload = (file?: File) => {
+    setUploadError('')
+    if (!file) return
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      setUploadError(t('signAgreement.uploadWrongType', 'Choose a PNG, JPG or WebP image.'))
+      return
+    }
+    if (file.size > SIGNATURE_MAX_BYTES) {
+      setUploadError(t('validation.fileTooLarge', { size: 2 }))
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setDraftSignature(`upload:${String(reader.result)}`)
+      setConfirmed(false)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const tabs: { key: SignatureMode; label: string }[] = [
+    { key: 'draw', label: t('signAgreement.draw', 'Draw') },
+    { key: 'type', label: t('signAgreement.type', 'Type') },
+    { key: 'upload', label: t('signAgreement.upload', 'Upload') },
+  ]
+
+  return (
+    <div className="space-y-3 rounded-[12px] border border-[#e2e8f6] bg-[#f8faff] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={fieldLabelClassName}>
+          {t('accreditation.entityData.fields.legal.signatureLabel', 'Authorized Signature')}
+          <RequiredMark />
+        </span>
+
+        <div
+          role="tablist"
+          className="inline-flex h-9 items-center gap-1 rounded-[8px] border border-[#dbe4f7] bg-white p-1"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={mode === tab.key}
+              onClick={() => switchMode(tab.key)}
+              className={cn(
+                'h-full rounded-[6px] px-3.5 text-[13px] font-medium transition-colors',
+                mode === tab.key
+                  ? 'bg-[#1236a3] text-white shadow-xs'
+                  : 'text-neutral-600 hover:bg-[#f3f6fd] hover:text-[#1236a3]'
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Draw mode */}
+      <div className={cn('space-y-2', mode !== 'draw' && 'hidden')}>
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            width={900}
+            height={216}
+            onPointerDown={startDrawing}
+            onPointerMove={moveDrawing}
+            onPointerUp={endDrawing}
+            onPointerCancel={endDrawing}
+            className="h-36 w-full cursor-crosshair touch-none rounded-[10px] border border-dashed border-[#7594f0] bg-white"
+            aria-label={t('signAgreement.drawHint', 'Sign here with your finger, pen or mouse')}
+          />
+          {!hasDrawn && !drawnDataUrl && (
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-neutral-400">
+              {t('signAgreement.drawHint', 'Sign here with your finger, pen or mouse')}
+            </span>
+          )}
+          {!hasDrawn && drawnDataUrl && (
+            <img
+              src={drawnDataUrl}
+              alt={t('accreditation.entityData.fields.legal.signatureLabel', 'Authorized Signature')}
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Type mode */}
+      {mode === 'type' && (
+        <div className="space-y-3">
+          <TextField
+            type="text"
+            value={typedText}
+            onChange={(e) => {
+              setDraftSignature(e.target.value ? `typed:${e.target.value}` : '')
+              setConfirmed(false)
+            }}
+            placeholder={
+              signatoryName.trim() ||
+              t('accreditation.entityData.fields.legal.signatoryPlaceholder', 'Type the full name')
+            }
+          />
+          <div className="flex min-h-[88px] items-center justify-center rounded-[10px] border border-dashed border-[#7594f0] bg-white px-4 py-3">
+            {typedText.trim() ? (
+              <span
+                dir="auto"
+                className="text-[30px] text-[#1236a3]"
+                style={{ fontFamily: TYPED_SIGNATURE_FONT }}
+              >
+                {typedText}
+              </span>
+            ) : (
+              <span className="text-[13px] text-neutral-400">
+                {t('accreditation.entityData.fields.legal.signaturePreviewHint', 'Your signature preview will appear here')}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Upload mode */}
+      {mode === 'upload' && (
+        <div className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-[#7594f0] bg-white p-4 text-center">
+          {uploadedDataUrl ? (
+            <img
+              src={uploadedDataUrl}
+              alt={t('accreditation.entityData.fields.legal.signatureLabel', 'Authorized Signature')}
+              className="h-20 max-w-[220px] object-contain"
+            />
+          ) : (
+            <AppIcon icon={UploadOutlineIcon} size={28} className="text-primary" />
+          )}
+          <p className="text-[12px] text-neutral-500">
+            {t('accreditation.entityData.fields.legal.uploadSignatureHint', 'PNG, JPG or WebP signature / stamp image (up to 2 MB)')}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => uploadInputRef.current?.click()}
+              className="rounded-[var(--radius-sm)] border border-neutral-200 bg-white px-4 py-1.5 text-body-3-medium text-primary hover:bg-neutral-50"
+            >
+              {uploadedDataUrl ? t('common.changeFile') : t('register.selectFile')}
+            </button>
+          </div>
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            className="sr-only"
+            onChange={(e) => {
+              handleUpload(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          {uploadError && <p className="text-small-light text-error-500">{uploadError}</p>}
+        </div>
+      )}
+
+      {/* Action footer: Confirm signature + Clear signature */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!draftSignature.trim() && !hasDrawn}
+            onClick={confirmSignature}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-[8px] px-4 text-[13px] font-semibold transition-colors',
+              confirmed && signatureValue
+                ? 'border border-[#26a65b] bg-[#f4fcf7] text-[#1f8b4c]'
+                : 'bg-[#1236a3] text-white hover:bg-[#0e2c86] disabled:cursor-not-allowed disabled:opacity-45'
+            )}
+          >
+            {confirmed && signatureValue && (
+              <AppIcon icon={SuccessCircleIcon} size={16} className="shrink-0 text-[#26a65b]" />
+            )}
+            {confirmed && signatureValue
+              ? t('accreditation.entityData.fields.legal.signatureConfirmed', 'Signature confirmed')
+              : t('accreditation.entityData.fields.legal.confirmSignature', 'Confirm signature')}
+          </button>
+        </div>
+
+        {(hasDrawn || Boolean(draftSignature) || Boolean(signatureValue)) && (
+          <button
+            type="button"
+            onClick={clearSignature}
+            className="rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-error-500 hover:bg-[#fef2f2]"
+          >
+            {t('accreditation.entityData.fields.legal.clearSignature', 'Clear signature')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function LegalDeclarationsStep() {
   const { t, i18n } = useTranslation()
   const { form, update } = useApplicationForm()
@@ -41,14 +366,21 @@ export function LegalDeclarationsStep() {
     .map((standard) => t(`accreditation.entityData.field.standards.${standard}`))
     .join(i18n.dir() === 'rtl' ? '، ' : ', ')
 
+  const cbName =
+    form.targetCabName.trim() ||
+    t('accreditation.entityData.fields.legal.defaultCbPlaceholder', 'Certification Body')
+
+  // An email is never a company name
+  const entityName = form.organizationName.includes('@') ? '' : form.organizationName
+
   // The bold placeholder phrases render the real application data once known
   const replacements: Record<string, string> = {
-    'اسم الجهة': form.organizationName,
-    '[Name of the Entity]': form.organizationName,
+    'اسم الجهة': entityName,
+    '[Name of the Entity]': entityName,
     'اسم المواصفة': standardNames,
     '[Name of the Standard]': standardNames,
-    'جهة المنح': CB_NAME,
-    '[CB Name]': CB_NAME,
+    'جهة المنح': cbName,
+    '[CB Name]': cbName,
   }
 
   return (
@@ -73,6 +405,7 @@ export function LegalDeclarationsStep() {
                 <TextField
                   type="text"
                   value={form.signatoryName}
+                  placeholder={t('accreditation.entityData.fields.legal.signatoryPlaceholder')}
                   onChange={(e) => update('signatoryName', e.target.value)}
                 />
               </FormField>
@@ -85,6 +418,12 @@ export function LegalDeclarationsStep() {
                 />
               </FormField>
             </div>
+
+            <DeclarationSignaturePad
+              signatureValue={form.signatorySignature}
+              signatoryName={form.signatoryName}
+              onChange={(sig) => update('signatorySignature', sig)}
+            />
           </div>
         </FormSection>
       </SectionHeading>

@@ -74,7 +74,7 @@ export function IaCriteriaStep({ form, onPatchSetup }: IaSetupStepProps) {
             fileName={setup.internalPoliciesFileName}
             onFileNameChange={(internalPoliciesFileName) => onPatchSetup({ internalPoliciesFileName })}
             selectLabel={t('ia.setup.criteria.uploadOrSelect')}
-            changeLabel={t('companyProfile.profileHeader.changeFile')}
+            changeLabel={t('common.changeFile')}
             removeLabel={t('common.delete')}
           />
         </div>

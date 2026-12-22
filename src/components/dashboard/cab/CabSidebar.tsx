@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useCabSidebar } from '@/context/CabSidebarContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
   AccreditationFieldIcon,
   AppIcon,
@@ -71,7 +72,7 @@ const navGroups: CabNavGroup[] = [
         href: ROUTES.cabAuditClients,
         stepId: 'sidebar-clients-new',
       },
-      { icon: MailIcon, labelKey: 'cab.sidebar.contacts', href: ROUTES.cabContacts },
+      { icon: MailIcon, labelKey: 'cab.sidebar.contacts', href: ROUTES.cabContacts, disabled: true },
       {
         icon: FileTextIcon,
         labelKey: 'cab.sidebar.applications',
@@ -123,9 +124,9 @@ const navGroups: CabNavGroup[] = [
         href: ROUTES.cabQuotationApproval,
         stepId: 'sidebar-quotation-approval',
       },
-      { icon: ExportIcon, labelKey: 'cab.sidebar.offers', href: ROUTES.cabOffers },
+      { icon: ExportIcon, labelKey: 'cab.sidebar.offers', href: ROUTES.cabOffers, disabled: true },
       { icon: FileTextIcon, labelKey: 'cab.sidebar.certificationAgreements', href: ROUTES.cabCertificationAgreements },
-      { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices },
+      { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices, disabled: true },
     ],
   },
   {
@@ -158,7 +159,7 @@ const navGroups: CabNavGroup[] = [
       { icon: AccreditationFieldIcon, labelKey: 'cab.sidebar.competence', href: ROUTES.cabCompetence },
       { icon: ShieldIcon, labelKey: 'cab.sidebar.impartialityRegister', href: ROUTES.cabImpartiality },
       { icon: CalendarIcon, labelKey: 'cab.sidebar.teamAvailability', href: ROUTES.cabTeamAvailability },
-      { icon: UserIcon, labelKey: 'cab.sidebar.clientPortal', href: ROUTES.portal },
+      { icon: UserIcon, labelKey: 'cab.sidebar.clientPortal', href: ROUTES.portal, disabled: true },
     ],
   },
   {
@@ -178,7 +179,7 @@ const navGroups: CabNavGroup[] = [
     items: [
       { icon: BuildingsIcon, labelKey: 'cab.sidebar.companyProfile', href: ROUTES.cabCompanyProfile },
       { icon: SettingsIcon, labelKey: 'cab.sidebar.agreementTerms', href: ROUTES.cabAgreementTerms },
-      { icon: SettingsIcon, labelKey: 'cab.sidebar.settings', href: ROUTES.cabCompanyProfile },
+      { icon: SettingsIcon, labelKey: 'cab.sidebar.settings', href: ROUTES.cabSettings },
     ],
   },
 ]
@@ -199,17 +200,6 @@ function matchesNavHref(pathname: string, href: string) {
 function isNavItemActive(item: CabNavItem, pathname: string): boolean {
   if (item.href && matchesNavHref(pathname, item.href)) return true
   return item.children?.some((child) => isNavItemActive(child, pathname)) ?? false
-}
-
-function getUserInitials(value: string): string {
-  const trimmed = value.trim()
-  if (!trimmed) return '?'
-  const localPart = trimmed.includes('@') ? trimmed.split('@')[0] : trimmed
-  const parts = localPart.split(/[.\s_-]+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase()
-  }
-  return localPart.slice(0, 2).toUpperCase()
 }
 
 function getDisplayName(email: string): string {
@@ -377,9 +367,8 @@ export function CabSidebar() {
   const isActive = (item: CabNavItem) => isNavItemActive(item, location.pathname)
 
   const userEmail = session?.user?.email ?? ''
-  const userName = getDisplayName(userEmail)
+  const userName = session?.organization?.name?.trim() || getDisplayName(userEmail)
   const userRole = session?.role?.name ?? session?.user?.role?.name ?? ''
-  const userInitials = getUserInitials(userEmail || userName)
 
   const renderItem = (item: CabNavItem, nested = false) => {
     const active = Boolean(item.href && matchesNavHref(location.pathname, item.href))
@@ -419,6 +408,11 @@ export function CabSidebar() {
         {isExpanded && (
           <span className="min-w-0 flex-1 truncate text-start text-body-3-medium">
             {t(item.labelKey)}
+          </span>
+        )}
+        {isExpanded && item.disabled && (
+          <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">
+            {t('common.comingSoon')}
           </span>
         )}
       </button>
@@ -509,11 +503,11 @@ export function CabSidebar() {
   return (
     <aside
       className={cn(
-        'relative hidden shrink-0 flex-col bg-white py-6 shadow-[0_5px_1px_rgba(0,0,0,0.13)] transition-[width] duration-300 ease-in-out',
-        'md:flex md:w-[112px] md:items-center md:gap-6',
+        'sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto bg-white py-5 shadow-[0_5px_1px_rgba(0,0,0,0.13)] transition-[width] duration-300 ease-in-out',
+        'md:flex md:w-[100px] md:items-center md:gap-5',
         expanded
-          ? 'lg:w-[266px] lg:items-stretch lg:gap-6 lg:px-4'
-          : 'lg:w-[112px] lg:items-center lg:gap-6',
+          ? 'lg:w-[266px] lg:items-stretch lg:gap-5 lg:px-4'
+          : 'lg:w-[112px] lg:items-center lg:gap-5',
         isSidebarStepActive &&
           '!flex fixed inset-y-0 start-0 z-[1001] w-[270px] max-w-[85vw] items-stretch gap-6 px-4 shadow-2xl overflow-y-auto md:relative md:inset-auto md:z-auto md:w-auto md:max-w-none md:shadow-[0_5px_1px_rgba(0,0,0,0.13)]',
       )}
@@ -613,17 +607,23 @@ export function CabSidebar() {
       >
         {isExpanded ? (
           <>
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-body-3-semibold text-primary">
-                {userInitials}
-              </div>
+            <Link
+              to={ROUTES.cabCompanyProfile}
+              title={t('companyProfile.title', 'Company Profile')}
+              className="mb-3 flex items-center gap-3 rounded-[10px] p-1 transition-colors hover:bg-[#f3f6fd]"
+            >
+              <UserAvatar alt={userName} className="size-11 shrink-0 border-2" />
               <div className="min-w-0">
                 <p className="truncate text-body-3-medium text-neutral-900">
                   {userName}
-                  {userRole ? ` · ${userRole}` : ''}
                 </p>
+                {userRole && (
+                  <p className="truncate text-[12px] text-neutral-500" dir="ltr">
+                    {userRole.replace(/_/g, ' ')}
+                  </p>
+                )}
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
@@ -634,15 +634,25 @@ export function CabSidebar() {
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={t('nav.logout')}
-            aria-label={t('nav.logout')}
-            className="flex size-11 items-center justify-center text-error-500 transition-colors hover:text-error-600"
-          >
-            <AppIcon icon={LogoutIcon} size={22} className="shrink-0" />
-          </button>
+          <div className="flex flex-col items-center gap-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={t('nav.logout')}
+              aria-label={t('nav.logout')}
+              className="flex size-11 items-center justify-center rounded-[14px] text-error-500 transition-colors hover:bg-error-50 hover:text-error-600"
+            >
+              <AppIcon icon={LogoutIcon} size={22} className="shrink-0" />
+            </button>
+            <Link
+              to={ROUTES.cabCompanyProfile}
+              title={t('companyProfile.title', 'Company Profile')}
+              aria-label={t('companyProfile.title', 'Company Profile')}
+              className="rounded-full transition-opacity hover:opacity-85"
+            >
+              <UserAvatar alt={userName} className="size-[46px] border-2" />
+            </Link>
+          </div>
         )}
       </div>
     </aside>

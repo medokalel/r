@@ -29,13 +29,17 @@ interface SlotPickerProps {
 /** Searchable list of the people who can take a slot, best score first. */
 function SlotPicker({ role, candidates, taken, onPick }: SlotPickerProps) {
   const { t } = useTranslation()
-  const { language } = useTeamLanguage()
+  const { language, text } = useTeamLanguage()
   const available = (candidates ?? [])
     .filter((candidate) => candidate.eligible && !taken.some((member) => member.personId === candidate.personId && member.role === role))
     .sort((a, b) => b.score - a.score)
   const roleName = ROLE_LABELS[role][language]
+  // Nobody to pick: say why, using the first blocking reason of the best-ranked blocked person.
+  const blocked = (candidates ?? []).filter((candidate) => !candidate.eligible)
+  const reason = available.length === 0 ? blocked[0]?.issues.find((issue) => issue.severity === 'block' && !issue.excepted) : undefined
 
   return (
+    <>
     <SearchableSelect
       value=""
       disabled={!candidates || available.length === 0}
@@ -58,6 +62,12 @@ function SlotPicker({ role, candidates, taken, onPick }: SlotPickerProps) {
         if (picked) onPick(picked)
       }}
     />
+    {reason && (
+      <p className="mt-2 text-[12px] text-error-500">
+        {t('cab.auditPlanning.team.flow.blockedReason', '{{count}} people are blocked. Example: {{reason}} Open "Show recommendations and reasons" to see everyone.', { count: blocked.length, reason: text(reason.message) })}
+      </p>
+    )}
+    </>
   )
 }
 

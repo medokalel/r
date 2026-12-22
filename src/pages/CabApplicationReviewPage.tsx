@@ -14,6 +14,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SelectField } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/TextField'
 import { FormLabel } from '@/components/ui/FormField'
+import { ApplicationFeedbackChat, FlagContext, FlagToggle } from '@/components/dashboard/ApplicationFeedbackChat'
+import { sendFeedback } from '@/lib/api/applicationFeedbackApi'
 import {
   AppIcon,
   CommentIcon,
@@ -347,7 +349,7 @@ function ReviewValue({ value, fieldKey }: { value: unknown; fieldKey?: string })
   return <span>{formatScalar(value, t)}</span>
 }
 
-function Entries({ data }: { data: Record<string, unknown> }) {
+function Entries({ data, section }: { data: Record<string, unknown>; section?: string }) {
   const { t } = useTranslation()
   const rows = Object.entries(data).filter(
     ([key, value]) => !HIDDEN_REVIEW_KEYS.has(key) && value !== undefined && value !== null && value !== '',
@@ -361,7 +363,10 @@ function Entries({ data }: { data: Record<string, unknown> }) {
         const wide = key === 'sectors' || key === 'answers' || key === 'currentSystems' || Array.isArray(value) || isRecord(value)
         return (
           <div key={key} className={cn('min-w-0', wide && 'sm:col-span-2')}>
-            <dt className="text-[12px] font-bold text-[#000000]">{fieldLabel(key, t)}</dt>
+            <dt className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#000000]">
+              {fieldLabel(key, t)}
+              {section && <FlagToggle fieldKey={`${section}.${key}`} />}
+            </dt>
             <dd className="mt-1.5 break-words text-[13px] text-[#000000]">
               <ReviewValue value={value} fieldKey={key} />
             </dd>
@@ -603,7 +608,12 @@ function hasVisibleReviewFields(value: unknown): boolean {
 function SectionData({ value, section }: { value: unknown; section?: ReviewSectionKey }) {
   const { t } = useTranslation()
   if (section === 'documents' || (Array.isArray(value) && asDocuments(value).length > 0 && asDocuments(value).length === value.length)) {
-    return <DocumentFileList documents={asDocuments(value)} />
+    return (
+      <div className="flex flex-col gap-2">
+        {section && <FlagToggle fieldKey={section} />}
+        <DocumentFileList documents={asDocuments(value)} />
+      </div>
+    )
   }
   if (Array.isArray(value) && value.length > 0) {
     const items = value.filter(hasVisibleReviewFields)
@@ -612,6 +622,7 @@ function SectionData({ value, section }: { value: unknown; section?: ReviewSecti
     }
     return (
       <div className="flex flex-col gap-4">
+        {section && <FlagToggle fieldKey={section} />}
         {items.map((item, index) => (
           <div key={index} className="rounded-[12px] border border-[#ececec] p-4">
             <Entries data={typeof item === 'object' && item ? (item as Record<string, unknown>) : { value: item }} />
@@ -621,7 +632,7 @@ function SectionData({ value, section }: { value: unknown; section?: ReviewSecti
     )
   }
   if (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0) {
-    return <Entries data={value as Record<string, unknown>} />
+    return <Entries data={value as Record<string, unknown>} section={section} />
   }
   return <p className="text-[13px] text-neutral-500">{t('cab.applications.review.flow.noSectionData')}</p>
 }
@@ -648,6 +659,14 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const [deciding, setDeciding] = useState<'approve' | 'reject' | null>(null)
   const [reviewDecision, setReviewDecision] = useState('technicalFeasibility')
   const [rejectOpen, setRejectOpen] = useState(false)
+  // Fields the reviewer ticked as wrong ("section.field"); they go to the client with the rejection.
+  const [flagged, setFlagged] = useState<Set<string>>(new Set())
+  const toggleFlag = (key: string) =>
+    setFlagged((previous) => {
+      const next = new Set(previous)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   const [rejectReason, setRejectReason] = useState('')
   // Finding 9: a section comment becomes a client request only when the reviewer asks for it.
   const [alsoRequestInformation, setAlsoRequestInformation] = useState(false)
@@ -853,6 +872,10 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
       // client's status history returns. No fixed text is sent.
       const rejected = await updateCabApplicationStatus(applicationId, 'REJECTED', reason)
       setApplication({ ...application, status: rejected.status })
+      // The rejection opens the feedback chat for both sides; the ticked fields travel with the first message.
+      await sendFeedback(applicationId, 'cab', reason, [...flagged])
+      setFlagged(new Set())
+      setActiveTab('reviewComments')
       setRejectOpen(false)
       setRejectReason('')
     } catch (e) {
@@ -863,7 +886,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   }
 
   return (
-    <>
+    <FlagContext.Provider value={canReject ? { flagged, toggle: toggleFlag } : null}>
       <DashboardTourStep steps={tourSteps} stepId="header">
         <div>
           <CabHeader title={stripNumberedTitle(t('cab.applications.review.title'))} notificationCount={2} />
@@ -951,6 +974,13 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                     statusClassName={statusClassName}
                   />
                 </DashboardTourStep>
+
+                {/* Rejected although every section is complete: the refusal came later, at the certification decision. */}
+                {application.status === 'REJECTED' && REVIEW_SECTIONS.every((key) => sectionStatuses[key] === 'complete') && (
+                  <p className="rounded-[10px] border border-[#f3c9c4] bg-[rgba(252,234,232,0.5)] px-4 py-3 text-[13px] text-neutral-700">
+                    {t('cab.applications.review.rejectedAfterReview', 'The completeness review of this application passed, so every section is complete. It was rejected later, when the certification was refused at the decision stage (see History).')}
+                  </p>
+                )}
 
                 <DashboardTourStep steps={tourSteps} stepId="tabs">
                   <div className="flex flex-wrap items-center gap-1 border-b border-[#ececec]">
@@ -1346,6 +1376,8 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                   </section>
                 )}
 
+                {activeTab === 'reviewComments' && <ApplicationFeedbackChat applicationId={applicationId} side="cab" />}
+
                 {(activeTab === 'reviewComments' || activeTab === 'internalComments') && (
                   <section className={cn(cardClassName, 'min-w-0 p-4 sm:p-6')}>
                     <h2 className="mb-4 text-[15px] font-bold text-[#000000]">
@@ -1493,6 +1525,9 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
         }}
       >
         <div className="space-y-2">
+          <p className="text-[13px] text-neutral-500">
+            {t('applicationFeedback.flaggedHint', 'Fields ticked as incorrect in the review: {{count}}. The client will see them in red.', { count: flagged.size })}
+          </p>
           <FormLabel htmlFor="reject-reason" required>
             {t('cab.applications.review.reviewActions.rejectReasonLabel')}
           </FormLabel>
@@ -1511,7 +1546,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
           )}
         </div>
       </ConfirmDialog>
-    </>
+    </FlagContext.Provider>
   )
 }
 

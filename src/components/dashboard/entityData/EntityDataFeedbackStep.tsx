@@ -14,6 +14,8 @@ import {
   type InformationRequiredItem,
 } from '@/lib/api/certificationApplicationApi'
 import { getAuthSession } from '@/lib/authStorage'
+import { getFeedbackThread, reopenApplication, sendFeedback, type FeedbackMessage as ChatComment } from '@/lib/api/applicationFeedbackApi'
+import { ROUTES } from '@/lib/routes'
 import {
   DOCUMENT_UPLOAD_LIMITS,
   documentUploadRejection,
@@ -23,7 +25,7 @@ import { cn } from '@/lib/utils'
 
 type MessageAuthor = 'reviewer' | 'applicant'
 
-interface FeedbackMessage {
+export interface FeedbackMessage {
   id: string
   author: MessageAuthor
   name: string
@@ -32,7 +34,24 @@ interface FeedbackMessage {
   text: string
   attachments?: string[]
   showCommentLink?: boolean
+  /** ms since epoch, to order the thread */
+  at?: number
+  /** a step the CAB took (approved, rejected…), drawn as a system line instead of a bubble */
+  event?: boolean
 }
+
+const prettyStatus = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
+/** A CAB status change as a chat message. */
+export const eventMessage = (e: { id: string; status: string; note: string | null; at: string }, label: string, timestamp: string): FeedbackMessage => ({
+  id: `ev-${e.id}`,
+  author: 'reviewer',
+  name: '',
+  role: '',
+  timestamp,
+  text: `${label}: ${prettyStatus(e.status)}${e.note ? ` — ${e.note}` : ''}`,
+  at: Date.parse(e.at),
+  event: true,
+})
 
 const LINK_RE = /\[([^\]]+)\]\(([^)]+)\)/
 const BOLD_RE = /\*\*([^*]+)\*\*/
@@ -132,9 +151,20 @@ function AttachmentChips({ names }: { names: string[] }) {
   )
 }
 
-function MessageBubble({ message }: { message: FeedbackMessage }) {
+export function MessageBubble({ message }: { message: FeedbackMessage }) {
   const { t } = useTranslation()
   const isReviewer = message.author === 'reviewer'
+
+  if (message.event) {
+    return (
+      <div className="flex items-center gap-3 text-[13px] text-neutral-500">
+        <span className="h-px flex-1 bg-[#e2e8f0]" />
+        <span className="rounded-[4px] bg-[#e8edfc] px-3 py-1 font-medium text-primary">{message.text}</span>
+        <time>{message.timestamp}</time>
+        <span className="h-px flex-1 bg-[#e2e8f0]" />
+      </div>
+    )
+  }
 
   return (
     <div className={cn('flex items-start gap-5', !isReviewer && 'justify-end')}>
@@ -197,12 +227,12 @@ function MessageBubble({ message }: { message: FeedbackMessage }) {
   )
 }
 
-export function EntityDataFeedbackStep() {
+export function EntityDataFeedbackStep({ hideEdit = false }: { hideEdit?: boolean } = {}) {
   const { t, i18n } = useTranslation()
   const { applicationId, handleApiError, status } = useApplicationForm()
   // Finding 8: once the application is decided the thread is closed for the client.
-  const decided =
-    status === 'APPROVED' || status === 'REJECTED' || status.startsWith('QUOTATION_')
+  // the chat stays open for the whole application and closes once the certificate is issued
+  const [decided, setDecided] = useState(false)
   const session = getAuthSession()
   const applicantName =
     session?.user?.email ?? t('accreditation.entityData.feedback.applicantName')
@@ -217,6 +247,9 @@ export function EntityDataFeedbackStep() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [requests, setRequests] = useState<InformationRequiredItem[]>([])
+  const [comments, setComments] = useState<ChatComment[]>([])
+  const [events, setEvents] = useState<{ id: string; status: string; note: string | null; at: string }[]>([])
+  const [reopening, setReopening] = useState(false)
   const [loading, setLoading] = useState(Boolean(applicationId))
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -226,6 +259,8 @@ export function EntityDataFeedbackStep() {
   useEffect(() => {
     if (!applicationId) return
     let cancelled = false
+    // the same thread the CAB sees: its feedback messages and the client's, next to the information requests
+    getFeedbackThread(applicationId).then((r) => { if (cancelled) return; setComments(r.messages); setEvents(r.events); setDecided(r.closed) }, () => undefined)
     listInformationRequired(applicationId)
       .then((items) => {
         if (cancelled) return
@@ -258,6 +293,16 @@ export function EntityDataFeedbackStep() {
       minute: '2-digit',
     }).format(new Date(iso))
 
+  const commentMessages: FeedbackMessage[] = comments.map((c) => ({
+    id: `c-${c.id}`,
+    author: c.fromCab ? ('reviewer' as const) : ('applicant' as const),
+    name: c.by || (c.fromCab ? reviewerRole : applicantName),
+    role: c.fromCab ? reviewerRole : applicantRole,
+    timestamp: formatDate(c.at),
+    text: c.text,
+    at: Date.parse(c.at),
+  }))
+  const eventMessages = events.map((e) => eventMessage(e, t('applicationFeedback.statusChanged', 'Status'), formatDate(e.at)))
   const messages: FeedbackMessage[] = requests.flatMap((request) => [
     {
       id: request.id,
@@ -285,6 +330,7 @@ export function EntityDataFeedbackStep() {
         name: response.submittedBy?.fullName ?? applicantName,
         role: applicantRole,
         timestamp: formatDate(response.submittedOn),
+        at: Date.parse(response.submittedOn),
         text: response.response ?? '',
         attachments: response.attachments.length
           ? response.attachments.map((file) => file.originalName || file.fileName || file.fileUrl)
@@ -342,12 +388,20 @@ export function EntityDataFeedbackStep() {
     if (accepted.length) setFiles((prev) => [...prev, ...accepted])
   }
 
-  const canSend = !sending && Boolean(applicationId && replyTo) && (reply.trim().length > 0 || files.length > 0)
+  // an unanswered information request (or the one picked) takes the reply; otherwise it is a plain chat message
+  const toRequest = requests.length > 0 && (requests.some((r) => r.responses.length === 0) || requests.some((r) => r.id === targetId))
+  const canSend = !sending && Boolean(applicationId) && (toRequest ? reply.trim().length > 0 || files.length > 0 : reply.trim().length > 0)
 
   const sendReply = async () => {
     if (!canSend || !applicationId) return
     setSending(true)
     try {
+      if (!toRequest) {
+        await sendFeedback(applicationId, 'client', reply)
+        setReply('')
+        setReloadKey((key) => key + 1)
+        return
+      }
       const attachments = await Promise.all(
         files.map(async (file) => {
           const uploaded = await uploadApplicationDocument(file)
@@ -368,7 +422,8 @@ export function EntityDataFeedbackStep() {
       setFiles([])
       setReloadKey((key) => key + 1)
     } catch (error) {
-      handleApiError(error)
+      if (error instanceof ApiError && error.status === 409) setDecided(true)
+      else handleApiError(error)
     } finally {
       setSending(false)
     }
@@ -389,13 +444,13 @@ export function EntityDataFeedbackStep() {
             setReloadKey((key) => key + 1)
           }}
         />
-      ) : requests.length === 0 ? (
+      ) : requests.length === 0 && comments.length === 0 && events.length === 0 ? (
         <p className="text-center text-[14px] text-neutral-500">
           {t('accreditation.entityData.feedback.noFeedback')}
         </p>
       ) : (
         <div className="flex flex-col gap-5">
-          <div>
+          {requests.length > 0 && <div>
             <h3 className="mb-3 text-[16px] font-semibold text-neutral-900">
               {t('accreditation.entityData.feedback.requestedTitle')}
             </h3>
@@ -424,9 +479,9 @@ export function EntityDataFeedbackStep() {
                 </li>
               ))}
             </ul>
-          </div>
-          {messages
-            .filter((message) => message.author === 'applicant')
+          </div>}
+          {[...messages.filter((message) => message.author === 'applicant'), ...commentMessages, ...eventMessages]
+            .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
             .map((message) => (
               <MessageBubble key={message.id} message={message} />
             ))}
@@ -434,7 +489,24 @@ export function EntityDataFeedbackStep() {
       )}
     </div>
 
-      {decided && requests.length > 0 && (
+      {status === 'REJECTED' && applicationId && !hideEdit && (
+        <div className="flex items-center justify-between gap-4 rounded-[var(--radius-md)] border border-[#f3c9c4] bg-[rgba(252,234,232,0.5)] px-4 py-3">
+          <p className="text-[14px] text-neutral-700">{t('applicationFeedback.rejectedHint', 'This request was rejected. You can answer here, or correct the marked fields and submit it again.')}</p>
+          <Button type="button" variant="primary" disabled={reopening} onClick={async () => {
+            setReopening(true)
+            try {
+              await reopenApplication(applicationId)
+              window.location.assign(`${ROUTES.certificationRequestNew}?id=${applicationId}`)
+            } catch {
+              setReopening(false)
+            }
+          }}>
+            {t('applicationFeedback.editAndResubmit', 'Edit and resubmit')}
+          </Button>
+        </div>
+      )}
+
+      {decided && (requests.length > 0 || comments.length > 0) && (
         <p className="rounded-[var(--radius-md)] border border-[#ececec] bg-[#fafafa] px-4 py-3 text-[14px] leading-relaxed text-neutral-600">
           {t('accreditation.entityData.feedback.closed')}
         </p>
@@ -463,7 +535,7 @@ export function EntityDataFeedbackStep() {
           <textarea
             ref={textareaRef}
             value={reply}
-            disabled={!replyTo || sending}
+            disabled={sending}
             onChange={(event) => setReply(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {

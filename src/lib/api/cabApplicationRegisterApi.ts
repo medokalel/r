@@ -13,6 +13,7 @@ export interface ApplicationRegisterItem {
   clientCode: string
   clientName: string
   standards: string[]
+  reviewerName: string
   status: ApplicationRegisterStatus
   countryCode: string
   updatedAt: string
@@ -42,6 +43,7 @@ function toRegisterItem(
           certificate.certificateName ?? certificate.certificateCode ?? '',
       )
       .filter(Boolean),
+    reviewerName: (application as { reviewerName?: string | null }).reviewerName ?? '',
     status: application.status,
     countryCode: application.legalInfo?.country ?? '',
     updatedAt:

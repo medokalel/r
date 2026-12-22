@@ -131,6 +131,8 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
         type="button"
         onClick={handleOpen}
         disabled={disabled}
+        aria-haspopup="dialog"
+        data-empty={displayValue ? undefined : ''}
         className={cn(
           fieldInputClassName,
           fieldHeightClassName,

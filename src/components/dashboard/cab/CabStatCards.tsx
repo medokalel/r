@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import {
   AppIcon,
   DownloadIcon,
@@ -14,6 +15,7 @@ import {
 } from '@/components/icons'
 import { CardFooterLink } from '@/components/ui/CardFooterLink'
 import type { CabDashboardStats } from '@/lib/api/cabDashboardApi'
+import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
 type StatKey = keyof CabDashboardStats['trends']
@@ -24,6 +26,7 @@ interface CabStatCardConfig {
   bgColor: string
   iconColor: string
   icon: typeof FileTextIcon
+  href: string
   /** True for the payments card: shows a currency read-out instead of "View all". */
   currencyFooter?: boolean
   /** True for the freelancer payables card: the main value is an EGP amount, not a plain count. */
@@ -37,6 +40,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#dbeafe]',
     iconColor: 'text-[#1447e6]',
     icon: FileTextIcon,
+    href: ROUTES.cabApplicationRegister,
   },
   {
     key: 'pendingReviews',
@@ -44,6 +48,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#fef3c6]',
     iconColor: 'text-[#a58401]',
     icon: EyeIcon,
+    href: ROUTES.cabApplicationReview,
   },
   {
     key: 'upcomingAudits',
@@ -51,6 +56,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#d7f4f0]',
     iconColor: 'text-[#0f9488]',
     icon: PendingBurstIcon,
+    href: ROUTES.cabAuditSchedule,
   },
   {
     key: 'technicalReviewsPending',
@@ -58,6 +64,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#ede9fe]',
     iconColor: 'text-[#6d28d9]',
     icon: SearchIcon,
+    href: ROUTES.cabApplicationTechnicalFeasibility,
   },
   {
     key: 'decisionsPending',
@@ -65,6 +72,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#d7f4f0]',
     iconColor: 'text-[#0f9488]',
     icon: ShieldIcon,
+    href: ROUTES.cabDecisions,
   },
   {
     key: 'certificatesToIssue',
@@ -72,6 +80,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#dbeafe]',
     iconColor: 'text-[#1447e6]',
     icon: DownloadIcon,
+    href: ROUTES.cabCertificates,
   },
   {
     key: 'outstandingPayments',
@@ -79,6 +88,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#fee2e2]',
     iconColor: 'text-[#dc2626]',
     icon: WalletIcon,
+    href: ROUTES.cabInvoices,
     currencyFooter: true,
   },
   {
@@ -87,6 +97,7 @@ const statCards: CabStatCardConfig[] = [
     bgColor: 'bg-[#fce7f3]',
     iconColor: 'text-[#be185d]',
     icon: UserIcon,
+    href: ROUTES.cabInvoices,
     currencyValue: true,
   },
 ]
@@ -113,10 +124,11 @@ interface CabStatCardsProps {
 
 export function CabStatCards({ stats, loading }: CabStatCardsProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-      {statCards.map(({ key, labelKey, bgColor, iconColor, icon: Icon, currencyFooter, currencyValue }) => {
+      {statCards.map(({ key, labelKey, bgColor, iconColor, icon: Icon, href, currencyFooter, currencyValue }) => {
         const value = stats?.[key]
         const trend = stats?.trends[key]
 
@@ -140,16 +152,24 @@ export function CabStatCards({ stats, loading }: CabStatCardsProps) {
             </div>
 
             <div className="flex items-center justify-between">
-              {trend && !loading ? <TrendBadge direction={trend.direction} percentage={trend.percentage} /> : <span />}
+              {trend && !loading && trend.percentage > 0 ? (
+                <TrendBadge direction={trend.direction} percentage={trend.percentage} />
+              ) : (
+                <span />
+              )}
 
               {currencyFooter ? (
-                <span className="text-[13px] font-semibold text-primary">
+                <button
+                  type="button"
+                  onClick={() => navigate(href)}
+                  className="text-[13px] font-semibold text-primary hover:underline"
+                >
                   {loading || !stats
                     ? '—'
                     : `${t('cab.dashboard.stats.egp')} ${stats.outstandingPaymentsEgp.toLocaleString()}`}
-                </span>
+                </button>
               ) : (
-                <CardFooterLink label={t('cab.dashboard.stats.viewAll')} onClick={() => undefined} />
+                <CardFooterLink label={t('cab.dashboard.stats.viewAll')} onClick={() => navigate(href)} />
               )}
             </div>
           </div>

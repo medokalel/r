@@ -13,6 +13,7 @@ interface CabProfilePagesNavProps {
   currentIndex: number
   onSelect: (index: number) => void
   ariaLabel: string
+  notCompletedLabel?: string
   className?: string
 }
 
@@ -25,6 +26,7 @@ export function CabProfilePagesNav({
   currentIndex,
   onSelect,
   ariaLabel,
+  notCompletedLabel,
   className,
 }: CabProfilePagesNavProps) {
   return (
@@ -62,6 +64,11 @@ export function CabProfilePagesNav({
                 </span>
                 <span className="whitespace-nowrap text-[14px] font-semibold xl:whitespace-normal">
                   {item.label}
+                  {!item.done && notCompletedLabel && (
+                    <span className={cn('block text-[12px] font-normal', isActive ? 'text-white/80' : 'text-neutral-500')}>
+                      {notCompletedLabel}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

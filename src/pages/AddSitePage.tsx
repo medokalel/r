@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { TickCircle } from 'iconsax-reactjs'
@@ -24,7 +24,8 @@ import {
   TYPE_OF_AUDIT_OPTIONS,
   SURVEILLANCE_CYCLE_OPTIONS,
 } from '@/lib/api/applicationDraftApi'
-import type { CountryCode } from '@/lib/countries'
+import { getCountryOptions, type CountryCode } from '@/lib/countries'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import type { Site } from '@/lib/sitesFacilitiesForm'
 import { savePendingNewSite } from '@/lib/applicationDraftSession'
 
@@ -41,7 +42,7 @@ interface SiteLocationDetails {
 const emptySiteLocationDetails: SiteLocationDetails = {
   name: '',
   role: '',
-  country: 'EG',
+  country: null,
   address: '',
 }
 
@@ -127,7 +128,18 @@ export function AddSitePage() {
   const [travelAccess, setTravelAccess] = useState(emptyTravelAccess)
   const [samplingSurveillance, setSamplingSurveillance] = useState(emptySamplingSurveillance)
   const [contactPerson, setContactPerson] = useState(emptyContactPerson)
-  const [contactCountryCode, setContactCountryCode] = useState<CountryCode>('EG')
+  const [contactCountryCode, setContactCountryCode] = useState<CountryCode>('SA')
+  const ipLocation = useIpLocation()
+  const ipAppliedRef = useRef(false)
+
+  useEffect(() => {
+    if (ipAppliedRef.current || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    ipAppliedRef.current = true
+    setContactCountryCode(detected)
+    setSiteLocation((prev) => (prev.country ? prev : { ...prev, country: detected }))
+  }, [ipLocation])
 
   const patchSiteLocation = (f: Partial<SiteLocationDetails>) =>
     setSiteLocation((prev) => ({ ...prev, ...f }))

@@ -57,6 +57,7 @@ export interface ApplicationDocumentEntry {
 
 export interface ApplicationFormValues {
   // Legal identity
+  targetCabName: string
   selectedStandards: StandardKey[]
   otherStandardSelected: boolean
   otherStandard: string
@@ -116,6 +117,7 @@ export interface ApplicationFormValues {
 
   // Legal declarations
   signatoryName: string
+  signatorySignature: string
   declarationDate?: Date
   certificateNameAr: string
   certificateNameEn: string
@@ -149,6 +151,7 @@ export function createEmptyBranch(localId: number): BranchFormValues {
 }
 
 export const EMPTY_APPLICATION_FORM: ApplicationFormValues = {
+  targetCabName: '',
   selectedStandards: [],
   otherStandardSelected: false,
   otherStandard: '',
@@ -201,6 +204,7 @@ export const EMPTY_APPLICATION_FORM: ApplicationFormValues = {
   selectedCodes: {},
 
   signatoryName: '',
+  signatorySignature: '',
   certificateNameAr: '',
   certificateNameEn: '',
   certificateAddressAr: '',

@@ -93,11 +93,15 @@ export interface OriginalRegistrationData {
   authorizationLetterUrl?: string | null
   facilityOwnerManager?: string | null
   registeredBy?: string | null
+  ownerEmail?: string | null
+  ownerPhone?: string | null
 }
 
 export interface OrganizationProfileData {
   status: string
   organizationName?: string | null
+  /** The certification body this audit client registered with. */
+  cabName?: string | null
   originalRegistrationData?: OriginalRegistrationData | null
   profile?: OrgProfileInput | null
   address?: OrgAddressInput | null

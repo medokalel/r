@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { login } from '@/lib/api/authApi'
 import { LOGIN_STATUS_MESSAGES, AUTH_FIELD_LABELS } from '@/lib/authErrors'
@@ -23,6 +23,10 @@ import { cn } from '@/lib/utils'
 export function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = params.get('next')
+  // only same-site paths, never an external URL
+  const nextPath = next && /^\/(?!\/)/.test(next) ? next : null
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
@@ -31,9 +35,9 @@ export function LoginPage() {
   useEffect(() => {
     const session = getAuthSession()
     if (getAuthToken() && session) {
-      navigate(getPostLoginRedirect(session), { replace: true })
+      navigate(nextPath ?? getPostLoginRedirect(session), { replace: true })
     }
-  }, [navigate])
+  }, [navigate, nextPath])
 
   const emailError =
     form.email.trim().length > 0 && !isValidLoginIdentifier(form.email)
@@ -55,7 +59,7 @@ export function LoginPage() {
       const data = await login(normalizeLoginIdentifier(form.email), form.password)
       clearPendingRegistration()
       saveAuthSession(data, rememberMe)
-      navigate(getPostLoginRedirect(data), { replace: true })
+      navigate(nextPath ?? getPostLoginRedirect(data), { replace: true })
     } catch (error) {
       toast.error(
         getUserErrorMessage(error, t, {

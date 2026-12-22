@@ -29,11 +29,12 @@ import {
 } from '@/components/icons'
 import {
   getCertificationCycleDetail,
+  getCertificationCycleExtras,
   type CertificationCycleDetail,
   type CertificationCycleEvent,
   type CertificationCycleRecordGroup,
 } from '@/lib/api/cabCertificationApi'
-import { ROUTES, cabBuildAuditPlanPath } from '@/lib/routes'
+import { ROUTES, cabBuildAuditPlanPath, cabPrepareCertificatePath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
 /** Same breadcrumb chevron used across every CAB page (e.g. CabCertificationCyclesPage). */
@@ -63,6 +64,8 @@ const TABS = [
 type TabId = (typeof TABS)[number]
 
 const LIFECYCLE_ACTIONS = ['scheduleSurveillance', 'requestScopeChange', 'transferCertificate', 'suspendCertificate'] as const
+/** Menu actions that just open the tab holding their form. */
+const ACTION_TAB: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], TabId>> = { requestScopeChange: 'scope', transferCertificate: 'transfer', suspendCertificate: 'suspension' }
 
 const RECORD_GROUP_ICONS: Record<string, AppIconComponent> = {
   scopeChanges: SortIcon,
@@ -189,7 +192,7 @@ function RecordGroupRow({
 }
 
 export function CabManageCertificationCyclePage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const tourSteps = useManageCertificationCycleTourSteps()
   const { cycleId = '' } = useParams<{ cycleId: string }>()
   const navigate = useNavigate()
@@ -217,7 +220,36 @@ export function CabManageCertificationCyclePage() {
     return () => {
       cancelled = true
     }
-  }, [cycleId, retryToken])
+    // the labels are built from the data, so a language switch needs a fresh load
+  }, [cycleId, retryToken, i18n.language])
+
+  // "More details" groups come from the cycle's own records (scope/site changes, transfers, suspensions)
+  const [recordGroups, setRecordGroups] = useState<CertificationCycleRecordGroup[] | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    getCertificationCycleExtras(cycleId)
+      .then((x) => {
+        if (cancelled) return
+        const day = (iso: string) => new Date(iso).toLocaleDateString(i18n.language.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        const status = (s: string) => i18n.t(`cab.manageCycle.values.${s}`, { defaultValue: s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) })
+        const group = (id: string, rows: { id: string; title: string; at: string; status: string }[]): CertificationCycleRecordGroup => ({
+          id,
+          count: rows.length,
+          highlightCount: rows.filter((r) => r.status === 'PENDING').length,
+          records: rows.map((r) => ({ id: r.id, title: r.title, date: day(r.at), status: status(r.status) })),
+        })
+        setRecordGroups([
+          group('scopeChanges', x.scopeChanges),
+          group('siteChanges', x.siteChanges),
+          group('transfers', x.transfers),
+          group('suspensions', x.lifecycle.filter((e) => ['SUSPENDED', 'REINSTATED'].includes(e.type)).map((e) => ({ id: e.id, title: `${status(e.type)} — ${e.reason}`, at: e.at, status: e.toStatus }))),
+        ])
+      })
+      .catch(() => !cancelled && setRecordGroups(null))
+    return () => {
+      cancelled = true
+    }
+  }, [cycleId, retryToken, i18n.language, i18n])
 
   const loading = result?.id !== cycleId
   const failed = result?.failed ?? false
@@ -314,6 +346,11 @@ export function CabManageCertificationCyclePage() {
   }
 
   const { certificate, nextEvent } = cycle
+  // A migrated certificate has no certificate document in this system.
+  const isMigrated = cycle.applicationId === 'Migrated'
+  const openCertificate = () => navigate(cabPrepareCertificatePath(cycle.id))
+  /** Opens the certificate page, which saves the PDF and comes straight back. */
+  const downloadCertificate = () => navigate(`${cabPrepareCertificatePath(cycle.id)}?download=1`)
 
   return (
     <CabLayout tourId="cab-manage-certification-cycle" tourSteps={tourSteps}>
@@ -355,7 +392,15 @@ export function CabManageCertificationCyclePage() {
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content align="end" sideOffset={4} className={dropdownMenuContentClassName}>
                     {LIFECYCLE_ACTIONS.map((action) => (
-                      <DropdownMenu.Item key={action} className={dropdownMenuItemClassName}>
+                      <DropdownMenu.Item
+                        key={action}
+                        className={dropdownMenuItemClassName}
+                        onSelect={() => {
+                          const target = ACTION_TAB[action]
+                          if (target) setTab(target)
+                          else navigate(cycle?.nextEvent?.planId ? cabBuildAuditPlanPath(cycle.nextEvent.planId) : ROUTES.cabAuditPlanNew)
+                        }}
+                      >
                         {t(`cab.manageCycle.actions.${action}`, action)}
                       </DropdownMenu.Item>
                     ))}
@@ -375,10 +420,10 @@ export function CabManageCertificationCyclePage() {
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content align="end" sideOffset={4} className={dropdownMenuContentClassName}>
-                    <DropdownMenu.Item className={dropdownMenuItemClassName}>
+                    <DropdownMenu.Item className={dropdownMenuItemClassName} disabled={isMigrated} onSelect={downloadCertificate}>
                       {t('cab.manageCycle.actions.downloadCertificate', 'Download certificate')}
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={dropdownMenuItemClassName}>
+                    <DropdownMenu.Item className={dropdownMenuItemClassName} onSelect={() => window.print()}>
                       {t('cab.manageCycle.actions.printSummary', 'Print cycle summary')}
                     </DropdownMenu.Item>
                   </DropdownMenu.Content>
@@ -457,7 +502,7 @@ export function CabManageCertificationCyclePage() {
               <p className="text-[13px] text-neutral-600">
                 {t('cab.manageCycle.validUntil', 'Valid until {{date}}', { date: certificate.validUntil })}
               </p>
-              <Button variant="tertiary" size="sm" className="mt-1 h-auto p-0 text-[13px]">
+              <Button variant="tertiary" size="sm" className="mt-1 h-auto p-0 text-[13px]" disabled={isMigrated} onClick={openCertificate}>
                 {t('cab.manageCycle.viewCertificate', 'View certificate')}
                 <AppIcon icon={ArrowRightIcon} size={14} className="rtl-flip" />
               </Button>
@@ -493,7 +538,7 @@ export function CabManageCertificationCyclePage() {
         </CabTourStep>
 
         {tab !== 'cycle' ? (
-          <CycleDetailTabs cycleId={cycle.id} tab={tab as CycleDetailTab} />
+          <CycleDetailTabs cycleId={cycle.id} tab={tab as CycleDetailTab} onTab={(next) => setTab(next as TabId)} />
         ) : (
           <>
             <CabTourStep steps={tourSteps} stepId="manage-cycle-current-status">
@@ -503,7 +548,7 @@ export function CabManageCertificationCyclePage() {
                   <div className="space-y-4">
                     <Field label={t('cab.manageCycle.fields.cycle', 'Cycle')}>{cycle.cycleRangeLabel}</Field>
                     <Field label={t('cab.certification.fields.cycleStatus', 'Cycle status')}>
-                      <span className="inline-flex items-center gap-2 rounded-[4px] bg-[#eafaf1] px-3 py-1 text-[12px] font-medium text-[#16a34a] whitespace-nowrap">
+                      <span className={cn('inline-flex items-center gap-2 rounded-[4px] px-3 py-1 text-[12px] font-medium whitespace-nowrap', cycle.lifecycleStatus === 'issued' ? 'bg-[#eafaf1] text-[#16a34a]' : 'bg-[#fef2f2] text-[#dc2626]')}>
                         <span className="size-1.5 rounded-full bg-current" aria-hidden />
                         {cycle.cycleStatusLabel}
                       </span>
@@ -651,7 +696,7 @@ export function CabManageCertificationCyclePage() {
             <CabTourStep steps={tourSteps} stepId="manage-cycle-accordions">
               <SectionCard title={t('cab.manageCycle.moreDetails', 'More details')}>
                 <div className="-mt-2">
-                  {cycle.recordGroups.map((group) => {
+                  {(recordGroups ?? cycle.recordGroups).map((group) => {
                     const labels = recordGroupLabels[group.id]
                     const highlighted = (group.highlightCount ?? 0) > 0
 

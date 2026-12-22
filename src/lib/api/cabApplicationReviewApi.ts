@@ -1,7 +1,9 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { resolveCabCertificationApplication } from '@/lib/api/cabCertificationApplicationApi'
+import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
 import { ApiError } from '@/lib/api/client'
 import type { ApplicationResponse, ApplicationStatus } from '@/lib/api/certificationApplicationApi'
+import { getAuthSession } from '@/lib/authStorage'
 
 export const REVIEW_SECTIONS = [
   'legalInfo',
@@ -97,18 +99,71 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function cleanAuthorName(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (!trimmed || UUID_PATTERN.test(trimmed)) return ''
+  return trimmed
+}
+
+function getEmployeeNameMap(): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  for (const emp of getStoredPersonnel()) {
+    const name = cleanAuthorName(emp.name)
+    if (!name) continue
+    if (emp.id) map.set(emp.id, name)
+  }
+  return Promise.resolve(map)
+}
+
 function normalizeComment(raw: unknown): ApplicationComment | null {
   if (!isRecord(raw) || typeof raw.id !== 'string') return null
   const createdByRaw = raw.createdBy
-  const createdBy =
-    typeof createdByRaw === 'string'
-      ? { id: createdByRaw, fullName: createdByRaw }
-      : isRecord(createdByRaw)
-        ? {
-            id: String(createdByRaw.id ?? ''),
-            fullName: String(createdByRaw.fullName ?? createdByRaw.id ?? ''),
-          }
-        : { id: '', fullName: '' }
+  const fallbackRawName =
+    cleanAuthorName(raw.createdByName) ||
+    cleanAuthorName(raw.authorName) ||
+    cleanAuthorName(raw.reviewerName)
+  let authorId = ''
+  let authorName = ''
+  if (typeof createdByRaw === 'string') {
+    if (UUID_PATTERN.test(createdByRaw.trim())) {
+      authorId = createdByRaw.trim()
+      authorName = fallbackRawName
+    } else {
+      authorName = cleanAuthorName(createdByRaw) || fallbackRawName
+    }
+  } else if (isRecord(createdByRaw)) {
+    authorId = String(createdByRaw.id ?? createdByRaw.userId ?? '').trim()
+    const combinedFirstLast = [createdByRaw.firstName, createdByRaw.lastName]
+      .filter((part): part is string => typeof part === 'string' && Boolean(part.trim()))
+      .join(' ')
+    authorName =
+      cleanAuthorName(createdByRaw.fullName) ||
+      cleanAuthorName(createdByRaw.name) ||
+      cleanAuthorName(combinedFirstLast) ||
+      fallbackRawName ||
+      cleanAuthorName(createdByRaw.email)
+  } else {
+    authorName = fallbackRawName
+  }
+
+  const sessionUser = getAuthSession()?.user
+  if (!authorName && authorId && sessionUser?.id === authorId) {
+    const sessionFullName = [
+      (sessionUser as unknown as Record<string, unknown>).fullName,
+      sessionUser.email,
+    ]
+      .map(cleanAuthorName)
+      .find(Boolean)
+    if (sessionFullName) authorName = sessionFullName
+  }
+
+  const createdBy = {
+    id: authorId,
+    fullName: authorName,
+  }
   const sectionKey = raw.sectionKey
   return {
     id: raw.id,
@@ -124,16 +179,48 @@ function normalizeComment(raw: unknown): ApplicationComment | null {
   }
 }
 
-function commentsFromUnknown(data: unknown): ApplicationComment[] {
+function crossResolveCommentAuthors(
+  comments: ApplicationComment[],
+  extraNames?: Map<string, string>,
+): ApplicationComment[] {
+  const knownById = new Map<string, string>(extraNames)
+  for (const comment of comments) {
+    const name = cleanAuthorName(comment.createdBy.fullName)
+    if (comment.createdBy.id && name) {
+      knownById.set(comment.createdBy.id, name)
+    }
+  }
+  return comments.map((comment) => {
+    const current = cleanAuthorName(comment.createdBy.fullName)
+    if (current) return comment
+    const resolved =
+      (comment.createdBy.id ? knownById.get(comment.createdBy.id) : undefined) ||
+      'CAB Reviewer'
+    return {
+      ...comment,
+      createdBy: {
+        ...comment.createdBy,
+        fullName: resolved,
+      },
+    }
+  })
+}
+
+function commentsFromUnknown(data: unknown, extraNames?: Map<string, string>): ApplicationComment[] {
+  let parsed: ApplicationComment[] = []
   if (Array.isArray(data)) {
-    return data.map(normalizeComment).filter((item): item is ApplicationComment => Boolean(item))
+    parsed = data.map(normalizeComment).filter((item): item is ApplicationComment => Boolean(item))
+  } else if (isRecord(data)) {
+    if (Array.isArray(data.comments)) parsed = commentsFromUnknown(data.comments, extraNames)
+    else if (isRecord(data.commentsBySection)) {
+      parsed = Object.values(data.commentsBySection).flatMap((group) =>
+        Array.isArray(group)
+          ? group.map(normalizeComment).filter((item): item is ApplicationComment => Boolean(item))
+          : [],
+      )
+    }
   }
-  if (!isRecord(data)) return []
-  if (Array.isArray(data.comments)) return commentsFromUnknown(data.comments)
-  if (isRecord(data.commentsBySection)) {
-    return Object.values(data.commentsBySection).flatMap((group) => commentsFromUnknown(group))
-  }
-  return []
+  return crossResolveCommentAuthors(parsed, extraNames)
 }
 
 export function statusesFromReview(review: ApplicationReviewMetadata): Partial<Record<ReviewSectionKey, SectionStatus>> {
@@ -233,8 +320,11 @@ export function createInternalComment(id: string, text: string): Promise<Applica
 }
 
 export async function listApplicationComments(id: string): Promise<ApplicationComment[]> {
-  const data = await authorizedRequest<unknown>(`/certification-applications/${encodeURIComponent(id)}/comments`)
-  return commentsFromUnknown(data)
+  const [data, empMap] = await Promise.all([
+    authorizedRequest<unknown>(`/certification-applications/${encodeURIComponent(id)}/comments`),
+    getEmployeeNameMap(),
+  ])
+  return commentsFromUnknown(data, empMap)
 }
 
 export async function listSectionReviews(

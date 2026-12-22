@@ -57,7 +57,7 @@ export function isAuditClientSession(session = getAuthSession()): boolean {
  *  onboarded account lands in the application workspace. */
 export function getPostLoginRedirect(session: LoginResponseData): string {
   if (isAuditClientSession(session)) {
-    return ROUTES.dashboard
+    return session.organization?.onboardingCompleted === false ? ROUTES.companyProfile : ROUTES.dashboard
   }
 
   const roleName = (session?.user?.role?.name ?? session?.role?.name)?.toUpperCase()
@@ -111,6 +111,15 @@ export function patchAuthOrganizationType(type: OrganizationType): void {
   }
 
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+}
+
+/** The company profile was submitted: the audit client may use the rest of the portal. */
+export function patchOrganizationOnboarded(): void {
+  const session = getAuthSession()
+  if (!session?.organization) return
+  const next: LoginResponseData = { ...session, organization: { ...session.organization, onboardingCompleted: true, onboardingStatus: 'COMPLETED' } }
+  const store = localStorage.getItem(SESSION_KEY) ? localStorage : sessionStorage
+  store.setItem(SESSION_KEY, JSON.stringify(next))
 }
 
 export function patchCabSetupCompleted(setupCompleted: boolean): void {

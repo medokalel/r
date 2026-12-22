@@ -1,35 +1,62 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import i18n from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
   changeCertificateSuspension,
+  createCertificateScopeChange,
   createCertificateTransfer,
+  extendCertificateValidity,
   getCertificationCycleExtras,
+  reissueCertificate,
+  withdrawCertificate,
   type CertificationCycleExtras,
 } from '@/lib/api/cabCertificationApi'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 
-export type CycleDetailTab = 'certificateDetails' | 'auditHistory' | 'sites' | 'scope' | 'documents' | 'relatedApplications' | 'transfer' | 'suspension'
+export type CycleDetailTab = 'certificateDetails' | 'auditHistory' | 'sites' | 'scope' | 'documents' | 'relatedApplications' | 'transfer' | 'suspension' | 'findings' | 'history'
 
 const card = 'rounded-[16px] border border-neutral-200 bg-white'
-const th = 'px-4 py-3 text-start text-[12px] font-semibold uppercase tracking-[0.04em] text-neutral-500'
-const td = 'px-4 py-3 text-[14px] text-neutral-800'
-const human = (code: string | null) => (code ? code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : '—')
-const date = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—')
+const th = 'px-5 py-3.5 text-start'
+const td = 'px-5 py-4'
+/** A backend code (ISSUED, STAGE_1…) as text: translated when `cab.manageCycle.values.<CODE>` exists, else prettified English. */
+const human = (code: string | null) =>
+  code ? i18n.t(`cab.manageCycle.values.${code}`, { defaultValue: code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) }) : '—'
+const date = (iso: string | null) =>
+  iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
+
+const TONES = {
+  green: 'bg-[#eafaf1] text-[#16a34a]',
+  red: 'bg-[#fef2f2] text-[#dc2626]',
+  amber: 'bg-[#fff6e5] text-[#d97706]',
+  blue: 'bg-[#e8edfc] text-[#1236a3]',
+  grey: 'bg-neutral-100 text-neutral-600',
+}
+/** A status word as a coloured pill, same tones as the other app tables. */
+const toneOf = (text: string) =>
+  /complet|issued|active|closed|accepted|approved|reinstat|verified|transfer ?in/i.test(text) ? TONES.green
+  : /withdr|suspend|reject|refus|overdue|major|expired|transfer ?out/i.test(text) ? TONES.red
+  : /progress|pending|submitted|draft|review|minor|open|planned|special|stage/i.test(text) ? TONES.amber
+  : TONES.grey
+const pill = (text: string | null) => (!text || text === '—' ? '—' : <span className={`inline-flex items-center rounded-[4px] px-3 py-1 text-[12px] font-medium leading-tight ${toneOf(text)}`}>{text}</span>)
+const idText = (text: string | null) => <span className="font-bold text-[#1236a3]">{text}</span>
 
 function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) {
-  if (rows.length === 0) return <p className={`${card} px-6 py-10 text-center text-[13px] text-neutral-500`}>{empty}</p>
+  if (rows.length === 0) return <p className="rounded-[16px] border border-[#ececec] bg-white px-6 py-10 text-center text-[13px] text-neutral-500 shadow-sm">{empty}</p>
   return (
-    <div className={`${card} overflow-x-auto`}>
-      <table className="w-full min-w-[640px]">
-        <thead className="border-b border-neutral-100">
-          <tr>{head.map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+    <div className="overflow-hidden rounded-[16px] border border-[#ececec] bg-white shadow-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-start">
+        <thead>
+          <tr className="border-b bg-[#1236a3] text-[13px] font-semibold text-white">{head.map((h) => <th key={h} className={th}>{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-neutral-100">
+        <tbody className="divide-y divide-[#f2f4f8] text-[13px] text-neutral-800">
           {rows.map((row, i) => (
-            <tr key={i}>{row.map((cell, j) => <td key={j} className={td}>{cell ?? '—'}</td>)}</tr>
+            <tr key={i} className="transition-colors hover:bg-[#fafcff]">{row.map((cell, j) => <td key={j} className={td}>{cell ?? '—'}</td>)}</tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
@@ -77,14 +104,15 @@ function ActionForm({ title, submitLabel, onSubmit, children }: { title: string;
 }
 
 /** The tabs of the manage-cycle page. One request per cycle, shared by all tabs. */
-export function CycleDetailTabs({ cycleId, tab }: { cycleId: string; tab: CycleDetailTab }) {
+export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab: CycleDetailTab; onTab?: (tab: CycleDetailTab) => void }) {
+  const [act, setAct] = useState<"" | "reissue" | "extend" | "withdraw">("")
   const { t } = useTranslation()
   const [state, setState] = useState<{ id: string; data: CertificationCycleExtras | null; failed: boolean } | null>(null)
   const [reloads, setReloads] = useState(0)
-  const [form, setForm] = useState({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '' })
+  const [form, setForm] = useState({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '', proposed: '' })
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const done = () => {
-    setForm({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '' })
+    setForm({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '', proposed: '' })
     setState(null)
     setReloads((n) => n + 1)
   }
@@ -105,29 +133,119 @@ export function CycleDetailTabs({ cycleId, tab }: { cycleId: string; tab: CycleD
   const none = t('cab.manageCycle.noRecords', 'No records')
 
   switch (tab) {
-    case 'certificateDetails':
+    case 'certificateDetails': {
+      const live = !d.manual && d.certificate.status === 'ISSUED'
+      const firstFrom = d.versions?.[0]?.from ?? d.certificate.effectiveDate
+      const btn = 'rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-white'
+      const btnOutline = 'rounded-[8px] border border-primary px-4 py-2 text-[14px] font-semibold text-primary'
+      const reload = () => window.location.assign('/cab/certification')
       return (
-        <Facts
-          items={[
-            [t('cab.manageCycle.details.certificateNumber', 'Certificate number'), d.certificate.certificateNumber],
-            [t('cab.manageCycle.details.standard', 'Standard'), d.certificate.standard],
-            [t('cab.manageCycle.details.status', 'Status'), human(d.certificate.status)],
-            [t('cab.manageCycle.details.issueDate', 'Issue date'), date(d.certificate.issueDate)],
-            [t('cab.manageCycle.details.effectiveDate', 'Effective date'), date(d.certificate.effectiveDate)],
-            [t('cab.manageCycle.details.expiryDate', 'Expiry date'), date(d.certificate.expiryDate)],
-            [t('cab.manageCycle.details.decision', 'Certification decision'), d.certificate.decisionNumber],
-            [t('cab.manageCycle.details.decisionDate', 'Decision date'), date(d.certificate.decisionDate)],
-          ]}
-        />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[3fr_2fr]">
+          <div className={`${card} p-6`}>
+            <h3 className="text-[18px] font-bold text-neutral-900">{t('cab.manageCycle.details.title', 'Certificate details')}</h3>
+            <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+              {([
+                [t('cab.manageCycle.details.certificateNumber', 'Certificate number'), d.certificate.certificateNumber],
+                [t('cab.manageCycle.details.standard', 'Standard'), d.certificate.standard],
+                [t('cab.manageCycle.details.status', 'Status'), human(d.certificate.status)],
+                [t('cab.manageCycle.details.version', 'Version'), String(d.certificate.revisionNumber ?? 1)],
+                [t('cab.manageCycle.details.validFrom', 'Valid from'), date(d.certificate.effectiveDate)],
+                [t('cab.manageCycle.details.validUntil', 'Valid until'), date(d.certificate.expiryDate)],
+                [t('cab.manageCycle.details.initial', 'Initial certification'), date(firstFrom)],
+                [t('cab.manageCycle.details.origin', 'Cycle origin'), d.manual ? t('cab.manageCycle.details.migrated', 'Migrated') : t('cab.manageCycle.details.onIssue', 'Opened on issue')],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-[12px] font-medium text-neutral-500">{label}</dt>
+                  <dd className="mt-0.5 text-[15px] font-semibold text-neutral-900">{value || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+            {!d.manual && (
+              <div className="mt-6 flex flex-wrap gap-3">
+                {live && <button type="button" className={btn} onClick={() => setAct('reissue')}>{t('cab.manageCycle.details.reissue', 'Reissue certificate')}</button>}
+                {live && <button type="button" className={btn} onClick={() => setAct('extend')}>{t('cab.manageCycle.details.extend', 'Extend validity')}</button>}
+                {['ISSUED', 'SUSPENDED'].includes(d.certificate.status) && (
+                  <button type="button" className={btnOutline} onClick={() => onTab?.('suspension')}>
+                    {d.certificate.status === 'SUSPENDED' ? t('cab.manageCycle.suspension.reinstate', 'Reinstate') : t('cab.manageCycle.details.suspend', 'Suspend certificate')}
+                  </button>
+                )}
+                {['ISSUED', 'SUSPENDED'].includes(d.certificate.status) && <button type="button" className={btnOutline} onClick={() => setAct('withdraw')}>{t('cab.manageCycle.details.withdraw', 'Withdraw certificate')}</button>}
+              </div>
+            )}
+            {act === 'reissue' && (
+              <div className="mt-4"><ActionForm title={t('cab.manageCycle.details.reissue', 'Reissue certificate')} submitLabel={t('cab.manageCycle.details.reissue', 'Reissue certificate')} onSubmit={() => reissueCertificate(cycleId, form.reason).then(reload)}>
+                <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.suspension.reason', 'Reason')}<textarea required rows={3} maxLength={2000} value={form.reason} onChange={set('reason')} className={field} /></label>
+              </ActionForm></div>
+            )}
+            {act === 'extend' && (
+              <div className="mt-4"><ActionForm title={t('cab.manageCycle.details.extend', 'Extend validity')} submitLabel={t('cab.manageCycle.details.extend', 'Extend validity')} onSubmit={() => extendCertificateValidity(cycleId, form.proposed, form.reason).then(reload)}>
+                <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.details.newExpiry', 'New expiry date (up to 6 months)')}<DatePicker value={form.proposed ? new Date(`${form.proposed}T00:00:00`) : null} onChange={(d) => setForm((f) => ({ ...f, proposed: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }))} /></label>
+                <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.suspension.reason', 'Reason')}<textarea required rows={3} maxLength={2000} value={form.reason} onChange={set('reason')} className={field} /></label>
+              </ActionForm></div>
+            )}
+            {act === 'withdraw' && (
+              <div className="mt-4"><ActionForm title={t('cab.manageCycle.details.withdraw', 'Withdraw certificate')} submitLabel={t('cab.manageCycle.details.withdraw', 'Withdraw certificate')} onSubmit={() => withdrawCertificate(cycleId, form.reason).then(reload)}>
+                <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.suspension.reason', 'Reason')}<textarea required rows={3} maxLength={2000} value={form.reason} onChange={set('reason')} className={field} /></label>
+              </ActionForm></div>
+            )}
+          </div>
+          <div className={`${card} p-6`}>
+            <h3 className="text-[18px] font-bold text-neutral-900">{t('cab.manageCycle.details.versions', 'Versions')}</h3>
+            <ul className="mt-3 space-y-2">
+              {(d.versions ?? []).map((v) => (
+                <li key={v.id} className="rounded-[8px] bg-neutral-50 px-3 py-2 text-[14px]">
+                  <span className="font-semibold text-neutral-900">{d.certificate.certificateNumber}</span> · v{v.revision} · {human(v.status)}
+                  <span className="block text-[12px] text-neutral-500">{date(v.from)} – {date(v.to)}</span>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mt-6 text-[18px] font-bold text-neutral-900">{t('cab.manageCycle.details.statusHistory', 'Status history')}</h3>
+            {d.lifecycle.length === 0 ? (
+              <p className="mt-3 rounded-[8px] bg-neutral-50 px-3 py-6 text-center text-[14px] text-neutral-500">{t('cab.manageCycle.details.noStatusChanges', 'No status changes recorded yet.')}</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {d.lifecycle.map((e) => (
+                  <li key={e.id} className="rounded-[8px] bg-neutral-50 px-3 py-2 text-[14px]">
+                    <span className="font-semibold text-neutral-900">{human(e.type)}</span> · {date(e.at)}
+                    <span className="block text-[12px] text-neutral-500">{e.reason} — {e.by}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       )
+    }
     case 'auditHistory':
       return (
         <Table
           empty={none}
           head={[t('cab.manageCycle.audit.plan', 'Audit plan'), t('cab.manageCycle.audit.stage', 'Stage'), t('cab.manageCycle.audit.dates', 'Dates'), t('cab.manageCycle.audit.execution', 'Execution'), t('cab.manageCycle.audit.report', 'Report')]}
-          rows={d.auditHistory.map((a) => [a.planNumber, human(a.stage), `${date(a.startDate)} – ${date(a.endDate)}`, human(a.executionStatus ?? a.planStatus), human(a.reportStatus)])}
+          rows={d.auditHistory.map((a) => [idText(a.planNumber), human(a.stage), `${date(a.startDate)} – ${date(a.endDate)}`, pill(human(a.executionStatus ?? a.planStatus)), pill(human(a.reportStatus))])}
         />
       )
+    case 'findings':
+      return (
+        <Table
+          empty={none}
+          head={[t('cab.manageCycle.findings.number', 'Finding'), t('cab.manageCycle.audit.plan', 'Audit plan'), t('cab.manageCycle.findings.classification', 'Classification'), t('cab.manageCycle.findings.requirement', 'Requirement'), t('cab.manageCycle.findings.statement', 'Statement'), t('cab.manageCycle.details.status', 'Status'), t('cab.manageCycle.findings.due', 'Due')]}
+          rows={d.findings.map((f) => [idText(f.number), idText(f.planNumber), pill(human(f.classification)), f.requirement, f.statement, pill(human(f.status)), date(f.dueDate)])}
+        />
+      )
+    case 'history': {
+      const events: { at: string; what: string; detail: string | null; by: string | null }[] = [
+        ...d.lifecycle.map((e) => ({ at: e.at, what: human(e.type), detail: e.reason, by: e.by })),
+        ...d.transfers.map((r) => ({ at: r.at, what: human(r.direction), detail: r.title, by: r.by })),
+        ...d.auditHistory.map((a) => ({ at: a.completedAt ?? a.startDate, what: `${human(a.stage)} · ${human(a.executionStatus ?? a.planStatus)}`, detail: a.planNumber, by: a.leadAuditor ?? null })),
+      ].sort((a, b) => b.at.localeCompare(a.at))
+      return (
+        <Table
+          empty={none}
+          head={[t('cab.manageCycle.suspension.date', 'Date'), t('cab.manageCycle.suspension.event', 'Event'), t('cab.manageCycle.history.detail', 'Details'), t('cab.manageCycle.suspension.by', 'By')]}
+          rows={events.map((e) => [date(e.at), pill(e.what), e.detail, e.by])}
+        />
+      )
+    }
     case 'sites':
       return (
         <Table
@@ -136,18 +254,41 @@ export function CycleDetailTabs({ cycleId, tab }: { cycleId: string; tab: CycleD
           rows={d.sites.map((s) => [s.name, s.address, `${s.employees} (${s.employeesInScope})`, s.activities])}
         />
       )
-    case 'scope':
+    case 'scope': {
+      const canRequest = !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Facts
             items={[
               [t('cab.manageCycle.scope.certificate', 'Certificate scope'), d.scope.certificateScope],
-              [t('cab.manageCycle.scope.confirmed', 'Scope confirmed in the decision'), d.scope.confirmedScope],
               [t('cab.manageCycle.scope.standards', 'Standards'), d.scope.standards.map((s) => s.name || s.code).join(', ')],
             ]}
           />
+          <Table
+            empty={none}
+            head={[t('cab.manageCycle.scope.requestTitle', 'Scope change request'), t('cab.manageCycle.scope.proposed', 'Proposed scope'), t('cab.manageCycle.transfer.status', 'Status'), t('cab.manageCycle.transfer.by', 'Logged by')]}
+            rows={d.scopeChanges.map((r) => [r.title, r.proposedScope, human(r.status), `${r.by} · ${date(r.at)}`])}
+          />
+          {canRequest ? (
+            <ActionForm
+              title={t('cab.manageCycle.scope.logTitle', 'Request a scope change')}
+              submitLabel={t('cab.manageCycle.scope.submit', 'Submit request')}
+              onSubmit={() => createCertificateScopeChange(cycleId, { title: form.title, proposedScope: form.proposed, details: form.details }).then(done)}
+            >
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.scope.requestTitle', 'Scope change request')}
+                <input required maxLength={300} value={form.title} onChange={set('title')} className={field} />
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.scope.proposed', 'Proposed scope')}
+                <textarea rows={3} maxLength={5000} value={form.proposed} onChange={set('proposed')} className={field} />
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.transfer.details', 'Details')}
+                <textarea rows={3} maxLength={5000} value={form.details} onChange={set('details')} className={field} />
+              </label>
+            </ActionForm>
+          ) : null}
         </div>
       )
+    }
     case 'documents':
       return (
         <Table
@@ -162,7 +303,7 @@ export function CycleDetailTabs({ cycleId, tab }: { cycleId: string; tab: CycleD
         />
       )
     case 'transfer': {
-      const canLog = ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canLog = !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Table
@@ -198,7 +339,7 @@ export function CycleDetailTabs({ cycleId, tab }: { cycleId: string; tab: CycleD
     }
     case 'suspension': {
       const status = d.certificate.status
-      const action = status === 'ISSUED' ? 'suspend' : status === 'SUSPENDED' ? 'reinstate' : null
+      const action = d.manual ? null : status === 'ISSUED' ? 'suspend' : status === 'SUSPENDED' ? 'reinstate' : null
       return (
         <div className="space-y-4">
           <Facts items={[[t('cab.manageCycle.details.status', 'Status'), human(status)]]} />

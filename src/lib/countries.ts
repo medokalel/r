@@ -30,6 +30,14 @@ export function countryName(code: string, locale: string = 'en'): string {
 
 export const getCountryName = countryName
 
+/** A country given as an ISO code or an English name (the CAB data holds both), shown in `locale`. */
+export function localizedCountry(value: string, locale: string = 'en'): string {
+  if (/^[A-Za-z]{2}$/.test(value)) return countryName(value, locale)
+  const en = new Intl.DisplayNames(['en'], { type: 'region' })
+  const code = getCountries().find((c) => en.of(c)?.toLowerCase() === value.trim().toLowerCase())
+  return code ? countryName(code, locale) : value
+}
+
 export function getCountryOptions(locale: string): CountryOption[] {
   const regionNames = new Intl.DisplayNames([locale], { type: 'region' })
 

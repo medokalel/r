@@ -1,3 +1,4 @@
+import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -14,7 +15,7 @@ import {
 } from '@/components/dashboard/companyProfile/steps'
 import { ProfileLoadingSkeleton } from '@/components/dashboard/companyProfile/ProfileLoadingSkeleton'
 import { STEPS, type StepKey } from '@/components/dashboard/companyProfile/types'
-import { isStepComplete } from '@/components/dashboard/companyProfile/validation'
+import { getStepMissingFields, isStepComplete } from '@/components/dashboard/companyProfile/validation'
 import { useCompanyProfileState } from '@/components/dashboard/companyProfile/useCompanyProfileState'
 
 export function CompanyProfilePage() {
@@ -38,9 +39,40 @@ export function CompanyProfilePage() {
   const currentStepComplete = isStepComplete(activeStep, stepData)
   const allStepsComplete = STEPS.every((step) => isStepComplete(step, stepData))
 
+  const showMissingFieldsToast = (stepToCheck: StepKey) => {
+    const missing = getStepMissingFields(stepToCheck, stepData, t)
+    if (missing.length === 0) {
+      toast.error(t('validation.fixErrors', 'Please complete all required fields before continuing.'))
+      return
+    }
+    const header = [
+      t('cab.setup.review.issues.required'),
+      missing.length > 1 ? t('cab.companyProfile.issues.missingListHint') : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+    toast.error(header, {
+      fields: missing.map((label) => ({ label })),
+    })
+  }
+
   const goNext = () => {
+    if (!currentStepComplete) {
+      showMissingFieldsToast(activeStep)
+      return
+    }
     const idx = STEPS.indexOf(activeStep)
     if (idx < STEPS.length - 1) setActiveStep(STEPS[idx + 1])
+  }
+
+  const handleFinalSubmit = () => {
+    if (!allStepsComplete) {
+      const firstIncomplete = STEPS.find((step) => !isStepComplete(step, stepData)) ?? activeStep
+      if (firstIncomplete !== activeStep) setActiveStep(firstIncomplete)
+      showMissingFieldsToast(firstIncomplete)
+      return
+    }
+    void submitProfile()
   }
 
   const goBack = () => {
@@ -64,6 +96,12 @@ export function CompanyProfilePage() {
               {t(`companyProfile.stepSubtitles.${activeStep}`)}
             </p>
           </div>
+
+          {isAuditClientSession() && getAuthSession()?.organization?.onboardingCompleted === false && (
+            <p role="status" className="rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#8a5a00]">
+              {t('companyProfile.requiredNotice', 'Please complete and submit your company profile to continue. The rest of the portal opens once it is submitted.')}
+            </p>
+          )}
 
           <Stepper activeStep={activeStep} onStepClick={setActiveStep} />
 
@@ -103,12 +141,8 @@ export function CompanyProfilePage() {
             <Button
               variant="primary"
               size="lg"
-              onClick={isLastStep ? submitProfile : goNext}
-              disabled={
-                loading ||
-                submitting ||
-                (isLastStep ? !allStepsComplete : !currentStepComplete)
-              }
+              onClick={isLastStep ? handleFinalSubmit : goNext}
+              disabled={loading || submitting}
               className="min-w-[120px] flex-1 sm:min-w-[180px] sm:flex-none"
             >
               {isLastStep

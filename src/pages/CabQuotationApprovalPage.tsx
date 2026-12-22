@@ -12,13 +12,14 @@ import {
   FileTextIcon,
   HistoryIcon,
   MapPinIcon,
-  NotificationIcon,
   PdfFileIcon,
   AddCircleIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { UserAvatar } from '@/components/ui/UserAvatar'
+import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
+import { getAuthSession } from '@/lib/authStorage'
 import { buildClientWorkflowSteps } from '@/lib/workflowSteps'
 import { getCabQuotationApproval, type CabQuotationApproval } from '@/lib/api/cabQuotationApprovalApi'
 import { ROUTES } from '@/lib/routes'
@@ -494,24 +495,20 @@ export function CabQuotationApprovalPage() {
 
           <div className="flex items-center gap-3">
             <StartTourButton />
-            <button
-              type="button"
-              className="relative flex size-9 items-center justify-center text-neutral-600"
-              aria-label={t('cab.header.notifications')}
-            >
-              <AppIcon icon={NotificationIcon} size={24} />
-              <span className="absolute end-0 top-0 flex size-4 items-center justify-center rounded-full bg-[#1236a3] text-[10px] font-semibold text-white">
-                3
-              </span>
-            </button>
+            <NotificationsBell />
             <LanguageToggle variant="icon" />
-            <div className="flex items-center gap-2">
-              <UserAvatar alt="Ahmed Mohamed" className="size-10 border-2" />
+            <Link
+              to={ROUTES.cabCompanyProfile}
+              className="flex items-center gap-2 rounded-[8px] px-2 py-1 transition-colors hover:bg-[#f3f6fd]"
+            >
+              <UserAvatar alt={getAuthSession()?.user?.email ?? ''} className="size-10 border-2" />
               <div className="hidden text-end sm:block">
-                <p className="text-[13px] font-semibold text-[#000000]">Ahmed Mohamed</p>
-                <p className="text-[12px] text-[#000000]">Admin</p>
+                <p className="text-[13px] font-semibold text-[#000000]">{getAuthSession()?.user?.email ?? ''}</p>
+                {getAuthSession()?.role?.name && (
+                  <p className="text-[12px] text-[#000000]" dir="ltr">{getAuthSession()?.role?.name}</p>
+                )}
               </div>
-            </div>
+            </Link>
           </div>
         </header>
       </DashboardTourStep>

@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next'
 import { type CountryCode } from '@/components/auth/CountryCodeSelect'
 import { Button } from '@/components/ui/Button'
 import { AppIcon, AddCircleIcon } from '@/components/icons'
+import { collectErrors } from '@/hooks/useFieldValidation'
 import { useIpLocation } from '@/hooks/useIpLocation'
 import { createBranch } from '@/lib/api/organizationProfileApi'
+import { toast } from '@/lib/toast'
 import { BranchFormFields } from './BranchFormFields'
 import { branchPayloadFrom } from './mappers'
 import { profileCardClassName } from './constants'
 import { useProfileForm } from './ProfileFormContext'
 import { EMPTY_BRANCH_FORM, type BranchFormValues } from './types'
-import { isBranchFormComplete } from './validation'
+import { branchRules, isBranchFormComplete } from './validation'
 
 export function AddBranchForm() {
   const { t } = useTranslation()
   const ipLocation = useIpLocation()
-  const { refreshBranches, notify, handleApiError } = useProfileForm()
+  const { form: profileForm, refreshBranches, notify, handleApiError } = useProfileForm()
   const [form, setForm] = useState<BranchFormValues>(EMPTY_BRANCH_FORM)
   const [saving, setSaving] = useState(false)
 
@@ -23,9 +25,46 @@ export function AddBranchForm() {
     setForm((prev) => ({ ...prev, [key]: value }))
 
   const countryCode: CountryCode =
-    form.countryCode ?? (ipLocation?.countryCode as CountryCode | undefined) ?? 'SA'
+    form.countryCode ??
+    profileForm.country ??
+    profileForm.countryCode ??
+    (ipLocation?.countryCode as CountryCode | undefined) ??
+    'SA'
+
+  const getMissingBranchFields = (): string[] => {
+    const missing: string[] = []
+    const errs = collectErrors(form, branchRules(t, countryCode))
+    if (errs.branchName) missing.push(t('companyProfile.addBranch.branchName', 'Branch Name'))
+    if (errs.commercialRegisterNumber) {
+      missing.push(t('companyProfile.addBranch.commercialRegister', 'Branch Commercial Registry'))
+    }
+    if (errs.address) missing.push(t('companyProfile.addBranch.address', 'Branch Address'))
+    if (errs.googleMapUrl) missing.push(t('companyProfile.address.googleMapUrl', 'Google Maps Link'))
+    if (errs.branchManagerName) missing.push(t('companyProfile.addBranch.managerName', 'Branch Manager'))
+    if (errs.phoneNumber) missing.push(t('companyProfile.basicData.phoneNumber', 'Phone Number'))
+    if (form.sectors.length === 0) missing.push(t('companyProfile.addBranch.sector', 'Sector'))
+    if (errs.employeeCount) missing.push(t('companyProfile.basicData.employeeCount', 'Number of Employees'))
+    return missing
+  }
 
   const onSave = async () => {
+    if (!isBranchFormComplete(form, countryCode)) {
+      const missing = getMissingBranchFields()
+      if (missing.length > 0) {
+        const header = [
+          t('cab.setup.review.issues.required'),
+          missing.length > 1 ? t('cab.companyProfile.issues.missingListHint') : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+        toast.error(header, {
+          fields: missing.map((label) => ({ label })),
+        })
+      } else {
+        toast.error(t('validation.fixErrors', 'Please complete all required fields.'))
+      }
+      return
+    }
     setSaving(true)
     try {
       await createBranch(branchPayloadFrom(form, countryCode))
@@ -56,7 +95,7 @@ export function AddBranchForm() {
           size="lg"
           className="w-full"
           onClick={onSave}
-          disabled={saving || !isBranchFormComplete(form, countryCode)}
+          disabled={saving}
         >
           {saving ? t('common.loading') : t('companyProfile.addBranch.saveButton')}
         </Button>

@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
-import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useCertificationCyclesTourSteps } from '@/config/certificationCyclesTourSteps'
 import { CertificationCycleTimeline } from '@/components/dashboard/cab/CertificationCycleTimeline'
 import { CertificationLifecycleBadge } from '@/components/dashboard/cab/CertificationLifecycleBadge'
+import { CycleDetailTabs, type CycleDetailTab } from '@/components/dashboard/cab/CycleDetailTabs'
+import { NewCycleDialog } from '@/components/dashboard/cab/NewCycleDialog'
 import { SelectField } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { ExportMenuButton } from '@/components/ui/ExportMenuButton'
 import {
   AddCircleIcon,
@@ -50,10 +52,13 @@ const dropdownMenuItemClassName =
 const TABS = ['overview', 'audits', 'findings', 'certificates', 'documents', 'history'] as const
 type TabId = (typeof TABS)[number]
 
-const STAGE_STATUS_LABELS: Record<CertificationCycleStage['status'], string> = {
-  completed: 'Completed',
-  upcoming: 'Upcoming',
-  pending: 'Pending',
+/** Cycle-page tab → the detail view it shows (overview is the page's own content). */
+const TAB_VIEW: Record<Exclude<TabId, 'overview'>, CycleDetailTab> = {
+  audits: 'auditHistory',
+  findings: 'findings',
+  certificates: 'certificateDetails',
+  documents: 'documents',
+  history: 'history',
 }
 
 const ACTIVITY_STATUS_STYLES: Record<string, string> = {
@@ -71,33 +76,39 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** yyyy-mm-dd <-> local Date, for the app DatePicker */
+const isoToDate = (v: string) => (v ? new Date(`${v}T00:00:00`) : null)
+const dateToIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 export function CabCertificationCyclesPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const tourSteps = useCertificationCyclesTourSteps()
+  // /cab/certification/client/:clientId: one client's certificates, with their own search and status filter
+  const routeClient = useParams().clientId ? decodeURIComponent(useParams().clientId as string) : null
+  const navigate = useNavigate()
+  const [certSearch, setCertSearch] = useState('')
+  const [certStatus, setCertStatus] = useState('all')
   const [cycles, setCycles] = useState<CertificationCycle[]>([])
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [duePeriod, setDuePeriod] = useState('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [country, setCountry] = useState('all')
-  const [lifecycleStatus, setLifecycleStatus] = useState('all')
+  const [, setClientId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('overview')
   const [exporting, setExporting] = useState(false)
+  const [newCycleOpen, setNewCycleOpen] = useState(false)
 
-  const dueWithinDays = duePeriod === 'all' ? undefined : Number(duePeriod)
+  const filters = { searchQuery: search.trim() || undefined, country, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined }
 
   const load = async () => {
     setLoading(true)
     try {
-      const data = await getCertificationCycles({
-        searchQuery: search.trim() || undefined,
-        country,
-        lifecycleStatus,
-        dueWithinDays,
-      })
+      const data = await getCertificationCycles(routeClient ? { country: 'all' } : filters)
       setCycles(data)
-      setSelectedId((previous) => (data.some((cycle) => cycle.id === previous) ? previous : (data[0]?.id ?? null)))
+      setSelectedId((previous) => (data.some((cycle) => cycle.id === previous) ? previous : null))
+      setClientId((previous) => (data.some((cycle) => cycle.clientId === previous) ? previous : null))
     } catch (error) {
       console.error('Failed to load certification cycles:', error)
     } finally {
@@ -106,17 +117,49 @@ export function CabCertificationCyclesPage() {
   }
 
   useEffect(() => {
+    setDateFrom('')
+    setDateTo('')
+  }, [routeClient])
+
+  useEffect(() => {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, duePeriod, country, lifecycleStatus])
+  }, [search, dateFrom, dateTo, country, i18n.language, routeClient])
 
   const selected = useMemo(() => cycles.find((cycle) => cycle.id === selectedId) ?? null, [cycles, selectedId])
+  // The left column lists clients; a client's certificates open under it.
+  const clientCerts = useMemo(() => {
+    const q = certSearch.trim().toLowerCase()
+    return cycles.filter(
+      (c) =>
+        c.clientId === routeClient &&
+        (certStatus === 'all' || c.lifecycleStatus === certStatus) &&
+        (!dateFrom || c.cycleStartIso >= dateFrom) &&
+        (!dateTo || c.cycleStartIso <= dateTo) &&
+        (!q || [c.certificateStandard, c.certificateStandardLabel, c.cycleId, c.applicationId].some((v) => String(v ?? '').toLowerCase().includes(q))),
+    )
+  }, [cycles, routeClient, certSearch, certStatus, dateFrom, dateTo])
+  const clientAll = useMemo(() => cycles.filter((c) => c.clientId === routeClient), [cycles, routeClient])
+  const statusOptions = [
+    { value: 'issued', label: t('cab.certification.statusIssued', 'Issued') },
+    { value: 'suspended', label: t('cab.certification.statusSuspended', 'Suspended') },
+    { value: 'withdrawn', label: t('cab.certification.statusWithdrawn', 'Withdrawn') },
+  ]
+  const clients = useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; country: string; certs: CertificationCycle[] }>()
+    for (const cycle of cycles) {
+      const row = byId.get(cycle.clientId) ?? { id: cycle.clientId, name: cycle.clientName, country: cycle.country, certs: [] }
+      row.certs.push(cycle)
+      byId.set(cycle.clientId, row)
+    }
+    return [...byId.values()]
+  }, [cycles])
 
   const clearFilters = () => {
     setSearch('')
-    setDuePeriod('all')
+    setDateFrom('')
+    setDateTo('')
     setCountry('all')
-    setLifecycleStatus('all')
   }
 
   const exportColumns: TableColumn<CertificationCycle>[] = [
@@ -131,7 +174,7 @@ export function CabCertificationCyclesPage() {
   const exportAll = async () => {
     setExporting(true)
     try {
-      return await getCertificationCycles({ searchQuery: search.trim() || undefined, country, lifecycleStatus, dueWithinDays })
+      return await getCertificationCycles(filters)
     } finally {
       setExporting(false)
     }
@@ -148,6 +191,13 @@ export function CabCertificationCyclesPage() {
       exportColumns,
       await exportAll(),
     )
+  }
+
+  const STAGE_STATUS_LABELS: Record<CertificationCycleStage['status'], string> = {
+    completed: t('cab.certification.stageStatus.completed', 'Completed'),
+    upcoming: t('cab.certification.stageStatus.upcoming', 'Upcoming'),
+    pending: t('cab.certification.stageStatus.pending', 'Pending'),
+    cancelled: t('cab.certification.stageStatus.cancelled', 'Cancelled'),
   }
 
   const tabLabels: Record<TabId, string> = {
@@ -181,8 +231,8 @@ export function CabCertificationCyclesPage() {
                 {t('cab.certification.subtitle', 'Manage certification cycles, view timelines and upcoming activities.')}
               </p>
             </div>
-            <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
-              <Button variant="primary" icon={<AppIcon icon={AddCircleIcon} size={20} />} className="flex-1 sm:flex-none">
+            <div className="flex w-full items-center gap-3 sm:w-auto">
+              <Button variant="primary" icon={<AppIcon icon={AddCircleIcon} size={20} />} className="flex-1 sm:flex-none" onClick={() => setNewCycleOpen(true)}>
                 {t('cab.certification.newCycle', 'New cycle')}
               </Button>
               <ExportMenuButton
@@ -198,26 +248,13 @@ export function CabCertificationCyclesPage() {
         </CabTourStep>
 
         {/* Filters */}
-        <CabTourStep steps={tourSteps} stepId="cert-cycles-filters">
-          <CabMobileFilters
-            search={{
-              value: search,
-              onChange: setSearch,
-              placeholder: t('cab.certification.searchPlaceholder', 'Search client or certificate'),
-              label: t('cab.certification.searchLabel', 'Search client or certificate'),
-            }}
-            activeCount={(search.trim() ? 1 : 0) + (duePeriod !== 'all' ? 1 : 0) + (country !== 'all' ? 1 : 0) + (lifecycleStatus !== 'all' ? 1 : 0)}
-            open={filtersOpen}
-            onOpen={() => setFiltersOpen(true)}
-            onClose={() => setFiltersOpen(false)}
-          >
-<form
+        {!routeClient && <CabTourStep steps={tourSteps} stepId="cert-cycles-filters">
+          <form
             onSubmit={(event) => {
               event.preventDefault()
               load()
             }}
-            className="cab-filters-card rounded-[16px] border border-[#ececec] bg-white p-5"
-            data-open={filtersOpen}
+            className="rounded-[16px] border border-[#ececec] bg-white p-5"
           >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
@@ -240,24 +277,6 @@ export function CabCertificationCyclesPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="certification-due-period" className="text-[13px] font-medium text-neutral-700">
-                {t('cab.certification.duePeriod', 'Due period')}
-              </label>
-              <SelectField
-                id="certification-due-period"
-                value={duePeriod}
-                onChange={setDuePeriod}
-                className="h-11"
-                options={[
-                  { value: 'all', label: t('common.all', 'All') },
-                  { value: '30', label: t('cab.certification.duePeriodOptions.30', 'Due in 30 days') },
-                  { value: '90', label: t('cab.certification.duePeriodOptions.90', 'Due in 90 days') },
-                  { value: '180', label: t('cab.certification.duePeriodOptions.180', 'Due in 180 days') },
-                ]}
-              />
-            </div>
-
-            <div className="space-y-1.5">
               <label htmlFor="certification-country" className="text-[13px] font-medium text-neutral-700">
                 {t('cab.certification.country', 'Country')}
               </label>
@@ -268,30 +287,25 @@ export function CabCertificationCyclesPage() {
                 className="h-11"
                 options={[
                   { value: 'all', label: t('common.all', 'All') },
-                  { value: 'Saudi Arabia', label: 'Saudi Arabia' },
-                  { value: 'United Arab Emirates', label: 'United Arab Emirates' },
-                  { value: 'Egypt', label: 'Egypt' },
+                  { value: 'Saudi Arabia', label: t('cab.certification.countries.saudi', 'Saudi Arabia') },
+                  { value: 'United Arab Emirates', label: t('cab.certification.countries.uae', 'United Arab Emirates') },
+                  { value: 'Egypt', label: t('cab.certification.countries.egypt', 'Egypt') },
                 ]}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="certification-lifecycle-status" className="text-[13px] font-medium text-neutral-700">
-                {t('cab.certification.lifecycleStatus', 'Lifecycle status')}
+              <label htmlFor="certification-date-from" className="text-[13px] font-medium text-neutral-700">
+                {t('cab.certification.dateFrom', 'Date from')}
               </label>
-              <SelectField
-                id="certification-lifecycle-status"
-                value={lifecycleStatus}
-                onChange={setLifecycleStatus}
-                className="h-11"
-                options={[
-                  { value: 'all', label: t('common.all', 'All') },
-                  { value: 'active', label: t('cab.certification.status.active', 'Active') },
-                  { value: 'upcoming', label: t('cab.certification.status.upcoming', 'Upcoming') },
-                  { value: 'suspended', label: t('cab.certification.status.suspended', 'Suspended') },
-                  { value: 'expired', label: t('cab.certification.status.expired', 'Expired') },
-                ]}
-              />
+              <DatePicker value={isoToDate(dateFrom)} onChange={(d) => setDateFrom(dateToIso(d))} />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="certification-date-to" className="text-[13px] font-medium text-neutral-700">
+                {t('cab.certification.dateTo', 'Date to')}
+              </label>
+              <DatePicker value={isoToDate(dateTo)} onChange={(d) => setDateTo(dateToIso(d))} />
             </div>
           </div>
 
@@ -301,8 +315,35 @@ export function CabCertificationCyclesPage() {
             </Button>
           </div>
         </form>
-          </CabMobileFilters>
-      </CabTourStep>
+      </CabTourStep>}
+
+        {routeClient && (
+          <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-1.5">
+                <label htmlFor="cert-search" className="text-[13px] font-medium text-neutral-700">{t('cab.certification.searchCertificate', 'Search certificate')}</label>
+                <input id="cert-search" type="text" value={certSearch} onChange={(e) => setCertSearch(e.target.value)} placeholder={t('cab.certification.searchCertificate', 'Search certificate')} className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] text-neutral-900 focus:border-primary focus:outline-none" />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="cert-status" className="text-[13px] font-medium text-neutral-700">{t('cab.certification.statusFilter', 'Status')}</label>
+                <SelectField id="cert-status" value={certStatus} onChange={setCertStatus} className="h-11" options={[{ value: 'all', label: t('common.all', 'All') }, ...statusOptions]} />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="cert-from" className="text-[13px] font-medium text-neutral-700">{t('cab.certification.dateFrom', 'Date from')}</label>
+                <DatePicker value={isoToDate(dateFrom)} onChange={(d) => setDateFrom(dateToIso(d))} />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="cert-to" className="text-[13px] font-medium text-neutral-700">{t('cab.certification.dateTo', 'Date to')}</label>
+                <DatePicker value={isoToDate(dateTo)} onChange={(d) => setDateTo(dateToIso(d))} />
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <Button type="button" variant="tertiary" size="sm" onClick={() => { setCertSearch(''); setCertStatus('all'); setDateFrom(''); setDateTo('') }} className="h-auto p-0 text-[13px]">
+                {t('cab.certification.clearFilters', 'Clear filters')}
+              </Button>
+            </div>
+          </section>
+        )}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
           {/* Cycle list */}
@@ -311,8 +352,19 @@ export function CabCertificationCyclesPage() {
               <p className="mb-3 px-1 text-[13px] text-neutral-500">
                 {loading
                   ? t('common.loading', 'Loading…')
-                  : t('cab.certification.resultCount', '{{count}} result', { count: cycles.length })}
+                  : routeClient
+                    ? t('cab.certification.certCount', '{{count}} certificates', { count: clientCerts.length })
+                    : t('cab.certification.clientCount', '{{count}} clients', { count: clients.length })}
               </p>
+
+              {routeClient && (
+                <div className="mb-3 space-y-2 px-1">
+                  <Link to={ROUTES.cabCertificationCycles} className="text-[13px] font-semibold text-primary hover:underline">
+                    ← {t('cab.certification.allClients', 'All clients')}
+                  </Link>
+                  <p className="truncate text-[14px] font-bold text-neutral-900">{clientAll[0]?.clientName}</p>
+                </div>
+              )}
 
               <div className="flex flex-col">
                 {!loading && cycles.length === 0 && (
@@ -320,9 +372,25 @@ export function CabCertificationCyclesPage() {
                     {t('cab.certification.empty', 'No certification cycles match the current filters.')}
                   </p>
                 )}
-                {cycles.map((cycle) => {
-                  const isSelected = cycle.id === selectedId
-                  return (
+                {!routeClient &&
+                  clients.map((client) => (
+                    <div key={client.id} className="border-b border-b-[#f0f0f0] last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.cabCertificationClient.replace(':clientId', encodeURIComponent(client.id)))}
+                        className="flex w-full items-start gap-2 border-s-4 border-s-transparent px-3 py-3.5 text-start transition-colors hover:bg-neutral-50"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-semibold text-neutral-900">{client.name}</p>
+                          <p className="mt-0.5 text-[12px] text-neutral-400">
+                            {client.id} · {client.country} · {t('cab.certification.certCount', '{{count}} certificates', { count: client.certs.length })}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  ))}
+                {routeClient &&
+                  clientCerts.map((cycle) => (
                     <button
                       key={cycle.id}
                       type="button"
@@ -331,23 +399,17 @@ export function CabCertificationCyclesPage() {
                         setTab('overview')
                       }}
                       className={cn(
-                        'flex items-start gap-2 border-b border-b-[#f0f0f0] border-s-4 px-3 py-3.5 text-start transition-colors last:border-b-0',
-                        isSelected ? 'border-s-primary bg-[#e8edfc]/50' : 'border-s-transparent hover:bg-neutral-50',
+                        'flex w-full items-center justify-between gap-2 border-s-4 px-3 py-2.5 text-start transition-colors',
+                        cycle.id === selectedId ? 'border-s-primary bg-[#e8edfc]' : 'border-s-transparent hover:bg-neutral-50',
                       )}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="truncate text-[14px] font-semibold text-neutral-900">{cycle.clientName}</p>
-                          <CertificationLifecycleBadge status={cycle.lifecycleStatus} label={cycle.lifecycleStatusLabel} />
-                        </div>
-                        <p className="mt-0.5 text-[13px] text-neutral-500">{cycle.certificateStandard}</p>
-                        <p className="mt-0.5 text-[12px] text-neutral-400">
-                          {cycle.clientId} · {cycle.country}
-                        </p>
-                      </div>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13px] font-medium text-neutral-800">{cycle.certificateStandard}</span>
+                        <span className="block text-[12px] text-neutral-400">{cycle.cycleId}</span>
+                      </span>
+                      <CertificationLifecycleBadge status={cycle.lifecycleStatus} label={cycle.lifecycleStatusLabel} />
                     </button>
-                  )
-                })}
+                  ))}
               </div>
             </section>
           </CabTourStep>
@@ -357,7 +419,7 @@ export function CabCertificationCyclesPage() {
             {!selected ? (
               <div className="flex min-h-56 flex-col items-center justify-center rounded-[16px] border border-dashed border-neutral-200 bg-white px-6 text-center">
                 <p className="text-[14px] text-neutral-500">
-                  {t('cab.certification.selectPrompt', 'Select a certification cycle to view its details.')}
+                  {routeClient ? t('cab.certification.selectPrompt', 'Select a certification cycle to view its details.') : t('cab.certification.selectClient', 'Select a client to see its certificates.')}
                 </p>
               </div>
             ) : (
@@ -428,7 +490,7 @@ export function CabCertificationCyclesPage() {
                           {selected.certificateStandard}
                           <span className="block text-[12px] font-normal text-neutral-500">{selected.certificateStandardLabel}</span>
                         </Field>
-                        <Field label={t('cab.certification.fields.application', 'Application')}>{selected.applicationId}</Field>
+                        <Field label={t('cab.certification.fields.application', 'Application')}>{selected.applicationId === 'Migrated' ? t('cab.certification.migrated', 'Migrated') : selected.applicationId}</Field>
                         <Field label={t('cab.certification.fields.cycleStatus', 'Cycle status')}>
                           <CertificationLifecycleBadge status={selected.lifecycleStatus} label={selected.lifecycleStatusLabel} />
                         </Field>
@@ -542,10 +604,10 @@ export function CabCertificationCyclesPage() {
                                     <tr key={activity.id} className="text-[13px] text-neutral-700">
                                       <td className="py-2.5 pe-2 whitespace-nowrap">{activity.date}</td>
                                       <td className="py-2.5 pe-2">{activity.activity}</td>
-                                      <td className="py-2.5 pe-2">{activity.type}</td>
+                                      <td className="py-2.5 pe-2">{t(`cab.certification.activityType.${activity.type}`, activity.type)}</td>
                                       <td className="py-2.5 ps-2">
                                         <span className={cn('inline-flex items-center justify-center rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap', ACTIVITY_STATUS_STYLES[activity.status])}>
-                                          {activity.status}
+                                          {t(`cab.certification.activityStatus.${activity.status}`, activity.status)}
                                         </span>
                                       </td>
                                     </tr>
@@ -559,18 +621,23 @@ export function CabCertificationCyclesPage() {
                     </div>
                   </CabTourStep>
                 ) : (
-                  <section className="flex min-h-40 flex-col items-center justify-center rounded-[16px] border border-dashed border-neutral-200 bg-white px-6 text-center">
-                    <p className="text-[14px] font-semibold text-neutral-900">{tabLabels[tab]}</p>
-                    <p className="mt-1 text-[13px] text-neutral-500">
-                      {t('cab.certification.tabComingSoon', 'This section is coming soon.')}
-                    </p>
-                  </section>
+                  <CycleDetailTabs cycleId={selected.id} tab={TAB_VIEW[tab]} />
                 )}
               </>
             )}
           </section>
         </div>
       </main>
+      {newCycleOpen ? (
+        <NewCycleDialog
+          onClose={() => setNewCycleOpen(false)}
+          onCreated={(cycle) => {
+            setNewCycleOpen(false)
+            setSelectedId(cycle.id)
+            void load()
+          }}
+        />
+      ) : null}
     </CabLayout>
   )
 }

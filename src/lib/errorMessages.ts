@@ -45,6 +45,7 @@ const KNOWN_MESSAGES: ReadonlyArray<{ pattern: RegExp; key: string }> = [
   { pattern: /organization profile does not exist/i, key: 'errors.profileMissing' },
   { pattern: /passwords? (do(es)? )?not match/i, key: 'errors.passwordMismatch' },
   { pattern: /no (document |image )?file provided/i, key: 'errors.noFile' },
+  { pattern: /required meeting attendees are missing/i, key: 'errors.meetingAttendeesMissing' },
 ]
 
 const CANNOT_MODIFY_PATTERN = /cannot be modified.*?current status:\s*([A-Z_]+)/i
@@ -123,6 +124,10 @@ export function describeRule(rule: string, t: TFunction): string {
   return t('errors.reasons.invalidValue')
 }
 
+export const VALIDATION_EVENT = 'icasco:validation-issues'
+/** A disabled Next button was clicked: mark and scroll to the fields still missing. */
+export const HIGHLIGHT_EVENT = 'icasco:highlight-missing'
+
 function humanize(segment: string): string {
   const words = segment
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -168,6 +173,8 @@ function formatIssues(
     ),
   ]
   if (lines.length === 0) return null
+  // lets the page scroll to and redden the fields the server rejected (see ValidationFocus)
+  window.dispatchEvent(new CustomEvent(VALIDATION_EVENT, { detail: issues.map(({ path }) => ({ path, label: labelForField(path, t, fieldLabels) })) }))
   if (lines.length === 1) return lines[0]
   return [t('errors.validationTitle'), ...lines.map((line) => `• ${line}`)].join('\n')
 }

@@ -2,37 +2,13 @@ import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, TrashIcon, UploadOutlineIcon } from '@/components/icons'
 import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
+import { formatUploadedFileName, rememberUploadedFileName } from '@/lib/files'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { getUserErrorMessage } from '@/lib/errorMessages'
-import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
-import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
-import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-/** POST /uploads/onboarding-asset: 10 MB, PDF/PNG/JPEG/WebP/SVG/DOC/DOCX/XLS/XLSX. */
-const SETUP_ASSET_LIMITS = fileUploadLimits(
-  '.pdf,.png,.jpg,.jpeg,.webp,.svg,.doc,.docx,.xls,.xlsx',
-  10,
-  [
-    'application/pdf',
-    'image/png',
-    'image/jpeg',
-    'image/webp',
-    'image/svg+xml',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  ]
-)
-/** The mark field renders its file as an image, so only images are taken there. */
-const SETUP_MARK_LIMITS = fileUploadLimits(
-  '.svg,.png,.webp,.jpg,.jpeg',
-  10,
-  ['image/svg+xml', 'image/png', 'image/webp', 'image/jpeg']
-)
-
-/** Tinted info panel from the deck (#F5F8FF on a #D9E2F0 hairline). */
+/** Tinted info panel aligned with iCasco card sections. */
 export function SetupSection({
   title,
   action,
@@ -47,13 +23,13 @@ export function SetupSection({
   return (
     <section
       className={cn(
-        'rounded-[8px] border border-[var(--cab-border)] bg-[var(--cab-panel)] p-5',
+        'rounded-[12px] border border-[#ececec] bg-[#f8faff] p-5',
         className
       )}
     >
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          {title && <p className="text-[15px] font-bold text-[var(--cab-ink)]">{title}</p>}
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          {title && <p className="text-[15px] font-semibold text-neutral-900">{title}</p>}
           {action}
         </div>
       )}
@@ -62,7 +38,7 @@ export function SetupSection({
   )
 }
 
-/** Single/multi-select card — deck spec: 8px radius, #E8EEFF + primary border when picked. */
+/** Single/multi-select card styled identically to iCasco's CabOptionCard. */
 export function SetupOptionCard({
   title,
   description,
@@ -80,21 +56,32 @@ export function SetupOptionCard({
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        'flex min-h-[105px] w-full flex-col items-start justify-center gap-2 rounded-[8px] border px-6 text-start transition-colors',
+        'relative flex min-h-[104px] w-full flex-col items-start justify-center gap-2 rounded-[var(--radius-sm)] border-2 bg-white p-5 pe-10 text-start transition-all duration-200',
         selected
-          ? 'border-[var(--cab-primary)] bg-[var(--cab-subtle)]'
-          : 'border-[var(--cab-border)] bg-white hover:border-[#b9c8e4]'
+          ? 'border-dashed border-primary bg-primary-subtle shadow-sm'
+          : 'border-neutral-200 hover:border-neutral-300'
       )}
     >
       <span
         className={cn(
-          'text-[17px] font-bold leading-[1.3]',
-          selected ? 'text-[var(--cab-primary)]' : 'text-[var(--cab-ink)]'
+          'text-[15px] font-semibold leading-[1.4]',
+          selected ? 'text-primary' : 'text-neutral-900'
         )}
       >
         {title}
       </span>
-      <span className="text-[12px] leading-[1.5] text-[var(--cab-muted)]">{description}</span>
+      <span className="text-[12.5px] leading-[1.6] text-neutral-500">{description}</span>
+      <span
+        className={cn(
+          'absolute end-4 top-4 flex size-4 shrink-0 items-center justify-center rounded-[3px] border text-[10px] leading-none text-white transition-all duration-200',
+          selected
+            ? 'scale-100 border-primary bg-primary opacity-100'
+            : 'scale-75 border-neutral-300 bg-neutral-300 opacity-80'
+        )}
+        aria-hidden
+      >
+        ✓
+      </span>
     </button>
   )
 }
@@ -112,13 +99,13 @@ export function SetupPill({ label, onClick }: { label: string; onClick?: () => v
   )
 }
 
-/** Text-only primary action ("+ Add location", "+ Add another"). */
+/** Outlined dashed primary action button ("+ Add location", "+ Add another"). */
 export function SetupAddLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+      className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
     >
       {label}
     </button>
@@ -188,8 +175,8 @@ export function SetupNote({ children, tone = 'info' }: { children: ReactNode; to
   return (
     <p
       className={cn(
-        'text-[12px] font-bold',
-        tone === 'warning' ? 'text-[#8a5a00]' : 'text-[var(--cab-primary)]'
+        'text-[13px] font-medium',
+        tone === 'warning' ? 'text-[#b45309]' : 'text-primary'
       )}
     >
       {children}
@@ -210,15 +197,15 @@ export function SetupRecordCard({
   children: ReactNode
 }) {
   return (
-    <div className="rounded-[8px] border border-[var(--cab-border)] bg-[var(--cab-panel)] p-5">
+    <div className="rounded-[12px] border border-[#ececec] bg-[#f8faff] p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-[13px] font-bold text-[var(--cab-primary)]">{title}</p>
+        <p className="text-[14px] font-semibold text-primary">{title}</p>
         {onRemove && (
           <button
             type="button"
             onClick={onRemove}
             aria-label={removeLabel}
-            className="flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[12px] font-bold text-error-500 hover:bg-[#fef2f2]"
+            className="flex items-center gap-1 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium text-error-500 hover:bg-[#fef2f2]"
           >
             <AppIcon icon={TrashIcon} size={14} />
             {removeLabel}
@@ -250,37 +237,34 @@ export function SetupFileInput({
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [displayName, setDisplayName] = useState('')
-  const upload = useUploadState<'file'>()
-  const rejectionMessage = useUploadRejectionMessage()
-  // The picker suggests `accept`, but the check follows the endpoint, so a
-  // file the API would take is never blocked here.
-  const limits = SETUP_ASSET_LIMITS
-  const uploading = upload.isUploading('file')
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
 
-    const rejection = fileUploadRejection(file, limits)
-    if (rejection) {
-      upload.setError('file', rejectionMessage(rejection, file, limits))
+    if (file.size > 10 * 1024 * 1024) {
+      setError(t('validation.fileTooLarge', { size: 10 }))
       return
     }
-    upload.dismissError('file')
 
-    await upload.run('file', async () => {
-      try {
-        const uploaded = await uploadOnboardingAsset(file)
-        setDisplayName(uploaded.fileName)
-        onFileNameChange(uploaded.fileUrl)
-      } catch (uploadError) {
-        upload.setError('file', getUserErrorMessage(uploadError, t))
-      }
-    })
+    setUploading(true)
+    setError(null)
+    try {
+      const uploaded = await uploadOnboardingAsset(file)
+      rememberUploadedFileName(uploaded.fileUrl, file.name)
+      setDisplayName(file.name)
+      onFileNameChange(uploaded.fileUrl)
+    } catch (uploadError) {
+      toast.error(getUserErrorMessage(uploadError, t))
+    } finally {
+      setUploading(false)
+    }
   }
 
-  const persistedName = fileName.split('/').pop() || fileName
+  const persistedName = formatUploadedFileName(fileName, fileName)
 
   return (
     <div className="space-y-2">
@@ -301,7 +285,7 @@ export function SetupFileInput({
               disabled={uploading}
               className="rounded-[var(--radius-sm)] border border-neutral-200 px-3 py-2 text-body-3-medium text-primary hover:bg-neutral-50 disabled:opacity-50"
             >
-              {uploading ? <UploadingStatus /> : changeLabel}
+              {uploading ? t('common.loading') : changeLabel}
             </button>
             <button
               type="button"
@@ -322,14 +306,8 @@ export function SetupFileInput({
             disabled={uploading}
             className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[#7594f0] px-4 py-2 text-body-3-medium text-primary hover:bg-primary-subtle disabled:opacity-50"
           >
-            {uploading ? (
-              <UploadingStatus />
-            ) : (
-              <>
-                <AppIcon icon={UploadOutlineIcon} size={18} />
-                {selectLabel}
-              </>
-            )}
+            <AppIcon icon={UploadOutlineIcon} size={18} />
+            {uploading ? t('common.loading') : selectLabel}
           </button>
         )}
         <input
@@ -341,10 +319,7 @@ export function SetupFileInput({
           onChange={(event) => void handleSelect(event)}
         />
       </div>
-      <UploadErrorBanner
-        message={upload.errors.file}
-        onDismiss={() => upload.dismissError('file')}
-      />
+      {error && <p className="text-small-light text-error-500">{error}</p>}
     </div>
   )
 }
@@ -368,33 +343,29 @@ export function SetupMarkUpload({
 }) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
-  const upload = useUploadState<'image'>()
-  const rejectionMessage = useUploadRejectionMessage()
-  const uploading = upload.isUploading('image')
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
 
-    const rejection = fileUploadRejection(file, SETUP_MARK_LIMITS)
-    if (rejection) {
-      upload.setError(
-        'image',
-        rejectionMessage(rejection, file, SETUP_MARK_LIMITS)
-      )
+    if (file.size > 10 * 1024 * 1024) {
+      setError(t('validation.fileTooLarge', { size: 10 }))
       return
     }
-    upload.dismissError('image')
 
-    await upload.run('image', async () => {
-      try {
-        const uploaded = await uploadOnboardingAsset(file)
-        onImageUrlChange(uploaded.fileUrl)
-      } catch (uploadError) {
-        upload.setError('image', getUserErrorMessage(uploadError, t))
-      }
-    })
+    setUploading(true)
+    setError(null)
+    try {
+      const uploaded = await uploadOnboardingAsset(file)
+      onImageUrlChange(uploaded.fileUrl)
+    } catch (uploadError) {
+      toast.error(getUserErrorMessage(uploadError, t))
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
@@ -416,13 +387,11 @@ export function SetupMarkUpload({
           disabled={uploading}
           className="rounded-[var(--radius-sm)] border border-neutral-200 bg-white px-3 py-1.5 text-body-3-medium text-primary hover:bg-neutral-50 disabled:opacity-50"
         >
-          {uploading ? (
-            <UploadingStatus />
-          ) : imageUrl ? (
-            t('companyProfile.profileHeader.changeFile')
-          ) : (
-            uploadLabel
-          )}
+          {uploading
+            ? t('common.loading')
+            : imageUrl
+              ? t('common.changeFile')
+              : uploadLabel}
         </button>
         {imageUrl && (
           <button
@@ -443,10 +412,7 @@ export function SetupMarkUpload({
         className="sr-only"
         onChange={(event) => void handleSelect(event)}
       />
-      <UploadErrorBanner
-        message={upload.errors.image}
-        onDismiss={() => upload.dismissError('image')}
-      />
+      {error && <p className="text-small-light text-error-500">{error}</p>}
     </div>
   )
 }
@@ -472,10 +438,10 @@ export function SetupChipGroup({
             aria-pressed={isSelected}
             onClick={() => onToggle(option.value)}
             className={cn(
-              'rounded-full border px-5 py-2 text-[12px] font-bold transition-colors',
+              'rounded-full border px-4 py-2 text-[13px] font-medium transition-colors',
               isSelected
-                ? 'border-[var(--cab-primary)] bg-[var(--cab-subtle)] text-[var(--cab-primary)]'
-                : 'border-[var(--cab-border)] bg-white text-[var(--cab-muted)] hover:border-[#b9c8e4]'
+                ? 'border-primary bg-primary-subtle text-primary'
+                : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary/40'
             )}
           >
             {option.label}

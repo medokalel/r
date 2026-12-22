@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
+import { DisabledNextGuard } from '@/components/ui/DisabledNextGuard'
 import { cn } from '@/lib/utils'
 
 interface AuthStepActionsProps {
@@ -45,18 +46,20 @@ export function AuthStepActions({
           </Button>
         )}
         {showNext && (
+          <DisabledNextGuard disabled={nextDisabled} className={showBack && onBack ? 'flex-1' : 'w-full'}>
           <Button
             type={nextType}
             variant="primary"
             className={cn(
               'h-12 rounded-[var(--radius-sm)] text-body-2-semibold',
-              showBack && onBack ? 'flex-1' : 'w-full'
+              'w-full'
             )}
             onClick={onNext}
             disabled={nextDisabled}
           >
             {nextLabel ?? t('common.next')}
           </Button>
+          </DisabledNextGuard>
         )}
       </div>
 

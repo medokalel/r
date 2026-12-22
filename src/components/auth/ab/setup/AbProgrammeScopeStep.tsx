@@ -175,7 +175,7 @@ export function AbProgrammeScopeStep({ form, onPatchSetup }: AbSetupStepProps) {
           fileName={setup.scopeFileName}
           onFileNameChange={(scopeFileName) => onPatchSetup({ scopeFileName })}
           selectLabel={t('register.selectFile')}
-          changeLabel={t('companyProfile.profileHeader.changeFile')}
+          changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
         />
       </SetupSection>
