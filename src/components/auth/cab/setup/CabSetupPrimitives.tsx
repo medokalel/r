@@ -5,8 +5,33 @@ import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
 import { formatUploadedFileName, rememberUploadedFileName } from '@/lib/files'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { getUserErrorMessage } from '@/lib/errorMessages'
-import { toast } from '@/lib/toast'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
+
+/** POST /uploads/onboarding-asset: 10 MB, PDF/PNG/JPEG/WebP/SVG/DOC/DOCX/XLS/XLSX. */
+const SETUP_ASSET_LIMITS = fileUploadLimits(
+  '.pdf,.png,.jpg,.jpeg,.webp,.svg,.doc,.docx,.xls,.xlsx',
+  10,
+  [
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/svg+xml',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]
+)
+/** The mark field renders its file as an image, so only images are taken there. */
+const SETUP_MARK_LIMITS = fileUploadLimits(
+  '.svg,.png,.webp,.jpg,.jpeg',
+  10,
+  ['image/svg+xml', 'image/png', 'image/webp', 'image/jpeg']
+)
 
 /** Tinted info panel aligned with iCasco card sections. */
 export function SetupSection({
@@ -237,31 +262,35 @@ export function SetupFileInput({
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [displayName, setDisplayName] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const upload = useUploadState<'file'>()
+  const rejectionMessage = useUploadRejectionMessage()
+  // The picker suggests `accept`, but the check follows the endpoint, so a
+  // file the API would take is never blocked here.
+  const limits = SETUP_ASSET_LIMITS
+  const uploading = upload.isUploading('file')
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      setError(t('validation.fileTooLarge', { size: 10 }))
+    const rejection = fileUploadRejection(file, limits)
+    if (rejection) {
+      upload.setError('file', rejectionMessage(rejection, file, limits))
       return
     }
+    upload.dismissError('file')
 
-    setUploading(true)
-    setError(null)
-    try {
-      const uploaded = await uploadOnboardingAsset(file)
-      rememberUploadedFileName(uploaded.fileUrl, file.name)
-      setDisplayName(file.name)
-      onFileNameChange(uploaded.fileUrl)
-    } catch (uploadError) {
-      toast.error(getUserErrorMessage(uploadError, t))
-    } finally {
-      setUploading(false)
-    }
+    await upload.run('file', async () => {
+      try {
+        const uploaded = await uploadOnboardingAsset(file)
+        rememberUploadedFileName(uploaded.fileUrl, file.name)
+        setDisplayName(file.name)
+        onFileNameChange(uploaded.fileUrl)
+      } catch (uploadError) {
+        upload.setError('file', getUserErrorMessage(uploadError, t))
+      }
+    })
   }
 
   const persistedName = formatUploadedFileName(fileName, fileName)
@@ -285,7 +314,7 @@ export function SetupFileInput({
               disabled={uploading}
               className="rounded-[var(--radius-sm)] border border-neutral-200 px-3 py-2 text-body-3-medium text-primary hover:bg-neutral-50 disabled:opacity-50"
             >
-              {uploading ? t('common.loading') : changeLabel}
+              {uploading ? <UploadingStatus /> : changeLabel}
             </button>
             <button
               type="button"
@@ -306,8 +335,14 @@ export function SetupFileInput({
             disabled={uploading}
             className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[#7594f0] px-4 py-2 text-body-3-medium text-primary hover:bg-primary-subtle disabled:opacity-50"
           >
-            <AppIcon icon={UploadOutlineIcon} size={18} />
-            {uploading ? t('common.loading') : selectLabel}
+            {uploading ? (
+              <UploadingStatus />
+            ) : (
+              <>
+                <AppIcon icon={UploadOutlineIcon} size={18} />
+                {selectLabel}
+              </>
+            )}
           </button>
         )}
         <input
@@ -319,7 +354,10 @@ export function SetupFileInput({
           onChange={(event) => void handleSelect(event)}
         />
       </div>
-      {error && <p className="text-small-light text-error-500">{error}</p>}
+      <UploadErrorBanner
+        message={upload.errors.file}
+        onDismiss={() => upload.dismissError('file')}
+      />
     </div>
   )
 }
@@ -343,29 +381,33 @@ export function SetupMarkUpload({
 }) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const upload = useUploadState<'image'>()
+  const rejectionMessage = useUploadRejectionMessage()
+  const uploading = upload.isUploading('image')
 
   const handleSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      setError(t('validation.fileTooLarge', { size: 10 }))
+    const rejection = fileUploadRejection(file, SETUP_MARK_LIMITS)
+    if (rejection) {
+      upload.setError(
+        'image',
+        rejectionMessage(rejection, file, SETUP_MARK_LIMITS)
+      )
       return
     }
+    upload.dismissError('image')
 
-    setUploading(true)
-    setError(null)
-    try {
-      const uploaded = await uploadOnboardingAsset(file)
-      onImageUrlChange(uploaded.fileUrl)
-    } catch (uploadError) {
-      toast.error(getUserErrorMessage(uploadError, t))
-    } finally {
-      setUploading(false)
-    }
+    await upload.run('image', async () => {
+      try {
+        const uploaded = await uploadOnboardingAsset(file)
+        onImageUrlChange(uploaded.fileUrl)
+      } catch (uploadError) {
+        upload.setError('image', getUserErrorMessage(uploadError, t))
+      }
+    })
   }
 
   return (
@@ -387,11 +429,13 @@ export function SetupMarkUpload({
           disabled={uploading}
           className="rounded-[var(--radius-sm)] border border-neutral-200 bg-white px-3 py-1.5 text-body-3-medium text-primary hover:bg-neutral-50 disabled:opacity-50"
         >
-          {uploading
-            ? t('common.loading')
-            : imageUrl
-              ? t('common.changeFile')
-              : uploadLabel}
+          {uploading ? (
+            <UploadingStatus />
+          ) : imageUrl ? (
+            t('common.changeFile')
+          ) : (
+            uploadLabel
+          )}
         </button>
         {imageUrl && (
           <button
@@ -412,7 +456,10 @@ export function SetupMarkUpload({
         className="sr-only"
         onChange={(event) => void handleSelect(event)}
       />
-      {error && <p className="text-small-light text-error-500">{error}</p>}
+      <UploadErrorBanner
+        message={upload.errors.image}
+        onDismiss={() => upload.dismissError('image')}
+      />
     </div>
   )
 }

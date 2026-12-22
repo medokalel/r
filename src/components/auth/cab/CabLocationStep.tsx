@@ -5,7 +5,12 @@ import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { fieldHeightClassName, fieldInputClassName } from '@/components/ui/fieldStyles'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import { useIpLocation } from '@/hooks/useIpLocation'
+import {
+  fetchGovernorateOptions,
+  resolveGovernorateMatch,
+  type GovernorateOption,
+} from '@/lib/governorates'
 import { getTimezoneForCountry, OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
 import type { CabOnboardingForm } from '@/lib/cabOnboardingForm'
 import { cn } from '@/lib/utils'
@@ -19,6 +24,37 @@ export function CabLocationStep({ form, onPatch }: CabLocationStepProps) {
   const { t, i18n } = useTranslation()
   const countries = useMemo(() => getCountryOptions(i18n.language), [i18n.language])
   const [governorates, setGovernorates] = useState<GovernorateOption[]>([])
+  const ipLocation = useIpLocation()
+
+  useEffect(() => {
+    if (!ipLocation || form.country) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (countries.some((c) => c.code === detected)) onPatch({ country: detected })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, countries])
+
+  useEffect(() => {
+    if (!form.country || governorates.length === 0) return
+    let cancelled = false
+    if (form.city) {
+      if (!governorates.some((g) => g.id === form.city)) {
+        resolveGovernorateMatch(form.country, form.city, governorates).then((matchedId) => {
+          if (!cancelled && matchedId && matchedId !== form.city) onPatch({ city: matchedId })
+        })
+      }
+      return () => {
+        cancelled = true
+      }
+    }
+    if (form.country !== ipLocation?.countryCode || !ipLocation?.city) return
+    resolveGovernorateMatch(form.country, ipLocation.city, governorates).then((matchedId) => {
+      if (!cancelled && matchedId) onPatch({ city: matchedId })
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, governorates, form.country, form.city])
 
   useEffect(() => {
     if (!form.country) {

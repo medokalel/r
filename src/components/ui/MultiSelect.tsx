@@ -69,14 +69,15 @@ export function MultiSelect({
   placeholder,
   className,
   layout = 'wrapped',
-  searchable = false,
+  searchable = true,
   searchPlaceholder,
   readOnly = false,
 }: MultiSelectProps) {
-  const { dir } = useDirection()
   const { t } = useTranslation()
+  const { dir } = useDirection()
   const [query, setQuery] = useState('')
   const allItems = options.map(normalizeOption)
+  const effectiveSearchPlaceholder = searchPlaceholder ?? t('common.search')
   const needle = normalizeSearchText(query)
   const items = searchable
     ? allItems.filter((item) => normalizeSearchText(`${item.label} ${item.searchText ?? ''}`).includes(needle))
@@ -274,7 +275,7 @@ export function MultiSelect({
                   }
                   e.stopPropagation()
                 }}
-                placeholder={searchPlaceholder}
+                placeholder={effectiveSearchPlaceholder}
                 className={cn(
                   fieldTextClassName,
                   'w-full rounded-[var(--radius-xs)] border border-neutral-200 px-3 py-2 font-light outline-none focus:border-blue-500'
@@ -283,6 +284,11 @@ export function MultiSelect({
             </div>
           )}
           <div className="max-h-60 overflow-y-auto p-1">
+          {items.length === 0 && (
+            <p className="px-3 py-4 text-center text-[13px] text-neutral-400">
+              {t('common.noResults', 'No results found')}
+            </p>
+          )}
           {items.map((option) => {
             const selected = tags.includes(option.value)
 

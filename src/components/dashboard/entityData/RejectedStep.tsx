@@ -4,10 +4,15 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/TextField'
 import { toast } from '@/lib/toast'
+import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
+import { reopenApplication, sendFeedback } from '@/lib/api/applicationFeedbackApi'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { ROUTES } from '@/lib/routes'
+import type { ApplicationStatusHistoryEntry } from '@/lib/api/certificationApplicationApi'
 
 function InfoCircleIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
       <circle cx="8" cy="8" r="6.5" stroke="#e74d3c" strokeWidth="1.2" />
       <path d="M8 5.5v.5M8 7v4" stroke="#e74d3c" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
@@ -16,17 +21,40 @@ function InfoCircleIcon() {
 
 function MessageMinusIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
       <path d="M5.33 13.33 2 14l.67-3.33A6 6 0 1 1 5.33 13.33Z" stroke="#6b7280" strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M6 8h4" stroke="#6b7280" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   )
 }
 
-const rejectionReasons = [
-  { key: 'commercialExpired', num: '01' },
-  { key: 'nonCompliance', num: '02' },
-] as const
+interface RejectionReason {
+  text: string
+  at: string
+}
+
+/**
+ * Finding 3: the reasons come from the status history the application payload already
+ * returns. The API leaves the history item shape untyped, so the reason is read from
+ * whichever note-like field the entry carries, and a rejection with no note reports
+ * that instead of inventing a reason.
+ */
+function rejectionReasons(history: ApplicationStatusHistoryEntry[] = []): RejectionReason[] {
+  return history
+    .filter((entry) => {
+      const value = entry.toStatus ?? entry.status
+      return typeof value === 'string' && value.toUpperCase() === 'REJECTED'
+    })
+    .map((entry) => {
+      const candidates = [entry.note, entry.reason, entry.comment, entry.message, entry.description]
+      const text = candidates.find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      const at = [entry.createdAt, entry.changedAt, entry.at].find(
+        (value): value is string => typeof value === 'string' && value.length > 0,
+      )
+      return { text: text ? text.trim() : '', at: at ?? '' }
+    })
+    .filter((entry) => entry.text.length > 0)
+}
 
 interface RejectedStepProps {
   onEditAndResubmit?: () => void
@@ -34,21 +62,30 @@ interface RejectedStepProps {
 }
 
 export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStepProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { statusHistory, applicationId } = useApplicationForm()
+  const [busy, setBusy] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
   const [supportMessage, setSupportMessage] = useState('')
+  const reasons = rejectionReasons(statusHistory)
+  const reviewedAt = reasons.find((reason) => reason.at)?.at
+
+  const formattedReviewDate = reviewedAt
+    ? new Intl.DateTimeFormat(i18n.language, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(reviewedAt))
+    : null
 
   const handleDownloadReport = () => {
     const lines = [
       t('accreditation.status.rejected.title'),
       t('accreditation.status.rejected.fileTitle'),
       '',
-      ...rejectionReasons.map(
-        ({ key, num }) =>
-          `${num}. ${t(`accreditation.status.rejected.reasons.${key}.title`)}\n   ${t(
-            `accreditation.status.rejected.reasons.${key}.description`,
-          )}`,
-      ),
+      ...reasons.map((reason, index) => `${index + 1}. ${reason.text}`),
     ]
     const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -59,19 +96,37 @@ export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStep
     URL.revokeObjectURL(url)
   }
 
-  const handleSendSupportMessage = () => {
+  // The rejected request stays as the record; editing opens a corrected copy as a new draft.
+  const handleEdit = async () => {
+    if (onEditAndResubmit) return onEditAndResubmit()
+    if (!applicationId) return
+    setBusy(true)
+    try {
+      const copy = await reopenApplication(applicationId)
+      window.location.assign(`${ROUTES.certificationRequestNew}?id=${copy.data.id}`)
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+      setBusy(false)
+    }
+  }
+
+  const handleSendSupportMessage = async () => {
     if (!supportMessage.trim()) {
       toast.error(t('validation.required', 'Please enter your message.'))
       return
     }
-    setSupportMessage('')
-    setContactOpen(false)
-    toast.success(
-      t(
-        'accreditation.status.rejected.messageSent',
-        'Your inquiry has been sent to the certification body.',
-      ),
-    )
+    if (!applicationId) return
+    setBusy(true)
+    try {
+      await sendFeedback(applicationId, 'client', supportMessage)
+      setSupportMessage('')
+      setContactOpen(false)
+      toast.success(t('accreditation.status.rejected.messageSent'))
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -102,46 +157,58 @@ export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStep
 
       {/* Rejection file section */}
       <div className="overflow-clip rounded-[16px] border border-[#ececec] bg-[#fcfcfc]">
-        {/* Section header */}
         <div className="flex items-center justify-between border-b border-[#ececec] bg-[#f4f4f4] px-5 py-6 text-[16px]">
           <p className="font-bold text-neutral-500">
             {t('accreditation.status.rejected.fileTitle')}
           </p>
-          <div className="flex items-center gap-1 text-neutral-500">
-            <span className="font-bold text-primary">
-              {t('accreditation.status.rejected.reviewDate')}
-            </span>
-            <span className="font-semibold">04 : 24</span>
-            <span className="font-semibold">2026 / 01 / 26</span>
-          </div>
+          {formattedReviewDate && (
+            <div className="flex items-center gap-1 text-neutral-500">
+              <span className="font-bold text-primary">
+                {t('accreditation.status.rejected.reviewDate')}
+              </span>
+              <span className="font-semibold">{formattedReviewDate}</span>
+            </div>
+          )}
         </div>
 
-        {/* Rejection items */}
         <div className="flex flex-col gap-10 px-5 pb-10 pt-10">
-          {rejectionReasons.map(({ key, num }, index) => (
-            <Fragment key={key}>
-              {index > 0 && <hr className="border-[#ececec]" />}
-              <div className="flex items-start gap-[17px]">
-                <div className="flex h-14 w-[82px] shrink-0 items-center justify-center rounded-[8px] bg-[#ececec] text-[18px] font-medium leading-[1.6] text-neutral-900">
-                  {num}
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
-                  <p className="text-[18px] font-medium leading-[1.6] tracking-[-0.6px] text-neutral-900">
-                    {t(`accreditation.status.rejected.reasons.${key}.title`)}
-                  </p>
-                  <p className="text-[16px] leading-[1.6] text-neutral-500">
-                    {t(`accreditation.status.rejected.reasons.${key}.description`)}
-                  </p>
-                  <div className="flex items-center gap-1 rounded-[8px] bg-[rgba(252,234,232,0.5)] p-2">
-                    <InfoCircleIcon />
-                    <span className="text-[14px] leading-[1.6] text-error-500">
-                      {t(`accreditation.status.rejected.reasons.${key}.tag`)}
-                    </span>
+          {reasons.length === 0 ? (
+            <div className="flex items-start gap-[17px]">
+              <div className="flex h-14 w-[82px] shrink-0 items-center justify-center rounded-[8px] bg-[#ececec] text-[18px] font-medium leading-[1.6] text-neutral-900">
+                01
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+                <p className="text-[18px] font-medium leading-[1.6] tracking-[-0.6px] text-neutral-900">
+                  {t('accreditation.status.rejected.noReasonTitle')}
+                </p>
+                <p className="text-[16px] leading-[1.6] text-neutral-500">
+                  {t('accreditation.status.rejected.noReasonRecorded')}
+                </p>
+              </div>
+            </div>
+          ) : (
+            reasons.map((reason, index) => (
+              <Fragment key={`${reason.at}-${index}`}>
+                {index > 0 && <hr className="border-[#ececec]" />}
+                <div className="flex items-start gap-[17px]">
+                  <div className="flex h-14 w-[82px] shrink-0 items-center justify-center rounded-[8px] bg-[#ececec] text-[18px] font-medium leading-[1.6] text-neutral-900">
+                    {String(index + 1).padStart(2, '0')}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+                    <p className="whitespace-pre-wrap text-[18px] font-medium leading-[1.6] tracking-[-0.6px] text-neutral-900">
+                      {reason.text}
+                    </p>
+                    <div className="flex items-center gap-1 rounded-[8px] bg-[rgba(252,234,232,0.5)] p-2">
+                      <InfoCircleIcon />
+                      <span className="text-[14px] leading-[1.6] text-error-500">
+                        {t('accreditation.status.rejected.reasonTag')}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Fragment>
-          ))}
+              </Fragment>
+            ))
+          )}
         </div>
       </div>
 
@@ -161,7 +228,8 @@ export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStep
               type="button"
               variant="primary"
               size="lg"
-              onClick={onEditAndResubmit}
+              disabled={busy}
+              onClick={handleEdit}
               className="w-full max-w-[293px] rounded-[8px]"
             >
               {t('accreditation.status.rejected.editAndResubmit')}
@@ -233,8 +301,7 @@ export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStep
               value={supportMessage}
               onChange={(e) => setSupportMessage(e.target.value)}
               placeholder={t(
-                'accreditation.entityData.feedback.placeholder',
-                'Write your question or clarification request...',
+                'accreditation.status.rejected.messagePlaceholder',
               )}
             />
 
@@ -259,8 +326,8 @@ export function RejectedStep({ onEditAndResubmit, onOpenFeedback }: RejectedStep
                     {t('common.cancel', 'Cancel')}
                   </Button>
                 </Dialog.Close>
-                <Button type="button" variant="primary" onClick={handleSendSupportMessage}>
-                  {t('common.send', 'Send')}
+                <Button type="button" variant="primary" disabled={busy} onClick={handleSendSupportMessage}>
+                  {t('accreditation.status.rejected.send')}
                 </Button>
               </div>
             </div>

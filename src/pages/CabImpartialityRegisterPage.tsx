@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { TeamRulesPanel } from '@/components/cab/impartiality/TeamRulesPanel'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -187,6 +188,17 @@ export function CabImpartialityRegisterPage() {
     () => new Map(exceptions.map((ex) => [ex.id, ex])),
     [exceptions],
   )
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
+  const peopleTotalPages = Math.max(1, Math.ceil(filteredPeople.length / PAGE_SIZE))
+  const safePeoplePage = Math.min(page, peopleTotalPages)
+  const paginatedPeople = filteredPeople.slice((safePeoplePage - 1) * PAGE_SIZE, safePeoplePage * PAGE_SIZE)
+  const relTotalPages = Math.max(1, Math.ceil(view.relationshipRows.length / PAGE_SIZE))
+  const safeRelPage = Math.min(page, relTotalPages)
+  const paginatedRelationships = view.relationshipRows.slice((safeRelPage - 1) * PAGE_SIZE, safeRelPage * PAGE_SIZE)
+  const excTotalPages = Math.max(1, Math.ceil(view.exceptionRows.length / PAGE_SIZE))
+  const safeExcPage = Math.min(page, excTotalPages)
+  const paginatedExceptions = view.exceptionRows.slice((safeExcPage - 1) * PAGE_SIZE, safeExcPage * PAGE_SIZE)
 
   const formatDate = (iso?: string | null) => {
     if (!iso) return '—'
@@ -396,7 +408,10 @@ export function CabImpartialityRegisterPage() {
               key={tab.id}
               ref={activeTab === tab.id ? activeTabRef : undefined}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id)
+                setPage(1)
+              }}
               className={cn(
                 'cursor-pointer whitespace-nowrap border-b-2 px-5 py-3 text-[14px] font-semibold transition-colors',
                 activeTab === tab.id
@@ -476,7 +491,7 @@ export function CabImpartialityRegisterPage() {
                   </thead>
                   <tbody>
                     {filteredPeople.length > 0 ? (
-                      filteredPeople.map((row, idx) => (
+                      paginatedPeople.map((row, idx) => (
                         <tr key={row.employeeId} className={cn(idx % 2 === 1 ? 'bg-[#f9fafc]' : 'bg-white')}>
                           <td className="px-5 py-4 text-start">
                             <div className="flex items-center gap-3.5">
@@ -541,6 +556,11 @@ export function CabImpartialityRegisterPage() {
                   </tbody>
                 </table>
               </div>
+              {peopleTotalPages > 1 && (
+                <div className="mt-4 px-5">
+                  <TablePagination page={safePeoplePage} totalPages={peopleTotalPages} onPageChange={setPage} />
+                </div>
+              )}
             </section>
           </>
         ) : activeTab === 'relationships' ? (
@@ -574,7 +594,7 @@ export function CabImpartialityRegisterPage() {
                 </thead>
                 <tbody>
                   {view.relationshipRows.length > 0 ? (
-                    view.relationshipRows.map((row, idx) => (
+                    paginatedRelationships.map((row, idx) => (
                       <tr key={row.id} className={cn(idx % 2 === 1 ? 'bg-[#f9fafc]' : 'bg-white')}>
                         <td className="px-5 py-4 text-start text-[14px] font-semibold text-neutral-900">
                           {row.personName}
@@ -626,6 +646,11 @@ export function CabImpartialityRegisterPage() {
                 </tbody>
               </table>
             </div>
+            {relTotalPages > 1 && (
+              <div className="mt-4 px-5">
+                <TablePagination page={safeRelPage} totalPages={relTotalPages} onPageChange={setPage} />
+              </div>
+            )}
           </section>
         ) : (
           <section className="flex flex-col rounded-[16px] border border-[#ececec] bg-white py-5">
@@ -661,7 +686,7 @@ export function CabImpartialityRegisterPage() {
                 </thead>
                 <tbody>
                   {view.exceptionRows.length > 0 ? (
-                    view.exceptionRows.map((row, idx) => {
+                    paginatedExceptions.map((row, idx) => {
                       const source = exceptionById.get(row.id)
                       const issueText = source?.issueText
                         ? (isArabic ? source.issueText.ar : source.issueText.en) ||
@@ -719,6 +744,11 @@ export function CabImpartialityRegisterPage() {
                 </tbody>
               </table>
             </div>
+            {excTotalPages > 1 && (
+              <div className="mt-4 px-5">
+                <TablePagination page={safeExcPage} totalPages={excTotalPages} onPageChange={setPage} />
+              </div>
+            )}
           </section>
         )}
       </main>

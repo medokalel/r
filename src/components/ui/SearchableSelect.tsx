@@ -106,9 +106,9 @@ export function SearchableSelect({
         className={cn(
           fieldInputClassName,
           fieldHeightClassName,
-          'flex w-full items-center justify-between gap-2 font-light text-start',
-          !selected && 'text-neutral-500',
-          disabled && 'cursor-not-allowed opacity-60',
+          'flex w-full items-center justify-between gap-2 font-normal text-start',
+          !selected && 'text-neutral-400',
+          disabled && 'cursor-not-allowed bg-[#f4f5f7] text-neutral-400',
         )}
       >
         <span className="truncate">{selected ? selected.label : placeholder}</span>
@@ -116,7 +116,7 @@ export function SearchableSelect({
       </button>
 
       {open && (
-        <div ref={listRef} className="absolute z-50 mt-1 w-full overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 bg-white shadow-lg">
+        <div ref={listRef} className="absolute z-50 mt-1 w-full overflow-hidden rounded-sm border border-hairline bg-white shadow-pop">
           <div className="border-b border-neutral-100 p-2">
             <input
               ref={searchInputRef}

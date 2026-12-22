@@ -1,6 +1,7 @@
-import { forwardRef } from 'react'
+import { forwardRef, useId } from 'react'
 import type { AppIconComponent } from '@/components/icons'
 import { AppIcon } from '@/components/icons'
+import { FieldError } from '@/components/ui/FieldError'
 import { FormLabel } from '@/components/ui/FormField'
 import {
   fieldHeightClassName,
@@ -28,6 +29,9 @@ interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   valueKind?: FieldValueKind
 }
 
+const fieldErrorBorderClassName =
+  'border-error-500 shadow-[0_0_0_3px_var(--color-error-50)] focus:border-error-500 focus:shadow-[0_0_0_3px_var(--color-error-50)]'
+
 /**
  * The single text input used across the app — dashboard forms and auth screens
  * alike. Used bare it renders a plain bordered input; pass `icon`/`trailing`/
@@ -38,6 +42,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   { label, labelExtra, icon, error, trailing, required, className, id, type, inputMode, valueKind, onChange, ...props },
   ref
 ) {
+  const generatedId = useId()
+  const errorId = error ? `${id ?? generatedId}-error` : undefined
+
   const resolvedInputMode = inputMode ?? (valueKind === 'number' ? 'numeric' : undefined)
   const usesEnglishDigits =
     type === 'email' ||
@@ -67,6 +74,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     inputMode: resolvedInputMode,
     lang: usesEnglishDigits ? 'en' : undefined,
     dir: forceLtr ? ('ltr' as const) : undefined,
+    'aria-invalid': error ? (true as const) : undefined,
+    'aria-describedby': errorId,
     onChange: handleChange,
     ...props,
   }
@@ -76,27 +85,28 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       <div className="relative">
         <div
           className={cn(
-            'flex items-center overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 bg-white',
+            'flex items-center overflow-hidden rounded-sm border border-[#d9dde6] bg-white transition-[border-color,box-shadow]',
             fieldHeightClassName,
-            'focus-within:ring-1 focus-within:ring-blue-500 focus-within:border-blue-500',
-            error && 'border-error-400 focus-within:ring-error-400',
+            'focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-subtle)]',
+            props.disabled && 'bg-[#f4f5f7] text-neutral-400',
+            error && 'border-error-500 shadow-[0_0_0_3px_var(--color-error-50)] focus-within:border-error-500 focus-within:shadow-[0_0_0_3px_var(--color-error-50)]',
             className
           )}
         >
           {icon && (
-            <span className="flex size-10 shrink-0 items-center justify-center text-primary pointer-events-none">
+            <span className="pointer-events-none flex size-10 shrink-0 items-center justify-center text-primary">
               <AppIcon icon={icon} size={20} />
             </span>
           )}
           <input
             {...sharedInputProps}
             className={cn(
-              'min-w-0 flex-1 h-full bg-transparent focus:outline-none',
+              'h-full min-w-0 flex-1 bg-transparent focus:outline-none',
               fieldInputTextClassName,
-              icon ? 'pe-4' : 'px-4',
+              icon ? 'pe-3.5' : 'px-3.5',
               trailing && 'pe-10',
               usesEnglishDigits && englishDigitsClassName,
-              'disabled:cursor-not-allowed disabled:opacity-50'
+              'disabled:cursor-not-allowed disabled:text-neutral-400'
             )}
           />
         </div>
@@ -111,13 +121,14 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           fieldInputClassName,
           fieldHeightClassName,
           usesEnglishDigits && englishDigitsClassName,
+          error && fieldErrorBorderClassName,
           className
         )}
       />
     )
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {label && (
         <div className="flex items-center gap-1.5">
           <FormLabel htmlFor={id} required={required}>
@@ -127,7 +138,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         </div>
       )}
       {field}
-      {error && <p className="text-small-light text-error-500">{error}</p>}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   )
 })
@@ -138,7 +149,11 @@ type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea({ className, ...props }, ref) {
     return (
-      <textarea ref={ref} className={cn(fieldTextareaClassName, className)} {...props} />
+      <textarea
+        ref={ref}
+        className={cn(fieldTextareaClassName, className)}
+        {...props}
+      />
     )
   }
 )

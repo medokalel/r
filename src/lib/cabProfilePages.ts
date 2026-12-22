@@ -3,7 +3,7 @@ import {
   getCabSetupReviewSections,
   isAccreditationRecordsStepComplete,
   isAccreditationStatusStepComplete,
-  isCertificateBasicComplete,
+  isCertificateStepComplete,
   isLocationsStepComplete,
   isMarksStepComplete,
   isProfileStepComplete,
@@ -44,6 +44,7 @@ const ISSUE_LABEL_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['cab-setup-website', 'cab.setup.profile.website'],
   ['cab-setup-year-established', 'cab.setup.profile.yearEstablished'],
   ['cab-setup-location-name-', 'cab.setup.locations.locationName'],
+  ['cab-setup-location-type-', 'cab.setup.locations.locationType'],
   ['cab-setup-location-address-', 'cab.setup.locations.address'],
   ['cab-setup-country', 'cab.setup.locations.headOfficeCountry'],
   ['cab-setup-city', 'cab.setup.locations.city'],
@@ -55,12 +56,14 @@ const ISSUE_LABEL_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['cab-setup-acc-body-other-', 'cab.setup.accreditationRecords.bodyOther'],
   ['cab-setup-acc-body-', 'cab.setup.accreditationRecords.body'],
   ['cab-setup-acc-standard-', 'cab.setup.accreditationRecords.standard'],
+  ['cab-setup-acc-status-', 'cab.setup.accreditationRecords.status'],
   ['cab-setup-acc-application-', 'cab.setup.accreditationRecords.applicationReference'],
   ['cab-setup-acc-number-', 'cab.setup.accreditationRecords.number'],
   ['cab-setup-acc-issue-', 'cab.setup.accreditationRecords.issueDate'],
   ['cab-setup-acc-expiry-', 'cab.setup.accreditationRecords.expiryDate'],
   ['cab-setup-schemes', 'cab.setup.schemes.schemesLabel'],
   ['cab-setup-services', 'cab.setup.schemes.servicesLabel'],
+  ['cab-setup-service-market', 'cab.setup.schemes.primaryMarket'],
   ['cab-setup-custom-scheme-name-', 'cab.setup.schemes.customSchemeName'],
   ['cab-setup-custom-scheme-owner-', 'cab.setup.schemes.customSchemeOwner'],
   ['cab-setup-scheme-owner', 'cab.setup.schemes.schemeOwner'],
@@ -73,6 +76,10 @@ const ISSUE_LABEL_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['cab-setup-document-use', 'cab.setup.marks.allowedUse'],
   ['cab-setup-cert-signatory-name-', 'cab.setup.certificate.signatoryName'],
   ['cab-setup-cert-signatory-title-', 'cab.setup.certificate.signatoryTitle'],
+  ['cab-setup-cert-signatory-image-', 'cab.setup.certificate.signatoryImage'],
+  ['cab-setup-cert-validity-', 'cab.setup.certificate.validity'],
+  ['cab-setup-cert-language-', 'cab.setup.certificate.language'],
+  ['cab-setup-cert-template-', 'cab.setup.certificate.template'],
   ['cab-setup-cert-format-', 'cab.setup.certificate.numberFormat'],
 ]
 
@@ -137,7 +144,7 @@ export function getCabProfileCompletion(
     scope: isScopeStepComplete(setup),
     pricing: pricingConfigured,
     marks: isMarksStepComplete(setup, form.logoUrl),
-    certificate: setup.certificateBasics.some(isCertificateBasicComplete),
+    certificate: isCertificateStepComplete(setup),
   }
 }
 

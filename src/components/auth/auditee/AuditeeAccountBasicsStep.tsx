@@ -9,7 +9,11 @@ import { FormLabel, TextField, fieldHeightClassName, fieldInputClassName } from 
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { useIpLocation } from '@/hooks/useIpLocation'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import {
+  fetchGovernorateOptions,
+  resolveGovernorateMatch,
+  type GovernorateOption,
+} from '@/lib/governorates'
 import { englishDigitsClassName, toEnglishDigits } from '@/lib/englishDigits'
 import { isValidEmailFormat, isValidPhoneNumber } from '@/lib/validators'
 import { isValidPassword, passwordsMatch } from '@/lib/authValidation'
@@ -64,17 +68,19 @@ export function AuditeeAccountBasicsStep({ form, onPatch }: AuditeeAccountBasics
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, countries])
 
-  // Once the IP-detected country's governorate list loads, try to match the
-  // IP's city by name — best effort only, never overrides a manual pick.
   useEffect(() => {
-    if (!ipLocation?.city || form.city || governorates.length === 0) return
+    if (!ipLocation?.city || form.city || !form.country || governorates.length === 0) return
     if (form.country !== ipLocation.countryCode) return
-    const match = governorates.find(
-      (governorate) => governorate.name.toLowerCase() === ipLocation.city?.toLowerCase()
-    )
-    if (match) onPatch({ city: match.name })
+    let cancelled = false
+    resolveGovernorateMatch(form.country, ipLocation.city, governorates).then((matchedId) => {
+      const matched = matchedId ? governorates.find((g) => g.id === matchedId) : undefined
+      if (!cancelled && matched) onPatch({ city: matched.name })
+    })
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ipLocation, governorates])
+  }, [ipLocation, governorates, form.country, form.city])
 
   const emailError =
     form.email.trim().length > 0 && !isValidEmailFormat(form.email)

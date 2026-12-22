@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AddCircleIcon, AppIcon, EditIcon, SearchIcon, TrashIcon } from '@/components/icons'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { Toggle } from '@/components/ui/Toggle'
 import type { AppUser, AppUserStatus } from '@/lib/api/usersApi'
 import { matchesSearch } from '@/lib/tableTools'
@@ -31,6 +32,8 @@ export function UsersTable({
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
 
   const filteredUsers = users.filter((user) =>
     matchesSearch(
@@ -39,7 +42,14 @@ export function UsersTable({
     )
   )
 
-  const handleSearch = () => setAppliedQuery(query)
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedUsers = filteredUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const handleSearch = () => {
+    setPage(1)
+    setAppliedQuery(query)
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -126,9 +136,9 @@ export function UsersTable({
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((user, index) => (
+                paginatedUsers.map((user, index) => (
                   <tr key={user.id} className={cn(index % 2 === 1 && 'bg-[#f9fafc]')}>
-                    <td className="px-4 py-4 text-[15px] text-neutral-700">{index + 1}</td>
+                    <td className="px-4 py-4 text-[15px] text-neutral-700">{(safePage - 1) * PAGE_SIZE + index + 1}</td>
                     <td className="px-4 py-4 text-[15px] font-medium text-neutral-900">
                       {user.fullName || '—'}
                     </td>
@@ -188,7 +198,7 @@ export function UsersTable({
             <p className="py-6 text-center text-neutral-500">—</p>
           ) : (
             <div className="flex flex-col gap-3">
-              {filteredUsers.map((user) => (
+              {paginatedUsers.map((user) => (
                 <div key={user.id} className="rounded-[12px] border border-[#ececec] bg-white p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -238,6 +248,11 @@ export function UsersTable({
             </div>
           )}
         </div>
+        {!loading && totalPages > 1 && (
+          <div className="mt-4 px-5">
+            <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+          </div>
+        )}
       </div>
     </div>
   )

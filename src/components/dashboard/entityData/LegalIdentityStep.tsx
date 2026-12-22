@@ -5,7 +5,7 @@ import { PhoneInputRow } from '@/components/auth/CountryCodeSelect'
 import { useFieldValidation } from '@/hooks/useFieldValidation'
 import { isValidEmailFormat, isValidWebsite, isValidPhoneNumber } from '@/lib/validators'
 import type { CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import { fetchGovernorateOptions, resolveGovernorateName, type GovernorateOption } from '@/lib/governorates'
 import {
   FormField,
   FormSection,
@@ -94,10 +94,25 @@ export function LegalIdentityStep({
     update('city', '')
   }
 
-  const cityOptions = useMemo(() => {
-    const names = governorates.map((governorate) => governorate.name)
-    return form.city && !names.includes(form.city) ? [form.city, ...names] : names
-  }, [governorates, form.city])
+  // Normalize sub-district names (e.g. "Akdeniz") to their official province/region ("Mersin")
+  useEffect(() => {
+    if (!form.country || !form.city || governorates.length === 0) return
+    if (governorates.some((g) => g.name === form.city)) return
+    let cancelled = false
+    resolveGovernorateName(form.country, form.city, governorates).then((matchedName) => {
+      if (!cancelled && matchedName && matchedName !== form.city) {
+        update('city', matchedName)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [form.country, form.city, governorates, update])
+
+  const cityOptions = useMemo(
+    () => governorates.map((governorate) => governorate.name),
+    [governorates],
+  )
   
 const { fieldProps } = useFieldValidation(form, {
     email: (value) => (!isValidEmailFormat(value) ? t('validation.invalidEmail') : undefined),

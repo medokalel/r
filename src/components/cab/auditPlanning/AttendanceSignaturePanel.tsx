@@ -1,7 +1,8 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { SelectField } from '@/components/ui/Select'
+import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { IcascoFileDropzone } from '@/components/cab/auditPlanning/shared'
 import type { AttendeeRecord } from '@/lib/api/cabAuditPlanningApi'
 import { cn } from '@/lib/utils'
@@ -44,8 +45,9 @@ export function AttendanceSignaturePanel({
   importLabel,
 }: AttendanceSignaturePanelProps) {
   const { t } = useTranslation()
-  const datalistId = useId()
   const [name, setName] = useState('')
+  const [nameMenuOpen, setNameMenuOpen] = useState(false)
+  const nameBoxRef = useRef<HTMLDivElement | null>(null)
   const [position, setPosition] = useState('')
   const [organization, setOrganization] = useState<AttendeeRecord['organization']>('Client')
   const [attendedRemotely, setAttendedRemotely] = useState(false)
@@ -80,6 +82,46 @@ export function AttendanceSignaturePanel({
       }),
     [existingNames, importAttendees],
   )
+
+  const filteredNameOptions = useMemo(() => {
+    const seen = new Set<string>()
+    const cleanList: SuggestedAttendee[] = []
+    for (const item of suggestedAttendees) {
+      const cleanName = item.name.trim()
+      const key = cleanName.toLowerCase()
+      if (!cleanName || seen.has(key)) continue
+      seen.add(key)
+      cleanList.push(item)
+    }
+    const query = name.trim().toLowerCase()
+    if (!query) return cleanList
+    // When the input exactly matches a selected option, still show matching options (or all if user re-opens)
+    const exactMatch = cleanList.some((item) => item.name.trim().toLowerCase() === query)
+    if (exactMatch) return cleanList
+    return cleanList.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.position.toLowerCase().includes(query),
+    )
+  }, [name, suggestedAttendees])
+
+  useEffect(() => {
+    if (!nameMenuOpen) return
+    const handleOutside = (event: MouseEvent) => {
+      if (nameBoxRef.current && !nameBoxRef.current.contains(event.target as Node)) {
+        setNameMenuOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNameMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [nameMenuOpen])
 
   const applySuggestionToForm = (item: SuggestedAttendee) => {
     setName(item.name)
@@ -351,42 +393,102 @@ export function AttendanceSignaturePanel({
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
+          <div ref={nameBoxRef} className="relative">
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
-              {t('execution.attendance.name')} <span className="text-error-500">*</span>
+              {t('execution.attendance.name')} <span className="text-error-600">*</span>
             </label>
-            <input
-              type="text"
-              list={datalistId}
-              value={name}
-              onChange={(e) => {
-                const val = e.target.value
-                setName(val)
-                const matched = suggestedAttendees.find(
-                  (item) => item.name.trim().toLowerCase() === val.trim().toLowerCase(),
-                )
-                if (matched) {
-                  if (!position.trim() && matched.position) setPosition(matched.position)
-                  setOrganization(matched.organization)
-                }
-              }}
-              required
-              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:border-[#1236a3] focus:outline-none"
-            />
-            {suggestedAttendees.length > 0 && (
-              <datalist id={datalistId}>
-                {suggestedAttendees.map((item) => (
-                  <option key={`${item.organization}-${item.name}`} value={item.name}>
-                    {item.position}
-                  </option>
-                ))}
-              </datalist>
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                autoComplete="off"
+                value={name}
+                onFocus={() => {
+                  if (suggestedAttendees.length > 0) setNameMenuOpen(true)
+                }}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setName(val)
+                  if (suggestedAttendees.length > 0) setNameMenuOpen(true)
+                  const matched = suggestedAttendees.find(
+                    (item) => item.name.trim().toLowerCase() === val.trim().toLowerCase(),
+                  )
+                  if (matched) {
+                    if (!position.trim() && matched.position) setPosition(matched.position)
+                    setOrganization(matched.organization)
+                  }
+                }}
+                required
+                className={cn(
+                  'h-11 w-full rounded-sm border border-[#d9dde6] bg-white ps-3.5 text-[13px] text-neutral-900 transition-[border-color,box-shadow] focus:border-primary focus:outline-none focus:shadow-[0_0_0_3px_var(--color-primary-subtle)]',
+                  suggestedAttendees.length > 0 ? 'pe-9' : 'pe-3.5',
+                )}
+              />
+              {suggestedAttendees.length > 0 && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={t('execution.attendance.fillForm')}
+                  aria-expanded={nameMenuOpen}
+                  onClick={() => setNameMenuOpen((prev) => !prev)}
+                  className="absolute inset-y-0 end-0 flex w-9 items-center justify-center text-neutral-600 hover:text-neutral-900"
+                >
+                  <SelectDropdownIcon
+                    className={cn('shrink-0 transition-transform duration-150', nameMenuOpen && 'rotate-180')}
+                  />
+                </button>
+              )}
+            </div>
+
+            {nameMenuOpen && filteredNameOptions.length > 0 && (
+              <div
+                role="listbox"
+                className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-hairline bg-white p-1 shadow-pop"
+              >
+                {filteredNameOptions.map((item) => {
+                  const isSelected = item.name.trim().toLowerCase() === name.trim().toLowerCase()
+                  const alreadyRecorded = existingNames.has(item.name.trim().toLowerCase())
+                  return (
+                    <button
+                      key={`${item.organization}-${item.name}`}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        applySuggestionToForm(item)
+                        setNameMenuOpen(false)
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-start transition-colors',
+                        isSelected ? 'bg-primary-subtle' : 'hover:bg-neutral-50',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-neutral-900">{item.name}</p>
+                        {item.position ? (
+                          <p className="truncate text-[11.5px] text-neutral-500">{item.position}</p>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {alreadyRecorded && (
+                          <span className="text-[11px] font-semibold text-success-700" aria-hidden>
+                            ✓
+                          </span>
+                        )}
+                        <span className="rounded-xs bg-primary-subtle px-2 py-0.5 text-[11px] font-semibold text-primary">
+                          {t(`execution.attendance.parties.${ORG_LABEL_KEYS[item.organization] ?? 'observer'}`)}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             )}
           </div>
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
-              {t('execution.attendance.position')}
+              {t('execution.attendance.organization')}
             </label>
             <SelectField
               value={organization}
@@ -395,17 +497,19 @@ export function AttendanceSignaturePanel({
                 value: org,
                 label: t(`execution.attendance.parties.${ORG_LABEL_KEYS[org]}`),
               }))}
-              className="h-10"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('execution.attendance.organization')}</label>
+            <label className="mb-1 block text-[12px] font-medium text-neutral-700">
+              {t('execution.attendance.position')}
+            </label>
             <input
               type="text"
+              autoComplete="off"
               value={position}
               onChange={(e) => setPosition(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:border-[#1236a3] focus:outline-none"
+              className="h-11 w-full rounded-sm border border-[#d9dde6] bg-white px-3.5 text-[13px] text-neutral-900 transition-[border-color,box-shadow] focus:border-primary focus:outline-none focus:shadow-[0_0_0_3px_var(--color-primary-subtle)]"
             />
           </div>
         </div>

@@ -25,9 +25,9 @@ const statusStyles: Record<DashboardTaskStatus, string> = {
 }
 
 const procedureLabelKeys: Record<DashboardTask['taskType'], string> = {
-  documentReview: 'dashboard.tasks.openDocument',
-  contractProcessing: 'dashboard.tasks.sendContract',
-  feeCollection: 'dashboard.tasks.sendMessage',
+  documentReview: 'dashboard.tasks.viewRequest',
+  contractProcessing: 'dashboard.tasks.viewQuotation',
+  feeCollection: 'dashboard.tasks.viewRequest',
 }
 
 const PAGE_SIZE = 10
@@ -89,9 +89,7 @@ export function DashboardTasksPage() {
       navigate(task.targetPath)
       return
     }
-    if (task.taskType === 'documentReview') {
-      navigate(certificationRequestFormPath(task.id, 'feedback'))
-    }
+    navigate(certificationRequestFormPath(task.id, 'status'))
   }
 
   const handleSearch = () => {

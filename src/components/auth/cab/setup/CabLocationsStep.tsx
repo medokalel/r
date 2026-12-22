@@ -9,7 +9,11 @@ import {
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { LOCATION_TYPE_OPTIONS, CAB_ACTIVITY_OPTIONS } from '@/lib/api/cabSetupApi'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import {
+  fetchGovernorateOptions,
+  resolveGovernorateMatch,
+  type GovernorateOption,
+} from '@/lib/governorates'
 import { getTimezoneForCountry, OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
 import { createLocationRecord, type CabLocationRecord } from '@/lib/cabSetupForm'
 import { isValidFieldKind } from '@/lib/validators'
@@ -172,17 +176,39 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, countries])
 
-  // Once the IP-detected country's governorate list loads, try to match the
-  // IP's city by name — best effort only, never overrides a manual pick.
+  // Normalize a saved city name (e.g. "Riyadh") to its option id ("01"), or
+  // pre-fill from IP geolocation when no city has been chosen yet.
   useEffect(() => {
-    if (!ipLocation?.city || form.city || governorates.length === 0) return
-    if (form.country !== ipLocation.countryCode) return
-    const match = governorates.find(
-      (governorate) => governorate.name.toLowerCase() === ipLocation.city?.toLowerCase()
-    )
-    if (match) onPatch({ city: match.id })
+    if (!form.country || governorates.length === 0) return
+    let cancelled = false
+
+    if (form.city) {
+      if (!governorates.some((g) => g.id === form.city)) {
+        resolveGovernorateMatch(form.country, form.city, governorates).then((matchedId) => {
+          if (!cancelled && matchedId && matchedId !== form.city) {
+            onPatch({ city: matchedId })
+          }
+        })
+      }
+      return () => {
+        cancelled = true
+      }
+    }
+
+    const candidateCity =
+      ipLocation?.countryCode === form.country && ipLocation.city ? ipLocation.city : null
+    if (!candidateCity) return
+
+    resolveGovernorateMatch(form.country, candidateCity, governorates).then((matchedId) => {
+      if (!cancelled && matchedId) {
+        onPatch({ city: matchedId })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ipLocation, governorates])
+  }, [ipLocation, governorates, form.country, form.city])
 
   // The head office time zone follows the selected country unless already set.
   useEffect(() => {

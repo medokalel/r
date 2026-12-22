@@ -1,4 +1,4 @@
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+﻿import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Select from '@radix-ui/react-select'
 import { useEffect, useState } from 'react'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
@@ -312,7 +312,7 @@ export function TagInput({ tags, options, onChange, className }: TagInputProps) 
                   className="flex size-4 cursor-pointer items-center justify-center rounded-full bg-error-50 text-base font-bold leading-none text-error-500 hover:bg-error-100 hover:text-error-700"
                   aria-label={`Remove ${tag}`}
                 >
-                  ×
+                  Ã—
                 </span>
               </span>
             ))}
@@ -351,7 +351,7 @@ export function TagInput({ tags, options, onChange, className }: TagInputProps) 
                   )}
                   aria-hidden
                 >
-                  {selected ? '✓' : ''}
+                  {selected ? 'âœ“' : ''}
                 </span>
                 <WesternDigits>{option}</WesternDigits>
               </DropdownMenu.Item>

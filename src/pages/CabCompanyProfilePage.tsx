@@ -1,5 +1,5 @@
 import { getUserProfile, updateUserPhone } from '@/lib/api/userApi'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CabInviteLinkCard } from '@/components/dashboard/cab/CabInviteLinkCard'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -57,25 +57,53 @@ import { getAuthSession } from '@/lib/authStorage'
 import { emptyUnifiedOnboardingForm, type UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 import type { CabSetupFieldIssue, CabSetupForm } from '@/lib/cabSetupForm'
 
-/** Scrolls a field into view, focuses its interactive control, and briefly highlights it. */
+/** Scrolls a field into view (switching inner tabs if needed), focuses its interactive control, and highlights it. */
 function focusField(fieldId: string) {
-  const element = document.getElementById(fieldId)
-  if (!element) return
-  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  const target =
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLSelectElement ||
-    element instanceof HTMLButtonElement
-      ? element
-      : element.querySelector<HTMLElement>(
-          'input, textarea, select, button, [tabindex]:not([tabindex="-1"])',
-        ) ?? element
-  target.focus({ preventScroll: true })
-  element.classList.add('ring-2', 'ring-[#1236a3]/45', 'rounded-[8px]', 'transition-shadow')
-  window.setTimeout(() => {
-    element.classList.remove('ring-2', 'ring-[#1236a3]/45', 'rounded-[8px]', 'transition-shadow')
-  }, 1600)
+  window.dispatchEvent(new CustomEvent('cab:focus-field', { detail: { fieldId } }))
+
+  let attempts = 0
+  const tryFocus = () => {
+    const raw = document.getElementById(fieldId)
+    if (!raw) {
+      attempts += 1
+      if (attempts < 20) {
+        window.setTimeout(tryFocus, 25)
+      }
+      return
+    }
+
+    const element = raw.classList.contains('sr-only') && raw.parentElement ? raw.parentElement : raw
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+    const target =
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement ||
+      element instanceof HTMLButtonElement
+        ? element
+        : element.querySelector<HTMLElement>(
+            'input:not(.sr-only), textarea, select, button, [tabindex]:not([tabindex="-1"])',
+          ) ?? element
+
+    window.setTimeout(() => {
+      target.focus({ preventScroll: true })
+    }, 60)
+
+    const prevOutline = element.style.outline
+    const prevOutlineOffset = element.style.outlineOffset
+    const prevBorderRadius = element.style.borderRadius
+    element.style.outline = '2.5px solid #e74c3c'
+    element.style.outlineOffset = '3px'
+    if (!prevBorderRadius) element.style.borderRadius = '8px'
+
+    window.setTimeout(() => {
+      element.style.outline = prevOutline
+      element.style.outlineOffset = prevOutlineOffset
+      element.style.borderRadius = prevBorderRadius
+    }, 1800)
+  }
+
+  requestAnimationFrame(tryFocus)
 }
 
 export function CabCompanyProfilePage() {
@@ -99,6 +127,8 @@ export function CabCompanyProfilePage() {
   const pageIndex = isCabProfilePage(pageParam) ? CAB_PROFILE_PAGES.indexOf(pageParam) : 0
   const page = CAB_PROFILE_PAGES[pageIndex]
   const isLastPage = pageIndex === CAB_PROFILE_PAGES.length - 1
+  const currentPageRef = useRef<CabProfilePage>(page)
+  currentPageRef.current = page
 
   // the login session is a snapshot, so read the phone from the account itself
   useEffect(() => {
@@ -151,11 +181,11 @@ export function CabCompanyProfilePage() {
   // Focus the field a toast linked to, once its page has rendered.
   useEffect(() => {
     if (!pendingFocus || pendingFocus.page !== page) return
-    const frame = requestAnimationFrame(() => {
+    const timer = window.setTimeout(() => {
       focusField(pendingFocus.fieldId)
       setPendingFocus(null)
-    })
-    return () => cancelAnimationFrame(frame)
+    }, 50)
+    return () => window.clearTimeout(timer)
   }, [pendingFocus, page])
 
   const onPatch = (fields: Partial<UnifiedOnboardingForm>) => {
@@ -210,6 +240,7 @@ export function CabCompanyProfilePage() {
         const [firstInvalid] = invalidFields
         toast.error(t('cab.companyProfile.tax.fixErrors'), {
           fields: invalidFields.map((field) => ({
+            id: CAB_TAX_FIELD_IDS[field],
             label: t(`cab.companyProfile.tax.${field}`),
             onClick: () => focusField(CAB_TAX_FIELD_IDS[field]),
           })),
@@ -242,7 +273,7 @@ export function CabCompanyProfilePage() {
     }
   }
 
-  /** Explains what is missing in a toast, with interactive field chips and a link to focus the field. */
+  /** Explains what is missing in the unified Toaster ValidationSummary popover, with interactive field chips. */
   const raiseIssues = (target: CabProfilePage, issues: CabSetupFieldIssue[]) => {
     const [first] = issues
     const items = getCabProfileIssueItems(issues, t)
@@ -252,11 +283,13 @@ export function CabCompanyProfilePage() {
       : t('cab.setup.review.issues.invalid')
     const subtitleLines = [
       target !== page ? t('cab.companyProfile.issues.onPage', { page: t(`cab.companyProfile.pages.${target}.title`) }) : '',
-      items.length > 1 ? t('cab.companyProfile.issues.selectFieldHint') : '',
+      items.length > 1
+        ? t('validation.missing.pickField', { defaultValue: t('cab.companyProfile.issues.selectFieldHint') })
+        : t('validation.missing.completeField', { defaultValue: t('cab.companyProfile.issues.missingListHint') }),
     ].filter(Boolean)
 
     const jumpTo = (fieldId: string) => {
-      if (target !== page) {
+      if (target !== currentPageRef.current) {
         goToPage(CAB_PROFILE_PAGES.indexOf(target))
         setPendingFocus({ page: target, fieldId })
       } else {
@@ -266,6 +299,7 @@ export function CabCompanyProfilePage() {
 
     toast.error([title, ...subtitleLines].join('\n'), {
       fields: items.map((entry) => ({
+        id: entry.fieldId,
         label: entry.label,
         onClick: () => jumpTo(entry.fieldId),
       })),
@@ -280,7 +314,12 @@ export function CabCompanyProfilePage() {
   }
 
   const saveAndContinue = async () => {
-    if (!form || !(await savePage())) return
+    if (!form || saving) return
+
+    if (pageIssues.length > 0) {
+      raiseIssues(page, pageIssues)
+      return
+    }
 
     if (isLastPage) {
       // Finishing checks every page, since any of them can be reached without filling the one before.
@@ -290,14 +329,12 @@ export function CabCompanyProfilePage() {
         raiseIssues(blockedPage, allIssues[blockedPage])
         return
       }
+      if (!(await savePage())) return
       toast.success(t('cab.companyProfile.saved'))
       return
     }
 
-    if (pageIssues.length > 0) {
-      raiseIssues(page, pageIssues)
-      return
-    }
+    if (!(await savePage())) return
     goToPage(pageIndex + 1)
   }
 

@@ -39,6 +39,8 @@ export interface CertificatePreviewData {
   validUntil: Date
   surveillanceDates: [Date, Date]
   includeQrCode: boolean
+  /** Controls whether the CAB header logo and background watermark render on the certificate (defaults to true). */
+  showCabLogo?: boolean
   signatory: { title: string; signatureUrl: string | null; signatureText?: string }
   marks: { id: string; name: string; imageUrl: string }[]
 }
@@ -190,12 +192,14 @@ function PaperDecoration({ watermarkUrl }: { watermarkUrl: string }) {
 
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
-      <img
-        src={sameOriginUploadUrl(watermarkUrl)}
-        alt=""
-        className="absolute opacity-[0.05]"
-        style={{ height: d(880), left: '50%', top: d(800), transform: 'translateX(-50%)' }}
-      />
+      {watermarkUrl && (
+        <img
+          src={sameOriginUploadUrl(watermarkUrl)}
+          alt=""
+          className="absolute opacity-[0.05]"
+          style={{ height: d(880), left: '50%', top: d(800), transform: 'translateX(-50%)' }}
+        />
+      )}
       <span className="absolute" style={{ inset: d(30), border: `${d(2)} solid #1a5c93` }} />
       {horizontal({ top: d(19), insetInlineStart: d(32) })}
       {horizontal({ top: d(19), insetInlineEnd: d(32) })}
@@ -331,15 +335,17 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
         className="relative w-full overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 bg-white shadow-sm"
         style={{ aspectRatio: '1749 / 2459', color: COLOR.text }}
       >
-        <PaperDecoration watermarkUrl={issuer.watermarkUrl} />
+        <PaperDecoration watermarkUrl={(data.showCabLogo ?? true) ? issuer.watermarkUrl : ''} />
 
         {/* Header */}
-        <img
-          src={sameOriginUploadUrl(issuer.logoUrl)}
-          alt={issuer.name}
-          className="absolute"
-          style={{ top: d(layout.logo), left: '50%', width: d(166), transform: 'translateX(-50%)' }}
-        />
+        {(data.showCabLogo ?? true) && issuer.logoUrl && (
+          <img
+            src={sameOriginUploadUrl(issuer.logoUrl)}
+            alt={issuer.name}
+            className="absolute"
+            style={{ top: d(layout.logo), left: '50%', width: d(166), transform: 'translateX(-50%)' }}
+          />
+        )}
         <CenteredText
           ink={layout.tagline}
           size={16}

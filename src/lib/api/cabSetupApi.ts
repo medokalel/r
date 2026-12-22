@@ -56,7 +56,7 @@ export const ACCREDITATION_STATUS_OPTIONS: CabSetupOption[] = [
   { value: 'UNACCREDITED', labelKey: 'cab.setup.accreditationStatus.options.unaccredited' },
 ]
 
-/** Slide 4 — accreditation bodies. Searchable global master plus Other. */
+/** Slide 4 — accreditation bodies. Full Global ACI MRA Signatories directory (129 Full Members) plus Other. */
 export const ACCREDITATION_BODY_OPTIONS: { value: string; label: string }[] = [
   { value: 'GAC', label: 'GAC — Gulf Cooperation Council Accreditation Center' },
   { value: 'EGAC', label: 'EGAC — Egyptian Accreditation Council' },

@@ -1,4 +1,5 @@
 import type { CountryCode } from '@/lib/countries'
+import { getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { isValidRequiredEmail } from '@/lib/authValidation'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
@@ -451,6 +452,7 @@ export type AccreditationRecordMissingField =
   | 'body'
   | 'bodyOther'
   | 'standard'
+  | 'status'
   | 'applicationReference'
   | 'number'
   | 'issueDate'
@@ -464,6 +466,7 @@ export function getAccreditationRecordMissingFields(
   if (!record.body) missing.push('body')
   if (record.body === 'OTHER' && !record.bodyOther.trim()) missing.push('bodyOther')
   if (!record.standard) missing.push('standard')
+  if (!record.status) missing.push('status')
 
   if (isApplicantRecord(record)) {
     if (!record.applicationReference.trim()) missing.push('applicationReference')
@@ -561,8 +564,13 @@ export function isAccreditationRecordsStepComplete(form: CabSetupForm): boolean 
     .every(isAccreditationRecordComplete)
 }
 
+/** Required. The dropdown only offers the official options; a value saved before they existed is kept, not discarded. */
+export function isValidPrimaryServiceMarket(value: string): boolean {
+  return value.trim() !== ''
+}
+
 export function isSchemesStepComplete(form: CabSetupForm): boolean {
-  // At least one scheme/service is required.
+  // At least one scheme/service is required, plus primary service market.
   const hasScheme = form.schemes.length > 0 || form.customSchemes.some((scheme) => scheme.name.trim())
   const customValid = form.customSchemes.every(
     (scheme) =>
@@ -571,7 +579,13 @@ export function isSchemesStepComplete(form: CabSetupForm): boolean {
       isValidFieldKind(scheme.normativeDocument, 'mixed') &&
       isValidFieldKind(scheme.version, 'mixed')
   )
-  return hasScheme && form.services.length > 0 && customValid && isValidFieldKind(form.schemeOwner, 'text')
+  return (
+    hasScheme &&
+    form.services.length > 0 &&
+    isValidPrimaryServiceMarket(form.primaryServiceMarket) &&
+    customValid &&
+    isValidFieldKind(form.schemeOwner, 'text')
+  )
 }
 
 export function isScopeStepComplete(form: CabSetupForm): boolean {
@@ -611,21 +625,30 @@ export function isCertificateBasicComplete(record: CabCertificateBasic): boolean
   )
 }
 
-/** Certificate setup is optional, but any typed values must be the right type. */
-export function isCertificateStepComplete(form: CabSetupForm): boolean {
-  return form.certificateBasics.every(
-    (record) =>
-      isValidFieldKind(record.signatoryName, 'text') &&
-      isValidFieldKind(record.signatoryTitle, 'text') &&
-      isValidFieldKind(record.certificateNumberFormat, 'mixed')
+function getSelectedCertificateSchemeIds(form: CabSetupForm): string[] {
+  return getSelectedSchemeEntries(form, getSchemeOptions(form.activities)).map(
+    (scheme) => scheme.id,
   )
 }
 
-/** Used on the review screen: touched schemes must be fully complete. */
+/** Every selected scheme requires complete certificate basics and valid field kinds. */
+export function isCertificateStepComplete(form: CabSetupForm): boolean {
+  const schemeIds = getSelectedCertificateSchemeIds(form)
+  if (schemeIds.length === 0) return true
+  return schemeIds.every((schemeId) => {
+    const record = form.certificateBasics.find((item) => item.schemeId === schemeId)
+    if (!record || !isCertificateBasicComplete(record)) return false
+    return (
+      isValidFieldKind(record.signatoryName, 'text') &&
+      isValidFieldKind(record.signatoryTitle, 'text') &&
+      isValidFieldKind(record.certificateNumberFormat, 'mixed')
+    )
+  })
+}
+
+/** Used on the review screen: every selected scheme's certificate basics must be complete. */
 export function isCertificateConfigurationReady(form: CabSetupForm): boolean {
-  const touched = form.certificateBasics.filter(isCertificateBasicStarted)
-  if (touched.length === 0) return true
-  return touched.every(isCertificateBasicComplete)
+  return isCertificateStepComplete(form)
 }
 
 export interface CabSetupFieldIssue {
@@ -685,26 +708,26 @@ export function getCabSetupReviewSections(
   if (setup.hasAdditionalLocations) {
     const seen = new Set<string>()
     for (const location of setup.locations) {
-      if (!location.name.trim() || !isValidFieldKind(location.name, 'text')) {
-        locations.push({
-          fieldId: `cab-setup-location-name-${location.id}`,
-          kind: location.name.trim() ? 'invalid' : 'required',
-        })
-        break
-      }
-      if (!location.address.trim() || !isValidFieldKind(location.address, 'mixed')) {
-        locations.push({
-          fieldId: `cab-setup-location-address-${location.id}`,
-          kind: location.address.trim() ? 'invalid' : 'required',
-        })
-        break
-      }
-      const key = `${location.name.trim().toLowerCase()}|${location.address.trim().toLowerCase()}`
-      if (seen.has(key)) {
+      if (!location.name.trim()) {
+        locations.push({ fieldId: `cab-setup-location-name-${location.id}`, kind: 'required' })
+      } else if (!isValidFieldKind(location.name, 'text')) {
         locations.push({ fieldId: `cab-setup-location-name-${location.id}`, kind: 'invalid' })
-        break
       }
-      seen.add(key)
+      if (!location.type.trim()) {
+        locations.push({ fieldId: `cab-setup-location-type-${location.id}`, kind: 'required' })
+      }
+      if (!location.address.trim()) {
+        locations.push({ fieldId: `cab-setup-location-address-${location.id}`, kind: 'required' })
+      } else if (!isValidFieldKind(location.address, 'mixed')) {
+        locations.push({ fieldId: `cab-setup-location-address-${location.id}`, kind: 'invalid' })
+      }
+      if (location.name.trim() && location.address.trim()) {
+        const key = `${location.name.trim().toLowerCase()}|${location.address.trim().toLowerCase()}`
+        if (seen.has(key)) {
+          locations.push({ fieldId: `cab-setup-location-address-${location.id}`, kind: 'invalid' })
+        }
+        seen.add(key)
+      }
     }
   }
 
@@ -716,24 +739,35 @@ export function getCabSetupReviewSections(
     if (setup.accreditationRecords.length < expectedCount) {
       accreditation.push({ fieldId: 'cab-setup-record-count', kind: 'required' })
     } else {
-      const incomplete = setup.accreditationRecords.slice(0, expectedCount).find((record) => !isAccreditationRecordComplete(record))
-      if (incomplete) {
-        const missing = getAccreditationRecordMissingFields(incomplete)
+      for (const record of setup.accreditationRecords.slice(0, expectedCount)) {
+        const missing = getAccreditationRecordMissingFields(record)
         const fieldByMissing: Record<AccreditationRecordMissingField, string> = {
-          body: `cab-setup-acc-body-${incomplete.id}`,
-          bodyOther: `cab-setup-acc-body-other-${incomplete.id}`,
-          standard: `cab-setup-acc-standard-${incomplete.id}`,
-          applicationReference: `cab-setup-acc-application-${incomplete.id}`,
-          number: `cab-setup-acc-number-${incomplete.id}`,
-          issueDate: `cab-setup-acc-issue-${incomplete.id}`,
-          expiryDate: `cab-setup-acc-expiry-${incomplete.id}`,
-          expiryAfterIssue: `cab-setup-acc-expiry-${incomplete.id}`,
+          body: `cab-setup-acc-body-${record.id}`,
+          bodyOther: `cab-setup-acc-body-other-${record.id}`,
+          standard: `cab-setup-acc-standard-${record.id}`,
+          status: `cab-setup-acc-status-${record.id}`,
+          applicationReference: `cab-setup-acc-application-${record.id}`,
+          number: `cab-setup-acc-number-${record.id}`,
+          issueDate: `cab-setup-acc-issue-${record.id}`,
+          expiryDate: `cab-setup-acc-expiry-${record.id}`,
+          expiryAfterIssue: `cab-setup-acc-expiry-${record.id}`,
         }
-        const first = missing[0]
-        accreditation.push({
-          fieldId: first ? fieldByMissing[first] : `cab-setup-acc-body-${incomplete.id}`,
-          kind: first === 'expiryAfterIssue' ? 'invalid' : 'required',
-        })
+        for (const item of missing) {
+          accreditation.push({
+            fieldId: fieldByMissing[item],
+            kind: item === 'expiryAfterIssue' ? 'invalid' : 'required',
+          })
+        }
+        if (record.body === 'OTHER' && record.bodyOther.trim() && !isValidFieldKind(record.bodyOther, 'text')) {
+          accreditation.push({ fieldId: `cab-setup-acc-body-other-${record.id}`, kind: 'invalid' })
+        }
+        if (isApplicantRecord(record)) {
+          if (record.applicationReference.trim() && !isValidFieldKind(record.applicationReference, 'mixed')) {
+            accreditation.push({ fieldId: `cab-setup-acc-application-${record.id}`, kind: 'invalid' })
+          }
+        } else if (record.number.trim() && !isValidFieldKind(record.number, 'mixed')) {
+          accreditation.push({ fieldId: `cab-setup-acc-number-${record.id}`, kind: 'invalid' })
+        }
       }
     }
   }
@@ -742,6 +776,9 @@ export function getCabSetupReviewSections(
   const hasScheme = setup.schemes.length > 0 || setup.customSchemes.some((scheme) => scheme.name.trim())
   if (!hasScheme) schemes.push({ fieldId: 'cab-setup-schemes', kind: 'required' })
   if (setup.services.length === 0) schemes.push({ fieldId: 'cab-setup-services', kind: 'required' })
+  if (!isValidPrimaryServiceMarket(setup.primaryServiceMarket)) {
+    schemes.push({ fieldId: 'cab-setup-service-market', kind: 'required' })
+  }
   const invalidCustom = setup.customSchemes.find(
     (scheme) =>
       (scheme.name && !isValidFieldKind(scheme.name, 'text')) ||
@@ -766,12 +803,9 @@ export function getCabSetupReviewSections(
   // points at that control instead of the upload.
   if (setup.scopes.length === 0) scope.push({ fieldId: 'cab-setup-add-scope', kind: 'required' })
   else {
-    const incomplete = setup.scopes.find((item) => !item.scheme || !item.locationId)
-    if (incomplete) {
-      scope.push({
-        fieldId: incomplete.scheme ? `cab-setup-scope-location-${incomplete.id}` : `cab-setup-scope-scheme-${incomplete.id}`,
-        kind: 'required',
-      })
+    for (const item of setup.scopes) {
+      if (!item.scheme) scope.push({ fieldId: `cab-setup-scope-scheme-${item.id}`, kind: 'required' })
+      if (!item.locationId) scope.push({ fieldId: `cab-setup-scope-location-${item.id}`, kind: 'required' })
     }
   }
 
@@ -787,28 +821,41 @@ export function getCabSetupReviewSections(
   }
 
   const certificate: CabSetupFieldIssue[] = []
-  const invalidCert = setup.certificateBasics.find(
-    (record) =>
-      !isValidFieldKind(record.signatoryName, 'text') ||
-      !isValidFieldKind(record.signatoryTitle, 'text') ||
-      !isValidFieldKind(record.certificateNumberFormat, 'mixed'),
-  )
-  if (invalidCert) {
-    certificate.push({
-      fieldId: !isValidFieldKind(invalidCert.signatoryName, 'text')
-        ? `cab-setup-cert-signatory-name-${invalidCert.schemeId}`
-        : `cab-setup-cert-signatory-title-${invalidCert.schemeId}`,
-      kind: 'invalid',
-    })
-  } else {
-    const started = setup.certificateBasics.find((record) => isCertificateBasicStarted(record) && !isCertificateBasicComplete(record))
-    if (started) {
-      certificate.push({
-        fieldId: started.schemeId
-          ? `cab-setup-cert-signatory-name-${started.schemeId}`
-          : `cab-setup-cert-format-${started.schemeId}`,
-        kind: 'required',
-      })
+  const selectedSchemeIds = getSelectedCertificateSchemeIds(setup)
+  for (const schemeId of selectedSchemeIds) {
+    const record = setup.certificateBasics.find((item) => item.schemeId === schemeId) ?? {
+      ...createCertificateBasicRecord(),
+      schemeId,
+    }
+    if (!record.certificateNumberFormat.trim()) {
+      certificate.push({ fieldId: `cab-setup-cert-format-${schemeId}`, kind: 'required' })
+    } else if (
+      !record.certificateNumberFormat.includes('{SEQ}') ||
+      !isValidFieldKind(record.certificateNumberFormat, 'mixed')
+    ) {
+      certificate.push({ fieldId: `cab-setup-cert-format-${schemeId}`, kind: 'invalid' })
+    }
+    if (!record.certificateValidity) {
+      certificate.push({ fieldId: `cab-setup-cert-validity-${schemeId}`, kind: 'required' })
+    }
+    if (!record.certificateLanguage) {
+      certificate.push({ fieldId: `cab-setup-cert-language-${schemeId}`, kind: 'required' })
+    }
+    if (!record.certificateTemplate) {
+      certificate.push({ fieldId: `cab-setup-cert-template-${schemeId}`, kind: 'required' })
+    }
+    if (!record.signatoryName.trim()) {
+      certificate.push({ fieldId: `cab-setup-cert-signatory-name-${schemeId}`, kind: 'required' })
+    } else if (!isValidFieldKind(record.signatoryName, 'text')) {
+      certificate.push({ fieldId: `cab-setup-cert-signatory-name-${schemeId}`, kind: 'invalid' })
+    }
+    if (!record.signatoryTitle.trim()) {
+      certificate.push({ fieldId: `cab-setup-cert-signatory-title-${schemeId}`, kind: 'required' })
+    } else if (!isValidFieldKind(record.signatoryTitle, 'text')) {
+      certificate.push({ fieldId: `cab-setup-cert-signatory-title-${schemeId}`, kind: 'invalid' })
+    }
+    if (!record.signatoryImageUrl) {
+      certificate.push({ fieldId: `cab-setup-cert-signatory-image-${schemeId}`, kind: 'required' })
     }
   }
 

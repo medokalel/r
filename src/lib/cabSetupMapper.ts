@@ -16,6 +16,7 @@ import {
   DEFAULT_CERTIFICATE_VALIDITY,
   createRecordId,
   hydratePrimaryContactPhoneFields,
+  isValidPrimaryServiceMarket,
 } from '@/lib/cabSetupForm'
 import type { UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 
@@ -378,7 +379,7 @@ export function mapFormToCabSetupDraft(
     branches,
     logoUrl: form.logoUrl?.trim() || null,
     showLogoInEmailHeaders: form.includeLogoInEmails,
-    showLogoOnCertificates: form.displayLogoOnCertificates,
+    showLogoOnCertificates: setup.showCabLogo,
     primaryColor: nullIfInvalidHexColor(form.customColor),
     secondaryColor: null,
     accreditationStatus:
@@ -437,7 +438,10 @@ export function mapFormToCabSetupDraft(
 
 function mapAccreditationFromApi(record: ApiAccreditation): CabAccreditationRecord {
   const body = record.accreditationBody ?? ''
-  const isOther = body !== '' && !ACCREDITATION_BODY_OPTIONS.some((o) => o.value === body)
+  const isKnownBody = ACCREDITATION_BODY_OPTIONS.some(
+    (option) => option.value !== 'OTHER' && option.value === body,
+  )
+  const isOther = body !== '' && !isKnownBody
 
   return {
     id: record.id ?? createRecordId('acc'),
@@ -665,7 +669,7 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
     languages: cab.operatingLanguages.length > 0 ? cab.operatingLanguages : form.languages,
     logoUrl: cab.logoUrl ?? logoMark?.fileUrl ?? form.logoUrl,
     includeLogoInEmails: cab.showLogoInEmailHeaders,
-    displayLogoOnCertificates: cab.showLogoOnCertificates,
+    displayLogoOnCertificates: certificate.showCabLogo ?? cab.showLogoOnCertificates,
     customColor: cab.primaryColor ?? form.customColor,
     cabSetup: hydratePrimaryContactPhoneFields({
       ...form.cabSetup,
@@ -689,7 +693,12 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
       requireTechnicalReviewForExceptions:
         firstScheme?.requireTechnicalReviewForExceptions ??
         form.cabSetup.requireTechnicalReviewForExceptions,
-      primaryServiceMarket: cab.primaryServiceMarket ?? form.cabSetup.primaryServiceMarket,
+      primaryServiceMarket:
+        cab.primaryServiceMarket && isValidPrimaryServiceMarket(cab.primaryServiceMarket)
+          ? cab.primaryServiceMarket
+          : isValidPrimaryServiceMarket(form.cabSetup.primaryServiceMarket)
+            ? form.cabSetup.primaryServiceMarket
+            : '',
       schemeOwner: cab.schemeOwner ?? form.cabSetup.schemeOwner,
       services: cab.selectedServices.length > 0 ? cab.selectedServices : form.cabSetup.services,
       applyMarkOnlyToAccredited: cab.applyAccreditationMarkOnlyToAccreditedSchemes,
@@ -709,7 +718,7 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
         logoMark?.allowedDocumentUse ??
         form.cabSetup.allowedDocumentUse,
       certificateBasics: restoredCertificateBasics,
-      showCabLogo: certificate.showCabLogo ?? form.cabSetup.showCabLogo,
+      showCabLogo: certificate.showCabLogo ?? cab.showLogoOnCertificates ?? form.cabSetup.showCabLogo,
       showAccreditationMark: certificate.showAccreditationMark ?? form.cabSetup.showAccreditationMark,
       showQrCode: certificate.showQrCode ?? form.cabSetup.showQrCode,
     }),

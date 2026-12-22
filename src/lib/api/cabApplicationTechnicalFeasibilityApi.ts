@@ -24,6 +24,7 @@ export interface CabApplicationTechnicalFeasibility {
   requestedBy: { name: string; initials: string; role: string }
   documentCount: number
   assessmentDueDate: string
+ 
   assessments: FeasibilityAssessmentRow[]
   feasibleCount: number
   totalAssessments: number

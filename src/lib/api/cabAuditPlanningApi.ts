@@ -394,8 +394,8 @@ async function loadPlans(): Promise<AuditPlan[]> {
       fetchExecutionWorkspaces(),
     ])
     const plans = list.items.map((plan) => {
-      const workspace = workspaces[plan.id]
-      return planFromBackend(plan, { execution: executionFromWorkspace(workspace) ?? undefined }, planContext)
+      const workspaceExecution = executionFromWorkspace(workspaces[plan.id])
+      return planFromBackend(plan, workspaceExecution ? { execution: workspaceExecution } : {}, planContext)
     })
     cache = { path, at: Date.now(), plans }
     return plans

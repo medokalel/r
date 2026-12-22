@@ -257,7 +257,21 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
   const start = day(plan.startDate)
   const end = day(plan.endDate)
   const sent = Boolean(plan.sentToClientAt)
-  const base = mergedExtras.execution ?? context.buildExecution(leadAuditor)
+  const defaultExec = context.buildExecution(leadAuditor)
+  const savedExec = mergedExtras.execution
+  const base: AuditExecutionData = savedExec
+    ? {
+        ...defaultExec,
+        ...savedExec,
+        preparation: { ...defaultExec.preparation, ...savedExec.preparation },
+        openingMeeting: { ...defaultExec.openingMeeting, ...savedExec.openingMeeting },
+        checklists: savedExec.checklists ?? defaultExec.checklists,
+        timeSpent: savedExec.timeSpent ?? defaultExec.timeSpent,
+        teamReview: { ...defaultExec.teamReview, ...savedExec.teamReview },
+        closingMeeting: { ...defaultExec.closingMeeting, ...savedExec.closingMeeting },
+        report: { ...defaultExec.report, ...savedExec.report },
+      }
+    : defaultExec
   const serverObjection =
     plan.status === 'CLIENT_OBJECTED' && plan.clientObjection
       ? {

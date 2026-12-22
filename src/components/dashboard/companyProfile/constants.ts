@@ -1,4 +1,5 @@
 import type { OrgDocumentType } from '@/lib/api/organizationProfileApi'
+import { fileUploadLimits } from '@/lib/fileUpload'
 
 // Shared box style for the wizard's section cards (map, form, branches list,
 // official docs, etc). Padding narrows on small screens so the desktop p-8
@@ -77,6 +78,43 @@ export const LOGO_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg'
 
 export const DOC_MAX_BYTES = 10 * 1024 * 1024
 export const DOC_ACCEPT = '.pdf,.png,.jpg,.jpeg'
+
+/**
+ * Declared limits of the upload endpoints, per the API spec
+ * (/api-docs/swagger-ui-init.js). Each picker passes the one for its endpoint.
+ */
+/** POST /organizations/profile/documents/upload — PDF, PNG, JPG/JPEG, 10 MB. */
+export const DOC_UPLOAD_LIMITS = fileUploadLimits(DOC_ACCEPT, 10, [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+])
+
+/** POST /cab-clients/{clientId}/documents — PDF, PNG, JPEG, 10 MB. */
+export const CAB_CLIENT_DOC_UPLOAD_LIMITS = fileUploadLimits(
+  '.pdf,.png,.jpg,.jpeg',
+  10,
+  ['application/pdf', 'image/png', 'image/jpeg']
+)
+
+/** POST /organizations/profile/logo — PNG, JPG/JPEG, WEBP, SVG, 5 MB. */
+export const LOGO_UPLOAD_LIMITS = fileUploadLimits(LOGO_ACCEPT, 5, [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+])
+
+/**
+ * The CAB logo goes through POST /uploads/onboarding-asset (10 MB), but the
+ * field renders the file as an image, so only image types are offered here.
+ */
+export const CAB_LOGO_UPLOAD_LIMITS = fileUploadLimits('.png,.jpg,.jpeg,.webp,.svg', 10, [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+])
 
 export const DOC_TYPE_BY_KEY: Record<string, OrgDocumentType> = {
   nationalAddress: 'NATIONAL_ADDRESS_CERTIFICATE',

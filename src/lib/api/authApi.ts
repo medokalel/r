@@ -14,6 +14,7 @@ export interface LoginResponseData {
   token: string
   user: {
     id: string
+    fullName?: string | null
     email: string
     phone: string | null
     status: 'ACTIVE' | 'PENDING' | 'SUSPENDED'

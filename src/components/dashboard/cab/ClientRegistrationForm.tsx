@@ -8,7 +8,7 @@ import { MailIcon, PhoneIcon } from '@/components/icons'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useIpLocation } from '@/hooks/useIpLocation'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import { fetchGovernorateOptions, resolveGovernorateName, type GovernorateOption } from '@/lib/governorates'
 import { LEGAL_CAPACITY_OPTIONS } from '@/lib/api/clientRegistrationApi'
 import type { ClientRegistrationForm as ClientRegistrationFormData } from '@/lib/clientRegistrationForm'
 
@@ -55,14 +55,17 @@ export function ClientRegistrationForm({ form, onPatch, fieldProps }: ClientRegi
   }, [ipLocation, countries])
 
   useEffect(() => {
-    if (!ipLocation?.city || form.city || governorates.length === 0) return
+    if (!ipLocation?.city || form.city || !form.country || governorates.length === 0) return
     if (form.country !== ipLocation.countryCode) return
-    const match = governorates.find(
-      (g) => g.name.toLowerCase() === ipLocation.city?.toLowerCase(),
-    )
-    if (match) onPatch({ city: match.name })
+    let cancelled = false
+    resolveGovernorateName(form.country, ipLocation.city, governorates).then((matchedName) => {
+      if (!cancelled && matchedName) onPatch({ city: matchedName })
+    })
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ipLocation, governorates])
+  }, [ipLocation, governorates, form.country, form.city])
 
   useEffect(() => {
     let cancelled = false

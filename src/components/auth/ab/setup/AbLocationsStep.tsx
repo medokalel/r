@@ -15,7 +15,11 @@ import {
 } from '@/lib/api/abSetupApi'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { useIpLocation } from '@/hooks/useIpLocation'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import {
+  fetchGovernorateOptions,
+  resolveGovernorateMatch,
+  type GovernorateOption,
+} from '@/lib/governorates'
 import { getTimezoneForCountry, OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
 import { createAbOffice, type AbOfficeRecord } from '@/lib/abSetupForm'
 import type { AbSetupStepProps } from '@/components/auth/ab/setup/types'
@@ -174,17 +178,32 @@ export function AbLocationsStep({ form, onPatch, onPatchSetup }: AbSetupStepProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, countries])
 
-  // Once the IP-detected country's governorate list loads, try to match the
-  // IP's city by name — best effort only, never overrides a manual pick.
+  // Once the IP-detected country's governorate list loads, match the IP's city
+  // (including region suffixes & city->stateCode lookup) or normalize a saved city name.
   useEffect(() => {
-    if (!ipLocation?.city || form.city || governorates.length === 0) return
-    if (form.country !== ipLocation.countryCode) return
-    const match = governorates.find(
-      (governorate) => governorate.name.toLowerCase() === ipLocation.city?.toLowerCase()
-    )
-    if (match) onPatch({ city: match.id })
+    if (!form.country || governorates.length === 0) return
+    let cancelled = false
+
+    if (form.city) {
+      if (!governorates.some((g) => g.id === form.city)) {
+        resolveGovernorateMatch(form.country, form.city, governorates).then((matchedId) => {
+          if (!cancelled && matchedId && matchedId !== form.city) onPatch({ city: matchedId })
+        })
+      }
+      return () => {
+        cancelled = true
+      }
+    }
+
+    if (form.country !== ipLocation?.countryCode || !ipLocation?.city) return
+    resolveGovernorateMatch(form.country, ipLocation.city, governorates).then((matchedId) => {
+      if (!cancelled && matchedId) onPatch({ city: matchedId })
+    })
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ipLocation, governorates])
+  }, [ipLocation, governorates, form.country, form.city])
 
   const updateOffice = (id: string, fields: Partial<AbOfficeRecord>) => {
     onPatchSetup({

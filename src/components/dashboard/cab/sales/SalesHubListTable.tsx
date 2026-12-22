@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { AppIcon, EditIcon } from '@/components/icons'
 import {
   LEAD_STAGES,
@@ -25,6 +27,11 @@ export function SalesHubListTable({
   const { t, i18n } = useTranslation()
   const isAr = Boolean(i18n.language?.startsWith('ar'))
   const sar = t('cab.salesHub.currencySar', 'SAR')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
+  const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedLeads = leads.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   return (
     <section className="flex flex-col rounded-[16px] border border-[#ececec] bg-white py-5">
@@ -74,7 +81,7 @@ export function SalesHubListTable({
                 </td>
               </tr>
             ) : (
-              leads.map((lead, index) => {
+              paginatedLeads.map((lead, index) => {
                 const stageCfg =
                   LEAD_STAGES.find((s) => s.id === lead.stage) ?? LEAD_STAGES[0]
                 const isSelected = lead.id === selectedLeadId
@@ -186,6 +193,11 @@ export function SalesHubListTable({
           </tbody>
         </table>
       </div>
+      {totalPages > 1 && (
+        <div className="mt-4 px-5">
+          <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+        </div>
+      )}
     </section>
   )
 }

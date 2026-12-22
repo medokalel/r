@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button'
+import { AppIcon, AddCircleIcon } from '@/components/icons'
 import { deleteBranch } from '@/lib/api/organizationProfileApi'
 import { BranchCard } from './BranchCard'
 import { profileCardClassName } from './constants'
@@ -10,7 +12,12 @@ import { useProfileForm } from './ProfileFormContext'
 // At 1440px and below the branch cards get too narrow for two per page
 const COMPACT_SCREEN_QUERY = '(max-width: 1440px)'
 
-export function BranchesListCard() {
+interface BranchesListCardProps {
+  onAddBranch?: () => void
+  isAddingBranch?: boolean
+}
+
+export function BranchesListCard({ onAddBranch, isAddingBranch = false }: BranchesListCardProps = {}) {
   const { t, i18n } = useTranslation()
   const { branches, refreshBranches, setEditingBranch, notify, handleApiError } = useProfileForm()
   const [page, setPage] = useState(0)
@@ -49,32 +56,57 @@ export function BranchesListCard() {
 
   return (
     <div className={profileCardClassName}>
-      <CardHeader title={t('companyProfile.branchesCard.title')} />
-      <div className="overflow-hidden">
-        <div
-          className="flex transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(${currentPage * 100 * (isRtl ? 1 : -1)}%)` }}
-        >
-          {pages.map((pageBranches, i) => (
-            <div
-              key={i}
-              className={cn(
-                'grid w-full shrink-0 gap-4',
-                perPage === 2 && branches.length > 1 && 'grid-cols-2'
-              )}
-            >
-              {pageBranches.map((branch) => (
-                <BranchCard
-                  key={branch.id}
-                  branch={branch}
-                  onDelete={onDeleteBranch}
-                  onEdit={setEditingBranch}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CardHeader title={t('companyProfile.branchesCard.title')} />
+        {onAddBranch && !isAddingBranch && (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={onAddBranch}
+            icon={<AppIcon icon={AddCircleIcon} size={18} />}
+          >
+            {t('companyProfile.branchesCard.addButton', 'Add Branch')}
+          </Button>
+        )}
       </div>
+
+      {branches.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed border-[#dcdcdc] bg-[#f9fafc] px-4 py-8 text-center">
+          <p className="text-[14px] text-neutral-500">
+            {t(
+              'companyProfile.branchesCard.emptyPrompt',
+              'No branches added yet. Click “Add Branch” to add your first branch.',
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-hidden">
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(${currentPage * 100 * (isRtl ? 1 : -1)}%)` }}
+          >
+            {pages.map((pageBranches, i) => (
+              <div
+                key={i}
+                className={cn(
+                  'grid w-full shrink-0 gap-4',
+                  perPage === 2 && branches.length > 1 && 'grid-cols-2'
+                )}
+              >
+                {pageBranches.map((branch) => (
+                  <BranchCard
+                    key={branch.id}
+                    branch={branch}
+                    onDelete={onDeleteBranch}
+                    onEdit={setEditingBranch}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {showCarousel && (
         <div className="flex items-center justify-between">
           <button

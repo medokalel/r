@@ -61,6 +61,6 @@ export async function sendFeedback(applicationId: string, side: FeedbackSide, te
   await authorizedRequest(path, { method: 'POST', body: JSON.stringify(side === 'cab' ? { content, isInternal: false } : { content }) })
 }
 
-/** Client: send a rejected application back to DRAFT so it can be corrected and submitted again. */
+/** Client: copy a rejected application into a new DRAFT to correct and submit again; the rejected one stays as the record. Resolves to the new application. */
 export const reopenApplication = (applicationId: string) =>
-  authorizedRequest(`/certification-applications/${encodeURIComponent(applicationId)}/reopen`, { method: 'POST' })
+  authorizedRequest<{ data: { id: string } }>(`/certification-applications/${encodeURIComponent(applicationId)}/reopen`, { method: 'POST' })

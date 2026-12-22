@@ -476,6 +476,8 @@ const APP_EXTRAS_STORAGE_PREFIX = 'icasco_app_extras_v1:'
 
 interface ApplicationLocalExtras {
   targetCabName?: string
+  systemLanguages?: string[]
+  /** Legacy comma-separated value from older saved drafts. */
   systemLanguage?: string
   previousGrants?: ApplicationFormValues['previousGrants']
   otherSystemSelected?: boolean
@@ -499,6 +501,7 @@ export function saveApplicationLocalExtras(
   try {
     const extras: ApplicationLocalExtras = {
       targetCabName: form.targetCabName || undefined,
+      systemLanguages: form.systemLanguages.length ? form.systemLanguages : undefined,
       previousGrants: form.previousGrants || undefined,
       otherSystemSelected: form.otherSystemSelected || undefined,
       otherSpecification: form.otherSpecification || undefined,
@@ -516,6 +519,7 @@ export function saveApplicationLocalExtras(
         consultancyMonths: form.consultancyMonths,
         qualificationRate: form.qualificationRate,
         recommendationRate: form.recommendationRate,
+        systemLanguages: form.systemLanguages,
         easyAccess: form.easyAccess,
         safetyProcedures: form.safetyProcedures,
         usesSubcontractors: form.usesSubcontractors,
@@ -573,6 +577,11 @@ export function applyApplicationLocalExtras(
           }
         : {}),
       targetCabName: parsed.targetCabName || form.targetCabName,
+      systemLanguages: parsed.systemLanguages?.length
+        ? parsed.systemLanguages
+        : parsed.systemLanguage
+          ? parsed.systemLanguage.split(',').map((code) => code.trim()).filter(Boolean)
+          : form.systemLanguages,
       previousGrants: parsed.previousGrants || form.previousGrants,
       otherSystemSelected:
         parsed.otherSystemSelected ?? (Boolean(form.otherSpecification) || form.otherSystemSelected),

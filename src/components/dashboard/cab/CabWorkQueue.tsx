@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import type { WorkQueueItem, WorkQueuePriority } from '@/lib/api/cabDashboardApi'
 import { cn } from '@/lib/utils'
 
@@ -13,8 +15,18 @@ interface CabWorkQueueProps {
   onViewAll?: () => void
 }
 
+const PAGE_SIZE = 5
+
 export function CabWorkQueue({ items, onViewAll }: CabWorkQueueProps) {
   const { t, i18n } = useTranslation()
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   const formatDate = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { month: 'short', day: '2-digit', year: 'numeric' }).format(
@@ -40,7 +52,7 @@ export function CabWorkQueue({ items, onViewAll }: CabWorkQueueProps) {
       </div>
 
       <ul className="flex flex-col divide-y divide-[#f0f0f0]">
-        {items.map((item) => (
+        {paginatedItems.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold text-neutral-900">
@@ -62,6 +74,12 @@ export function CabWorkQueue({ items, onViewAll }: CabWorkQueueProps) {
           </li>
         ))}
       </ul>
+
+      {totalPages > 1 && (
+        <div className="mt-4">
+          <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+        </div>
+      )}
 
       {onViewAll && (
         <button

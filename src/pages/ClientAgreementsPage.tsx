@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { AppIcon, DocumentFileIcon } from '@/components/icons'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Button } from '@/components/ui/Button'
@@ -32,6 +33,11 @@ export function ClientAgreementsPage() {
   const navigate = useNavigate()
   const [items, setItems] = useState<CertificationAgreement[] | null>(null)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 6
+  const totalPages = Math.max(1, Math.ceil((items?.length ?? 0) / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedItems = items ? items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE) : []
 
   useEffect(() => {
     let active = true
@@ -84,8 +90,9 @@ export function ClientAgreementsPage() {
         )}
 
         {items && items.length > 0 && (
+          <>
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-            {items.map((agreement) => {
+            {paginatedItems.map((agreement) => {
               const keys = STATUS_KEYS[agreement.status]
               const needsSignature = agreement.status === 'sent'
               return (
@@ -141,6 +148,10 @@ export function ClientAgreementsPage() {
               )
             })}
           </div>
+          {totalPages > 1 && (
+            <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+          )}
+          </>
         )}
       </div>
     </AppLayout>

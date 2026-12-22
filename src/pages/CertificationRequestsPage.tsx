@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { ErrorState } from '@/components/ui'
 import { RequestCardsSkeleton } from '@/components/dashboard/entityData/ApplicationLoadingSkeleton'
@@ -291,6 +292,11 @@ export function CertificationRequestsPage() {
   const [hasError, setHasError] = useState(false)
   const [isRateLimited, setIsRateLimited] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 8
+  const totalPages = Math.max(1, Math.ceil(requests.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedRequests = requests.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   useEffect(() => {
     let cancelled = false
@@ -413,24 +419,29 @@ export function CertificationRequestsPage() {
                 {t('certificationRequests.empty')}
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                {requests.map((request) => (
-                  <RequestCard
-                    key={request.id}
-                    request={request}
-                    onFollowUp={() =>
-                      navigate(certificationRequestFormPath(request.id, 'feedback'))
-                    }
-                    onOrderStatus={() =>
-                      navigate(certificationRequestFormPath(request.id, 'status'))
-                    }
-                    onViewQuotation={
-                      request.quotationId
-                        ? () => navigate(clientQuotationPath(request.quotationId as string))
-                        : undefined
-                    }
-                  />
-                ))}
+              <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                  {paginatedRequests.map((request) => (
+                    <RequestCard
+                      key={request.id}
+                      request={request}
+                      onFollowUp={() =>
+                        navigate(certificationRequestFormPath(request.id, 'feedback'))
+                      }
+                      onOrderStatus={() =>
+                        navigate(certificationRequestFormPath(request.id, 'status'))
+                      }
+                      onViewQuotation={
+                        request.quotationId
+                          ? () => navigate(clientQuotationPath(request.quotationId as string))
+                          : undefined
+                      }
+                    />
+                  ))}
+                </div>
+                {totalPages > 1 && (
+                  <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+                )}
               </div>
             )}
           </DashboardTourStep>

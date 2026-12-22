@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { DashboardActivityTimeline } from '@/components/dashboard/DashboardActivities'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { AppIcon, CorrespondenceSentIcon } from '@/components/icons'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { getDashboardActivities } from '@/lib/api/dashboardApi'
@@ -13,6 +14,11 @@ export function DashboardActivitiesPage() {
   const { t } = useTranslation()
   const [activities, setActivities] = useState<DashboardActivity[]>([])
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
+  const totalPages = Math.max(1, Math.ceil(activities.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedActivities = activities.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   useEffect(() => {
     let cancelled = false
@@ -41,8 +47,11 @@ export function DashboardActivitiesPage() {
             <AppIcon icon={CorrespondenceSentIcon} size={32} className="text-primary" />
             <h2 className="text-[22px] font-semibold text-neutral-900">{t('clientActivities.pageTitle')}</h2>
           </div>
-          <div className="flex flex-col p-[24px]">
-            <DashboardActivityTimeline activities={activities} loading={loading} />
+          <div className="flex flex-col gap-5 p-[24px]">
+            <DashboardActivityTimeline activities={paginatedActivities} loading={loading} />
+            {!loading && totalPages > 1 && (
+              <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+            )}
           </div>
         </div>
       </div>

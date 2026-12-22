@@ -183,6 +183,7 @@ export function CabSchemesServicesStep({ form, onPatchSetup }: CabSetupStepProps
         <SearchableSelect
           id="cab-setup-service-market"
           label={t('cab.setup.schemes.primaryMarket')}
+          required
           value={primaryServiceMarket}
           onChange={(value) => onPatchSetup({ primaryServiceMarket: value })}
           options={marketOptions}

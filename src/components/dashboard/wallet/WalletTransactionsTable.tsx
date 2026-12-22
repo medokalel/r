@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, ExcelFileIcon, PdfFileIcon, SearchIcon } from '@/components/icons'
 import { TableFilterSelect } from '@/components/dashboard/TableFilterSelect'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { DatePicker, parseDisplayDate } from '@/components/ui/DatePicker'
 import {
   downloadExcelCsv,
@@ -93,6 +94,8 @@ export function WalletTransactionsTable({ transactions }: WalletTransactionsTabl
   const [statusFilter, setStatusFilter] = useState('all')
   const [amountOperator, setAmountOperator] = useState<AmountFilterOperator>('all')
   const [amountValue, setAmountValue] = useState('')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
 
   const filtered = useMemo(() => {
     return transactions.filter((tx) => {
@@ -152,7 +155,14 @@ export function WalletTransactionsTable({ transactions }: WalletTransactionsTabl
     { label: t('wallet.transactions.columns.status'), value: statusLabel(tx.status) },
   ]
 
-  const handleSearch = () => setAppliedQuery(query)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const handleSearch = () => {
+    setPage(1)
+    setAppliedQuery(query)
+  }
 
   const transactionFilterControlClass =
     'rounded-[var(--radius-sm)] border border-neutral-200 bg-white px-4 py-2.5 text-[14px] text-neutral-700 outline-none focus:border-primary'
@@ -319,9 +329,9 @@ export function WalletTransactionsTable({ transactions }: WalletTransactionsTabl
                 </td>
               </tr>
             ) : (
-              filtered.map((tx, index) => (
+              paginated.map((tx, index) => (
                 <tr key={tx.id} className={cn(index % 2 === 1 && 'bg-[#f9fafc]')}>
-                  <td className="px-4 py-4 text-[14px] text-neutral-700">{index + 1}</td>
+                  <td className="px-4 py-4 text-[14px] text-neutral-700">{(safePage - 1) * PAGE_SIZE + index + 1}</td>
                   <td className="px-4 py-4 text-[14px] text-neutral-700" dir="ltr">
                     {tx.transactionNumber}
                   </td>
@@ -384,6 +394,11 @@ export function WalletTransactionsTable({ transactions }: WalletTransactionsTabl
           </tbody>
         </table>
       </div>
+      {totalPages > 1 && (
+        <div className="mt-4 px-5">
+          <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+        </div>
+      )}
     </section>
   )
 }

@@ -495,8 +495,8 @@ export function EntityDataFeedbackStep({ hideEdit = false }: { hideEdit?: boolea
           <Button type="button" variant="primary" disabled={reopening} onClick={async () => {
             setReopening(true)
             try {
-              await reopenApplication(applicationId)
-              window.location.assign(`${ROUTES.certificationRequestNew}?id=${applicationId}`)
+              const copy = await reopenApplication(applicationId)
+              window.location.assign(`${ROUTES.certificationRequestNew}?id=${copy.data.id}`)
             } catch {
               setReopening(false)
             }

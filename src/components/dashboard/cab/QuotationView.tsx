@@ -426,7 +426,13 @@ export function QuotationView({
       )}
 
       {(quotation.status !== 'CREATED' || version > 1) && quotation.status !== 'CANCELLED' && (
-        <QuotationComments key={quotation.id} scope="cab" quotationId={quotation.id} canPost />
+        <QuotationComments
+          key={quotation.id}
+          scope="cab"
+          quotationId={quotation.id}
+          canPost
+          cabName={quotation.cabName}
+        />
       )}
 
       <section className="overflow-hidden rounded-[16px] border border-[#ececec] bg-white">

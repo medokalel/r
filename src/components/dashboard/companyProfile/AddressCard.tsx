@@ -5,7 +5,7 @@ import { CountrySelectField } from '@/components/dashboard/CountrySelectField'
 import { FormField, TextField } from '@/components/ui'
 import { useFieldValidation } from '@/hooks/useFieldValidation'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import { fetchGovernorateOptions, resolveGovernorateName, type GovernorateOption } from '@/lib/governorates'
 import type { CountryCode } from '@/lib/countries'
 import { GoogleMapUrlField } from './GoogleMapUrlField'
 import { profileCardClassName } from './constants'
@@ -57,10 +57,25 @@ export function AddressCard({ onGoogleMapUrlChange }: AddressCardProps) {
     update('city', '')
   }
 
-  const cityOptions = useMemo(() => {
-    const names = governorates.map((governorate) => governorate.name)
-    return form.city && !names.includes(form.city) ? [form.city, ...names] : names
-  }, [governorates, form.city])
+  // Normalize sub-district names (e.g. "Akdeniz") to their official province/region ("Mersin")
+  useEffect(() => {
+    if (!form.country || !form.city || governorates.length === 0) return
+    if (governorates.some((g) => g.name === form.city)) return
+    let cancelled = false
+    resolveGovernorateName(form.country, form.city, governorates).then((matchedName) => {
+      if (!cancelled && matchedName && matchedName !== form.city) {
+        update('city', matchedName)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [form.country, form.city, governorates, update])
+
+  const cityOptions = useMemo(
+    () => governorates.map((governorate) => governorate.name),
+    [governorates],
+  )
 
   return (
     <div className={profileCardClassName}>

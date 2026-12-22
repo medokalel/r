@@ -299,7 +299,7 @@ runInNewContext(compile(read('src/lib/api/clientCertificatesPreviewMock.ts')), {
   require: () => ({}),
 })
 
-test('the preview mock is off by default and covers every client-facing status', async () => {
+test('the preview mock is off by default and covers every client-facing status when called', async () => {
   assert.equal(preview.USE_CLIENT_CERTIFICATES_PREVIEW, false)
   const rows = Array.from(await preview.buildPreviewClientCertificates())
   const numbers = (status) => rows.filter((row) => row.status === status).map((row) => row.certificateNumber)

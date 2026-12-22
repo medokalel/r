@@ -9,6 +9,7 @@ import {
   UserIcon,
   UsersIcon,
 } from '@/components/icons'
+import { useSectorLabel } from './CompanySummaryBanner'
 import { LocationPicker } from '@/components/maps/LocationPicker'
 import { cn } from '@/lib/utils'
 import type { OrgBranch } from '@/lib/api/organizationProfileApi'
@@ -21,6 +22,7 @@ interface BranchCardProps {
 
 export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
   const { t } = useTranslation()
+  const sectorLabel = useSectorLabel()
   const isPermanent = branch.branchType !== 'TEMPORARY'
   const sectors = branch.industry ? branch.industry.split(', ').filter(Boolean) : []
   const phone = `${branch.phoneCountryCode ?? ''}${branch.phoneNumber ?? ''}`
@@ -115,7 +117,7 @@ export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
       <div className="flex flex-wrap items-center gap-2">
         {sectors.map((s) => (
           <span key={s} className="rounded-[8px] bg-[#f3f6fd] px-2 py-1 text-[12px] font-light text-primary">
-            {s}
+            {sectorLabel(s)}
           </span>
         ))}
       </div>

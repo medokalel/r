@@ -9,7 +9,7 @@ import {
 // A non-breaking space keeps the marker glued to the label's last word —
 // a plain space lets the browser wrap "*" onto its own line in narrow columns.
 export function RequiredMark() {
-  return <span className="text-error-500">{' *'}</span>
+  return <span className="text-error-600">{' *'}</span>
 }
 
 interface FormLabelProps {

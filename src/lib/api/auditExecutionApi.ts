@@ -204,10 +204,21 @@ export const issueReportOnServer = (id: string) => report(id, '/issue')
  * update is refused once the client has approved it. A failed save throws, so the caller can say so.
  */
 export async function saveExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
-  await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
-    method: 'PUT',
-    body: JSON.stringify({ data: execution }),
-  })
+  try {
+    await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: execution }),
+    })
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) {
+      await authorizedRequest(`/cab/audit-plans/${encodeURIComponent(planId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ executionSharedData: { execution } }),
+      })
+      return
+    }
+    throw error
+  }
 }
 
 /**

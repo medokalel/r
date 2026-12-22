@@ -14,7 +14,12 @@ import { useProfileForm } from './ProfileFormContext'
 import { EMPTY_BRANCH_FORM, type BranchFormValues } from './types'
 import { branchRules, isBranchFormComplete } from './validation'
 
-export function AddBranchForm() {
+interface AddBranchFormProps {
+  onSaved?: () => void
+  onCancel?: () => void
+}
+
+export function AddBranchForm({ onSaved, onCancel }: AddBranchFormProps = {}) {
   const { t } = useTranslation()
   const ipLocation = useIpLocation()
   const { form: profileForm, refreshBranches, notify, handleApiError } = useProfileForm()
@@ -71,6 +76,7 @@ export function AddBranchForm() {
       await refreshBranches()
       setForm(EMPTY_BRANCH_FORM)
       notify({ type: 'success', message: t('companyProfile.messages.branchSaved') })
+      onSaved?.()
     } catch (error) {
       handleApiError(error)
     } finally {
@@ -90,15 +96,29 @@ export function AddBranchForm() {
       <div className="flex flex-col gap-5">
         <BranchFormFields form={form} set={set} countryCode={countryCode} />
 
-        <Button
-          variant="primary"
-          size="lg"
-          className="w-full"
-          onClick={onSave}
-          disabled={saving}
-        >
-          {saving ? t('common.loading') : t('companyProfile.addBranch.saveButton')}
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {onCancel && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="w-full sm:w-auto sm:min-w-[140px]"
+              onClick={onCancel}
+              disabled={saving}
+            >
+              {t('companyProfile.addBranch.cancelButton', 'Cancel')}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full flex-1"
+            onClick={onSave}
+            disabled={saving}
+          >
+            {saving ? t('common.loading') : t('companyProfile.addBranch.saveButton')}
+          </Button>
+        </div>
       </div>
     </div>
   )

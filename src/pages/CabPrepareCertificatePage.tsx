@@ -38,6 +38,7 @@ import {
   type IssueCertificatePayload,
   type LocalizedText,
 } from '@/lib/api/cabCertificatesApi'
+import { getCabProfile, type CabProfile } from '@/lib/api/cabApi'
 import { CERTIFICATE_STATUS_LABEL_KEYS } from '@/lib/certificateStatus'
 import {
   CERTIFICATE_LANGUAGES,
@@ -122,17 +123,87 @@ function LoadingSkeleton() {
   )
 }
 
+function applyCabProfileDisplayDefaults(
+  preparation: CertificatePreparation,
+  cab: CabProfile | null,
+): { preparation: CertificatePreparation; initialShowCabLogo: boolean } {
+  const settings = cab?.certificateSettings
+  const initialShowCabLogo = settings?.showCabLogo ?? cab?.showLogoOnCertificates ?? true
+
+  if (!cab || preparation.status !== 'DRAFT') {
+    return { preparation, initialShowCabLogo }
+  }
+
+  const showAccreditationMark = settings?.showAccreditationMark ?? true
+  const showQrCode = settings?.showQrCode ?? preparation.defaults.includeQrCode
+  const todayIso = new Date().toISOString().slice(0, 10)
+  const isCabAccredited =
+    (cab.accreditationStatus ?? '').toUpperCase() !== 'UNACCREDITED' &&
+    (cab.accreditations.length === 0 ||
+      cab.accreditations.some((acc) => {
+        const status = (acc.status ?? 'ACTIVE').toUpperCase()
+        if (status !== 'ACTIVE') return false
+        if (cab.blockMarkUseAfterExpiry && acc.expiryDate && acc.expiryDate.slice(0, 10) < todayIso) {
+          return false
+        }
+        return true
+      }))
+
+  const markTypeById = new Map(
+    cab.marks
+      .filter((m): m is typeof m & { id: string } => Boolean(m.id))
+      .map((m) => [m.id, m]),
+  )
+
+  const filteredMarkIds = preparation.defaults.markIds.filter((id) => {
+    const meta = markTypeById.get(id)
+    if (!meta) return true
+    if (meta.markType === 'CAB_LOGO' && !initialShowCabLogo) return false
+    if (meta.markType === 'ACCREDITATION_MARK') {
+      if (!showAccreditationMark || !isCabAccredited) return false
+      if (cab.blockMarkUseAfterExpiry && meta.validUntil && meta.validUntil.slice(0, 10) < todayIso) {
+        return false
+      }
+    }
+    return true
+  })
+
+  const rawLang = settings?.certificateLanguage?.trim().toLowerCase()
+  const resolvedLanguage: CertificateLanguage =
+    rawLang === 'ar' || rawLang === 'arabic'
+      ? 'ar'
+      : rawLang === 'en' || rawLang === 'english'
+        ? 'en'
+        : preparation.defaults.language
+
+  return {
+    initialShowCabLogo,
+    preparation: {
+      ...preparation,
+      defaults: {
+        ...preparation.defaults,
+        language: resolvedLanguage,
+        includeQrCode: showQrCode,
+        markIds: filteredMarkIds,
+      },
+    },
+  }
+}
+
 function PrepareCertificateWorkspace({
   preparation,
+  initialShowCabLogo = true,
   tourSteps,
 }: {
   preparation: CertificatePreparation
+  initialShowCabLogo?: boolean
   tourSteps: ReturnType<typeof usePrepareCertificateTourSteps>
 }) {
   const { t, i18n } = useTranslation()
   const { application, decision, options } = preparation
 
   const [form, setForm] = useState<CertificatePreparationForm>(() => buildInitialCertificateForm(preparation))
+  const [showCabLogo, setShowCabLogo] = useState(initialShowCabLogo)
   const [edits, setEdits] = useState(() => buildInitialEdits(preparation))
   const { content, issuer } = edits
   // Until the user edits the expiry date themselves, it keeps following the effective date.
@@ -250,6 +321,7 @@ function PrepareCertificateWorkspace({
     validUntil: form.expiryDate,
     surveillanceDates: getSurveillanceDates(form.effectiveDate),
     includeQrCode: form.includeQrCode,
+    showCabLogo,
     signatory: {
       title: signatory ? inCertificateLanguage(edits.signatoryTitle) : '',
       signatureUrl: edits.signature.startsWith('data:image/') ? edits.signature : signatory?.signatureUrl || null,
@@ -510,8 +582,16 @@ function PrepareCertificateWorkspace({
                       </Button>
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                      <FormLabel variant="compact">{t('cab.certificatePrepare.fields.verificationQr')}</FormLabel>
+                    <div className="flex flex-col gap-2.5">
+                      <FormLabel variant="compact">{t('cab.setup.certificate.displayRules', 'Certificate display')}</FormLabel>
+                      <label className="flex cursor-pointer items-center gap-3">
+                        <Checkbox
+                          checked={showCabLogo}
+                          disabled={readOnly}
+                          onChange={() => setShowCabLogo((prev) => !prev)}
+                        />
+                        <span className="text-[14px] text-neutral-900">{t('cab.setup.certificate.showCabLogo', 'Show CAB logo')}</span>
+                      </label>
                       <label className="flex cursor-pointer items-center gap-3">
                         <Checkbox
                           checked={form.includeQrCode}
@@ -596,6 +676,7 @@ interface LoadResult {
   requestKey: string
   status: Exclude<LoadState, 'loading'>
   preparation: CertificatePreparation | null
+  initialShowCabLogo: boolean
 }
 
 export function CabPrepareCertificatePage() {
@@ -610,15 +691,30 @@ export function CabPrepareCertificatePage() {
   const requestKey = `${certificateId}:${reloadCount}`
   const state: LoadState = result?.requestKey === requestKey ? result.status : 'loading'
   const preparation = result?.requestKey === requestKey ? result.preparation : null
+  const initialShowCabLogo = result?.requestKey === requestKey ? result.initialShowCabLogo : true
 
   useEffect(() => {
     let cancelled = false
-    getCertificatePreparation(certificateId)
-      .then((data) => {
-        if (!cancelled) setResult({ requestKey, status: data ? 'ready' : 'notFound', preparation: data })
+    Promise.all([
+      getCertificatePreparation(certificateId),
+      getCabProfile().then((res) => res.cab).catch(() => null),
+    ])
+      .then(([data, cabProfile]) => {
+        if (cancelled) return
+        if (!data) {
+          setResult({ requestKey, status: 'notFound', preparation: null, initialShowCabLogo: true })
+          return
+        }
+        const applied = applyCabProfileDisplayDefaults(data, cabProfile)
+        setResult({
+          requestKey,
+          status: 'ready',
+          preparation: applied.preparation,
+          initialShowCabLogo: applied.initialShowCabLogo,
+        })
       })
       .catch(() => {
-        if (!cancelled) setResult({ requestKey, status: 'error', preparation: null })
+        if (!cancelled) setResult({ requestKey, status: 'error', preparation: null, initialShowCabLogo: true })
       })
     return () => {
       cancelled = true
@@ -667,6 +763,7 @@ export function CabPrepareCertificatePage() {
           <PrepareCertificateWorkspace
             key={preparation.certificateId}
             preparation={preparation}
+            initialShowCabLogo={initialShowCabLogo}
             tourSteps={tourSteps}
           />
         )}

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import type { DashboardTask, DashboardTaskStatus } from '@/lib/api/dashboardApi'
 import { cn } from '@/lib/utils'
 
@@ -14,9 +16,12 @@ const procedureLabelKeys: Record<DashboardTask['taskType'], string> = {
   feeCollection: 'dashboard.tasks.viewRequest',
 }
 
+const DEFAULT_PAGE_SIZE = 5
+
 interface DashboardTasksTableProps {
   tasks: DashboardTask[]
   loading: boolean
+  pageSize?: number
   onViewAll?: () => void
   onProcedureClick?: (task: DashboardTask) => void
 }
@@ -24,10 +29,19 @@ interface DashboardTasksTableProps {
 export function DashboardTasksTable({
   tasks,
   loading,
+  pageSize = DEFAULT_PAGE_SIZE,
   onViewAll,
   onProcedureClick,
 }: DashboardTasksTableProps) {
   const { t } = useTranslation()
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(tasks.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const paginatedTasks = tasks.slice((safePage - 1) * pageSize, safePage * pageSize)
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <div className="flex flex-1 flex-col rounded-[16px] border border-[#ececec] bg-white py-5">
@@ -79,7 +93,7 @@ export function DashboardTasksTable({
                 </td>
               </tr>
             ) : (
-              tasks.map((task, index) => (
+              paginatedTasks.map((task, index) => (
                 <tr
                   key={task.id}
                   className={cn(index % 2 === 1 && 'bg-[#f9fafc]')}
@@ -129,7 +143,7 @@ export function DashboardTasksTable({
           <p className="py-6 text-center text-neutral-500">—</p>
         ) : (
           <div className="flex flex-col gap-3">
-            {tasks.map((task) => (
+            {paginatedTasks.map((task) => (
               <div key={task.id} className="rounded-[12px] border border-[#ececec] bg-white p-4">
                 <p className="text-[15px] font-medium text-neutral-900">{task.applicantName}</p>
                 <p className="text-[13px] text-neutral-500">
@@ -162,6 +176,18 @@ export function DashboardTasksTable({
           </div>
         )}
       </div>
+
+      {!loading && totalPages > 1 && (
+        <div className="mt-4 px-5">
+          <TablePagination
+            page={safePage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            previousLabel={t('dashboard.tasks.previous', 'Previous')}
+            nextLabel={t('dashboard.tasks.next', 'Next')}
+          />
+        </div>
+      )}
     </div>
   )
 }

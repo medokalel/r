@@ -16,16 +16,23 @@ function humanizeSectorFallback(raw: string): string {
     .replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
 }
 
-export function CompanySummaryBanner({ incompleteKey = 'incompleteBranches' }: { incompleteKey?: string }) {
+/** Turns a stored sector code (e.g. FOOD_AND_BEVERAGE) into its translated label. */
+export function useSectorLabel(): (raw: string) => string {
   const { t } = useTranslation()
-  const { form } = useProfileForm()
-  const localizedOptions = getLocalizedSectorOptions(t)
   const sectorLabelMap = new Map<string, string>()
-  for (const opt of localizedOptions) {
+  for (const opt of getLocalizedSectorOptions(t)) {
     sectorLabelMap.set(opt.value, opt.label)
     sectorLabelMap.set(normalizeSectorKey(opt.value), opt.label)
     sectorLabelMap.set(normalizeSectorKey(opt.label), opt.label)
   }
+  return (raw) =>
+    sectorLabelMap.get(raw) ?? sectorLabelMap.get(normalizeSectorKey(raw)) ?? humanizeSectorFallback(raw)
+}
+
+export function CompanySummaryBanner({ incompleteKey = 'incompleteBranches' }: { incompleteKey?: string }) {
+  const { t } = useTranslation()
+  const { form } = useProfileForm()
+  const sectorLabel = useSectorLabel()
 
   return (
     <div className="flex items-center gap-4 rounded-[12px] border border-[#ececec] bg-white p-5">
@@ -53,9 +60,7 @@ export function CompanySummaryBanner({ incompleteKey = 'incompleteBranches' }: {
               key={s}
               className="rounded-[8px] bg-[#f3f6fd] px-3 py-1 text-[14px] font-light text-primary"
             >
-              {sectorLabelMap.get(s) ??
-                sectorLabelMap.get(normalizeSectorKey(s)) ??
-                humanizeSectorFallback(s)}
+              {sectorLabel(s)}
             </span>
           ))}
         </div>

@@ -46,6 +46,7 @@ const MISSING_FIELD_LABEL_KEYS: Record<AccreditationRecordMissingField, string> 
   body: 'cab.setup.accreditationRecords.body',
   bodyOther: 'cab.setup.accreditationRecords.bodyOther',
   standard: 'cab.setup.accreditationRecords.standard',
+  status: 'cab.setup.accreditationRecords.status',
   applicationReference: 'cab.setup.accreditationRecords.applicationReference',
   number: 'cab.setup.accreditationRecords.number',
   issueDate: 'cab.setup.accreditationRecords.issueDate',
@@ -67,7 +68,7 @@ function RecordDateField({
   onChange: (isoDate: string) => void
 }) {
   return (
-    <div className="space-y-2">
+    <div id={id} className="space-y-2">
       <FormLabel htmlFor={id} required={required}>
         {label}
       </FormLabel>
@@ -95,6 +96,17 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
       accreditationRecords: ensureAccreditationRecords(accreditationRecordCount, [], defaultRecordStatus),
     })
   }, [records.length, accreditationRecordCount, setup, onPatchSetup, defaultRecordStatus])
+
+  useEffect(() => {
+    const onFocusField = (event: Event) => {
+      const fieldId = (event as CustomEvent<{ fieldId?: string }>).detail?.fieldId
+      if (!fieldId || !fieldId.startsWith('cab-setup-acc-')) return
+      const idx = records.findIndex((record) => fieldId.endsWith(`-${record.id}`))
+      if (idx >= 0) setActiveIndex(idx)
+    }
+    window.addEventListener('cab:focus-field', onFocusField)
+    return () => window.removeEventListener('cab:focus-field', onFocusField)
+  }, [records])
 
   const standardOptions = useMemo(
     () => getAccreditationStandardOptions(form.cabSetup.activities),

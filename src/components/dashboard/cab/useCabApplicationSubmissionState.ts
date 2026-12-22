@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useIpLocation } from '@/hooks/useIpLocation'
+import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { ApiError } from '@/lib/api/client'
-import { clearAuthSession } from '@/lib/authStorage'
+import { clearAuthSession, getAuthSession } from '@/lib/authStorage'
+import { getCabProfile } from '@/lib/api/cabApi'
 import {
   getUserErrorMessage,
   isNetworkError,
@@ -31,10 +34,13 @@ import {
 } from '@/components/dashboard/entityData/applicationFieldErrors'
 import { fillApplicationForm } from '@/components/dashboard/entityData/applicationSampleFill'
 import {
+  applyApplicationLocalExtras,
+  clearApplicationLocalExtras,
   formValuesFromApplication,
   payloadFromForm,
   prefillFromOrganization,
   profilePayloadFromForm,
+  saveApplicationLocalExtras,
 } from '@/components/dashboard/entityData/applicationMappers'
 import type { ApplicationFormContextValue } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
@@ -77,12 +83,24 @@ export function useCabApplicationSubmissionState() {
   const orgProfileRef = useRef<OrganizationProfileData | null>(null)
   const nextBranchIdRef = useRef(2)
   const pendingOrgBranchSavesRef = useRef<Map<number, Promise<void>>>(new Map())
+  const ipLocation = useIpLocation()
+  const ipDefaultsBlockedRef = useRef(false)
+  const mobileCodeTouchedRef = useRef(false)
 
   const update = useCallback(
     <K extends keyof ApplicationFormValues>(key: K, value: ApplicationFormValues[K]) => {
-      setForm((previous) => ({ ...previous, [key]: value }))
+      if (key === 'mobileCountryCode') mobileCodeTouchedRef.current = true
+      setForm((previous) => {
+        const next = { ...previous, [key]: value }
+        if (clientId || applicationId) {
+          saveApplicationLocalExtras(applicationId ?? `draft:cab:${clientId}`, next, {
+            includeDraftSnapshot: true,
+          })
+        }
+        return next
+      })
     },
-    [],
+    [applicationId, clientId],
   )
 
   const notify = useCallback((value: ApplicationNotification) => setNotification(value), [])
@@ -159,7 +177,10 @@ export function useCabApplicationSubmissionState() {
           setForm(nextForm)
         } else {
           setForm((previous) => {
-            const prefills = prefillFromOrganization(previous, profile)
+            const prefills = applyApplicationLocalExtras(
+              `draft:cab:${clientId}`,
+              prefillFromOrganization(previous, profile),
+            )
             return searchParams.get('fill') === '1'
               ? fillApplicationForm(prefills)
               : prefills
@@ -190,6 +211,57 @@ export function useCabApplicationSubmissionState() {
       cancelled = true
     }
   }, [applicationParam, clientId, navigate, reloadKey, searchParams])
+
+  useEffect(() => {
+    if (loading || ipDefaultsBlockedRef.current || !ipLocation?.countryCode) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (!getCountryOptions('en').some((c) => c.code === detected)) return
+    ipDefaultsBlockedRef.current = true
+    setForm((prev) => ({
+      ...prev,
+      country: prev.country ?? detected,
+      city: prev.city || ipLocation.city || prev.city,
+      mobileCountryCode:
+        mobileCodeTouchedRef.current || prev.mobileNumber.trim()
+          ? prev.mobileCountryCode
+          : detected,
+    }))
+  }, [ipLocation, loading])
+
+  // Auto-populate the CAB's own legal/trading name when a CAB creates or edits a client application
+  useEffect(() => {
+    let cancelled = false
+    const sessionCabName = getAuthSession()?.organization?.name?.trim() || ''
+    getCabProfile()
+      .then(({ cab }) => {
+        if (cancelled) return
+        const resolvedName = cab?.tradingBrandName?.trim() || cab?.legalEntityName?.trim() || sessionCabName
+        if (resolvedName) {
+          setForm((prev) => (prev.targetCabName.trim() ? prev : { ...prev, targetCabName: resolvedName }))
+        }
+      })
+      .catch(() => {
+        if (!cancelled && sessionCabName) {
+          setForm((prev) => (prev.targetCabName.trim() ? prev : { ...prev, targetCabName: sessionCabName }))
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Auto-persist readiness & local extras on change so browser refresh never wipes answers
+  const hydratedRef = useRef(false)
+  useEffect(() => {
+    if (loading || !clientId) return
+    if (!hydratedRef.current) {
+      hydratedRef.current = true
+      return
+    }
+    saveApplicationLocalExtras(applicationId ?? `draft:cab:${clientId}`, form, {
+      includeDraftSnapshot: status === 'DRAFT',
+    })
+  }, [applicationId, clientId, form, loading, status])
 
   const updateBranch = useCallback((localId: number, patch: Partial<BranchFormValues>) => {
     setForm((previous) => ({
@@ -411,7 +483,9 @@ export function useCabApplicationSubmissionState() {
         const created = await createCabClientCertificationApplication(clientId, payload)
         id = created.id
         persistIds(clientId, id)
+        clearApplicationLocalExtras(`draft:cab:${clientId}`)
       }
+      if (id) saveApplicationLocalExtras(id, form)
       await syncClientProfile()
       setNotification({
         type: 'success',
@@ -475,6 +549,7 @@ export function useCabApplicationSubmissionState() {
         const created = await createCabClientCertificationApplication(clientId, payload)
         id = created.id
         persistIds(clientId, id)
+        clearApplicationLocalExtras(`draft:cab:${clientId}`)
       }
       const result = await submitCabClientCertificationApplication(clientId, id)
       setStatus(result.status)

@@ -26,15 +26,16 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-[4px] px-3 py-1 text-[12px] font-medium whitespace-nowrap',
-        tone === 'green' && 'bg-[#dcfce7] text-[#16a34a]',
-        tone === 'red' && 'bg-[#fde8e8] text-[#dc2626]',
-        tone === 'neutral' && 'bg-[#f3f4f6] text-neutral-600',
-        tone === 'blue' && 'bg-[#f3f6fd] text-primary',
-        tone === 'amber' && 'bg-[#fef8ee] text-[#a05a00]'
+        'inline-flex items-center justify-center gap-1.5 rounded-xs px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap',
+        tone === 'green' && 'bg-success-50 text-success-700',
+        tone === 'red' && 'bg-error-50 text-error-600',
+        tone === 'neutral' && 'bg-neutral-50 text-neutral-700',
+        tone === 'blue' && 'bg-primary-subtle text-primary',
+        tone === 'amber' && 'bg-warning-50 text-warning-700'
       )}
     >
-      {children}
+      <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
+      <span>{children}</span>
     </span>
   )
 }
@@ -91,18 +92,21 @@ export function CalloutCard({
 }) {
   return (
     <div
+      role={tone === 'red' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-3 rounded-[var(--radius-md)] border p-4',
-        tone === 'blue' && 'border-[#dbe4fb] bg-[#f3f6fd] text-[#1236a3]',
-        tone === 'amber' && 'border-[#fde9c8] bg-[#fef8ee] text-[#a05a00]',
+        'flex items-start gap-3 rounded-card border px-4 py-3.5',
+        tone === 'blue' && 'border-[#c8d3f3] bg-primary-subtle text-primary',
+        tone === 'amber' && 'border-warning-200 bg-warning-50 text-warning-700',
         tone === 'green' && 'border-success-200 bg-success-50 text-success-700',
-        tone === 'red' && 'border-error-200 bg-error-50 text-error-700'
+        tone === 'red' && 'border-error-200 bg-error-50 text-error-600'
       )}
     >
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <div>
-        <p className="text-[14px] font-semibold">{title}</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{children}</p>
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-white">
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-bold leading-[1.45]">{title}</p>
+        <p className="mt-0.5 text-[13px] leading-[1.6] text-neutral-700">{children}</p>
       </div>
     </div>
   )

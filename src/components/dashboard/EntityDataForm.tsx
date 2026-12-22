@@ -7,6 +7,7 @@ import { EntityDataFeedbackStep } from '@/components/dashboard/entityData/Entity
 import { EntityDataFieldStep } from '@/components/dashboard/entityData/EntityDataFieldStep'
 import { LegalDeclarationsStep } from '@/components/dashboard/entityData/LegalDeclarationsStep'
 import { LegalIdentityStep } from '@/components/dashboard/entityData/LegalIdentityStep'
+import { QuotationStatusStep } from '@/components/dashboard/entityData/QuotationStatusStep'
 import { RejectedStep } from '@/components/dashboard/entityData/RejectedStep'
 import { ScopeOfActivityStep } from '@/components/dashboard/entityData/ScopeOfActivityStep'
 import { SpecificationQuestionsStep } from '@/components/dashboard/entityData/SpecificationQuestionsStep'
@@ -98,6 +99,8 @@ export function EntityDataForm({
           onOpenFeedback={onOpenFeedback}
         />
       )
+    case 'quotation':
+      return <QuotationStatusStep />
     case 'entityData':
     default:
       return (

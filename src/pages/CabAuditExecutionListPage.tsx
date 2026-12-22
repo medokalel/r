@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { Button } from '@/components/ui/Button'
 import {
   AuditStatusBadge,
@@ -18,6 +19,11 @@ export function CabAuditExecutionListPage() {
   const navigate = useNavigate()
   const [plans, setPlans] = useState<AuditPlan[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 8
+  const totalPages = Math.max(1, Math.ceil(plans.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedPlans = plans.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   useEffect(() => {
     fetchAuditPlans()
@@ -70,8 +76,9 @@ export function CabAuditExecutionListPage() {
             </Button>
           </div>
         ) : (
+          <div className="space-y-4">
           <div className="space-y-3">
-            {plans.map((plan) => {
+            {paginatedPlans.map((plan) => {
               const isCompleted = plan.status === 'Completed'
               return (
                 <div
@@ -119,6 +126,10 @@ export function CabAuditExecutionListPage() {
                 </div>
               )
             })}
+          </div>
+          {totalPages > 1 && (
+            <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+          )}
           </div>
         )}
       </main>

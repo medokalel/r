@@ -547,6 +547,13 @@
     "hideFiles": "Hide files"
   },
   "validation": {
+    "missing": {
+      "title": "Some required information is missing",
+      "pickField": "Select a field to go to it:",
+      "completeField": "Complete this field to continue:",
+      "goFirst": "Go to first missing field",
+      "goField": "Go to field"
+    },
     "invalidEmail": "Please enter a valid email address",
     "invalidWebsite": "Please enter a valid website URL",
     "passwordTooShort": "Password must be at least 8 characters",
@@ -1314,6 +1321,9 @@
         "title": "Your request has been rejected",
         "subtitle": "We apologize that your file has not passed the technical review stage.",
         "contactUs": "Contact us",
+        "messageSent": "Your inquiry has been sent to the certification body.",
+        "messagePlaceholder": "Write your question or clarification request...",
+        "send": "Send",
         "fileTitle": "File explaining the reasons for rejection",
         "reviewDate": "Review date:",
         "correctionTitle": "Are you ready for correction?",
@@ -1595,7 +1605,9 @@
       "employeeUnit": "employee",
       "empty": "No branches added. Branches are optional.",
       "view": "View",
-      "edit": "Edit"
+      "edit": "Edit",
+      "addButton": "Add Branch",
+      "emptyPrompt": "No branches added yet. Click “Add Branch” to add your first branch."
     },
     "addBranch": {
       "saveHint": "Fill in every required field and pick at least one sector to enable saving.",
@@ -1619,6 +1631,7 @@
       "permanent": "Permanent",
       "temporary": "Temporary",
       "saveButton": "Save Branch",
+      "cancelButton": "Cancel",
       "editTitle": "Edit Branch",
       "updateButton": "Update Branch",
       "cancelEdit": "Cancel Edit"
@@ -3137,6 +3150,7 @@
       "name": "Name",
       "position": "Position",
       "party": "Organization",
+      "organization": "Organization",
       "remoteLabel": "Attended remotely",
       "signature": "Signature",
       "modes": {
@@ -6396,7 +6410,16 @@
     "header": {
       "timeAndDate": "Time and date",
       "notifications": "Notifications",
-      "takeTour": "Take a Tour"
+      "takeTour": "Take a Tour",
+      "roles": {
+        "cabAdmin": "CAB Admin",
+        "owner": "Owner",
+        "admin": "Administrator",
+        "leadAuditor": "Lead Auditor",
+        "auditor": "Auditor",
+        "technicalReviewer": "Technical Reviewer",
+        "decisionMaker": "Decision Maker"
+      }
     },
     "tour": {
       "finish": "Finish Tour",

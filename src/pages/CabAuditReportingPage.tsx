@@ -5,6 +5,7 @@ import i18n from 'i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { useAuditReportingTourSteps } from '@/config/auditReportingTourSteps'
 import { SearchIcon, AppIcon } from '@/components/icons'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
@@ -86,6 +87,11 @@ function CabAuditReportingContent() {
   }, [])
 
   const visible = useMemo(() => filterReportingRows(rows ?? [], { search, status }), [rows, search, status])
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedVisible = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
   const count = (...s: AuditReportingStatus[]) => (rows ?? []).filter((r) => s.includes(r.status)).length
   const actionLabel = (row: AuditReportingRow) => t(`cab.auditReporting.register.action.${getReportAction(row.status)}`) as string
 
@@ -169,6 +175,7 @@ function CabAuditReportingContent() {
                 </button>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] border-collapse text-center" data-testid="register-table">
                   <thead>
@@ -179,7 +186,7 @@ function CabAuditReportingContent() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map((row, index) => (
+                    {paginatedVisible.map((row, index) => (
                       <tr key={row.id} data-testid="register-row" className={cn('transition-colors hover:bg-[#e8edfc]/50', index % 2 && 'bg-[#f9fafc]')}>
                         <td className="px-4 py-3.5 text-start">
                           <Link to={cabAuditReportingPath(row.planNumber)} className="whitespace-nowrap font-bold text-primary hover:underline" dir="ltr">
@@ -227,6 +234,12 @@ function CabAuditReportingContent() {
                   </tbody>
                 </table>
               </div>
+              {totalPages > 1 && (
+                <div className="border-t border-[#ececec] px-5 py-4">
+                  <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+                </div>
+              )}
+              </>
             )}
           </section>
         </CabTourStep>

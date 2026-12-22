@@ -5,7 +5,12 @@ import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
-import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
+import {
+  fetchGovernorateOptions,
+  resolveGovernorateMatch,
+  type GovernorateOption,
+} from '@/lib/governorates'
+import { useIpLocation } from '@/hooks/useIpLocation'
 import { OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
 import type { IaSetupStepProps } from '@/components/auth/ia/setup/types'
 
@@ -29,6 +34,7 @@ export function IaStructureStep({ form, onPatch, onPatchSetup }: IaSetupStepProp
   )
 
   const [governorates, setGovernorates] = useState<GovernorateOption[]>([])
+  const ipLocation = useIpLocation()
 
   useEffect(() => {
     let cancelled = false
@@ -42,6 +48,36 @@ export function IaStructureStep({ form, onPatch, onPatchSetup }: IaSetupStepProp
       cancelled = true
     }
   }, [form.country])
+
+  useEffect(() => {
+    if (!ipLocation || form.country) return
+    const detected = ipLocation.countryCode as CountryCode
+    if (countries.some((c) => c.value === detected)) onPatch({ country: detected })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, countries])
+
+  useEffect(() => {
+    if (!form.country || governorates.length === 0) return
+    let cancelled = false
+    if (form.city) {
+      if (!governorates.some((g) => g.id === form.city)) {
+        resolveGovernorateMatch(form.country, form.city, governorates).then((matchedId) => {
+          if (!cancelled && matchedId && matchedId !== form.city) onPatch({ city: matchedId })
+        })
+      }
+      return () => {
+        cancelled = true
+      }
+    }
+    if (form.country !== ipLocation?.countryCode || !ipLocation?.city) return
+    resolveGovernorateMatch(form.country, ipLocation.city, governorates).then((matchedId) => {
+      if (!cancelled && matchedId) onPatch({ city: matchedId })
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipLocation, governorates, form.country, form.city])
 
   return (
     <div className="w-full space-y-6">

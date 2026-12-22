@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import {
   AddCircleIcon,
   AppIcon,
@@ -78,6 +79,8 @@ export function CabCertificationAgreementsPage() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [showGenerator, setShowGenerator] = useState(false)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
 
   const counts = useMemo(
     () => ({
@@ -158,8 +161,8 @@ export function CabCertificationAgreementsPage() {
               {isAr ? 'الاتفاقيات القانونية الملزمة مع كل عميل (ISO/IEC 17021-1 البند 5.1.2): تُنشأ تلقائياً عند قبول العرض وتُوقع إلكترونياً من الطرفين.' : 'The legally enforceable agreement with each client (ISO/IEC 17021-1 clause 5.1.2): drafted when the client accepts the offer, signed electronically by both parties.'}
             </p>
           </div>
-          <div className="register-actions flex w-full shrink-0 items-center gap-3 sm:w-auto">
-            <Button type="button" variant="outline" onClick={() => navigate(ROUTES.cabAgreementTerms)} icon={<AppIcon icon={SettingsIcon} size={18} />} className="whitespace-nowrap">
+          <div className="register-actions flex w-full shrink-0 flex-wrap items-center gap-3 sm:w-auto">
+            <Button type="button" variant="outline" onClick={() => navigate(ROUTES.cabAgreementTerms)} icon={<AppIcon icon={SettingsIcon} size={18} />} className="flex-1 whitespace-nowrap sm:flex-none">
               {isAr ? 'شروط الاتفاقية' : 'Agreement terms'}
             </Button>
             <Button type="button" variant="primary" onClick={() => setShowGenerator((p) => !p)} icon={<AppIcon icon={AddCircleIcon} size={20} />} className="whitespace-nowrap">
@@ -315,7 +318,9 @@ export function CabCertificationAgreementsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0f0f0] text-[14px]">
-                  {filteredAgreements.map((item, index) => (
+                  {filteredAgreements
+                    .slice((Math.min(page, Math.max(1, Math.ceil(filteredAgreements.length / PAGE_SIZE))) - 1) * PAGE_SIZE, Math.min(page, Math.max(1, Math.ceil(filteredAgreements.length / PAGE_SIZE))) * PAGE_SIZE)
+                    .map((item, index) => (
                     <tr
                       key={item.id}
                       className={cn('transition-colors hover:bg-[#e8edfc]/40', index % 2 ? 'bg-[#f9fafc]' : 'bg-white')}
@@ -383,6 +388,15 @@ export function CabCertificationAgreementsPage() {
                 </tbody>
               </table>
             </div>
+            {filteredAgreements.length > PAGE_SIZE && (
+              <div className="mt-4 px-5">
+                <TablePagination
+                  page={Math.min(page, Math.max(1, Math.ceil(filteredAgreements.length / PAGE_SIZE)))}
+                  totalPages={Math.max(1, Math.ceil(filteredAgreements.length / PAGE_SIZE))}
+                  onPageChange={setPage}
+                />
+              </div>
+            )}
           </section>
         ) : (
           <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

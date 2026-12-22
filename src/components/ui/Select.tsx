@@ -74,7 +74,7 @@ export function SelectField({
 
       <Select.Portal>
         <Select.Content
-          className="z-50 max-h-60 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 bg-white shadow-lg"
+          className="z-50 max-h-60 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-sm border border-hairline bg-white shadow-pop"
           position="popper"
           sideOffset={4}
         >

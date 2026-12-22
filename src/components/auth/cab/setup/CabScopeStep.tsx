@@ -156,7 +156,7 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
         type="button"
         onClick={() => onPatchSetup({ scopes: [...scopes, createScopeRecord()] })}
         id="cab-setup-add-scope"
-        className="text-[12px] font-bold text-[var(--cab-primary)] hover:underline"
+        className="inline-flex h-10 w-fit items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
       >
         {t('cab.setup.scope.addScope')}
       </button>

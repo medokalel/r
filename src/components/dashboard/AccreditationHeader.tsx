@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppIcon, MailIcon, LogoutIcon, TourGuideIcon } from '@/components/icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { AppIcon, LogoutIcon, MailIcon, TourGuideIcon } from '@/components/icons'
 import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { getAuthSession, clearAuthSession } from '@/lib/authStorage'
+import { useScrollLock } from '@/components/ui/ScrollLock'
 import { getUserProfile, type UserProfile } from '@/lib/api/userApi'
+import { ROUTES } from '@/lib/routes'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
-import { useNavigate } from 'react-router-dom'
-import { ROUTES } from '@/lib/routes'
-import { useScrollLock } from '@/components/ui/ScrollLock'
 
 function HeaderDivider({ className }: { className?: string }) {
   return <div className={cn('h-14 w-px shrink-0 bg-neutral-200', className)} aria-hidden />
@@ -38,12 +38,12 @@ export function AccreditationHeader({
   const session = getAuthSession()
   const [user, setUser] = useState<UserProfile | null>(session?.user ?? null)
   const [now, setNow] = useState(() => new Date())
-  const navigate = useNavigate()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  useScrollLock(mobileMenuOpen)
   // Only set on pages that actually run a tour (e.g. the dashboard) — this
   // header is shared by several pages that don't, so the button stays hidden there.
   const tour = useOptionalTour()
+  const navigate = useNavigate()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  useScrollLock(mobileMenuOpen)
 
   const handleLogout = () => {
     clearAuthSession()
@@ -70,7 +70,7 @@ export function AccreditationHeader({
   }, [])
 
   const displayName = session?.organization?.name ?? user?.email ?? ''
-  const secondaryLine = session?.role?.name ?? ''
+  const secondaryLine = session?.organization?.name ? (user?.email ?? '') : (session?.role?.name ?? '')
 
   const timeLabel = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', hour12: true })
     .formatToParts(now)
@@ -171,51 +171,68 @@ export function AccreditationHeader({
 
         <HeaderDivider className="hidden xs:block" />
 
-        <div className="flex items-center gap-6">
-          {/* Name + email — desktop only */}
-          <button type="button" onClick={() => navigate(ROUTES.companyProfile)} className="hidden text-end lg:block">
-            <p className="text-body-3-medium text-neutral-900 whitespace-nowrap">{displayName}</p>
-            {secondaryLine && (
-              <p className="text-body-3 text-neutral-600 whitespace-nowrap" dir="ltr">{secondaryLine}</p>
-            )}
+        {/* Mobile: the avatar opens a small menu (name, company profile, logout) */}
+        <div className="relative lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={displayName}
+            aria-expanded={mobileMenuOpen}
+          >
+            <UserAvatar alt={displayName} className="size-12 border-2 sm:size-14" />
           </button>
 
-          {/* Avatar — tapping it on mobile opens name/email/logout */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:pointer-events-none"
-              aria-label={displayName}
-              aria-expanded={mobileMenuOpen}
-            >
-              <UserAvatar alt={displayName} className="size-14 border-2" />
-            </button>
-
-            {mobileMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30 lg:hidden"
+          {mobileMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setMobileMenuOpen(false)} aria-hidden />
+              <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-[#ececec] bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
+                <p className="truncate text-body-3-medium text-neutral-900">{displayName}</p>
+                {secondaryLine && (
+                  <p className="truncate text-body-3 text-neutral-600" dir="ltr">{secondaryLine}</p>
+                )}
+                <Link
+                  to={ROUTES.companyProfile}
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-hidden
-                />
-                <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-[#ececec] bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)] lg:hidden">
-                  <p className="truncate text-body-3-medium text-neutral-900">{displayName}</p>
-                  {secondaryLine && (
-                    <p className="truncate text-body-3 text-neutral-600" dir="ltr">{secondaryLine}</p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="mt-3 flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2 text-error-500 hover:bg-[#fef2f2]"
-                  >
-                    <AppIcon icon={LogoutIcon} size={18} />
-                    <span className="text-body-3">{t('nav.logout')}</span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+                  className="mt-3 flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2 text-neutral-900 hover:bg-[#f3f6fd]"
+                >
+                  <span className="text-body-3">{t('companyProfile.title', 'Company Profile')}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2 text-error-500 hover:bg-[#fef2f2]"
+                >
+                  <AppIcon icon={LogoutIcon} size={18} />
+                  <span className="text-body-3">{t('nav.logout')}</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="hidden lg:block">
+        <Tooltip label={t('companyProfile.title', 'Company Profile')}>
+          <Link
+            to={ROUTES.companyProfile}
+            aria-label={displayName || t('companyProfile.title', 'Company Profile')}
+            className="group flex items-center gap-3 rounded-[12px] px-2 py-1 transition-colors hover:bg-[#f3f6fd]"
+          >
+            <div className="hidden text-end lg:block">
+              <p className="text-body-3-medium text-neutral-900 whitespace-nowrap transition-colors group-hover:text-primary">
+                {displayName}
+              </p>
+              {secondaryLine && (
+                <p className="text-body-3 text-neutral-600 whitespace-nowrap" dir="ltr">
+                  {secondaryLine}
+                </p>
+              )}
+            </div>
+            <UserAvatar
+              alt={displayName}
+              className="size-12 border-2 transition-transform group-hover:scale-[1.03] sm:size-14"
+            />
+          </Link>
+        </Tooltip>
         </div>
       </div>
     </header>

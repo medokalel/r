@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { useReviewQueueTourSteps } from '@/config/applicationReviewQueueTourSteps'
 import {
   getReviewQueueItems,
@@ -27,6 +28,7 @@ export function CabApplicationReviewQueuePage() {
   const [selectedStatus, setSelectedStatus] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [page, setPage] = useState(1)
 
   // Fetch data
   const fetchData = async () => {
@@ -54,6 +56,7 @@ export function CabApplicationReviewQueuePage() {
 
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
+    setPage(1)
     fetchData()
   }
 
@@ -62,8 +65,15 @@ export function CabApplicationReviewQueuePage() {
     setPeriod({ from: null, to: null })
     setSelectedCountry('all')
     setSelectedStatus('all')
+    setPage(1)
     getReviewQueueItems({}).then(setItems)
   }
+
+  const totalPages = Math.max(1, Math.ceil(items.length / rowsPerPage))
+  const safePage = Math.min(page, totalPages)
+  const startIndex = items.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1
+  const endIndex = Math.min(safePage * rowsPerPage, items.length)
+  const paginatedItems = items.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage)
 
   const statusStyles: Record<ReviewQueueItem['status'], { bg: string; text: string }> = {
     ready_for_review: { bg: 'bg-[#e0f2fe]', text: 'text-[#0284c7]' },
@@ -298,7 +308,7 @@ export function CabApplicationReviewQueuePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f2f4f8] text-[13px]">
-                  {items.map((item, idx) => (
+                  {paginatedItems.map((item, idx) => (
                     <tr key={item.id} className="transition-colors hover:bg-[#fafcff]">
                       {/* Application */}
                       <td className="px-5 py-4">
@@ -439,18 +449,21 @@ export function CabApplicationReviewQueuePage() {
           </div>
 
           {/* Table Pagination */}
-          <div className="flex flex-col gap-3 border-t border-[#ececec] bg-[#fcfdfe] px-5 py-3 sm:flex-row sm:items-center sm:justify-between text-[12px] text-neutral-600">
+          <div className="flex flex-col gap-3 border-t border-[#ececec] bg-[#fcfdfe] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between text-[12px] text-neutral-600">
             <div>
-              {t('cab.applications.reviewQueue.showing', 'Showing')} 1 {t('common.to', 'to')} {items.length} {t('common.of', 'of')} {items.length} {t('cab.applications.reviewQueue.results', 'results')}
+              {t('cab.applications.reviewQueue.showing', 'Showing')} {startIndex} {t('common.to', 'to')} {endIndex} {t('common.of', 'of')} {items.length} {t('cab.applications.reviewQueue.results', 'results')}
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-end gap-4">
               <div className="flex items-center gap-1.5">
                 <span>{t('cab.applications.reviewQueue.rowsPerPage', 'Rows per page')}</span>
                 <select
                   value={rowsPerPage}
-                  onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                  className="rounded-[6px] border border-[#e2e8f0] bg-white px-2 py-1 text-[12px] font-medium text-neutral-800 focus:outline-none"
+                  onChange={(e) => {
+                    setRowsPerPage(Number(e.target.value))
+                    setPage(1)
+                  }}
+                  className="rounded-[8px] border border-[#e2e8f0] bg-white px-2.5 py-1 text-[12px] font-medium text-neutral-800 focus:border-primary focus:outline-none"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -458,28 +471,7 @@ export function CabApplicationReviewQueuePage() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled
-                  className="flex size-7 items-center justify-center rounded-md border border-[#e2e8f0] bg-white text-neutral-400 disabled:opacity-50"
-                >
-                  &lt;
-                </button>
-                <button
-                  type="button"
-                  className="flex size-7 items-center justify-center rounded-md bg-[#1236a3] font-semibold text-white"
-                >
-                  1
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className="flex size-7 items-center justify-center rounded-md border border-[#e2e8f0] bg-white text-neutral-400 disabled:opacity-50"
-                >
-                  &gt;
-                </button>
-              </div>
+              <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
             </div>
           </div>
         </CabTourStep>

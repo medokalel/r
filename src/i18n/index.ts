@@ -44,4 +44,7 @@ i18n
     },
   })
 
+i18n.addResourceBundle('en', 'translation', en, true, true)
+i18n.addResourceBundle('ar', 'translation', ar, true, true)
+
 export default i18n

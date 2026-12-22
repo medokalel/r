@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GeocodeResult, LatLng } from '@/components/maps/LocationPicker'
 import { AddBranchForm } from './AddBranchForm'
@@ -23,10 +23,19 @@ import { cn } from '@/lib/utils'
 import { addressFieldsFromGeocode, googleMapsUrlFor, parseLatLngFromGoogleMapsUrl } from './mappers'
 
 export function BasicDataStep() {
+  // Company location preview — independent from the official address on step 2
+  const [companyLocation, setCompanyLocation] = useState<LatLng | null>(null)
   return (
     <>
       <ProfileHeaderCard />
-      <BasicDataCard />
+      <div className="flex flex-col items-start gap-5 lg:flex-row">
+        <div className="w-full lg:w-[42%] lg:shrink-0">
+          <MapCard location={companyLocation} onLocationChange={setCompanyLocation} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <BasicDataCard />
+        </div>
+      </div>
     </>
   )
 }
@@ -96,11 +105,13 @@ export function AddressStep() {
 export function BranchesStep() {
   const { t } = useTranslation()
   const { form, update, branches } = useProfileForm()
+  const [isAddingBranch, setIsAddingBranch] = useState(false)
   const hasBranches: 'yes' | 'no' =
     branches.length > 0 ? 'yes' : form.hasBranches
 
   const setHasBranches = (value: 'yes' | 'no') => {
     update('hasBranches', value)
+    if (value === 'no') setIsAddingBranch(false)
   }
 
   return (
@@ -151,17 +162,31 @@ export function BranchesStep() {
       </div>
 
       {hasBranches === 'yes' && (
-        <div className="flex flex-col items-start gap-5 lg:flex-row">
-          <div className="min-w-0 flex-1">
-            <AddBranchForm />
+        isAddingBranch ? (
+          <div className="flex flex-col items-start gap-5 lg:flex-row">
+            <div className="min-w-0 flex-1">
+              <AddBranchForm
+                onSaved={() => setIsAddingBranch(false)}
+                onCancel={() => setIsAddingBranch(false)}
+              />
+            </div>
+            <div className="w-full lg:w-[42%] lg:shrink-0">
+              <div className="flex flex-col gap-5">
+                <BranchesListCard isAddingBranch />
+                <FileOperationsCard />
+              </div>
+            </div>
           </div>
-          <div className="w-full lg:w-[42%] lg:shrink-0">
-            <div className="flex flex-col gap-5">
-              <BranchesListCard />
+        ) : (
+          <div className="flex flex-col items-start gap-5 lg:flex-row">
+            <div className="min-w-0 flex-1 w-full">
+              <BranchesListCard onAddBranch={() => setIsAddingBranch(true)} />
+            </div>
+            <div className="w-full lg:w-[42%] lg:shrink-0">
               <FileOperationsCard />
             </div>
           </div>
-        </div>
+        )
       )}
       <EditBranchModal />
     </>

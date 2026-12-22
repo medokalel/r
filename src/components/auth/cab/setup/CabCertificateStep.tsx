@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
@@ -168,6 +168,17 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
   const currentSchemeId = activeSchemeId || selectedSchemes[0]?.id || ''
   const currentScheme = selectedSchemes.find((scheme) => scheme.id === currentSchemeId)
   const activeRecord = currentScheme ? resolveCertificateRecord(records, currentScheme) : null
+
+  useEffect(() => {
+    const onFocusField = (event: Event) => {
+      const fieldId = (event as CustomEvent<{ fieldId?: string }>).detail?.fieldId
+      if (!fieldId || !fieldId.startsWith('cab-setup-cert-')) return
+      const matched = selectedSchemes.find((scheme) => fieldId.endsWith(`-${scheme.id}`))
+      if (matched) setActiveSchemeId(matched.id)
+    }
+    window.addEventListener('cab:focus-field', onFocusField)
+    return () => window.removeEventListener('cab:focus-field', onFocusField)
+  }, [selectedSchemes])
 
   const validityOptions = useMemo(
     () => CERTIFICATE_VALIDITY_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })),

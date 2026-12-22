@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { TablePagination } from '@/components/dashboard/TablePagination'
 import { Button } from '@/components/ui/Button'
 import { AppIcon, ErrorCircleIcon, SearchIcon } from '@/components/icons'
 import { fetchTeamAvailability, type TeamAvailabilityData } from '@/lib/api/teamSelectionApi'
@@ -131,6 +132,11 @@ export function CabTeamAvailabilityPage() {
     [cursor, i18n.language],
   )
   const isArabic = i18n.language.startsWith('ar')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
+  const totalPages = Math.max(1, Math.ceil(view.rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedRows = view.rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
   const todayMonth = monthOfDay(today, cursor)
   const onTodayMonth = todayMonth.year === cursor.year && todayMonth.month === cursor.month
 
@@ -269,6 +275,7 @@ export function CabTeamAvailabilityPage() {
               {t('cab.teamAvailability.empty', 'No matching people.')}
             </p>
           ) : (
+            <>
             <div className="mt-4 overflow-x-auto rounded-[8px] border border-[#ececec]">
               <table className="w-full border-collapse text-[12px]">
                 <thead>
@@ -292,7 +299,7 @@ export function CabTeamAvailabilityPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {view.rows.map((row) => (
+                  {paginatedRows.map((row) => (
                     <tr key={row.personId} className="border-b border-[#ececec] last:border-b-0">
                       <th scope="row" className="sticky start-0 z-10 bg-white px-3 py-2 text-start font-normal">
                         <p className="text-[13px] font-semibold text-neutral-900">{row.name}</p>
@@ -314,6 +321,12 @@ export function CabTeamAvailabilityPage() {
                 </tbody>
               </table>
             </div>
+            {totalPages > 1 && (
+              <div className="mt-4">
+                <TablePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+            </>
           )}
         </section>
       </main>

@@ -38,7 +38,7 @@ const moreItems = [
   { icon: WalletCardIcon, labelKey: 'accreditation.sidebar.payments', href: ROUTES.wallet },
   { icon: RenewalsIcon, labelKey: 'accreditation.sidebar.renewals', href: ROUTES.periodicVisits },
   { icon: ReceiptIcon, labelKey: 'accreditation.sidebar.invoices', href: ROUTES.invoices },
-  { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.companyProfile },
+  { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.settings },
 ]
 
 export function MobileBottomNav() {
@@ -46,6 +46,7 @@ export function MobileBottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  const visiblePrimaryItems = primaryItems.filter((item) => item.href !== ROUTES.users)
   useScrollLock(moreOpen)
 
   const handleLogout = () => {
@@ -59,7 +60,7 @@ export function MobileBottomNav() {
         className="fixed inset-x-0 bottom-0 z-30 flex h-[64px] items-center justify-around border-t border-neutral-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label={t('nav.dashboard')}
       >
-        {primaryItems.map(({ icon, labelKey, href }) => {
+        {visiblePrimaryItems.map(({ icon, labelKey, href }) => {
           const isActive = location.pathname === href || (href !== ROUTES.dashboard && location.pathname.startsWith(`${href}/`))
           return (
             <button
