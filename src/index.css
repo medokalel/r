@@ -471,3 +471,17 @@
     translate: none !important;
   }
 }
+
+/* Unified browser print rules: hide portal chrome (sidebars, headers, breadcrumbs, buttons, workflow rails, floating widgets) */
+@media print {
+  aside,
+  header,
+  nav[aria-label='breadcrumb'],
+  nav[aria-label='Breadcrumb'],
+  .no-print,
+  button,
+  [data-tour-floating],
+  [role='dialog'] {
+    display: none !important;
+  }
+}

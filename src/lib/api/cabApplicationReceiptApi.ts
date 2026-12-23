@@ -141,22 +141,35 @@ export async function getCabApplicationReceipt(
   const { getCabDisplayName } = await import('@/lib/api/cabApi')
   const uploaded = application.documents?.length ?? 0
   const displayName = clientName || MOCK_RECEIPT.clientName
+  const resolvedCabName = (await getCabDisplayName())?.trim() || 'iCASCO'
+  const dateFmt = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+  const timeFmt = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  const formattedDate = dateFmt.format(submittedDate)
+  const formattedTime = timeFmt.format(submittedDate)
 
   return {
     ...MOCK_RECEIPT,
     applicationId: application.orderNumber || application.id,
     applicationStatus: application.status,
     clientName: displayName,
-    certificationBody: await getCabDisplayName(),
+    certificationBody: resolvedCabName,
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
-    receivedOnDate: submittedDate.toLocaleDateString(),
-    receivedOnTime: submittedDate.toLocaleTimeString(),
-    receivedOn: submittedDate.toLocaleString(),
-    primaryStandards: standards.length > 0 ? standards : MOCK_RECEIPT.primaryStandards,
+    receivedOnDate: formattedDate,
+    receivedOnTime: formattedTime,
+    receivedOn: `${formattedDate} ${formattedTime}`,
+    primaryStandards: standards.length > 0 ? standards.map((s) => s.replace(/_/g, ' ')) : MOCK_RECEIPT.primaryStandards,
     numberOfSites: Math.max(1, application.branches?.length ?? 1),
     auditLanguage: receiptAuditLanguage(application.consultantInfo),
-    applicationDate: submittedDate.toLocaleDateString(),
-    applicationReceivedDate: submittedDate.toLocaleString(),
+    applicationDate: formattedDate,
+    applicationReceivedDate: `${formattedDate} ${formattedTime}`,
     referenceNo: application.orderNumber || application.id,
     client: {
       ...MOCK_RECEIPT.client,

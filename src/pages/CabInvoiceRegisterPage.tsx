@@ -206,14 +206,20 @@ export function CabInvoiceRegisterPage() {
       header: t('cab.invoices.register.colBalance', 'Balance'),
       value: (row) => `${row.currency} ${row.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
-    { header: t('cab.invoices.register.colStatus', 'Status'), value: (row) => row.status },
+    {
+      header: t('cab.invoices.register.colStatus', 'Status'),
+      value: (row) => t(`cab.invoices.status.${row.status.toLowerCase()}`, row.status),
+      badge: true,
+    },
   ]
 
   const handleExportExcel = async () => {
     setExporting(true)
     setShowExportMenu(false)
     try {
-      downloadExcelCsv('cab-invoices.csv', invoiceExportColumns, invoices)
+      downloadExcelCsv('cab-invoices', invoiceExportColumns, invoices, {
+        title: t('cab.invoices.register.title', 'Invoices Register'),
+      })
     } finally {
       setExporting(false)
     }

@@ -21,7 +21,9 @@ import { useApplicationState } from '@/components/dashboard/entityData/useApplic
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
 import { clientStageIndex } from '@/lib/clientStages'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { AppIcon, DownloadTrayIcon } from '@/components/icons'
 import { ErrorState } from '@/components/ui'
+import { exportClientApplicationPdf } from '@/lib/export/exportClientApplicationPdf'
 import { toast } from '@/lib/toast'
 import { useCertificationRequestFormTourSteps } from '@/config/auditeeTourSteps'
 import { TourProvider } from '@/context/TourContext'
@@ -368,6 +370,29 @@ export function CertificationRequestFormPage() {
               </div>
             ) : (
               <>
+                {isStatusView && searchParams.get('id') && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = searchParams.get('id')
+                        if (!id) return
+                        exportClientApplicationPdf(id, t, i18n.language).catch(() =>
+                          toast.error(t('errors.generic')),
+                        )
+                      }}
+                      className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[#1236a3] bg-white px-4 text-[13px] font-semibold text-primary transition-colors hover:bg-[#f3f6fd]"
+                    >
+                      <AppIcon icon={DownloadTrayIcon} size={18} />
+                      <span>
+                        {i18n.language?.startsWith('ar')
+                          ? 'تحميل نسخة الطلب PDF'
+                          : 'Download Application PDF'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
                 {!isStatusView && copyKeys.title && (
                   <div className="space-y-2">
                     <h2 className="text-h3-semi text-neutral-900">{t(copyKeys.title)}</h2>

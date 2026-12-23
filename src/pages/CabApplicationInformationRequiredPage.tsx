@@ -885,10 +885,19 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
                           onClick={() =>
-                            downloadFieldsDocument(`${data.applicationId}-information-request.html`, data.applicationId, [
+                            downloadFieldsDocument(`${data.applicationId}-information-request`, data.applicationId, [
                               { label: t('cab.applications.informationRequired.summary.client'), value: data.client },
-                              { label: t('cab.applications.informationRequired.summary.primaryStandard'), value: data.primaryStandard },
-                              { label: t('cab.applicationRegister.columns.status'), value: data.applicationStatus },
+                              { label: t('cab.applications.informationRequired.summary.primaryStandard'), value: data.primaryStandard.replace(/_/g, ' ') },
+                              {
+                                label: t('cab.applicationRegister.columns.status'),
+                                value: t(
+                                  `cab.applicationRegister.status.${
+                                    APPLICATION_STATUS_LABEL_KEYS[
+                                      data.applicationStatus as keyof typeof APPLICATION_STATUS_LABEL_KEYS
+                                    ] ?? 'submitted'
+                                  }`,
+                                ),
+                              },
                               ...data.requests.map((request, index) => ({
                                 label: `${index + 1}. ${request.reference || t('cab.applications.informationRequired.requests.columns.status')}`,
                                 value: request.description,

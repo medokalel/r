@@ -23,7 +23,8 @@ import {
   uploadClientPaymentReceipt,
   type ClientQuotationRecord,
 } from '@/lib/api/clientQuotationsApi'
-import { formatQuotationDate, formatQuotationMoney } from '@/lib/clientQuotationFormat'
+import { formatQuotationDate, formatQuotationDateTime, formatQuotationMoney } from '@/lib/clientQuotationFormat'
+import { exportQuotationPdf } from '@/lib/export/exportQuotationPdf'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
@@ -96,6 +97,7 @@ export function ClientQuotationDetailPage() {
   const money = (value: string | number) =>
     formatQuotationMoney(value, quotation?.currency ?? 'USD', i18n.language)
   const date = (value: string | null | undefined) => formatQuotationDate(value, i18n.language)
+  const dateTime = (value: string | null | undefined) => formatQuotationDateTime(value, i18n.language)
 
   /** Runs the decision; on failure the dialog stays open and the reason is shown. */
   const decide = async (action: () => Promise<ClientQuotationRecord>) => {
@@ -204,14 +206,36 @@ export function ClientQuotationDetailPage() {
             )}
 
             <Section title={t('clientQuotations.detail.sections.summary')}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[18px] font-bold text-neutral-900">
-                  <bdi>{quotationReference(record)}</bdi>
-                </span>
-                <span className="rounded-[6px] bg-[#e8edfc] px-2 py-0.5 text-[12px] font-semibold text-primary">
-                  <bdi>v{version}</bdi>
-                </span>
-                <ClientQuotationStatusBadge state={state} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[18px] font-bold text-neutral-900">
+                    <bdi>{quotationReference(record)}</bdi>
+                  </span>
+                  <span className="rounded-[6px] bg-[#e8edfc] px-2 py-0.5 text-[12px] font-semibold text-primary">
+                    <bdi>v{version}</bdi>
+                  </span>
+                  <ClientQuotationStatusBadge state={state} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void exportQuotationPdf({
+                      quotation,
+                      t,
+                      language: i18n.language,
+                      reference: quotationReference(record),
+                      applicationNumber: record.applicationNumber,
+                      cabName: quotation.cabName || undefined,
+                      statusLabel: t(`clientQuotations.status.${state}`),
+                      issuedOn: record.publishedAt,
+                      isClientView: true,
+                    })
+                  }
+                  className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[#1236a3] bg-white px-4 text-[13px] font-semibold text-primary transition-colors hover:bg-[#f3f6fd]"
+                >
+                  <AppIcon icon={DownloadTrayIcon} size={18} />
+                  <span>{i18n.language?.startsWith('ar') ? 'تحميل عرض السعر PDF' : 'Download Offer PDF'}</span>
+                </button>
               </div>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Fact label={t('clientQuotations.fields.request')} value={<bdi>{record.applicationNumber}</bdi>} />
@@ -306,7 +330,7 @@ export function ClientQuotationDetailPage() {
                   {receiptReviewedAt && (receiptStatus === 'APPROVED' || receiptStatus === 'REJECTED') && (
                     <span className="text-[12px] text-neutral-500">
                       {t('clientQuotations.receipt.reviewedAt')}:{' '}
-                      <bdi>{new Date(receiptReviewedAt).toLocaleString(i18n.language)}</bdi>
+                      <bdi>{dateTime(receiptReviewedAt)}</bdi>
                     </span>
                   )}
                 </div>
@@ -343,7 +367,7 @@ export function ClientQuotationDetailPage() {
                         {receiptUploadedAt && (
                           <p className="text-[12px] text-neutral-500">
                             {t('clientQuotations.receipt.uploadedAt')}:{' '}
-                            <bdi>{new Date(receiptUploadedAt).toLocaleString(i18n.language)}</bdi>
+                            <bdi>{dateTime(receiptUploadedAt)}</bdi>
                           </p>
                         )}
                       </div>

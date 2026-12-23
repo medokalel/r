@@ -13,7 +13,7 @@ import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView } from '@/co
 import { FsmsDurationForm } from '@/components/dashboard/cab/FsmsDurationForm'
 import type { FsmsDurationPayload } from '@/lib/api/fsmsDurationApi'
 import { AppIcon, DownloadIcon } from '@/components/icons'
-import { downloadExcelCsv } from '@/lib/tableTools'
+import { exportQuotationPdf } from '@/lib/export/exportQuotationPdf'
 import { Button } from '@/components/ui/Button'
 import { FormField, FormLabel, MultiSelect, SelectField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -46,7 +46,7 @@ function standardCodesOf(application: CabApplicationQuotation['application']): s
 }
 
 function QuotationEditor({ applicationId }: { applicationId: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [data, setData] = useState<CabApplicationQuotation | null>(null)
   const [quotation, setQuotation] = useState<Quotation | null>(null)
   const [loading, setLoading] = useState(true)
@@ -167,19 +167,14 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
 
   const download = () => {
     if (!quotation) return
-    const rows = [
-      ...quotation.events.map((event) => ({ description: `${event.standardCode} ${t(`cab.quotationFlow.event.${event.auditEventType}`)}`, quantity: Number(event.auditDays), rate: Number(event.dailyRate), amount: Number(event.auditFee) })),
-      { description: t('cab.quotationEditor.travelExpenses'), quantity: 1, rate: Number(quotation.travelExpenses), amount: Number(quotation.travelExpenses) },
-      ...quotation.additionalItems.map((item) => ({ description: item.name, quantity: 1, rate: item.cost, amount: item.cost })),
-      { description: t('cab.quotationEditor.taxes'), quantity: 1, rate: Number(quotation.taxAmount), amount: Number(quotation.taxAmount) },
-      { description: t('cab.applications.quotation.breakdown.total'), quantity: 0, rate: 0, amount: Number(quotation.totalAmount) },
-    ]
-    downloadExcelCsv(`${applicationNumber}-quotation`, [
-      { header: t('cab.applications.quotation.breakdown.columns.description'), value: (row: typeof rows[number]) => row.description },
-      { header: t('cab.applications.quotation.breakdown.columns.quantity'), value: (row: typeof rows[number]) => row.quantity },
-      { header: `${t('cab.quotationEditor.dailyRate')} (${quotation.currency})`, value: (row: typeof rows[number]) => row.rate },
-      { header: `${t('cab.quotationEditor.amount')} (${quotation.currency})`, value: (row: typeof rows[number]) => row.amount },
-    ], rows)
+    void exportQuotationPdf({
+      quotation,
+      t,
+      language: i18n.language,
+      applicationNumber,
+      clientName: application.organization?.name || application.legalInfo?.organizationName || undefined,
+      cabName: cabDisplayName(cab) || undefined,
+    })
   }
 
   const stepLabels = [t('cab.quotationFlow.stepTerms'), t('cab.applications.quotation.stats.auditTeam'), t('cab.quotationEditor.travelStep'), t('cab.quotationFlow.stepReview')]

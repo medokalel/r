@@ -15,6 +15,8 @@ import {
   type OfferItem,
   type OfferFilterParams,
 } from '@/lib/api/cabOffersApi'
+import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
+import { downloadExcelCsv, type TableColumn } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
@@ -192,8 +194,29 @@ export function CabOfferRegisterPage() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => alert('Exporting offers list...')}
-                  className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                  disabled={offers.length === 0}
+                  onClick={() => {
+                    const cols: TableColumn<OfferItem>[] = [
+                      { header: t('cab.offersPage.table.offer', 'Offer'), value: (o) => o.offerNumber },
+                      { header: t('cab.offersPage.table.client', 'Client'), value: (o) => o.clientName },
+                      {
+                        header: t('cab.offersPage.table.amount', 'Amount'),
+                        value: (o) => o.fees.reduce((acc, f) => acc + f.amount, 0) - (o.optionalDiscount || 0),
+                      },
+                      { header: t('cab.offersPage.table.currency', 'Currency'), value: (o) => o.currency },
+                      { header: t('cab.offersPage.table.validUntil', 'Valid until'), value: (o) => o.validUntil },
+                      {
+                        header: t('cab.offersPage.table.status', 'Status'),
+                        value: (o) => t(`cab.offersPage.status.${o.status.toLowerCase()}`, o.statusLabel || o.status),
+                        badge: true,
+                      },
+                    ]
+                    const rows = checkedIds.length > 0 ? offers.filter((o) => checkedIds.includes(o.id)) : offers
+                    downloadExcelCsv('offers-register', cols, rows, {
+                      title: t('cab.offersPage.title', 'Offers Register'),
+                    })
+                  }}
+                  className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
                 >
                   <AppIcon icon={DownloadTrayIcon} size={18} />
                   <span>{t('cab.offersPage.export', 'Export')}</span>
@@ -326,7 +349,36 @@ export function CabOfferRegisterPage() {
                                   type="button"
                                   onClick={() => {
                                     setActiveMenuId(null)
-                                    alert(`Downloading PDF for ${offer.offerNumber}...`)
+                                    void exportUnifiedDocumentPdf({
+                                      fileBase: `offer_${offer.offerNumber}`,
+                                      eyebrow: t('cab.offersPage.title', 'Quotation / Offer'),
+                                      title: offer.offerNumber,
+                                      heroMeta: `${t(`cab.offersPage.status.${offer.status.toLowerCase()}`, offer.statusLabel || offer.status)} · ${offer.validUntil}`,
+                                      metadata: [
+                                        { label: t('cab.offersPage.table.client', 'Client'), value: offer.clientName },
+                                        { label: t('cab.offersPage.table.currency', 'Currency'), value: offer.currency },
+                                        { label: t('cab.offersPage.table.validUntil', 'Valid until'), value: offer.validUntil },
+                                      ],
+                                      sections: [
+                                        {
+                                          title: t('cab.applications.quotation.breakdown.title', 'Fee breakdown'),
+                                          table: {
+                                            columns: [
+                                              { label: t('cab.applications.quotation.breakdown.columns.description', 'Description') },
+                                              { label: t('cab.offersPage.table.amount', 'Amount'), align: 'end' },
+                                            ],
+                                            rows: offer.fees.map((f) => [f.label, `${f.amount.toLocaleString()} ${offer.currency}`]),
+                                            totals: [
+                                              {
+                                                label: t('cab.applications.quotation.breakdown.total', 'Total'),
+                                                value: `${totalAmount.toLocaleString()} ${offer.currency}`,
+                                                grand: true,
+                                              },
+                                            ],
+                                          },
+                                        },
+                                      ],
+                                    })
                                   }}
                                   className="w-full px-3 py-2 rounded-[8px] hover:bg-[#f8fafd] flex items-center gap-2 text-neutral-800"
                                 >

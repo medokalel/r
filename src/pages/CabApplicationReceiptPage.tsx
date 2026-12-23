@@ -28,7 +28,7 @@ import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { markTourPending } from '@/context/TourContext'
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
-import { downloadFieldsDocument } from '@/lib/tableTools'
+import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { cabWorkflowStepsForStatus, type WorkflowStep } from '@/lib/workflowSteps'
 import { useApplicationReceiptTourSteps } from '@/config/applicationReceiptTourSteps'
 
@@ -370,22 +370,47 @@ export function CabApplicationReceiptPage() {
                       {t('cab.applications.receipt.subtitle')}
                     </p>
                   </div>
-                  <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:w-auto">
+                  <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 sm:w-auto print:hidden">
                     <Button
                       variant="outline"
                       className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                       icon={<AppIcon icon={DownloadIcon} size={18} />}
-                      onClick={() =>
-                        downloadFieldsDocument(`${receipt.applicationId}-receipt.html`, receipt.applicationId, [
-                          { label: t('cab.applications.receipt.summary.client'), value: receipt.clientName },
-                          { label: t('cab.applications.receipt.summary.applicationType'), value: receipt.applicationType },
-                          { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody },
-                          { label: t('cab.applications.receipt.summary.referenceNo'), value: receipt.referenceNo },
-                          { label: t('cab.applications.receipt.summary.applicationDate'), value: receipt.applicationDate },
-                          { label: t('cab.applications.receipt.summary.receivedOn'), value: receipt.receivedOn },
-                          { label: t('cab.applicationRegister.columns.status'), value: receipt.applicationStatus },
-                        ])
-                      }
+                      onClick={() => {
+                        const statusKey =
+                          APPLICATION_STATUS_LABEL_KEYS[
+                            receipt.applicationStatus as keyof typeof APPLICATION_STATUS_LABEL_KEYS
+                          ] ?? 'submitted'
+                        const statusText = t(`cab.applicationRegister.status.${statusKey}`)
+                        void exportUnifiedDocumentPdf({
+                          fileBase: `receipt_${receipt.referenceNo || receipt.applicationId}`,
+                          eyebrow: stripNumberedTitle(t('cab.applications.receipt.title')),
+                          title: `${stripNumberedTitle(t('cab.applications.receipt.title'))} — ${receipt.referenceNo || receipt.applicationId}`,
+                          heroMeta: `${statusText} · ${receipt.receivedOnDate}`,
+                          cabName: receipt.certificationBody || undefined,
+                          metadata: [
+                            { label: t('cab.applications.receipt.summary.client'), value: receipt.clientName },
+                            { label: t('cab.applications.receipt.summary.referenceNo'), value: receipt.referenceNo },
+                            { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody || 'iCASCO' },
+                            { label: t('cab.applications.receipt.fields.primaryStandard'), value: receipt.primaryStandards.join(', ') || '—' },
+                            { label: t('cab.applications.receipt.summary.applicationType'), value: receipt.applicationType },
+                            { label: t('cab.applications.receipt.summary.receivedOn'), value: receipt.receivedOn },
+                          ],
+                          sections: [
+                            {
+                              title: t('cab.applications.receipt.sections.applicationDetails'),
+                              fields: [
+                                { label: t('cab.applicationRegister.columns.status'), value: statusText },
+                                { label: t('cab.applications.receipt.summary.applicationDate'), value: receipt.applicationDate },
+                                { label: t('cab.applications.receipt.fields.numberOfSites', 'Number of sites'), value: receipt.numberOfSites },
+                                { label: t('cab.applications.receipt.fields.auditLanguage', 'Audit language'), value: receipt.auditLanguage },
+                                { label: t('cab.applications.receipt.fields.registrationNo', 'Commercial Register'), value: receipt.client.registrationLicenseNo },
+                                { label: t('cab.applications.receipt.fields.country', 'Country'), value: receipt.client.country || '—' },
+                              ],
+                              paragraphs: receipt.scopeSummary ? [receipt.scopeSummary] : undefined,
+                            },
+                          ],
+                        })
+                      }}
                     >
                       {t('cab.applications.receipt.actions.downloadReceipt')}
                     </Button>

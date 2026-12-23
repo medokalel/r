@@ -178,6 +178,7 @@ export function CabQuotationsPage() {
         { header: t('cab.quotationFlow.list.created'), value: (row: Quotation) => row.createdAt.slice(0, 10) },
       ],
       filteredItems,
+      { title: t('cab.quotationFlow.allQuotations') },
     )
   }
 

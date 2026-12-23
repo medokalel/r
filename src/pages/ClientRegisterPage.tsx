@@ -144,15 +144,18 @@ export function ClientRegisterPage() {
       value: (row) => row.city || '—',
     },
     { header: t('cab.clientRegister.table.primaryContact'), value: (row) => row.contactName },
-    { header: 'Email', value: (row) => row.contactEmail },
+    { header: t('common.email', 'Email'), value: (row) => row.contactEmail },
     { header: t('cab.clientRegister.table.updated'), value: (row) => formatDate(row.updatedAt) },
   ]
 
   const exportRows = selectedIds.length > 0 ? filtered.filter((client) => selectedIds.includes(client.id)) : filtered
 
   const handleExportPdf = () =>
-    downloadPdfFromTable('client-register.pdf', t('cab.clientRegister.title'), exportColumns, exportRows)
-  const handleExportExcel = () => downloadExcelCsv('client-register.csv', exportColumns, exportRows)
+    downloadPdfFromTable('client-register', t('cab.clientRegister.title'), exportColumns, exportRows)
+  const handleExportExcel = () =>
+    downloadExcelCsv('client-register', exportColumns, exportRows, {
+      title: t('cab.clientRegister.title'),
+    })
 
   const columns: { key: string; label: string }[] = [
     { key: 'code', label: t('cab.clientRegister.table.code') },

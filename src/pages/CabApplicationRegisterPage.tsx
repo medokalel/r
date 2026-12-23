@@ -231,12 +231,13 @@ export function CabApplicationRegisterPage() {
     },
     {
       header: t("cab.applicationRegister.table.standards"),
-      value: (row) => row.standards.join(", "),
+      value: (row) => row.standards.map((s) => s.replace(/_/g, " ")).join(", "),
     },
     {
       header: t("cab.applicationRegister.table.stage"),
       value: (row) =>
         t(`cab.applicationRegister.status.${STATUS_LABEL_KEYS[row.status]}`),
+      badge: true,
     },
     {
       header: t("cab.applicationRegister.table.reviewer"),
@@ -258,13 +259,15 @@ export function CabApplicationRegisterPage() {
 
   const handleExportPdf = () =>
     downloadPdfFromTable(
-      "application-register.pdf",
+      "application-register",
       t("cab.applicationRegister.title"),
       exportColumns,
       filtered,
     );
   const handleExportExcel = () =>
-    downloadExcelCsv("application-register.csv", exportColumns, filtered);
+    downloadExcelCsv("application-register", exportColumns, filtered, {
+      title: t("cab.applicationRegister.title"),
+    });
 
   return (
     <CabLayout tourId="cab-application-register" tourSteps={tourSteps}>

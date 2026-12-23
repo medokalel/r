@@ -22,7 +22,9 @@ import {
 } from '@/lib/api/clientQuotationsApi'
 import { resolveRequestStatus, type RequestStatus } from '@/lib/clientRequestStatus'
 import { clearAuthSession } from '@/lib/authStorage'
+import { exportClientApplicationPdf } from '@/lib/export/exportClientApplicationPdf'
 import { certificationRequestFormPath, clientQuotationPath, ROUTES } from '@/lib/routes'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 interface CertificationRequest {
@@ -142,10 +144,11 @@ interface RequestCardProps {
   onFollowUp: () => void
   onOrderStatus: () => void
   onViewQuotation?: () => void
+  onDownloadPdf?: () => void
 }
 
-function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation }: RequestCardProps) {
-  const { t } = useTranslation()
+function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation, onDownloadPdf }: RequestCardProps) {
+  const { t, i18n } = useTranslation()
   const { bgColor, borderColor, textColor } = statusConfig[request.status]
 
   return (
@@ -220,12 +223,21 @@ function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation }: Re
           {t('certificationRequests.card.viewQuotation')}
         </button>
       )}
+      {onDownloadPdf && (
+        <button
+          type="button"
+          onClick={onDownloadPdf}
+          className="flex h-11 w-full items-center justify-center rounded-[8px] border border-[#d1dbfa] bg-white text-[14px] font-medium leading-[1.6] text-[#1236a3] transition-colors hover:bg-[#f3f6fd]"
+        >
+          {i18n.language?.startsWith('ar') ? 'تحميل نسخة الطلب PDF' : 'Download Application PDF'}
+        </button>
+      )}
     </div>
   )
 }
 
 export function CertificationRequestsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const tourSteps = useCertificationRequestsTourSteps()
   const [requests, setRequests] = useState<CertificationRequest[]>([])
@@ -375,6 +387,15 @@ export function CertificationRequestsPage() {
                       onViewQuotation={
                         request.quotationId
                           ? () => navigate(clientQuotationPath(request.quotationId as string))
+                          : undefined
+                      }
+                      onDownloadPdf={
+                        request.status !== 'underConstruction'
+                          ? () => {
+                              exportClientApplicationPdf(request.id, t, i18n.language).catch(() =>
+                                toast.error(t('errors.generic')),
+                              )
+                            }
                           : undefined
                       }
                     />

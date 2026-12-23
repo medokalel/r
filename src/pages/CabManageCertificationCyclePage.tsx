@@ -34,6 +34,7 @@ import {
   type CertificationCycleEvent,
   type CertificationCycleRecordGroup,
 } from '@/lib/api/cabCertificationApi'
+import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { ROUTES, cabBuildAuditPlanPath, cabPrepareCertificatePath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
@@ -423,7 +424,59 @@ export function CabManageCertificationCyclePage() {
                     <DropdownMenu.Item className={dropdownMenuItemClassName} disabled={isMigrated} onSelect={downloadCertificate}>
                       {t('cab.manageCycle.actions.downloadCertificate', 'Download certificate')}
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={dropdownMenuItemClassName} onSelect={() => window.print()}>
+                    <DropdownMenu.Item
+                      className={dropdownMenuItemClassName}
+                      onSelect={() => {
+                        const allEvents = [
+                          ...(nextEvent ? [nextEvent] : []),
+                          ...cycle.upcomingEvents.filter((ev) => ev.id !== nextEvent?.id),
+                        ]
+                        void exportUnifiedDocumentPdf({
+                          fileBase: `cycle_${certificate.certificateNumber || cycle.cycleId}`,
+                          eyebrow: title,
+                          title: `${cycle.clientName} — ${certificate.certificateNumber}`,
+                          heroMeta: `${certificate.standardLabel} · ${certificate.statusLabel}`,
+                          metadata: [
+                            { label: t('cab.certification.fields.client', 'Client'), value: cycle.clientName },
+                            { label: t('cab.certificateRegister.table.number', 'Certificate No.'), value: certificate.certificateNumber },
+                            { label: t('cab.certificateRegister.table.standard', 'Standard'), value: certificate.standardLabel },
+                            { label: t('cab.certificateRegister.table.status', 'Status'), value: certificate.statusLabel },
+                            { label: t('cab.manageCycle.fields.validFrom', 'Valid from'), value: certificate.validFrom },
+                            { label: t('cab.certificateRegister.table.validUntil', 'Valid until'), value: certificate.validUntil },
+                          ],
+                          sections: [
+                            {
+                              title: t('cab.certification.fields.primaryContact', 'Primary Contact & Cycle Window'),
+                              fields: [
+                                { label: t('cab.certification.fields.primaryContact', 'Primary contact'), value: cycle.primaryContactName },
+                                { label: t('common.email', 'Email'), value: cycle.primaryContactEmail },
+                                { label: t('cab.auditSchedule.filters.country', 'Country'), value: cycle.country },
+                                { label: t('cab.manageCycle.fields.cycleRange', 'Cycle range'), value: cycle.cycleRangeLabel },
+                              ],
+                            },
+                            ...(allEvents.length > 0
+                              ? [
+                                  {
+                                    title: t('cab.manageCycle.tabs.cycle', 'Certification Cycle Events'),
+                                    table: {
+                                      columns: [
+                                        { label: t('cab.auditSchedule.columns.stage', 'Event') },
+                                        { label: t('cab.auditSchedule.columns.dates', 'Target Window') },
+                                        { label: t('cab.auditSchedule.columns.status', 'Status') },
+                                      ],
+                                      rows: allEvents.map((ev) => [
+                                        ev.typeLabel,
+                                        `${ev.windowStart} – ${ev.windowEnd}`,
+                                        ev.statusLabel,
+                                      ]),
+                                    },
+                                  },
+                                ]
+                              : []),
+                          ],
+                        })
+                      }}
+                    >
                       {t('cab.manageCycle.actions.printSummary', 'Print cycle summary')}
                     </DropdownMenu.Item>
                   </DropdownMenu.Content>
