@@ -16,6 +16,24 @@ export function yesNoFromBool(value?: boolean | null): YesNo {
   return ''
 }
 
+/**
+ * A stored yes/no answer, whatever shape it came back in. The API has sent
+ * booleans, the strings "yes"/"no" and "true"/"false", and numbers; a plain
+ * truthiness test read a stored "no" as yes, which flipped the answer on load
+ * and showed the questions that depend on it. '' means it was never answered.
+ */
+export function normaliseYesNo(value: unknown): YesNo {
+  if (value === true) return 'yes'
+  if (value === false) return 'no'
+  if (typeof value === 'number') return value === 1 ? 'yes' : value === 0 ? 'no' : ''
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase()
+    if (text === 'yes' || text === 'true' || text === '1') return 'yes'
+    if (text === 'no' || text === 'false' || text === '0') return 'no'
+  }
+  return ''
+}
+
 export function boolFromYesNo(value: YesNo): boolean | undefined {
   if (value === 'yes') return true
   if (value === 'no') return false
@@ -310,6 +328,25 @@ export const SPEC_QUESTIONS: SpecQuestionDef[] = [
 ]
 
 /** A follow-up ("If yes, …") is shown unless its yes/no parent was answered "no". */
+/**
+ * The answers after one question is answered. A question the new answer hides
+ * keeps no answer behind it, so a "no" cannot leave the dependent answer to be
+ * submitted with it.
+ */
+export function withSpecAnswer(
+  answers: Record<string, string>,
+  questionKey: string,
+  value: string,
+): Record<string, string> {
+  const next: Record<string, string> = { ...answers, [questionKey]: value }
+  for (const question of SPEC_QUESTIONS) {
+    if (question.dependsOn === questionKey && !isSpecQuestionVisible(question, next)) {
+      delete next[question.questionKey]
+    }
+  }
+  return next
+}
+
 export function isSpecQuestionVisible(question: SpecQuestionDef, answers: Record<string, string>): boolean {
   return !question.dependsOn || answers[question.dependsOn] !== 'no'
 }

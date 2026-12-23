@@ -44,6 +44,7 @@ import {
   documentUploadRejection,
   EMPTY_APPLICATION_FORM,
   MAX_DOCUMENT_SIZE_MB,
+  withSpecAnswer,
   type ApplicationFormValues,
   type ApplicationNotification,
   type BranchFormValues,
@@ -339,7 +340,7 @@ export function useApplicationState(): ApplicationState {
   const setSpecAnswer = useCallback((questionKey: string, value: string) => {
     setForm((prev) => ({
       ...prev,
-      specAnswers: { ...prev.specAnswers, [questionKey]: value },
+      specAnswers: withSpecAnswer(prev.specAnswers, questionKey, value),
     }));
   }, []);
 

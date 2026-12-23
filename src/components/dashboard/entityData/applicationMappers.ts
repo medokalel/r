@@ -30,6 +30,7 @@ import {
   EMPTY_APPLICATION_FORM,
   SPEC_QUESTIONS,
   isSpecQuestionVisible,
+  normaliseYesNo,
   yesNoFromBool,
   type ApplicationDocumentEntry,
   type ApplicationFormValues,
@@ -723,7 +724,9 @@ export function formValuesFromApplication(
       const def = SPEC_QUESTIONS.find((q) => q.questionKey === answer.questionKey)
       if (!def) continue
       if (def.questionType === 'BOOLEAN') {
-        form.specAnswers[answer.questionKey] = answer.answer ? 'yes' : 'no'
+        const stored = normaliseYesNo(answer.answer)
+        // An unanswered question stays unanswered; it used to be saved as a "no".
+        if (stored) form.specAnswers[answer.questionKey] = stored
       } else if (answer.answer != null) {
         form.specAnswers[answer.questionKey] = String(answer.answer)
       }

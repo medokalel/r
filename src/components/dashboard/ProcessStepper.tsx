@@ -11,8 +11,14 @@ import {
   type ProcessStepIconComponent,
 } from '@/components/dashboard/processStepIcons'
 import { cn } from '@/lib/utils'
+import { visibleClientStages } from '@/lib/clientStages'
 
-const steps: { key: string; icon: ProcessStepIconComponent }[] = [
+interface ProcessStep {
+  key: string
+  icon: ProcessStepIconComponent
+}
+
+const CAB_STEPS: ProcessStep[] = [
   { key: 'grantApplication', icon: GrantApplicationStepIcon },
   { key: 'accreditationField', icon: AccreditationFieldStepIcon },
   { key: 'checklists', icon: ChecklistsStepIcon },
@@ -23,12 +29,38 @@ const steps: { key: string; icon: ProcessStepIconComponent }[] = [
   { key: 'finalReport', icon: FinalReportStepIcon },
 ]
 
+/**
+ * The client's own seven stages, in the order a request goes through them.
+ * Keys match `CLIENT_STAGE_KEYS` in `src/lib/clientStages.ts`, and the labels live
+ * under `clientStages.*` so the CAB's process wording stays on the CAB pages.
+ */
+const CLIENT_STEPS: ProcessStep[] = [
+  { key: 'request', icon: GrantApplicationStepIcon },
+  { key: 'review', icon: FileReviewStepIcon },
+  { key: 'offer', icon: DocumentReviewStepIcon },
+  { key: 'agreement', icon: ChecklistsStepIcon },
+  { key: 'audit', icon: AssessmentVisitStepIcon },
+  { key: 'decision', icon: CorrectiveActionStepIcon },
+  { key: 'certificate', icon: FinalReportStepIcon },
+]
+
 interface ProcessStepperProps {
   activeStep?: number
+  /** 'client' shows the client's seven stages; the default keeps the CAB's process. */
+  variant?: 'cab' | 'client'
 }
 
-export function ProcessStepper({ activeStep = 0 }: ProcessStepperProps) {
+export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepperProps) {
   const { t } = useTranslation()
+  const isClient = variant === 'client'
+  // The client's bar follows the request: the stages behind it and the one it is on.
+  // The CAB bar keeps all of its steps.
+  const steps = isClient
+    ? visibleClientStages(activeStep).map((key) => CLIENT_STEPS.find((step) => step.key === key)!)
+    : CAB_STEPS
+  const currentStep = Math.min(activeStep, steps.length - 1)
+  const stepLabel = (key: string) =>
+    t(`${isClient ? 'clientStages' : 'accreditation.steps'}.${key}`)
 
   return (
     <div className="shrink-0 border-b-2 border-[#ececec] bg-white p-4 sm:p-5">
@@ -59,19 +91,21 @@ export function ProcessStepper({ activeStep = 0 }: ProcessStepperProps) {
           })}
         </div>
         <p className="mt-3 flex items-baseline gap-2" aria-current="step">
-          <span dir="ltr" className="shrink-0 text-[12px] font-semibold text-neutral-500">
-            {activeStep + 1}/{steps.length}
-          </span>
+          {!isClient && (
+            <span dir="ltr" className="shrink-0 text-[12px] font-semibold text-neutral-500">
+              {currentStep + 1}/{steps.length}
+            </span>
+          )}
           <span className="text-[15px] font-semibold leading-snug text-primary">
-            {t(`accreditation.steps.${steps[activeStep].key}`)}
+            {stepLabel(steps[currentStep].key)}
           </span>
         </p>
       </div>
 
       <div className="hidden gap-2 sm:flex">
       {steps.map(({ key, icon: Icon }, index) => {
-        const isActive = index === activeStep
-        const isCompleted = index < activeStep
+        const isActive = index === currentStep
+        const isCompleted = index < currentStep
         const isHighlighted = isActive || isCompleted
 
         return (
@@ -100,10 +134,10 @@ export function ProcessStepper({ activeStep = 0 }: ProcessStepperProps) {
             <p
               className={cn(
                 'truncate text-[16px] font-semibold leading-[1.6]',
-                isActive ? 'text-primary' : 'text-[#7c7c7c]'
+                isActive ? 'text-primary' : isClient ? 'text-neutral-800' : 'text-[#7c7c7c]'
               )}
             >
-              {t(`accreditation.steps.${key}`)}
+              {stepLabel(key)}
             </p>
           </button>
         )

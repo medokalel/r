@@ -808,6 +808,15 @@
     "invalidCode": "The verification code is incorrect or has expired. Please check it or request a new code.",
     "tooManyAttempts": "You've exceeded the allowed number of attempts. Please request a new code."
   },
+  "clientStages": {
+    "request": "Request",
+    "review": "Review",
+    "offer": "Offer",
+    "agreement": "Agreement",
+    "audit": "Audit",
+    "decision": "Decision",
+    "certificate": "Certificate"
+  },
   "accreditation": {
     "title": "Certification Request",
     "messages": {

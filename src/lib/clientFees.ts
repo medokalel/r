@@ -21,23 +21,33 @@ export function isInvoiceOutstanding(
   return status === 'PENDING' || status === 'OVERDUE'
 }
 
+/** What the client's invoices say about each order, in one place. */
+export interface ClientFeeState {
+  /** Orders that have an invoice at all, paid or not. */
+  invoiced: Set<string>
+  /** Orders with money still outstanding, and the state to show. */
+  outstanding: Map<string, OutstandingInvoiceStatus>
+}
+
 /**
- * The order numbers that still have money outstanding, with the state to show.
- * One entry per order, and an overdue invoice outranks a pending one on the
- * same order. Order numbers are compared the way the invoice list prints them,
- * trimmed and upper-cased, because the application and the invoice do not share
- * a casing.
+ * One pass over the client's invoices. Order numbers are compared the way the
+ * invoice list prints them, trimmed and upper-cased, because the application and
+ * the invoice do not share a casing. An overdue invoice outranks a pending one on
+ * the same order.
  */
-export function outstandingFeeOrders(
+export function feeStateByOrder(
   invoices: readonly Pick<Invoice, 'orderNumber' | 'status'>[],
-): Map<string, OutstandingInvoiceStatus> {
-  const orders = new Map<string, OutstandingInvoiceStatus>()
+): ClientFeeState {
+  const invoiced = new Set<string>()
+  const outstanding = new Map<string, OutstandingInvoiceStatus>()
   for (const invoice of invoices) {
     const order = invoice.orderNumber?.trim().toUpperCase()
-    if (!order || !isInvoiceOutstanding(invoice.status)) continue
-    if (orders.get(order) !== 'OVERDUE') orders.set(order, invoice.status)
+    if (!order) continue
+    invoiced.add(order)
+    if (!isInvoiceOutstanding(invoice.status)) continue
+    if (outstanding.get(order) !== 'OVERDUE') outstanding.set(order, invoice.status)
   }
-  return orders
+  return { invoiced, outstanding }
 }
 
 /** Overdue money is urgent; anything else still outstanding is simply pending. */

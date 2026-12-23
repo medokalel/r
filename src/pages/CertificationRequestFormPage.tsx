@@ -19,6 +19,7 @@ import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import { useApplicationState } from '@/components/dashboard/entityData/useApplicationState'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
+import { clientStageIndex } from '@/lib/clientStages'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ErrorState } from '@/components/ui'
 import { toast } from '@/lib/toast'
@@ -343,7 +344,7 @@ export function CertificationRequestFormPage() {
           <DashboardTourStep steps={tourSteps} stepId="form-header">
             <AccreditationHeader orderNumber={orderNumber ?? lastReviewOrderNumber ?? undefined} />
           </DashboardTourStep>
-          <ProcessStepper activeStep={0} />
+          <ProcessStepper variant="client" activeStep={clientStageIndex(status)} />
 
           <div ref={contentRef} className="flex flex-1 flex-col gap-5 overflow-auto p-5">
             {loadError ? (

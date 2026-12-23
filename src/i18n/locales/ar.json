@@ -813,6 +813,15 @@
     "invalidCode": "رمز التحقق غير صحيح أو منتهي الصلاحية. يرجى التأكد منه أو طلب رمز جديد.",
     "tooManyAttempts": "تجاوزت عدد المحاولات المسموح بها. يرجى طلب رمز جديد."
   },
+  "clientStages": {
+    "request": "الطلب",
+    "review": "المراجعة",
+    "offer": "العرض",
+    "agreement": "الاتفاقية",
+    "audit": "التدقيق",
+    "decision": "القرار",
+    "certificate": "الشهادة"
+  },
   "accreditation": {
     "title": "طلب منح",
     "messages": {

@@ -87,12 +87,26 @@ test('an overdue invoice is urgent', async () => {
   assert.equal(tasks[0].status, 'urgent')
 })
 
-test('no invoice at all means no fee task', async () => {
+test('an accepted offer with no invoice at all keeps the fee task', async () => {
   const dashboard = loadDashboard({
     applications: [application('QUOTATION_ACCEPTED')],
     invoices: [],
   })
-  assert.deepEqual(feeTasks(await dashboard.getDashboardTasks()), [])
+  const tasks = feeTasks(await dashboard.getDashboardTasks())
+  assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].status, 'pending')
+})
+
+test('the fee task comes back while the invoice is still being raised', async () => {
+  // The offer was accepted two days ago and billing has not issued anything yet.
+  const dashboard = loadDashboard({
+    applications: [application('QUOTATION_ACCEPTED', 'CASCO-N-QMS-051-26')],
+    invoices: [invoice('CASCO-N-QMS-050-26', 'PAYMENT_MADE')],
+  })
+  const tasks = feeTasks(await dashboard.getDashboardTasks())
+  assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].companyCode, 'CASCO-N-QMS-051-26')
+  assert.equal(tasks[0].status, 'pending')
 })
 
 test('the invoice is matched on its order number, not on the application id', async () => {

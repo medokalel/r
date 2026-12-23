@@ -7,7 +7,7 @@ import { listApplications } from '@/lib/api/certificationApplicationApi'
 import { getUsersStats } from '@/lib/api/usersApi'
 import { listClientQuotationActivities } from '@/lib/api/clientQuotationsApi'
 import { listInvoices } from '@/lib/api/invoicesApi'
-import { feeTaskStatus, outstandingFeeOrders, type OutstandingInvoiceStatus } from '@/lib/clientFees'
+import { feeStateByOrder, feeTaskStatus, type ClientFeeState } from '@/lib/clientFees'
 
 export interface DashboardStats {
   approvedCertificates: number
@@ -74,17 +74,13 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 const FEE_INVOICE_PAGE = 100
 
 /**
- * The orders whose invoice still waits for payment, keyed by order number.
- * `null` means billing could not be read: the caller keeps the fee task rather
- * than hiding a bill it cannot see.
+ * The client's invoices, by order. `null` means billing could not be read: the
+ * caller keeps the fee task rather than hiding a bill it cannot see.
  */
-async function outstandingFeeOrdersByNumber(): Promise<Map<string, OutstandingInvoiceStatus> | null> {
+async function clientFeeState(): Promise<ClientFeeState | null> {
   try {
-    const [pending, overdue] = await Promise.all([
-      listInvoices({ status: 'PENDING', limit: FEE_INVOICE_PAGE }),
-      listInvoices({ status: 'OVERDUE', limit: FEE_INVOICE_PAGE }),
-    ])
-    return outstandingFeeOrders([...pending.items, ...overdue.items])
+    const page = await listInvoices({ limit: FEE_INVOICE_PAGE })
+    return feeStateByOrder(page.items)
   } catch {
     return null
   }
@@ -96,9 +92,9 @@ async function outstandingFeeOrdersByNumber(): Promise<Map<string, OutstandingIn
  * One fee task per order, whatever the billing rows say.
  */
 export async function getDashboardTasks(): Promise<DashboardTask[]> {
-  const [applications, feeOrders] = await Promise.all([
+  const [applications, fees] = await Promise.all([
     listApplications().catch(() => []),
-    outstandingFeeOrdersByNumber(),
+    clientFeeState(),
   ])
   const taskFor = (
     status: string,
@@ -108,13 +104,14 @@ export async function getDashboardTasks(): Promise<DashboardTask[]> {
     if (status === 'UNDER_REVIEW') return { taskType: 'documentReview', status: 'underReview' }
     if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
     if (status === 'QUOTATION_ACCEPTED') {
-      // The invoice decides the fee task, not the application status: an accepted
-      // offer whose invoice is paid is done, and no invoice means nothing to collect.
-      if (!feeOrders) return { taskType: 'feeCollection', status: 'pending' }
-      const invoiceStatus = feeOrders.get(orderNumber.trim().toUpperCase())
-      return invoiceStatus
-        ? { taskType: 'feeCollection', status: feeTaskStatus(invoiceStatus) }
-        : null
+      // The invoice decides the fee task, not the application status. Unreadable
+      // billing and an order with no invoice yet both keep the task: the fee is
+      // still to be collected. Only a paid invoice takes it off the list.
+      if (!fees) return { taskType: 'feeCollection', status: 'pending' }
+      const order = orderNumber.trim().toUpperCase()
+      const invoiceStatus = fees.outstanding.get(order)
+      if (invoiceStatus) return { taskType: 'feeCollection', status: feeTaskStatus(invoiceStatus) }
+      return fees.invoiced.has(order) ? null : { taskType: 'feeCollection', status: 'pending' }
     }
     return null
   }
