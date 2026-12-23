@@ -3163,6 +3163,8 @@
       "signatureOf": "Signature of {{name}}",
       "addTitle": "Add an attendee",
       "name": "Name",
+      "namePlaceholder": "Type or select name",
+      "useManualName": "Use \"{{name}}\"",
       "position": "Position",
       "party": "Organization",
       "organization": "Organization",

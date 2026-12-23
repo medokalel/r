@@ -3188,6 +3188,8 @@
       "signatureOf": "توقيع {{name}}",
       "addTitle": "إضافة حاضر",
       "name": "الاسم",
+      "namePlaceholder": "اكتب الاسم أو اختر من القائمة",
+      "useManualName": "استخدام «{{name}}»",
       "position": "المنصب",
       "party": "الجهة",
       "organization": "الجهة",

@@ -72,6 +72,7 @@ export function AttendanceSignaturePanel({
   const [name, setName] = useState('')
   const [nameMenuOpen, setNameMenuOpen] = useState(false)
   const nameBoxRef = useRef<HTMLDivElement | null>(null)
+  const nameInputRef = useRef<HTMLInputElement | null>(null)
   const [position, setPosition] = useState('')
   const [organization, setOrganization] = useState<AttendeeRecord['organization']>('Client')
   const [attendedRemotely, setAttendedRemotely] = useState(false)
@@ -497,14 +498,24 @@ export function AttendanceSignaturePanel({
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div ref={nameBoxRef} className="relative">
+          <div
+            ref={nameBoxRef}
+            className="relative"
+            onBlur={(e) => {
+              if (!nameBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+                setNameMenuOpen(false)
+              }
+            }}
+          >
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
               {t('execution.attendance.name')} <span className="text-error-600">*</span>
             </label>
             <div className="relative flex items-center">
               <input
+                ref={nameInputRef}
                 type="text"
                 autoComplete="off"
+                placeholder={t('execution.attendance.namePlaceholder', 'Type or select name')}
                 value={name}
                 onFocus={() => {
                   if (suggestedAttendees.length > 0) setNameMenuOpen(true)
@@ -525,7 +536,7 @@ export function AttendanceSignaturePanel({
                 }}
                 required
                 className={cn(
-                  'h-11 w-full rounded-sm border border-[#d9dde6] bg-white ps-3.5 text-[13px] text-neutral-900 transition-[border-color,box-shadow] focus:border-primary focus:outline-none focus:shadow-[0_0_0_3px_var(--color-primary-subtle)]',
+                  'h-11 w-full rounded-sm border border-[#d9dde6] bg-white ps-3.5 text-[13px] text-neutral-900 placeholder:text-[13px] placeholder:font-normal placeholder:text-neutral-400 transition-[border-color,box-shadow] focus:border-primary focus:outline-none focus:shadow-[0_0_0_3px_var(--color-primary-subtle)]',
                   suggestedAttendees.length > 0 ? 'pe-9' : 'pe-3.5',
                 )}
               />
@@ -535,7 +546,13 @@ export function AttendanceSignaturePanel({
                   tabIndex={-1}
                   aria-label={t('execution.attendance.fillForm')}
                   aria-expanded={nameMenuOpen}
-                  onClick={() => setNameMenuOpen((prev) => !prev)}
+                  onClick={() => {
+                    setNameMenuOpen((prev) => {
+                      const next = !prev
+                      if (next) nameInputRef.current?.focus()
+                      return next
+                    })
+                  }}
                   className="absolute inset-y-0 end-0 flex w-9 items-center justify-center text-neutral-600 hover:text-neutral-900"
                 >
                   <SelectDropdownIcon
@@ -545,57 +562,82 @@ export function AttendanceSignaturePanel({
               )}
             </div>
 
-            {nameMenuOpen && filteredNameOptions.length > 0 && (
-              <div
-                role="listbox"
-                className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-hairline bg-white p-1 shadow-pop"
-              >
-                {filteredNameOptions.map((item) => {
-                  const isSelected = item.name.trim().toLowerCase() === name.trim().toLowerCase()
-                  const alreadyRecorded = existingNames.has(attendeeKey(item.name))
-                  return (
-                    <button
-                      key={`${item.organization}-${item.name}`}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      disabled={signedNames.has(attendeeKey(item.name))}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        applySuggestionToForm(item)
-                        setNameMenuOpen(false)
-                      }}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                        isSelected ? 'bg-primary-subtle' : 'hover:bg-neutral-50',
-                      )}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-semibold text-neutral-900">{item.name}</p>
-                        {item.position ? (
-                          <p className="truncate text-[11.5px] text-neutral-500">{item.position}</p>
-                        ) : null}
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {alreadyRecorded && (
-                          <span className="text-[11px] font-semibold text-success-700" aria-hidden>
-                            ✓
-                          </span>
+            {nameMenuOpen &&
+              (filteredNameOptions.length > 0 ||
+                (Boolean(name.trim()) &&
+                  !suggestedAttendees.some(
+                    (item) => item.name.trim().toLowerCase() === name.trim().toLowerCase(),
+                  ))) && (
+                <div
+                  role="listbox"
+                  className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-hairline bg-white p-1 shadow-pop"
+                >
+                  {filteredNameOptions.map((item) => {
+                    const isSelected = item.name.trim().toLowerCase() === name.trim().toLowerCase()
+                    const alreadyRecorded = existingNames.has(attendeeKey(item.name))
+                    return (
+                      <button
+                        key={`${item.organization}-${item.name}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        disabled={signedNames.has(attendeeKey(item.name))}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          applySuggestionToForm(item)
+                          setNameMenuOpen(false)
+                        }}
+                        className={cn(
+                          'flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                          isSelected ? 'bg-primary-subtle' : 'hover:bg-neutral-50',
                         )}
-                        <span className="rounded-xs bg-primary-subtle px-2 py-0.5 text-[11px] font-semibold text-primary">
-                          {t(`execution.attendance.parties.${ORG_LABEL_KEYS[item.organization] ?? 'observer'}`)}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold text-neutral-900">{item.name}</p>
+                          {item.position ? (
+                            <p className="truncate text-[11.5px] text-neutral-500">{item.position}</p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {alreadyRecorded && (
+                            <span className="text-[11px] font-semibold text-success-700" aria-hidden>
+                              ✓
+                            </span>
+                          )}
+                          <span className="rounded-xs bg-primary-subtle px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            {t(`execution.attendance.parties.${ORG_LABEL_KEYS[item.organization] ?? 'observer'}`)}
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                  {Boolean(name.trim()) &&
+                    !suggestedAttendees.some(
+                      (item) => item.name.trim().toLowerCase() === name.trim().toLowerCase(),
+                    ) && (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => setNameMenuOpen(false)}
+                        className="flex w-full items-center gap-2 rounded-xs border-t border-neutral-100 px-3 py-2 text-start text-[12.5px] font-medium text-primary transition-colors hover:bg-primary-subtle"
+                      >
+                        <span className="truncate">
+                          {t('execution.attendance.useManualName', {
+                            name: name.trim(),
+                            defaultValue: `Use "${name.trim()}"`,
+                          })}
                         </span>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
+                      </button>
+                    )}
+                </div>
+              )}
           </div>
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
-              {t('execution.attendance.organization')}
+              {t('execution.attendance.position')}
             </label>
             <SelectField
               value={organization}
@@ -609,7 +651,7 @@ export function AttendanceSignaturePanel({
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-neutral-700">
-              {t('execution.attendance.position')}
+              {t('execution.attendance.organization')}
             </label>
             <input
               type="text"
