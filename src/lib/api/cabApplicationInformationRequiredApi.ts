@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/irReviewSectionSync'
 import { resolveCabCertificationApplication } from '@/lib/api/cabCertificationApplicationApi'
 import { ApiError } from '@/lib/api/client'
+import { getCabDisplayName } from '@/lib/api/cabApi'
 import type { ApplicationStatus, InformationRequiredItem } from '@/lib/api/certificationApplicationApi'
 
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
@@ -286,7 +287,7 @@ export async function getCabApplicationInformationRequired(
     status: 'inProgress',
     client: application.organization?.name || detail?.legalInfo?.organizationName || '—',
     applicationType: detail?.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
-    certificationBody: 'CASCO',
+    certificationBody: (await getCabDisplayName()) || '—',
     primaryStandard: standards[0] || '—',
     requestedOnDate: formatDate(first?.requestedOn),
     requestedOnTime: formatTime(first?.requestedOn),

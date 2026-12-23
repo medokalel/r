@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { markTourPending } from '@/context/TourContext'
 import { WorkflowProgressCard as SharedWorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import {
@@ -19,7 +20,8 @@ import {
   type AssessmentStatus,
   type CabApplicationTechnicalFeasibility,
 } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
-import { ROUTES, cabApplicationQuotationPath } from '@/lib/routes'
+import { listQuotationApplications } from '@/lib/api/cabApplicationQuotationApi'
+import { ROUTES, cabApplicationQuotationPath, cabApplicationTechnicalFeasibilityPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { downloadFieldsDocument } from '@/lib/tableTools'
@@ -481,11 +483,10 @@ const TAB_LABEL_KEYS: Record<TabKey, string> = {
   history: 'cab.applications.review.tabs.history',
 }
 
-export function CabApplicationTechnicalFeasibilityPage() {
+function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const scale = useFitScale()
-  const { applicationId } = useParams()
   const [searchParams] = useSearchParams()
   const clientId = searchParams.get('clientId') ?? undefined
   const [data, setData] = useState<CabApplicationTechnicalFeasibility | null>(null)
@@ -731,6 +732,34 @@ export function CabApplicationTechnicalFeasibilityPage() {
             </div>
           </footer>
         </div>
+      </div>
+    </CabLayout>
+  )
+}
+
+export function CabApplicationTechnicalFeasibilityPage() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { applicationId } = useParams()
+
+  if (applicationId) {
+    return <TechnicalFeasibilityView key={applicationId} applicationId={applicationId} />
+  }
+
+  return (
+    <CabLayout className="bg-white">
+      <CabHeader title={stripNumberedTitle(t('cab.applications.technicalFeasibility.title'))} notificationCount={2} />
+      <div className="flex flex-1 flex-col gap-5 overflow-auto p-6">
+        <ApplicationPicker
+          title={t('cab.quotationEditor.selectApplication')}
+          hint={t('cab.quotationEditor.selectHint')}
+          actionLabel={t('cab.applications.technicalFeasibility.openSelected')}
+          loadApplications={listQuotationApplications}
+          statusLabel={t('cab.quotationEditor.reviewComplete')}
+          onSelect={(application) =>
+            navigate(cabApplicationTechnicalFeasibilityPath(application.id, application.clientId || undefined))
+          }
+        />
       </div>
     </CabLayout>
   )

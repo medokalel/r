@@ -225,5 +225,19 @@ export const AUDIT_SEED_AR: Record<string, string> = {
   "Internal audits, management review & Stage 2 resource planning": "التدقيق الداخلي ومراجعة الإدارة وتخطيط موارد المرحلة الثانية",
   "Opening meeting & confirmation of scope": "الاجتماع الافتتاحي وتأكيد النطاق",
   "Site tour, legal compliance & Stage 2 readiness check": "جولة في الموقع والامتثال القانوني والتحقق من جاهزية المرحلة الثانية",
-  "Closing meeting & Stage 1 conclusions": "الاجتماع الختامي واستنتاجات المرحلة الأولى"
+  "Closing meeting & Stage 1 conclusions": "الاجتماع الختامي واستنتاجات المرحلة الأولى",
+  "Leadership interviews: policy, objectives, risks & opportunities": "مقابلات الإدارة العليا: السياسة والأهداف والمخاطر والفرص",
+  "Internal audit, management review & legal compliance": "التدقيق الداخلي ومراجعة الإدارة والامتثال القانوني",
+  "On-site process audit: operational control, records & staff interviews": "تدقيق العمليات في الموقع: الضبط التشغيلي والسجلات ومقابلات العاملين",
+  "Closing meeting & Stage 2 conclusions": "الاجتماع الختامي ونتائج المرحلة 2",
+  "Follow-up of previous findings, complaints & changes": "متابعة الملاحظات السابقة والشكاوى والتغييرات",
+  "Internal audits, management review & progress on objectives": "التدقيق الداخلي ومراجعة الإدارة والتقدم نحو الأهداف",
+  "On-site process audit: operational control & use of certification marks": "تدقيق العمليات في الموقع: الضبط التشغيلي واستخدام علامات الشهادة",
+  "Closing meeting & surveillance conclusions": "الاجتماع الختامي ونتائج المراقبة",
+  "Performance over the certification cycle & past findings": "الأداء خلال دورة الشهادة والملاحظات السابقة",
+  "Effectiveness of the whole management system & changes to the scope": "فاعلية نظام الإدارة بالكامل والتغييرات على النطاق",
+  "Closing meeting & recertification conclusions": "الاجتماع الختامي ونتائج إعادة منح الشهادة",
+  "Reason for the special audit & related documents": "سبب التدقيق الخاص والمستندات المرتبطة به",
+  "On-site verification of the areas concerned": "التحقق في الموقع من المجالات المعنية",
+  "Closing meeting & special audit conclusions": "الاجتماع الختامي ونتائج التدقيق الخاص"
 }

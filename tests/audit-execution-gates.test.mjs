@@ -109,12 +109,58 @@ test('step 3 counts mandatory unaudited items; Not audited counts as open', () =
         id: 'cl1',
         title: 'S1',
         assignedAuditor: 'Lead',
-        items: [item('i1', { result: 'Conforming' }), item('i2'), item('i3', { result: 'Not audited' })],
+        items: [item('i1', { result: 'Conforming', evidenceNotes: 'Seen' }), item('i2'), item('i3', { result: 'Not audited' })],
       },
     ],
   })
   const blockers = plain(gates.getStepBlockers(exec, 3))
   assert.deepEqual(blockers, [{ code: 'mandatoryItemsOpen', count: 2 }])
+})
+
+test('step 3 blocks Conforming items without any evidence; any one kind is enough', () => {
+  const withItems = (...items) =>
+    execution({ completedSteps: [1, 2], checklists: [{ id: 'cl1', title: 'S1', assignedAuditor: 'Lead', items }] })
+  const ok = { result: 'Conforming' }
+  const bare = withItems(item('i1', ok), item('i2', { ...ok, evidenceNotes: '  ', mandatory: false }), item('i3', { result: 'N/A' }))
+  assert.deepEqual(plain(gates.getStepBlockers(bare, 3)), [{ code: 'conformingWithoutEvidence', count: 2 }])
+  for (const field of ['evidenceNotes', 'documentsSampled', 'peopleInterviewed', 'photoPath']) {
+    assert.deepEqual(plain(gates.getStepBlockers(withItems(item('i1', { ...ok, [field]: 'x' })), 3)), [])
+  }
+})
+
+test('mark all as conforming fills open items with a note and keeps what the auditor recorded', () => {
+  const mark = (x) => { const r = plain(gates.markConforming(item('i', x), 'Conforming')); return [r.result, r.evidenceNotes ?? ''] }
+  assert.deepEqual(mark({}), ['Conforming', 'Conforming'])
+  assert.deepEqual(mark({ result: 'Not audited', evidenceNotes: 'Seen' }), ['Conforming', 'Seen'])
+  assert.deepEqual(mark({ result: 'Conforming' }), ['Conforming', 'Conforming'])
+  assert.deepEqual(mark({ result: 'Major NC' }), ['Major NC', ''])
+  assert.deepEqual(mark({ result: 'N/A' }), ['N/A', ''])
+})
+
+test('an attendee is recorded once; adding an unsigned one again signs the same entry', () => {
+  const a = (id, name, signatureValue) => ({ id, name, organization: 'Client', signatureValue })
+  const add = (list, ...more) => plain(gates.addAttendees(list, more)).map((x) => [x.id, x.signatureValue ?? ''])
+  assert.deepEqual(add([a('1', 'Sara Ali', 's1')], a('2', ' sara  ali ', 's2')), [['1', 's1']])
+  assert.deepEqual(add([a('1', 'Sara Ali')], a('2', 'Sara Ali', 's2')), [['1', 's2']])
+  assert.deepEqual(add([], a('1', 'Sara', 'x'), a('2', 'Sara', 'y'), a('3', 'Omar')), [['1', 'x'], ['3', '']])
+})
+
+test('a typed signature stays with its meeting and must be the attendee name; drawn ones are unaffected', () => {
+  assert.equal(gates.carriedSignature('typed:Sara Ali'), undefined)
+  assert.equal(gates.carriedSignature('file:sara.png'), undefined)
+  assert.equal(gates.carriedSignature('data:image/png;base64,x'), 'data:image/png;base64,x')
+  assert.equal(gates.typedSignatureMatches('typed: sara  ali', 'Sara Ali'), true)
+  assert.equal(gates.typedSignatureMatches('typed:Omar', 'Sara Ali'), false)
+  assert.equal(gates.typedSignatureMatches('data:image/png;base64,x', 'Sara Ali'), true)
+  assert.equal(gates.typedSignatureMatches(undefined, 'Sara Ali'), true)
+})
+
+test('every step screen asks for the blockers of its own step number', () => {
+  const dir = '../src/components/cab/auditPlanning/'
+  const steps = (file) =>
+    [...readFileSync(new URL(dir + file, import.meta.url), 'utf8').matchAll(/getStepBlockers\(execution, (\d)\)/g)].map((m) => Number(m[1]))
+  assert.deepEqual(steps('ExecutionTimeSpentStep.tsx'), [4])
+  assert.deepEqual(steps('ExecutionMeetingReportSteps.tsx'), [2, 5, 6, 7]) // opening, team review, closing, report
 })
 
 test('non-mandatory items do not block step 3', () => {
@@ -181,9 +227,9 @@ test('step 7, the report, blocks until the opening and closing meetings are comp
   assert.deepEqual(plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4, 5, 6] }), 7)), [])
 })
 
-test('step 6 requires findings presented, client position and a client signature; time is required at step 4', () => {
+test('step 6 requires findings presented, client position, a client signature and the audit team; time is required at step 4', () => {
   const closing = plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3, 4, 5] }), 6)).map((b) => b.code)
-  assert.deepEqual(closing, ['findingsNotPresented', 'noClientPosition', 'noClosingSignature'])
+  assert.deepEqual(closing, ['findingsNotPresented', 'noClientPosition', 'noClosingSignature', 'noTeamAttendee'])
   const time = plain(gates.getStepBlockers(execution({ completedSteps: [1, 2, 3] }), 4)).map((b) => b.code)
   assert.deepEqual(time, ['noTimeRecorded'])
 })

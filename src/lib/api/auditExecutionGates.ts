@@ -1,4 +1,4 @@
-import type { AuditExecutionData, ChecklistItem, ChecklistResultValue } from './cabAuditPlanningApi'
+import type { AttendeeRecord, AuditExecutionData, ChecklistItem, ChecklistResultValue } from './cabAuditPlanningApi'
 
 /**
  * Phase 2: start gate and per-step "To complete this step" blockers for audit
@@ -21,6 +21,7 @@ export type ExecutionBlockerCode =
   | 'noClientSignature'
   | 'noTeamAttendee'
   | 'mandatoryItemsOpen'
+  | 'conformingWithoutEvidence'
   | 'ncWithoutFinding'
   | 'noWrapUp'
   | 'noConsensus'
@@ -44,6 +45,28 @@ export function isAuditedResultValue(result: ChecklistResultValue): boolean {
   return result !== '' && result !== 'Not audited'
 }
 
+export const attendeeKey = (name: string): string => name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+const TYPED = 'typed:'
+
+/** The signature image kept from another meeting. Typed ones stay in their meeting; old uploads only kept the file name. */
+export const carriedSignature = (value: string | undefined): string | undefined =>
+  value?.startsWith('data:image/') ? value : undefined
+
+/** A typed signature is the attendee's own name; drawn and uploaded ones are not compared. */
+export const typedSignatureMatches = (value: string | undefined, name: string): boolean =>
+  !value?.startsWith(TYPED) || attendeeKey(value.slice(TYPED.length)) === attendeeKey(name)
+
+/** Adds attendees once per person. Someone recorded without a signature is signed in place when added again. */
+export function addAttendees(current: AttendeeRecord[], added: AttendeeRecord[]): AttendeeRecord[] {
+  return added.reduce((list, person) => {
+    const index = list.findIndex((a) => attendeeKey(a.name) === attendeeKey(person.name))
+    if (index === -1) return [...list, person]
+    if (list[index].signatureValue || !person.signatureValue) return list
+    return list.map((a, i) => (i === index ? { ...person, id: a.id } : a))
+  }, current)
+}
+
 function allItems(execution: AuditExecutionData): ChecklistItem[] {
   return execution.checklists.flatMap((section) => section.items)
 }
@@ -54,6 +77,23 @@ export function countMandatoryUnaudited(execution: AuditExecutionData): number {
 
 export function countNonconforming(execution: AuditExecutionData): number {
   return allItems(execution).filter((item) => isNonconformingResult(item.result)).length
+}
+
+/** A Conforming result needs at least one piece of evidence: a note, a sampled document, an interview or a photo. */
+export function lacksEvidence(item: ChecklistItem): boolean {
+  return (
+    item.result === 'Conforming' &&
+    ![item.evidenceNotes, item.documentsSampled, item.peopleInterviewed, item.photoPath].some((value) => value?.trim())
+  )
+}
+
+/**
+ * "Mark all as conforming": open items become Conforming, and every Conforming item without evidence gets `note`
+ * as its evidence note. Results and evidence the auditor already recorded are never changed.
+ */
+export function markConforming(item: ChecklistItem, note: string): ChecklistItem {
+  const next: ChecklistItem = isAuditedResultValue(item.result) ? item : { ...item, result: 'Conforming' }
+  return lacksEvidence(next) ? { ...next, evidenceNotes: note } : next
 }
 
 /** Nonconforming checklist items that have no finding raised for them yet. */
@@ -119,6 +159,8 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
   if (step === 3) {
     const open = countMandatoryUnaudited(execution)
     if (open > 0) blockers.push({ code: 'mandatoryItemsOpen', count: open })
+    const bare = allItems(execution).filter(lacksEvidence).length
+    if (bare > 0) blockers.push({ code: 'conformingWithoutEvidence', count: bare })
   }
 
   if (step === 4) {
@@ -141,6 +183,8 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
     if (!cm.attendees.some((a) => a.organization === 'Client' && Boolean(a.signatureValue))) {
       blockers.push({ code: 'noClosingSignature' })
     }
+    // The service refuses to close an execution whose closing meeting has nobody from the audit team.
+    if (!cm.attendees.some((a) => a.organization === 'Audit team')) blockers.push({ code: 'noTeamAttendee' })
   }
 
   if (step === 7) {

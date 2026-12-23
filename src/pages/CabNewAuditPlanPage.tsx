@@ -8,8 +8,10 @@ import { listAuditPlanningClients } from '@/lib/api/auditPlanningClients'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
 import { RecommendedTeamLeaders } from '@/components/cab/auditPlanning/RecommendedTeamLeaders'
+import { recommendationIssueText, useTeamRecommendations, type TeamRecommendation } from '@/lib/api/teamRecommendationsApi'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import { BreadcrumbChevron, IsoDateField, auditStageLabel, auditStatusLabel } from '@/components/cab/auditPlanning/shared'
+import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { SelectField } from '@/components/ui/Select'
 import {
   auditDateErrorField,
@@ -135,11 +137,39 @@ export function CabNewAuditPlanPage() {
     : null
   const startError = dateError && auditDateErrorField(dateError) === 'start' ? dateErrorMessage : null
   const endError = dateError && auditDateErrorField(dateError) === 'end' ? dateErrorMessage : null
+  const leaders = useTeamRecommendations(
+    selectedOption?.applicationId,
+    dateError ? undefined : startDate,
+    dateError ? undefined : endDate,
+  )
+  const chosenLeader = leaders?.find((item) => item.employeeProfileId === leadAuditorId)
+  const leaderIssue = (item: TeamRecommendation) => `${item.fullName}: ${recommendationIssueText(t, item.issues[0])}`
+  // No plan without a lead auditor who is free on its dates; the service refuses it too.
+  const nobodyFree = Boolean(leaders?.length && leaders.every((item) => !item.eligible))
+  const leadBlocked = nobodyFree || chosenLeader?.eligible === false
+  /** What is still missing, or wrong, before the plan can be created; empty when everything is ready. */
+  const pendingReason =
+    dateErrorMessage ??
+    (isSpecialAudit && !specialReason.trim()
+      ? t('cab.auditPlanning.create.specialReasonMissing', 'Write the reason for the special audit.')
+      : nobodyFree
+        ? [
+            t('cab.auditPlanning.create.noLeadFree', 'No lead auditor is available, so the plan cannot be created.'),
+            ...(leaders!.length === 1 ? [leaderIssue(leaders![0])] : []),
+          ].join(' ')
+        : chosenLeader?.eligible === false
+        ? leaderIssue(chosenLeader)
+        : !leadAuditorId
+          ? leadAuditors.length
+            ? t('cab.auditPlanning.create.chooseLead', 'Choose the lead auditor.')
+            : t('cab.auditPlanning.create.noLead', 'No lead auditor in the personnel register')
+          : '')
   const canSubmit = Boolean(
     selectedClient &&
       selectedOption &&
       !dateError &&
       leadAuditorId &&
+      !leadBlocked &&
       (!isSpecialAudit || specialReason.trim().length > 0),
   )
 
@@ -229,7 +259,7 @@ export function CabNewAuditPlanPage() {
                 <label className="block text-[14px] font-medium text-neutral-800">
                   {t('cab.auditSchedule.client', 'Client')} <span className="text-error-500">*</span>
                 </label>
-                <SelectField
+                <SearchableSelect
                   value={selectedClientCode}
                   placeholder={
                     clients === null
@@ -247,7 +277,7 @@ export function CabNewAuditPlanPage() {
                     value: c.code,
                     label: `${c.name} (${c.code})`,
                   }))}
-                  className="h-11"
+                  searchPlaceholder={t('common.search')}
                 />
               </div>
 
@@ -255,7 +285,7 @@ export function CabNewAuditPlanPage() {
                 <label className="block text-[14px] font-medium text-neutral-800">
                   {t('cab.auditPlanning.create.applicationOrEvent', 'Application or cycle event')} <span className="text-error-500">*</span>
                 </label>
-                <SelectField
+                <SearchableSelect
                   value={selectedOptionId}
                   placeholder={t('cab.auditPlanning.create.selectEvent', 'Choose the application or cycle event')}
                   onChange={setSelectedOptionId}
@@ -264,7 +294,7 @@ export function CabNewAuditPlanPage() {
                     value: opt.id,
                     label: optionLabel(opt),
                   }))}
-                  className="h-11"
+                  searchPlaceholder={t('common.search')}
                 />
               </div>
             </div>
@@ -429,21 +459,16 @@ export function CabNewAuditPlanPage() {
 
               {selectedOption.applicationId && (
                 <RecommendedTeamLeaders
-                  applicationId={selectedOption.applicationId}
-                  startDate={dateError ? undefined : startDate}
-                  endDate={dateError ? undefined : endDate}
+                  items={leaders}
+                  dated={!dateError}
                   selectedId={leadAuditorId}
                   onUse={setLeadAuditorId}
                 />
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f0f0] pt-4">
-                <span className="text-[12px] text-neutral-400">
-                  {dateErrorMessage
-                    ? dateErrorMessage
-                    : isSpecialAudit && !specialReason.trim()
-                      ? ''
-                      : t('cab.auditPlanning.create.ready', 'All pre-checks ready. Proceed to build the full plan.')}
+                <span role="status" className={cn('text-[12px] font-medium', pendingReason ? 'text-[#b45309]' : 'text-[#15803d]')}>
+                  {pendingReason || t('cab.auditPlanning.create.ready', 'All pre-checks ready. Proceed to build the full plan.')}
                 </span>
 
                 <div className="flex items-center gap-3">

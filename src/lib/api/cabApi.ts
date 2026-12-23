@@ -209,6 +209,13 @@ export async function getCabProfile(): Promise<{ cab: CabProfile }> {
   return JSON.parse(sameOriginUploads(JSON.stringify(data))) as { cab: CabProfile }
 }
 
+/** The one certification body name shown on every application screen: trading name, else legal name. */
+export const cabDisplayName = (cab?: Pick<CabProfile, 'tradingBrandName' | 'legalEntityName'> | null) =>
+  cab?.tradingBrandName?.trim() || cab?.legalEntityName?.trim() || ''
+
+export const getCabDisplayName = () =>
+  getCabProfile().then(({ cab }) => cabDisplayName(cab)).catch(() => '')
+
 export type CabProfileUpdatePayload = {
   organizationType?: CabOrganizationType
   legalEntityName?: string

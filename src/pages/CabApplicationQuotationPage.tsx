@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { cabDisplayName } from '@/lib/api/cabApi'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
@@ -332,7 +333,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           applicationNumber={applicationNumber}
           clientName={application.organization?.name || application.legalInfo?.organizationName || '—'}
           applicationType={application.legalInfo?.requestType ? t(`cab.quotationFlow.requestType.${application.legalInfo.requestType}`) : '—'}
-          certificationBody={cab.tradingBrandName || cab.legalEntityName || '—'}
+          certificationBody={cabDisplayName(cab) || '—'}
           primaryStandard={application.certificates?.[0]?.certificateName || application.certificates?.[0]?.certificateCode || '—'}
           receivedOn={application.submittedAt || application.createdAt}
           statusLabel={t('cab.quotationEditor.status')}

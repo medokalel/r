@@ -407,14 +407,20 @@ interface ExecutionGateFooterProps {
  */
 export function ExecutionGateFooter({ blockers, completeLabel, onComplete, completeDisabled, done }: ExecutionGateFooterProps) {
   const { t } = useTranslation()
+  const ready = Boolean(done) || blockers.length === 0
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-[12px] border border-[#fde68a] bg-[#fffbeb] p-4 sm:flex-row sm:items-center">
+    <div
+      className={cn(
+        'flex flex-col justify-between gap-4 rounded-[12px] border p-4 sm:flex-row sm:items-center',
+        ready ? 'border-[#bbf7d0] bg-[#f0fdf4]' : 'border-[#fde68a] bg-[#fffbeb]',
+      )}
+    >
       <div className="text-[13px]">
-        <p className="font-bold text-[#92400e]">{done ? done.title : t('execution.blockers.title', 'To complete this step')}</p>
+        <p className={cn('font-bold', ready ? 'text-[#166534]' : 'text-[#92400e]')}>{done ? done.title : t('execution.blockers.title', 'To complete this step')}</p>
         {done ? (
-          <p className="mt-1 text-[12px] text-[#b45309]">{done.body}</p>
+          <p className="mt-1 text-[12px] text-[#15803d]">{done.body}</p>
         ) : blockers.length === 0 ? (
-          <p className="mt-1 text-[12px] text-[#b45309]">
+          <p className="mt-1 text-[12px] text-[#15803d]">
             {t('execution.readyToComplete', 'All gates are met. You can complete this step.')}
           </p>
         ) : (
@@ -431,7 +437,7 @@ export function ExecutionGateFooter({ blockers, completeLabel, onComplete, compl
       <button
         type="button"
         onClick={onComplete}
-        disabled={completeDisabled}
+        disabled={completeDisabled ?? blockers.length > 0}
         data-testid="complete-step"
         className="h-10 shrink-0 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
       >

@@ -10,15 +10,6 @@ function formatReportDate(iso?: string) {
   }
 }
 
-/** Print rules shared by every page that prints the report document. */
-export const STAGE_REPORT_PRINT_CSS = `
-  @media print {
-    body > *:not(#stage-report-print-root) { display: none !important; }
-    #stage-report-print-root { display: block !important; }
-    @page { margin: 14mm; }
-  }
-`
-
 interface StageReportDocumentProps {
   /** The frozen snapshot of an issued report, or the live values of a draft. */
   data: StageReportSnapshot

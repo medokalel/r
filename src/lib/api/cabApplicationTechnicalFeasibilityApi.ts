@@ -100,7 +100,7 @@ export async function getCabApplicationTechnicalFeasibility(
   if (!overlay) return BLANK
 
   const { application, standards, submittedDate, clientName } = overlay
-  const { getCabProfile } = await import('@/lib/api/cabApi')
+  const { cabDisplayName, getCabProfile } = await import('@/lib/api/cabApi')
   const cab = await getCabProfile().then((r) => r.cab).catch(() => null)
   const cabSchemes = (cab?.schemes ?? []).map((x) => x.schemeName.toLowerCase())
   const covered = standards.filter((x) => cabSchemes.some((c) => x.toLowerCase().includes(c) || c.includes(x.toLowerCase())))
@@ -131,7 +131,7 @@ export async function getCabApplicationTechnicalFeasibility(
     applicationStatus: application.status,
     client: clientName,
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
-    certificationBody: cab?.legalEntityName ?? '',
+    certificationBody: cabDisplayName(cab),
     primaryStandard: standards[0] ?? '',
     sitesCount: sites,
     requestedOnDate: submittedDate.toLocaleDateString(),

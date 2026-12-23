@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FormLabel } from '@/components/ui/FormField'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import {
@@ -44,6 +45,7 @@ export function SearchableSelect({
   id,
   className,
 }: SearchableSelectProps) {
+  const { t } = useTranslation()
   const { dir } = useDirection()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -56,7 +58,11 @@ export function SearchableSelect({
   const filtered = useMemo(() => {
     if (!open) return []
     const needle = query.trim().toLowerCase()
-    return options.filter((option) => option.label.toLowerCase().includes(needle)).slice(0, 300)
+    const exact = options.filter((option) => option.label.toLowerCase().includes(needle))
+    if (exact.length > 0) return exact.slice(0, 300)
+    // No exact match: every typed word, in any order ("fsms surveillance" finds "FSMS-046-26 · Surveillance 1").
+    const words = needle.split(/\s+/)
+    return options.filter((option) => words.every((word) => option.label.toLowerCase().includes(word))).slice(0, 300)
   }, [open, options, query])
 
   useEffect(() => {
@@ -132,7 +138,7 @@ export function SearchableSelect({
           </div>
           <div className="max-h-60 overflow-y-auto p-1">
             {filtered.length === 0 ? (
-              <p className="px-3 py-2 text-body-3 text-neutral-500">No matches</p>
+              <p className="px-3 py-2 text-body-3 text-neutral-500">{t('common.noMatches')}</p>
             ) : (
               filtered.map((option) => (
                 <button

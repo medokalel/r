@@ -203,7 +203,19 @@ export const issueReportOnServer = (id: string) => report(id, '/issue')
  * state (the step the user is on, the steps they finished, the time entries) and because the plan
  * update is refused once the client has approved it. A failed save throws, so the caller can say so.
  */
-export async function saveExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
+export function saveExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
+  // One at a time, so an older save never lands after a newer one; a save already replaced by a newer one is skipped.
+  const turn = (latestSave.get(planId) ?? 0) + 1
+  latestSave.set(planId, turn)
+  const save = saveQueue.then(() => (latestSave.get(planId) === turn ? putExecutionWorkspace(planId, execution) : undefined))
+  saveQueue = save.catch(() => undefined)
+  return save
+}
+
+const latestSave = new Map<string, number>()
+let saveQueue: Promise<void> = Promise.resolve()
+
+async function putExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
   try {
     await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
       method: 'PUT',
@@ -226,6 +238,7 @@ export async function saveExecutionWorkspace(planId: string, execution: AuditExe
  * A failure returns an empty map: the pages then start from a fresh execution instead of breaking.
  */
 export async function fetchExecutionWorkspaces(): Promise<Record<string, unknown>> {
+  await saveQueue // never read back a workspace older than what was just saved
   try {
     const workspaces = await authorizedRequest<Record<string, unknown>>('/cab/audit-execution/workspaces')
     return workspaces ?? {}

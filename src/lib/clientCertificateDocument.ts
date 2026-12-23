@@ -56,6 +56,7 @@ export function certificatePreviewData(document: ClientCertificateDocument): Cer
     surveillanceDates: getSurveillanceDates(effectiveDate),
     includeQrCode: document.includeQrCode,
     signatory: {
+      name: document.signatory?.name ?? '',
       title: document.signatory ? inLanguage(document.signatory.title) : '',
       signatureUrl: document.signatory?.signatureUrl ?? null,
       signatureText: document.signatory?.signatureText || undefined,

@@ -10,13 +10,22 @@ import {
   getStepBlockers,
   isAuditedResultValue,
   isNonconformingResult,
+  lacksEvidence,
 } from '@/lib/api/auditExecutionGates'
 import {
   ExecutionGateFooter,
   IcascoFileDropzone,
 } from '@/components/cab/auditPlanning/shared'
 import { RESULT_LABEL_KEYS } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
+import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
+import { useUploadRejectionMessage, useUploadState } from '@/hooks/useUploadState'
+import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { cn } from '@/lib/utils'
+
+const PHOTO_LIMITS = fileUploadLimits('.png,.jpg,.jpeg,.webp', 10, ['image/png', 'image/jpeg', 'image/webp'])
 
 const RESULT_OPTIONS: ChecklistResultValue[] = [
   'Conforming',
@@ -60,6 +69,25 @@ export function ExecutionConductStep({
 }: ExecutionConductStepProps) {
   const { t } = useTranslation()
   const blockers = getStepBlockers(execution, 3)
+  const photoUpload = useUploadState()
+  const rejectionMessage = useUploadRejectionMessage()
+
+  const uploadPhoto = (sectionId: string, itemId: string, file: File) => {
+    photoUpload.dismissError(itemId)
+    const rejection = fileUploadRejection(file, PHOTO_LIMITS)
+    if (rejection) {
+      photoUpload.setError(itemId, rejectionMessage(rejection, file, PHOTO_LIMITS))
+      return
+    }
+    void photoUpload.run(itemId, async () => {
+      try {
+        const { filePath } = await uploadOnboardingAsset(file)
+        onUpdateItem(sectionId, itemId, { photoName: file.name, photoPath: filePath })
+      } catch (error) {
+        photoUpload.setError(itemId, getUserErrorMessage(error, t))
+      }
+    })
+  }
   const [activeChecklistId, setActiveChecklistId] = useState(
     execution.checklists[0]?.id || 'chk-stage1-readiness',
   )
@@ -73,7 +101,7 @@ export function ExecutionConductStep({
   )
 
   const openCount = activeSection
-    ? activeSection.items.filter((i) => !isAuditedResult(i.result)).length
+    ? activeSection.items.filter((i) => !isAuditedResult(i.result) || lacksEvidence(i)).length
     : 0
 
   const filteredItems = useMemo(() => {
@@ -158,7 +186,7 @@ export function ExecutionConductStep({
               {t('execution.conduct.assignedTo', { name: activeSection.assignedAuditor })}
             </p>
 
-            {/* Search, Filter Pills & Mark all as conforming */}
+            {/* Search & Filter Pills */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -193,9 +221,10 @@ export function ExecutionConductStep({
               <button
                 type="button"
                 onClick={() => onMarkAllConforming(activeSection.id)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#16a34a] px-4 text-[13px] font-semibold text-white transition hover:bg-[#15803d]"
+                disabled={openCount === 0}
+                className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#16a34a] px-4 text-[13px] font-semibold text-white transition hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>{t('execution.conduct.markAllConforming', { count: openCount })}</span>
+                {t('execution.conduct.markAllConforming', { count: openCount })}
               </button>
             </div>
 
@@ -276,6 +305,9 @@ export function ExecutionConductStep({
                           )
                         })}
                       </div>
+                      {lacksEvidence(item) && (
+                        <p className="mt-2 text-[12px] font-medium text-[#b45309]">{t('execution.conduct.evidenceRequired')}</p>
+                      )}
                     </div>
 
                     <div className="space-y-3">
@@ -337,14 +369,38 @@ export function ExecutionConductStep({
                         <IcascoFileDropzone
                           compact
                           fileName={item.photoName}
-                          onSelectFile={(file) =>
-                            onUpdateItem(activeSection.id, item.id, { photoName: file.name })
-                          }
+                          onSelectFile={(file) => uploadPhoto(activeSection.id, item.id, file)}
                           onClear={() =>
-                            onUpdateItem(activeSection.id, item.id, { photoName: undefined })
+                            onUpdateItem(activeSection.id, item.id, { photoName: undefined, photoPath: undefined })
                           }
                           hint={t('execution.dropzone.hintPhoto')}
                         />
+                        {photoUpload.isUploading(item.id) && <UploadingStatus />}
+                        <UploadErrorBanner
+                          message={photoUpload.errors[item.id]}
+                          onDismiss={() => photoUpload.dismissError(item.id)}
+                          className="mt-2"
+                        />
+                        {item.photoPath ? (
+                          <a
+                            href={resolvePublicAssetUrl(item.photoPath)}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t('execution.conduct.viewPhoto')}
+                            className="mt-2 inline-block"
+                          >
+                            <img
+                              src={resolvePublicAssetUrl(item.photoPath)}
+                              alt={item.photoName ?? ''}
+                              loading="lazy"
+                              className="max-h-32 rounded-[8px] border border-[#ececec]"
+                            />
+                          </a>
+                        ) : (
+                          item.photoName && (
+                            <p className="mt-2 text-[12px] font-medium text-[#b45309]">{t('execution.conduct.photoNotStored')}</p>
+                          )
+                        )}
                       </div>
 
                       {/* Raise finding: bound to this audit and checklist item */}

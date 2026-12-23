@@ -224,7 +224,8 @@ function PrepareCertificateWorkspace({
   const errors = getCertificateFormErrors(form)
   // Once issued (or if it was never a draft) the certificate content is frozen.
   const readOnly = !isDraft || issued || issuing
-  const canIssue = !readOnly && isCertificateFormComplete(form)
+  const signatoryMissing = !edits.signatoryName.trim() || !edits.signatoryTitle[form.language].trim()
+  const canIssue = !readOnly && isCertificateFormComplete(form) && !signatoryMissing
 
   const signatory = options.signatories.find((option) => option.id === form.signatoryId)
   const selectedMarks = options.marks.filter((mark) => form.markIds.includes(mark.id))
@@ -323,6 +324,7 @@ function PrepareCertificateWorkspace({
     includeQrCode: form.includeQrCode,
     showCabLogo,
     signatory: {
+      name: signatory ? edits.signatoryName : '',
       title: signatory ? inCertificateLanguage(edits.signatoryTitle) : '',
       signatureUrl: edits.signature.startsWith('data:image/') ? edits.signature : signatory?.signatureUrl || null,
       signatureText: edits.signature && !edits.signature.startsWith('data:image/') ? edits.signature.trim() : undefined,
@@ -387,6 +389,16 @@ function PrepareCertificateWorkspace({
           {t('cab.certificatePrepare.notices.notDraftBody', {
             status: t(`cab.certificateRegister.status.${CERTIFICATE_STATUS_LABEL_KEYS[preparation.status]}`),
           })}
+        </CalloutCard>
+      )}
+
+      {isDraft && !issued && signatoryMissing && (
+        <CalloutCard
+          tone="amber"
+          icon={<AppIcon icon={InfoIcon} size={20} />}
+          title={t('cab.certificatePrepare.notices.signatoryMissingTitle')}
+        >
+          {t('cab.certificatePrepare.notices.signatoryMissingBody')}
         </CalloutCard>
       )}
 
@@ -556,9 +568,9 @@ function PrepareCertificateWorkspace({
                         onChange={(signatoryId) => {
                           patch({ signatoryId })
                           const next = options.signatories.find((o) => o.id === signatoryId)
-                          if (next) setEdits((previous) => ({ ...previous, signatoryTitle: next.title }))
+                          if (next) setEdits((previous) => ({ ...previous, signatoryName: next.name, signatoryTitle: next.title }))
                         }}
-                        options={options.signatories.map((option) => ({ value: option.id, label: option.name }))}
+                        options={options.signatories.map((option) => ({ value: option.id, label: option.name || option.title[uiLanguage] || '—' }))}
                       />
                       {signatory && <p className={fieldHintClassName}>{signatory.title[uiLanguage]}</p>}
                     </div>

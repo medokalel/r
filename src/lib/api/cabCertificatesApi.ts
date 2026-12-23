@@ -143,6 +143,7 @@ export interface IssueCertificatePayload {
   content?: Omit<CertificatePreparation['content'], 'clientLogoUrl'>
   /** Only the management-system name is editable; the standard itself is read-only. */
   standard?: { systemNames: LocalizedText }
+  signatoryName?: string
   signatoryTitle?: LocalizedText
   /** The digital signature the signatory types; printed in script lettering. */
   signatorySignature?: string

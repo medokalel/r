@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { FileUploadField } from '@/components/auth/FileUploadField'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { AgreementDocumentView } from '@/components/dashboard/cab/agreements/AgreementDocumentView'
 import { SignAgreementDialog } from '@/components/dashboard/cab/agreements/SignAgreementDialog'
@@ -94,6 +95,9 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
   const [countersigning, setCountersigning] = useState(false)
   const [isTerminating, setIsTerminating] = useState(false)
   const [terminationReason, setTerminationReason] = useState('')
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordReason, setRecordReason] = useState('')
+  const [recordFile, setRecordFile] = useState<File | null>(null)
   const [syncedNotice, setSyncedNotice] = useState(false)
 
   useEffect(() => {
@@ -159,8 +163,21 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
     }
   }
 
-  const handleAdvanceLifecycle = () =>
-    run(() => (agreement.status === 'draft' ? sendCertificationAgreement(agreement.id) : recordClientSignature(agreement.id)))
+  const handleSend = () => run(() => sendCertificationAgreement(agreement.id))
+
+  const closeRecording = () => {
+    setIsRecording(false)
+    setRecordReason('')
+    setRecordFile(null)
+  }
+  const handleRecordSignature = () =>
+    run(
+      () => recordClientSignature(agreement.id, recordReason.trim(), recordFile!),
+      () => {
+        closeRecording()
+        toast.success(isAr ? 'تم تسجيل توقيع العميل' : 'Client signature recorded')
+      },
+    )
 
   /** Runs inside the signing dialog: a failure is thrown back so the dialog can show it. */
   const handleCountersign = async (payload: SignaturePayload) => {
@@ -231,8 +248,8 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
             </Button>
             {agreement.status === 'sent' && (
               <>
-                <Button type="button" variant="outline" size="sm" onClick={() => void handleAdvanceLifecycle()} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
-                  {isAr ? 'تسجيل توقيع العميل' : 'Record client signature'}
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsRecording(true)} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
+                  {isAr ? 'تسجيل توقيع يدوي' : 'Record manual signature'}
                 </Button>
                 <Button type="button" variant="primary" size="sm" onClick={() => void handleSendReminder()} disabled={busy} icon={<AppIcon icon={NotificationIcon} size={18} />} className="h-11 whitespace-nowrap">
                   {isAr ? 'إرسال تذكير' : 'Send reminder'}
@@ -240,7 +257,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
               </>
             )}
             {agreement.status === 'draft' && (
-              <Button type="button" variant="primary" size="sm" onClick={() => void handleAdvanceLifecycle()} disabled={busy} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
+              <Button type="button" variant="primary" size="sm" onClick={() => void handleSend()} disabled={busy} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
                 {isAr ? 'إرسال للعميل' : 'Send to client'}
               </Button>
             )}
@@ -410,6 +427,18 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
           </CalloutCard>
         )}
 
+        {agreement.status === 'sent' && (
+          <CalloutCard
+            tone="blue"
+            icon={<AppIcon icon={InfoIcon} size={20} />}
+            title={isAr ? 'بانتظار توقيع العميل' : 'Waiting for the client'}
+          >
+            {isAr
+              ? 'يوقّع العميل من بوابته. استخدم التسجيل اليدوي فقط إذا وقّع خارج المنصة.'
+              : 'The client signs from their own portal. Use the manual record only if they signed outside the platform.'}
+          </CalloutCard>
+        )}
+
         {agreement.status === 'draft' && (
           <CalloutCard
             tone="blue"
@@ -442,6 +471,46 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
         requestCode={() => requestCabSigningCode(agreement.id)}
         onSign={handleCountersign}
       />
+
+      <ConfirmDialog
+        open={isRecording}
+        title={isAr ? 'تسجيل توقيع العميل يدويًا' : 'Record client signature manually'}
+        description={
+          isAr
+            ? 'يوقّع العميل عادةً من بوابته. إذا وقّع خارج المنصة، اذكر السبب وارفع صورة توقيعه. تظهر الصورة في خانة توقيع العميل في الاتفاقية، ويُحفظ السبب مع اسمك في سجل التدقيق.'
+            : 'Clients normally sign from their own portal. If this client signed outside it, give the reason and upload an image of their signature. The image goes in the client signature box of the agreement, and the reason is kept in the audit trail with your name.'
+        }
+        confirmLabel={isAr ? 'تسجيل التوقيع' : 'Record signature'}
+        confirmDisabled={!recordReason.trim() || !recordFile}
+        onConfirm={handleRecordSignature}
+        onClose={closeRecording}
+      >
+        <div className="space-y-4">
+          <label className="block space-y-1.5">
+            <span className="block text-[13px] font-semibold text-neutral-700">{isAr ? 'السبب' : 'Reason'} *</span>
+            <textarea
+              value={recordReason}
+              maxLength={1000}
+              onChange={(e) => setRecordReason(e.target.value)}
+              className="min-h-[88px] w-full resize-y rounded-[10px] border border-[#e2e2e2] px-3.5 py-2.5 text-[14px] text-neutral-900 outline-none focus:border-primary"
+            />
+          </label>
+          <FileUploadField
+            label={isAr ? 'صورة توقيع العميل' : 'Client signature image'}
+            required
+            accept=".png,.jpg,.jpeg,.webp"
+            hint={isAr ? 'صورة للتوقيع فقط: PNG أو JPG أو WebP، بحد أقصى 10 ميجابايت' : 'A picture of the signature only: PNG, JPG or WebP, up to 10 MB'}
+            file={recordFile}
+            onChange={(file) => {
+              if (file && !/\.(png|jpe?g|webp)$/i.test(file.name)) {
+                toast.error(isAr ? 'اختر صورة: PNG أو JPG أو WebP' : 'Choose an image: PNG, JPG or WebP')
+                return
+              }
+              setRecordFile(file)
+            }}
+          />
+        </div>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={isTerminating}

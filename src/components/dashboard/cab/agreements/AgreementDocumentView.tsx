@@ -45,7 +45,8 @@ function getSignatureMethodLabel(method: string | undefined, isArabic: boolean):
   if (method === 'draw') return isArabic ? 'توقيع يدوي' : 'Hand-drawn'
   if (method === 'upload') return isArabic ? 'صورة مرفوعة' : 'Uploaded image'
   if (method === 'type') return isArabic ? 'اسم مكتوب' : 'Typed name'
-  return isArabic ? 'توقيع إلكتروني' : 'Electronic signature'
+  // No method: the certification body recorded it, the signer did not sign in the app.
+  return isArabic ? 'سجّلته جهة المنح' : 'Recorded by the certification body'
 }
 
 function SignaturePreview({

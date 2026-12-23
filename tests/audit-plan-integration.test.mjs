@@ -141,6 +141,10 @@ test('sending and the client\'s acknowledgement come from the service, not from 
   assert.ok(confirmed.events.some((event) => event.action === 'client.confirmed'))
   // A draft never shows an execution status, whatever the overlay says.
   assert.equal(toPage(backendPlan(), { lifecycle: 'Completed' }).status, 'Draft')
+  // An issued stage report completes the audit even if a later save wrote "In progress".
+  const acknowledged = backendPlan({ status: 'CLIENT_ACKNOWLEDGED' })
+  assert.equal(toPage(acknowledged, { lifecycle: 'In progress', stageReport: { status: 'issued' } }).status, 'Completed')
+  assert.equal(toPage(acknowledged, { lifecycle: 'In progress', stageReport: { status: 'approved' } }).status, 'In progress')
 })
 
 test('a save sends only what changed: nothing for overlay-only changes, the field for a real one', () => {
@@ -178,6 +182,26 @@ test('the payload resolves auditors by name to employee ids and carries the trav
   assert.deepEqual(payload.travelSites, [{ siteName: 'Head office', city: 'riyadh' }])
   // An auditor typed by hand who is not on the team is left out of the structured copy.
   assert.deepEqual(payload.travelAuditors, [{ employeeProfileId: LEAD, travelsFrom: 'riyadh' }])
+})
+
+test('only Stage 1 starts with the Stage 1 recommendation', () => {
+  const text = mapping.STAGE_1_RECOMMENDATION
+  const recommendation = (auditStage, extras = {}, own = text) =>
+    toPage(backendPlan({ auditStage }), { execution: { report: { recommendation: own } }, ...extras }).execution.report.recommendation
+  assert.equal(recommendation('STAGE_1'), text)
+  assert.equal(recommendation('STAGE_2'), '')
+  assert.equal(recommendation('SURVEILLANCE_1'), '')
+  assert.equal(recommendation('STAGE_2', {}, 'Recommend certification.'), 'Recommend certification.')
+  // a report already with the reviewer is not changed under them
+  assert.equal(recommendation('STAGE_2', { stageReport: { status: 'inReview' } }), text)
+})
+
+test('planned days: the reviewed days, else the agenda (8 h a day), else the dates; never zero', () => {
+  assert.equal(toPage(backendPlan()).reviewedDurationDays, 2.5)
+  for (const missing of [null, '0.00']) {
+    assert.equal(toPage(backendPlan({ reviewedDurationDays: missing })).reviewedDurationDays, 0.31)
+    assert.equal(toPage(backendPlan({ reviewedDurationDays: missing, agendaItems: [] })).reviewedDurationDays, 5)
+  }
 })
 
 test('the whole auditor list of an agenda item survives although the service keeps one assignee', () => {

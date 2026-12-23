@@ -107,6 +107,7 @@ export function CertificateContentEditor({ edits, onChange, language, disabled }
           />
           <p className="mt-1 text-[12px] text-neutral-500">{label('signatureHint')}</p>
         </div>
+        <Input label={label('signatoryName')} value={edits.signatoryName} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryName: v })} />
         <Input label={label('signatoryTitle')} value={edits.signatoryTitle[language]} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryTitle: loc(edits.signatoryTitle, v) })} />
       </div>
     </SectionCard>

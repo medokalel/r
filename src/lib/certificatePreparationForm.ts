@@ -109,6 +109,8 @@ export interface CertificateEdits {
   issuer: CertificateIssuer
   content: CertificatePreparation['content']
   standard: CertificatePreparation['standard']
+  /** Printed under the signature line, with the title. */
+  signatoryName: string
   signatoryTitle: LocalizedText
   /** The digital signature typed by the signatory; '' falls back to the stored signature image. */
   signature: string
@@ -120,6 +122,7 @@ export function buildInitialEdits(preparation: CertificatePreparation): Certific
     issuer: preparation.issuer,
     content: preparation.content,
     standard: preparation.standard,
+    signatoryName: signatory?.name ?? '',
     signatoryTitle: signatory?.title ?? { en: '', ar: '' },
     signature: '',
   }
@@ -129,5 +132,5 @@ export function buildInitialEdits(preparation: CertificatePreparation): Certific
 export function editsPayload(edits: CertificateEdits) {
   const { shortName: _s, logoUrl: _l, watermarkUrl: _w, ...issuer } = edits.issuer
   const { clientLogoUrl: _c, ...content } = edits.content
-  return { issuer, content, standard: { systemNames: edits.standard.systemNames }, signatoryTitle: edits.signatoryTitle, signatorySignature: edits.signature.trim() }
+  return { issuer, content, standard: { systemNames: edits.standard.systemNames }, signatoryName: edits.signatoryName.trim(), signatoryTitle: edits.signatoryTitle, signatorySignature: edits.signature.trim() }
 }

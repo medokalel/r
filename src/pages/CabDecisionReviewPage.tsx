@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { Button } from '@/components/ui/Button'
-import { SelectField } from '@/components/ui/Select'
+import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   AppIcon,
   ArrowRightIcon,
@@ -68,8 +68,9 @@ export function CabDecisionReviewPage() {
       setDetail(d)
       if (d) {
         setItems(d.technicalReview.items)
-        const preferred = technicalReviewerOptions(d).find((m) => m.independentFromAudit)
-        setReviewerId(d.technicalReview.reviewerId || preferred?.id || '')
+        const options = technicalReviewerOptions(d)
+        const chosen = options.find((m) => m.id === d.technicalReview.reviewerId) ?? options.find((m) => m.independentFromAudit)
+        setReviewerId(chosen?.id ?? '')
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load.')
@@ -385,17 +386,18 @@ export function CabDecisionReviewPage() {
 
           {/* Sidebar */}
           <aside className="flex min-w-0 flex-col gap-5 xl:sticky xl:top-0">
-            <section className={cn(cardClassName, 'overflow-hidden')}>
+            <section className={cardClassName}>
               <div className="flex items-center gap-2 border-b border-[#ececec] px-5 py-4">
                 <AppIcon icon={UsersIcon} size={18} className="text-primary" />
                 <h2 className="text-[16px] font-bold text-neutral-900">{t('cab.decisionReview.reviewer', 'Technical reviewer')}</h2>
               </div>
               <div className="px-5 py-4">
-                <SelectField
+                <SearchableSelect
                   value={reviewerId}
                   disabled={completed}
                   onChange={setReviewerId}
                   placeholder={t('cab.decisionReview.selectReviewer', 'Select reviewer…')}
+                  searchPlaceholder={t('common.search')}
                   options={reviewers.map((r) => ({
                     value: r.id,
                     label: `${r.name}${r.independentFromAudit ? '' : ` (${t('cab.decisionDetails.notIndependentMaker', 'audit team')})`}`,
@@ -403,7 +405,7 @@ export function CabDecisionReviewPage() {
                 />
                 {reviewers.length === 0 && !completed && (
                   <p className="mt-2 rounded-[8px] bg-[#fff7e6] px-3 py-2 text-[12px] leading-relaxed text-[#92400e]" role="status">
-                    {t('cab.decisionReview.noReviewer', 'No eligible technical reviewer. A reviewer must be an active employee who is not on the audit team and has no active declared relationship with this client. Add one in the Personnel register or end the relationship in the Impartiality register.')}
+                    {t('cab.decisionReview.noReviewer', 'No Technical Manager is registered. Add an active employee with the Technical Manager role in the Competence register.')}
                   </p>
                 )}
                 {reviewer && (

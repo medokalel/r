@@ -83,7 +83,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
       clients.set(organizationId, client)
     }
 
-    const days = (label: string, total: number) => `${number} · ${label} — ${standardName || number} (${total} days)`
+    const days = (label: string, total: number) => `${number} · ${label} — ${standardName || number}${total ? ` (${total} days)` : ''}`
     const options: ClientApplicationOption[] = ordered.map(([code, stage], index): ClientApplicationOption => {
       const total = daysOf(quotation, code)
       return {

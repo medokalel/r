@@ -152,7 +152,8 @@ export function buildPersonRecords({
       context.startDate && context.endDate
         ? [
             ...plansOfPerson
-              .filter((plan) => plan.status !== 'Completed')
+              // A draft books nobody, and a finished audit frees its people.
+              .filter((plan) => plan.status !== 'Draft' && plan.status !== 'Completed')
               .map((plan) => ({
                 planId: plan.id,
                 planNumber: plan.planNumber,

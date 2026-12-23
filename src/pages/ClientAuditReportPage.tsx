@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { AppIcon, DocumentFileIcon } from '@/components/icons'
 import { AppLayout } from '@/components/layout/AppLayout'
-import {
-  StageReportDocument,
-  STAGE_REPORT_PRINT_CSS,
-} from '@/components/cab/stageReport/StageReportDocument'
+import { StageReportDocument } from '@/components/cab/stageReport/StageReportDocument'
+import { downloadAuditReportPdf } from '@/lib/api/agreementPdfGenerator'
+import { getUserErrorMessage } from '@/lib/errorMessages'
 import type { AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import { acknowledgeClientAuditReport, getClientAuditReport } from '@/lib/api/clientAuditsApi'
 import { clientAuditPlanPath, ROUTES } from '@/lib/routes'
@@ -40,6 +38,7 @@ export function ClientAuditReportPage() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [nameError, setNameError] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -64,6 +63,18 @@ export function ClientAuditReportPage() {
   const report = plan?.stageReport
   const snapshot = report?.snapshot
   const acknowledgement = report?.acknowledgement
+
+  const handleDownload = async () => {
+    if (!plan) return
+    setDownloading(true)
+    try {
+      await downloadAuditReportPdf(plan, i18n.language.startsWith('ar') ? 'ar' : 'en')
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   const handleAcknowledge = async () => {
     if (!plan) return
@@ -90,7 +101,6 @@ export function ClientAuditReportPage() {
 
   return (
     <AppLayout>
-      <style>{STAGE_REPORT_PRINT_CSS}</style>
       <div className="print:hidden">
         <AccreditationHeader titleKey="clientAuditResults.report.pageTitle" />
       </div>
@@ -137,10 +147,11 @@ export function ClientAuditReportPage() {
                 <button
                   type="button"
                   data-testid="client-print-report"
-                  onClick={() => window.print()}
+                  disabled={downloading}
+                  onClick={() => void handleDownload()}
                   className="h-10 rounded-[8px] border border-[#d7dce5] bg-white px-5 text-[13px] font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
                 >
-                  {t('clientAuditResults.report.print')}
+                  {t(downloading ? 'stageReport.printing' : 'clientAuditResults.report.print')}
                 </button>
               </div>
 
@@ -224,19 +235,6 @@ export function ClientAuditReportPage() {
                 issuedAt={report.issuedAt}
               />
             </div>
-            {typeof document !== 'undefined' &&
-              createPortal(
-                <div id="stage-report-print-root" className="hidden">
-                  <StageReportDocument
-                    data={snapshot}
-                    version={report.version}
-                    statusLabel={t(`stageReport.status.${report.status}`) as string}
-                    reviewer={report.reviewer}
-                    issuedAt={report.issuedAt}
-                  />
-                </div>,
-                document.body,
-              )}
           </>
         )}
       </div>

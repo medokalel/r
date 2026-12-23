@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -10,12 +9,15 @@ import {
   type AuditExecutionData,
   type AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
+import { findPersonByName, getRegister } from '@/lib/teamSelection/personnelRegister'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
+import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { applyLifecycleAction, createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
+import { downloadAuditReportPdf } from '@/lib/api/agreementPdfGenerator'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { issueReportOnServer, reviewReportOnServer, saveReportOnServer, sendReportToReview } from '@/lib/api/auditExecutionApi'
 import { listFindingRecords, type FindingRecord } from '@/lib/api/cabAuditReportingApi'
-import { StageReportDocument, STAGE_REPORT_PRINT_CSS } from '@/components/cab/stageReport/StageReportDocument'
+import { StageReportDocument } from '@/components/cab/stageReport/StageReportDocument'
 import {
   STAGE_REPORT_SECTION_IDS,
   countChecklistResults,
@@ -25,9 +27,9 @@ import {
   generateSections,
   getSubmitBlockers,
   isEditable,
-  isReviewerEligible,
   issueReport,
   submitForReview,
+  technicalReviewers,
   type FindingSummary,
   type StageReportSectionId,
   type StageReportState,
@@ -92,13 +94,14 @@ const TEXTAREA =
   'w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px] disabled:cursor-not-allowed disabled:bg-[#f9fafc] disabled:text-neutral-500'
 
 export function CabStageReportPage() {
-  const { t } = useTranslation()
-  const auditors = useAuditors()
+  const { t, i18n } = useTranslation()
+  useAuditors() // loads the personnel register, and renders again once it is there
   const { planId } = useParams<{ planId: string }>()
   const [plan, setPlan] = useState<AuditPlan | null>(null)
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const [reviewComment, setReviewComment] = useState('')
+  const [downloading, setDownloading] = useState(false)
   const [findingRecords, setFindingRecords] = useState<FindingRecord[]>([])
 
   useEffect(() => {
@@ -116,6 +119,38 @@ export function CabStageReportPage() {
       active = false
     }
   }, [planId])
+
+  // Text is shown as it is typed and saved shortly after; the server's copy never replaces what is being typed.
+  const pending = useRef<Partial<AuditPlan>>({})
+  const saveTimer = useRef<number | undefined>(undefined)
+  const saving = useRef<Promise<void>>(Promise.resolve())
+  const planDbId = plan?.id
+
+  const flush = useCallback((): Promise<void> => {
+    window.clearTimeout(saveTimer.current)
+    saving.current = saving.current.then(async () => {
+      const patch = pending.current
+      if (!planDbId || Object.keys(patch).length === 0) return
+      pending.current = {}
+      try {
+        await saveAuditPlan({ id: planDbId, ...patch })
+      } catch (error) {
+        pending.current = { ...patch, ...pending.current }
+        toast.error(getUserErrorMessage(error, t))
+      }
+    })
+    return saving.current
+  }, [planDbId, t])
+
+  // Leaving the page saves the last words too.
+  useEffect(() => () => void flush(), [flush])
+
+  const edit = (patch: Partial<AuditPlan>) => {
+    setPlan((prev) => (prev ? { ...prev, ...patch } : prev))
+    pending.current = { ...pending.current, ...patch }
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => void flush(), 800)
+  }
 
   const tr = (key: string, params?: Record<string, string | number>) => String(t(key, params as never))
 
@@ -163,6 +198,7 @@ export function CabStageReportPage() {
   const executionPath = cabAuditExecutionPath(plan.planNumber)
 
   const persist = async (patch: Partial<AuditPlan>, event?: string, detail?: string) => {
+    await flush()
     const events = event ? [...(plan.events ?? []), createPlanEvent(event, detail)] : plan.events
     const updated = await saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, ...patch, ...(events ? { events } : {}) })
     setPlan(updated)
@@ -230,16 +266,20 @@ export function CabStageReportPage() {
     )
   }
 
-  const blockers = getSubmitBlockers(plan, execution, state, draftFindings)
+  const register = getRegister()
+  const reviewers = technicalReviewers(register.people, register.relationships, plan, new Date().toISOString().slice(0, 10))
+  // A reviewer chosen before who cannot review it has to be replaced before the report is sent.
+  const reviewer = !editable || reviewers.some((person) => person.name === state.reviewer) ? state.reviewer : ''
+  const blockers = getSubmitBlockers(plan, execution, { ...state, reviewer }, draftFindings)
   const counts = countChecklistResults(execution)
 
   const updateState = (patch: Partial<StageReportState>) => {
-    void persist({ stageReport: { ...state, ...patch } })
+    edit({ stageReport: { ...state, ...patch } })
   }
   const updateSection = (id: StageReportSectionId, value: string) =>
     updateState({ sections: { ...state.sections, [id]: value } })
   const updateReport = (patch: Partial<AuditExecutionData['report']>) =>
-    void persist({ execution: { ...execution, report: { ...execution.report, ...patch } } })
+    edit({ execution: { ...execution, report: { ...execution.report, ...patch } } })
 
   const handleRegenerate = () => {
     updateState({ sections: generateSections(plan, execution, findings, defaultTr) })
@@ -254,7 +294,7 @@ export function CabStageReportPage() {
    */
   const onServer = async (next: StageReportState, stage: 'submit' | 'review' | 'issue', step: (id: string) => Promise<void>) => {
     try {
-      const reviewerId = auditors.find((person) => person.name === state.reviewer)?.id
+      const reviewerId = (reviewers.find((person) => person.name === state.reviewer) ?? findPersonByName(state.reviewer))?.id
       const write = (id?: string) =>
         saveReportOnServer(
           plan.id,
@@ -283,7 +323,7 @@ export function CabStageReportPage() {
   }
 
   const handleSubmit = async () => {
-    const result = submitForReview(plan, execution, state, new Date().toISOString(), draftFindings)
+    const result = submitForReview(plan, execution, { ...state, reviewer }, new Date().toISOString(), draftFindings)
     if (!result.ok || !result.next) {
       if (result.blockers[0]) {
         toast.error(t(`stageReport.blockers.${result.blockers[0].code}`, { count: result.blockers[0].count ?? 0 }) as string)
@@ -333,18 +373,13 @@ export function CabStageReportPage() {
       `v${state.version}`,
     )
     try {
-      const lifecycle = await applyLifecycleAction(saved, 'complete')
+      const lifecycle = await applyLifecycleAction({ ...saved, status: plan.status }, 'complete')
       setPlan(lifecycle.plan)
     } catch {
       /* the report stays issued; the plan status can be completed from the plan page */
     }
     toast.success(t('stageReport.toast.issued') as string)
   }
-
-  const reviewerOptions = auditors.map((person) => ({
-    name: person.name,
-    eligible: isReviewerEligible(person.name, plan),
-  }))
 
   const blockerText = (b: { code: string; count?: number }) =>
     t(`stageReport.blockers.${b.code}`, { count: b.count ?? 0 }) as string
@@ -368,6 +403,18 @@ export function CabStageReportPage() {
     counts: { audited: counts.audited, total: counts.total, nc: counts.minorNc + counts.majorNc, findings: findings.length },
   }
 
+  const handleDownload = async () => {
+    setDownloading(true)
+    try {
+      await flush() // the server prints what is saved
+      await downloadAuditReportPdf(plan, i18n.language.startsWith('ar') ? 'ar' : 'en')
+    } catch (error) {
+      toast.error(getUserErrorMessage(error, t))
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const reportDocument = (
     <StageReportDocument
       data={d}
@@ -380,8 +427,6 @@ export function CabStageReportPage() {
 
   return (
     <CabLayout sidebarVariant="auditPlanning">
-      <style>{STAGE_REPORT_PRINT_CSS}</style>
-
       <div className="print:hidden">
         <CabHeader title={t('stageReport.title')} subtitle={`${plan.planNumber} · ${plan.clientName} · ${plan.stage}`} notificationCount={6} />
       </div>
@@ -454,10 +499,11 @@ export function CabStageReportPage() {
             <button
               type="button"
               data-testid="print-report"
-              onClick={() => window.print()}
+              disabled={downloading}
+              onClick={() => void handleDownload()}
               className="h-9 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50"
             >
-              {t('stageReport.print')}
+              {t(downloading ? 'stageReport.printing' : 'stageReport.print')}
             </button>
             <Link to={cabAuditReportingPath(plan.planNumber)} className="ms-auto text-[13px] font-semibold text-[#1236a3] hover:underline">
               {t('cab.auditReporting.register.backToWorkspace')}
@@ -574,28 +620,27 @@ export function CabStageReportPage() {
 
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-neutral-700">{t('stageReport.review.reviewer')}</label>
-                  <select
-                    data-testid="reviewer-select"
-                    disabled={!editable}
-                    value={state.reviewer}
-                    onChange={(e) => updateState({ reviewer: e.target.value })}
-                    className="h-10 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] disabled:cursor-not-allowed disabled:bg-[#f9fafc]"
-                  >
-                    <option value="">{t('stageReport.review.choose')}</option>
-                    {reviewerOptions.map((option) => (
-                      <option key={option.name} value={option.name} disabled={!option.eligible}>
-                        {option.name}
-                        {option.eligible ? '' : ` (${t('stageReport.review.onTeam')})`}
-                      </option>
-                    ))}
-                  </select>
+                  {editable ? (
+                    <SearchableSelect
+                      value={reviewer}
+                      onChange={(name) => updateState({ reviewer: name })}
+                      placeholder={t('stageReport.review.choose')}
+                      searchPlaceholder={t('common.search')}
+                      options={reviewers.map((person) => ({ value: person.name, label: person.name }))}
+                    />
+                  ) : (
+                    <p className="text-[14px] font-semibold text-neutral-900">{state.reviewer}</p>
+                  )}
+                  {editable && register.people.length > 0 && reviewers.length === 0 && (
+                    <p className="mt-2 text-[12px] text-[#b45309]" role="status">{t('stageReport.review.noReviewer')}</p>
+                  )}
                 </div>
 
                 {editable && (
-                  <div className="rounded-[10px] border border-[#fde68a] bg-[#fffbeb] p-3 text-[12px]" data-testid="submit-gate">
-                    <p className="font-bold text-[#92400e]">{t('stageReport.blockers.title')}</p>
+                  <div className={cn('rounded-[10px] border p-3 text-[12px]', blockers.length === 0 ? 'border-[#bbf7d0] bg-[#f0fdf4]' : 'border-[#fde68a] bg-[#fffbeb]')} data-testid="submit-gate">
+                    <p className={cn('font-bold', blockers.length === 0 ? 'text-[#166534]' : 'text-[#92400e]')}>{t('stageReport.blockers.title')}</p>
                     {blockers.length === 0 ? (
-                      <p className="mt-1 text-[#b45309]">{t('stageReport.blockers.ready')}</p>
+                      <p className="mt-1 text-[#15803d]">{t('stageReport.blockers.ready')}</p>
                     ) : (
                       <ul className="mt-1 list-disc space-y-0.5 ps-5 text-[#b45309]">
                         {blockers.map((b) => (
@@ -672,13 +717,6 @@ export function CabStageReportPage() {
           </div>
         )}
       </main>
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div id="stage-report-print-root" className="hidden">
-            {reportDocument}
-          </div>,
-          document.body,
-        )}
     </CabLayout>
   )
 }

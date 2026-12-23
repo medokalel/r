@@ -215,6 +215,7 @@ export interface EvidenceRow {
   evidenceNotes: string
   documentsSampled: string
   peopleInterviewed: string
+  photoPath?: string
   findingCode: string
 }
 
@@ -227,7 +228,7 @@ export function buildEvidenceRows(plan: Pick<AuditPlan, 'execution'>): EvidenceR
     for (const item of section.items as ChecklistItem[]) {
       if (NOT_ASSESSED.has(item.result)) continue
       const hasEvidence = Boolean(
-        item.evidenceNotes.trim() || item.documentsSampled.trim() || item.peopleInterviewed.trim() || item.photoName,
+        item.evidenceNotes.trim() || item.documentsSampled.trim() || item.peopleInterviewed.trim() || item.photoPath,
       )
       rows.push({
         id: item.id,
@@ -239,6 +240,7 @@ export function buildEvidenceRows(plan: Pick<AuditPlan, 'execution'>): EvidenceR
         evidenceNotes: item.evidenceNotes,
         documentsSampled: item.documentsSampled,
         peopleInterviewed: item.peopleInterviewed,
+        photoPath: item.photoPath,
         findingCode: item.findingCode ?? '',
       })
     }

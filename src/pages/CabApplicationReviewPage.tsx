@@ -49,6 +49,7 @@ import {
   type ReviewSectionKey,
   type SectionStatus,
 } from '@/lib/api/cabApplicationReviewApi'
+import { getCabDisplayName } from '@/lib/api/cabApi'
 import { createCabInformationRequired } from '@/lib/api/cabApplicationInformationRequiredApi'
 import {
   dueDateOnlyOneWeekFromRequestedOn,
@@ -56,7 +57,7 @@ import {
   syncReviewSectionsWithInformationRequired,
 } from '@/lib/api/irReviewSectionSync'
 import { APPLICATION_STATUS_LABEL_KEYS, APPLICATION_STATUS_STYLES } from '@/lib/applicationStatus'
-import { getAuthSession, getAuthToken } from '@/lib/authStorage'
+import { getAuthToken } from '@/lib/authStorage'
 import {
   ROUTES,
   cabApplicationInformationRequiredPath,
@@ -645,6 +646,10 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const scale = useFitScale()
   const tourSteps = useApplicationReviewTourSteps()
   const [application, setApplication] = useState<ApplicationResponse | null>(null)
+  const [certificationBody, setCertificationBody] = useState('—')
+  useEffect(() => {
+    void getCabDisplayName().then((name) => { if (name) setCertificationBody(name) })
+  }, [])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [comments, setComments] = useState<ApplicationComment[]>([])
@@ -741,16 +746,6 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const applicationNumber = application.orderNumber ?? application.id
   const clientName = application.legalInfo?.organizationName || '—'
   const applicationType = application.legalInfo?.requestType || '—'
-  const namedBody = application.certificates
-    ?.flatMap((certificate) => certificate.answers ?? [])
-    .find((answer) => answer.questionKey?.endsWith('.certifyingBody'))
-    ?.answer
-  const certificationBody =
-    getAuthSession()?.organization?.name?.trim() ||
-    (typeof namedBody === 'string' && namedBody.trim().toLowerCase() !== 'sample response'
-      ? namedBody.trim()
-      : '') ||
-    'CASCO'
   const primaryStandard =
     application.certificates?.[0]?.certificateName || application.certificates?.[0]?.certificateCode || '—'
   // The API has no Quotation status; derive the displayed stage from saved reviews.

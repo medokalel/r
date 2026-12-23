@@ -53,6 +53,11 @@ export function AgreementSignaturesCard({ clientSignature, cabSignature, isAr }:
                 )}
                 <p className="text-[14px] font-bold text-neutral-900">{sig.signerName}</p>
                 {sig.signerTitle && <p className="text-[12px] text-neutral-600">{sig.signerTitle}</p>}
+                {sig.manual && (
+                  <p className="text-[12px] text-neutral-500">
+                    {isAr ? 'سجّلته جهة المنح' : 'Recorded by the certification body'}: {sig.manual.reason}
+                  </p>
+                )}
                 <p className="pt-1 text-[12px] font-medium text-[#15803d]" dir="ltr">{sig.signedAt}</p>
                 <p className="truncate font-mono text-[11px] text-neutral-400" dir="ltr" title={sig.fingerprint}>
                   {shortFingerprint(sig.fingerprint)}

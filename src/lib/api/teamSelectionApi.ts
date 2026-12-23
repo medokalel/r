@@ -650,8 +650,13 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
     .map((person) => ({ id: person.id, name: person.name, role: person.competenceRole }))
 
   const bookings: TeamAvailabilityData['bookings'] = []
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
   for (const plan of plans) {
-    if (!plan.proposedStartDate) continue
+    if (!plan.proposedStartDate || plan.status === 'Draft') continue // a draft books nobody
+    // A finished audit stays in the past days, and frees its auditors from today on.
+    const plannedEnd = plan.proposedEndDate || plan.proposedStartDate
+    const end = plan.status === 'Completed' && plannedEnd > yesterday ? yesterday : plannedEnd
+    if (end < plan.proposedStartDate) continue
     for (const assignment of planAssignments(plan, store.assignments[plan.id])) {
       if (!assignment.personId) continue
       bookings.push({
@@ -659,9 +664,9 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
         planNumber: plan.planNumber,
         clientName: plan.clientName,
         start: plan.proposedStartDate,
-        end: plan.proposedEndDate || plan.proposedStartDate,
+        end,
         // Same rule as the Build Audit Plan page: a saved team confirmation, or the plan's own flag.
-        confirmed: Boolean(store.confirmations[plan.id]) || (plan.teamConfirmed ?? plan.status !== 'Draft'),
+        confirmed: Boolean(store.confirmations[plan.id]) || (plan.teamConfirmed ?? true),
       })
     }
   }

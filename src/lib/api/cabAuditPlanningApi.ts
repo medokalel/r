@@ -1,11 +1,12 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { isAuditClientSession } from '@/lib/authStorage'
-import { fetchExecutionWorkspaces } from '@/lib/api/auditExecutionApi'
+import { fetchExecutionWorkspaces, saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
 import { hydrateAuditStore } from '@/lib/api/auditStore'
 import { getCountryOptions } from '@/lib/countries'
 import {
   changedFields,
   payloadFromPlan,
+  STAGE_1_RECOMMENDATION,
   planFromBackend,
   STAGE_TO_BACKEND,
   type BackendPlan,
@@ -120,6 +121,8 @@ export interface ChecklistItem {
   documentsSampled: string
   peopleInterviewed: string
   photoName?: string
+  /** Stored file of the photo. Items saved before photos were uploaded only have the name. */
+  photoPath?: string
   /** Code of the finding raised for this item from the conduct step (FND-01, ...). */
   findingCode?: string
 }
@@ -348,7 +351,7 @@ export function buildDefaultExecution(agreementId = '', agreementActive = false)
     },
     report: {
       executiveSummary: '',
-      recommendation: 'Proceed to Stage 2 audit as scheduled subject to resolution of any Stage 1 areas of concern.',
+      recommendation: STAGE_1_RECOMMENDATION, // blank outside Stage 1, see planFromBackend
       reportFinalized: false,
       handoffReady: false,
     },
@@ -477,6 +480,16 @@ function executionFromWorkspace(raw: unknown): AuditExecutionData | null {
   }
 }
 
+/** Saves the audit execution, and makes the next read of the plans see it. */
+export async function saveExecution(planId: string, execution: AuditExecutionData): Promise<void> {
+  forgetCache()
+  try {
+    await saveExecutionWorkspace(planId, execution)
+  } finally {
+    forgetCache()
+  }
+}
+
 /**
  * Saves changes to a plan. The fields the service stores are sent in one update (only the ones
  * that changed); setting the status to "Planned" sends the plan to the client; everything else
@@ -488,6 +501,8 @@ export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string })
   if (!existing) throw new Error('Audit plan not found.')
 
   if (!isAuditClientSession()) {
+    // The workspace is what is read back as the execution, so a changed execution belongs there.
+    if (patch.execution) await saveExecution(existing.id, patch.execution)
     const changes = changedFields(payloadFromPlan({ ...existing, ...patch } as AuditPlan), payloadFromPlan(existing))
     if (Object.keys(changes).length) {
       await authorizedRequest(`/cab/audit-plans/${existing.id}`, { method: 'PATCH', body: JSON.stringify(changes) })

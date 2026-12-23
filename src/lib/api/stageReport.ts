@@ -115,6 +115,23 @@ export function isReviewerEligible(reviewer: string, plan: Pick<AuditPlan, 'lead
   return !team.includes(norm(reviewer))
 }
 
+/** Who can review this report: active Technical Managers outside the audit team, with no relationship to the client. */
+export function technicalReviewers<P extends { id: string; name: string; jobRole: string }>(
+  people: P[],
+  relationships: { personId: string; clientName: string; endDate: string | null }[],
+  plan: Pick<AuditPlan, 'leadAuditor' | 'auditTeam' | 'clientName'>,
+  today: string,
+): P[] {
+  return people.filter(
+    (person) =>
+      person.jobRole === 'TECHNICAL_MANAGER' &&
+      isReviewerEligible(person.name, plan) &&
+      !relationships.some(
+        (r) => r.personId === person.id && norm(r.clientName) === norm(plan.clientName) && (!r.endDate || r.endDate >= today),
+      ),
+  )
+}
+
 export function countChecklistResults(execution: AuditExecutionData) {
   const items = execution.checklists.flatMap((section) => section.items)
   const count = (...results: string[]) => items.filter((item) => results.includes(item.result)).length

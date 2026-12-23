@@ -138,6 +138,7 @@ export async function getCabApplicationReceipt(
   }
 
   const { application, standards, submittedDate, clientName, clientId: resolvedClientId } = overlay
+  const { getCabDisplayName } = await import('@/lib/api/cabApi')
   const uploaded = application.documents?.length ?? 0
   const displayName = clientName || MOCK_RECEIPT.clientName
 
@@ -146,6 +147,7 @@ export async function getCabApplicationReceipt(
     applicationId: application.orderNumber || application.id,
     applicationStatus: application.status,
     clientName: displayName,
+    certificationBody: await getCabDisplayName(),
     applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
     receivedOnDate: submittedDate.toLocaleDateString(),
     receivedOnTime: submittedDate.toLocaleTimeString(),

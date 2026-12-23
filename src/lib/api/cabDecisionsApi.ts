@@ -331,9 +331,13 @@ export async function reopenDecision(id: string): Promise<DecisionDetail> {
 }
 
 /** Exports apply current filters to ALL authorized matching records (not just page). */
-/** People who may act as technical reviewer: active and not on the audit team (the server checks too). */
+/** Every active Technical Manager; the page blocks one who is not independent. A completed review keeps its reviewer. */
 export function technicalReviewerOptions(d: DecisionDetail): DecisionMakerOption[] {
-  return d.decisionMakers.filter((m) => m.authorized && m.independentFromAudit)
+  return d.decisionMakers.filter(
+    (m) =>
+      (m.authorized && m.roles.includes('TECHNICAL_MANAGER')) ||
+      (d.technicalReviewCompleted && m.id === d.technicalReview.reviewerId),
+  )
 }
 export interface ReviewSummary { total: number; ok: number; needsCorrection: number; pending: number; missingComments: number }
 export function summarizeReview(items: ReviewChecklistItem[]): ReviewSummary {

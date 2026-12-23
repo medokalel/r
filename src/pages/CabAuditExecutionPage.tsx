@@ -8,16 +8,17 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import {
   fetchAuditPlanById,
   saveAuditPlan,
+  saveExecution,
   type AuditChecklistSection,
   type AuditExecutionData,
   type AuditPlan,
   type ChecklistItem,
-  type ChecklistResultValue,
 } from '@/lib/api/cabAuditPlanningApi'
-import { closeExecution, saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
+import { closeExecution } from '@/lib/api/auditExecutionApi'
 import {
   countFindingsRaised,
   findChecklistItem,
+  markConforming,
   applyStepCompletion,
   getStartBlockers,
   isAuditedResultValue,
@@ -164,7 +165,7 @@ export function CabAuditExecutionPage() {
     try {
       // The page state is stored in the plan's execution workspace: the plan update has no field for it
       // and is refused once the client has approved the plan.
-      await saveExecutionWorkspace(plan.id, nextExecution)
+      await saveExecution(plan.id, nextExecution)
       const reportClosed = nextExecution.completedSteps.includes(7) && !(previous?.completedSteps ?? []).includes(7)
       if (reportClosed) await closeExecution(plan.id, nextExecution)
     } catch (error) {
@@ -302,31 +303,26 @@ export function CabAuditExecutionPage() {
     itemId: string,
     patch: Partial<ChecklistItem>,
   ) => {
-    if (!execution) return
-    const nextChecklists = execution.checklists.map((sec) =>
+    // The latest state, not this render's: a photo upload finishes after more typing.
+    const current = executionRef.current || execution
+    if (!current) return
+    const nextChecklists = current.checklists.map((sec) =>
       sec.id === sectionId
         ? { ...sec, items: sec.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)) }
         : sec,
     )
-    void persistExecution({ ...execution, checklists: nextChecklists })
+    void persistExecution({ ...current, checklists: nextChecklists })
   }
 
   const handleMarkAllConforming = (sectionId: string) => {
-    if (!execution) return
-    const nextChecklists = execution.checklists.map((sec) =>
-      sec.id === sectionId
-        ? {
-            ...sec,
-            items: sec.items.map((item) =>
-              item.result === '' || item.result === 'Not audited'
-                ? { ...item, result: 'Conforming' as ChecklistResultValue }
-                : item,
-            ),
-          }
-        : sec,
+    const current = executionRef.current || execution
+    if (!current) return
+    const note = t('execution.results.conforming')
+    const nextChecklists = current.checklists.map((sec) =>
+      sec.id === sectionId ? { ...sec, items: sec.items.map((item) => markConforming(item, note)) } : sec,
     )
-    void persistExecution({ ...execution, checklists: nextChecklists })
-    showToast('All remaining items marked as Conforming.')
+    void persistExecution({ ...current, checklists: nextChecklists })
+    showToast(t('execution.conduct.markedAllConforming'))
   }
 
   const handleRaiseFinding = (_sectionId: string, itemId: string) => {
@@ -636,6 +632,7 @@ export function CabAuditExecutionPage() {
                 planNumber={plan.planNumber}
                 reportStatus={plan.stageReport?.status}
                 endsInDecision={plan.stage === 'Stage 2' || plan.stage === 'Special Audit'}
+                leadsToStage2={plan.stage === 'Stage 1'}
                 totalItems={totalItems}
                 auditedItems={auditedItems}
                 findingsCount={countFindingsRaised(execution)}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 
 export interface TeamRecommendation {
@@ -12,8 +13,19 @@ export interface TeamRecommendation {
   iafCovered: number
   iafTotal: number
   eligible: boolean
-  issues: { code: 'UNAVAILABLE' | 'BOOKED' | 'CONFLICT'; message: string }[]
+  issues: TeamRecommendationIssue[]
 }
+
+export interface TeamRecommendationIssue {
+  code: 'UNAVAILABLE' | 'BOOKED' | 'CONFLICT'
+  message: string
+  /** BOOKED: the audit the person is assigned to. */
+  planNumber?: string
+}
+
+/** Why a person cannot be used, in the page's language. */
+export const recommendationIssueText = (t: TFunction, issue: TeamRecommendationIssue): string =>
+  t(`cab.auditPlanning.create.recommended.issues.${issue.code}`, { plan: issue.planNumber ?? '', defaultValue: issue.message })
 
 export type TeamRecommendationRole = 'TEAM_LEADER' | 'AUDITOR' | 'TECHNICAL_EXPERT'
 
@@ -22,7 +34,7 @@ export function fetchTeamRecommendations(
   applicationId: string,
   options: { startDate?: string; endDate?: string; role?: TeamRecommendationRole } = {},
 ): Promise<{ standards: string[]; iafCodes: string[]; items: TeamRecommendation[] }> {
-  const query = new URLSearchParams({ applicationId })
+  const query = new URLSearchParams({ applicationId, limit: '50' }) // the service's most, so nobody chosen is missing
   if (options.startDate) query.set('startDate', options.startDate)
   if (options.endDate) query.set('endDate', options.endDate)
   if (options.role) query.set('role', options.role)

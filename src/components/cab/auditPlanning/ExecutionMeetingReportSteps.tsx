@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { valueLabel } from '@/components/cab/auditPlanning/displayValue'
@@ -7,7 +7,7 @@ import type {
   AuditExecutionData,
   AuditPlan,
 } from '@/lib/api/cabAuditPlanningApi'
-import { getStepBlockers, isNonconformingResult } from '@/lib/api/auditExecutionGates'
+import { addAttendees, attendeeKey, getStepBlockers, isNonconformingResult } from '@/lib/api/auditExecutionGates'
 import {
   AttendanceSignaturePanel,
   type SuggestedAttendee,
@@ -106,25 +106,25 @@ function buildKnownAttendees(
       organization: 'Client',
     })
   }
-  for (const person of plan.siteAllocation?.onSitePersonnel ?? []) {
-    add({ name: person, position: '', organization: 'Client' })
-  }
-  if (plan.teamMembers?.length) {
-    for (const member of plan.teamMembers) {
-      add({
-        name: member.name,
-        position: member.role,
-        organization: member.role === 'Observer' ? 'Observer' : 'Audit team',
-      })
-    }
-  } else {
-    if (plan.leadAuditor?.trim()) {
-      add({ name: plan.leadAuditor, position: 'Lead Auditor', organization: 'Audit team' })
+  const addAuditTeam = () => {
+    if (plan.teamMembers?.length) {
+      for (const member of plan.teamMembers) {
+        add({
+          name: member.name,
+          position: member.role,
+          organization: member.role === 'Observer' ? 'Observer' : 'Audit team',
+        })
+      }
+      return
     }
     for (const auditor of plan.auditTeam ?? []) {
       add({ name: auditor, position: 'Auditor', organization: 'Audit team' })
     }
+    if (plan.leadAuditor?.trim()) {
+      add({ name: plan.leadAuditor, position: 'Lead Auditor', organization: 'Audit team' })
+    }
   }
+  addAuditTeam()
 
   // 2. Saved client/plan roster
   for (const saved of loadSavedRoster(plan)) {
@@ -138,6 +138,9 @@ function buildKnownAttendees(
   for (const att of execution.openingMeeting.attendees) {
     add(att)
   }
+
+  // 4. The plan decides who is on the audit team and in which role, whatever was saved for that name before.
+  addAuditTeam()
 
   return Array.from(byName.values())
 }
@@ -274,11 +277,11 @@ export function ExecutionOpeningStep({
         suggestedAttendees={suggestedAttendees}
         onAddAttendee={(att: AttendeeRecord) => {
           persistToRoster(plan, [att])
-          update({ attendees: [...om.attendees, att] })
+          update({ attendees: addAttendees(om.attendees, [att]) })
         }}
         onAddAttendees={(records: AttendeeRecord[]) => {
           persistToRoster(plan, records)
-          update({ attendees: [...om.attendees, ...records] })
+          update({ attendees: addAttendees(om.attendees, records) })
         }}
         onRemoveAttendee={(id: string) =>
           update({ attendees: om.attendees.filter((a) => a.id !== id) })
@@ -315,7 +318,7 @@ export function ExecutionTeamReviewStep({
   const [wrapDate, setWrapDate] = useState(plan.proposedStartDate)
   const [wrapNotes, setWrapNotes] = useState('')
   const tr = execution.teamReview
-  const blockers = getStepBlockers(execution, 4)
+  const blockers = getStepBlockers(execution, 5)
 
   const ncItems = execution.checklists.flatMap((sec) =>
     sec.items
@@ -507,34 +510,16 @@ export function ExecutionClosingStep({
   const { t } = useTranslation()
   const cm = execution.closingMeeting
   const om = execution.openingMeeting
-  const blockers = getStepBlockers(execution, 5)
+  const blockers = getStepBlockers(execution, 6)
   const update = (patch: Partial<AuditExecutionData['closingMeeting']>) =>
     onUpdateExecution({ ...execution, closingMeeting: { ...cm, ...patch } })
-
-  // Automatically carry over opening meeting attendees once when entering closing meeting empty
-  const autoSeededClosingRef = useRef(false)
-  useEffect(() => {
-    if (autoSeededClosingRef.current) return
-    if (cm.attendees.length === 0 && om.attendees.length > 0) {
-      autoSeededClosingRef.current = true
-      const now = Date.now()
-      const copied: AttendeeRecord[] = om.attendees.map((att, idx) => ({
-        ...att,
-        id: `att-close-${now}-${idx}`,
-      }))
-      onUpdateExecution({
-        ...execution,
-        closingMeeting: { ...cm, attendees: copied },
-      })
-    }
-  }, [cm, execution, om.attendees, onUpdateExecution])
 
   const suggestedAttendees = useMemo(
     () => buildKnownAttendees(plan, execution),
     [plan, execution],
   )
 
-  const plannedDays = plan.reviewedDurationDays || 2.5
+  const plannedDays = plan.reviewedDurationDays
   const diffPercent =
     daysSpent === 0 ? 0 : Math.round(((daysSpent - plannedDays) / plannedDays) * 100)
 
@@ -568,7 +553,7 @@ export function ExecutionClosingStep({
 
         <div>
           <span className="mb-1.5 block text-[13px] font-medium text-neutral-800">
-            {t('execution.closing.clientPosition')}
+            {t('execution.closing.clientPosition')} <span className="text-error-500">*</span>
           </span>
           <div className="flex flex-wrap gap-2">
             {(['Agrees', 'Partly agrees', 'Disagrees'] as const).map((pos) => (
@@ -659,15 +644,17 @@ export function ExecutionClosingStep({
         title={t('execution.attendance.titleClosing')}
         attendees={cm.attendees}
         suggestedAttendees={suggestedAttendees}
-        importAttendees={om.attendees}
+        importAttendees={suggestedAttendees.filter((person) =>
+          om.attendees.some((att) => attendeeKey(att.name) === attendeeKey(person.name)),
+        )}
         importLabel={t('execution.attendance.importFromOpening')}
         onAddAttendee={(att: AttendeeRecord) => {
           persistToRoster(plan, [att])
-          update({ attendees: [...cm.attendees, att] })
+          update({ attendees: addAttendees(cm.attendees, [att]) })
         }}
         onAddAttendees={(records: AttendeeRecord[]) => {
           persistToRoster(plan, records)
-          update({ attendees: [...cm.attendees, ...records] })
+          update({ attendees: addAttendees(cm.attendees, records) })
         }}
         onRemoveAttendee={(id: string) =>
           update({ attendees: cm.attendees.filter((a) => a.id !== id) })
@@ -692,6 +679,8 @@ interface ExecutionReportStepProps {
   reportStatus?: StageReportStatus
   /** The audit ends in a certification decision (Stage 2, special audit): once its report is issued the footer leads there. */
   endsInDecision?: boolean
+  /** Stage 1: the audit that follows is Stage 2. */
+  leadsToStage2?: boolean
   /** Hand-off data the stage report page (phase 3) will open with. */
   totalItems: number
   auditedItems: number
@@ -706,6 +695,7 @@ export function ExecutionReportStep({
   planNumber,
   reportStatus,
   endsInDecision,
+  leadsToStage2,
   totalItems,
   auditedItems,
   findingsCount,
@@ -716,9 +706,13 @@ export function ExecutionReportStep({
   const navigate = useNavigate()
   const { t } = useTranslation()
   const openingCompleted = execution.completedSteps.includes(2)
-  const blockers = getStepBlockers(execution, 6)
+  const blockers = getStepBlockers(execution, 7)
   const rpt = execution.report
   const toDecision = Boolean(endsInDecision) && reportStatus === 'issued' && rpt.handoffReady
+  // Stage 1 never ends in a decision: once its report is issued, the next step is the Stage 2 audit.
+  const toStage2 = Boolean(leadsToStage2) && reportStatus === 'issued' && rpt.handoffReady
+  // The text is part of the stage report: fixed while the report is in review, approved or issued.
+  const textLocked = Boolean(reportStatus) && reportStatus !== 'draft' && reportStatus !== 'returned'
   const update = (patch: Partial<AuditExecutionData['report']>) =>
     onUpdateExecution({ ...execution, report: { ...rpt, ...patch } })
 
@@ -807,11 +801,12 @@ export function ExecutionReportStep({
                 {t('execution.reportStep.executiveSummary')}
               </label>
               <textarea
+                disabled={textLocked}
                 value={rpt.executiveSummary}
                 onChange={(e) => update({ executiveSummary: e.target.value })}
                 rows={3}
                 placeholder={t('execution.reportStep.executiveSummaryPlaceholder')}
-                className="w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px]"
+                className="w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px] disabled:cursor-not-allowed disabled:bg-[#f9fafc] disabled:text-neutral-500"
               />
             </div>
 
@@ -820,10 +815,11 @@ export function ExecutionReportStep({
                 {t('execution.reportStep.recommendation')}
               </label>
               <textarea
+                disabled={textLocked}
                 value={rpt.recommendation}
                 onChange={(e) => update({ recommendation: e.target.value })}
                 rows={2}
-                className="w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px]"
+                className="w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px] disabled:cursor-not-allowed disabled:bg-[#f9fafc] disabled:text-neutral-500"
               />
             </div>
 
@@ -845,16 +841,18 @@ export function ExecutionReportStep({
       <ExecutionGateFooter
         blockers={blockers}
         completeLabel={
-          toDecision ? t('execution.reportStep.goToDecision') : rpt.handoffReady ? t('execution.reportStep.handoffDoneLabel') : t('execution.reportStep.markHandoffReady')
+          toDecision ? t('execution.reportStep.goToDecision') : toStage2 ? t('execution.reportStep.planStage2') : rpt.handoffReady ? t('execution.reportStep.handoffDoneLabel') : t('execution.reportStep.markHandoffReady')
         }
-        onComplete={toDecision ? () => navigate(ROUTES.cabDecisions) : onComplete}
-        completeDisabled={!toDecision && (blockers.length > 0 || rpt.handoffReady)}
+        onComplete={toDecision ? () => navigate(ROUTES.cabDecisions) : toStage2 ? () => navigate(ROUTES.cabAuditPlanNew) : onComplete}
+        completeDisabled={!toDecision && !toStage2 && (blockers.length > 0 || rpt.handoffReady)}
         done={
           rpt.handoffReady
             ? {
                 title: t('execution.reportStep.handoffDoneTitle'),
                 body: toDecision
                   ? t('execution.reportStep.goToDecisionBody')
+                  : toStage2
+                  ? t('execution.reportStep.planStage2Body')
                   : reportStatus === 'issued'
                     ? t('execution.reportStep.handoffDoneIssuedBody')
                     : t('execution.reportStep.handoffDoneBody'),

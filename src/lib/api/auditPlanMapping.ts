@@ -177,6 +177,8 @@ function withAcknowledger(report: StageReportState | undefined): StageReportStat
 
 function statusOf(plan: BackendPlan, extras: PlanExtras): AuditPlanStatus {
   const started = ['PLANNED', 'CLIENT_ACKNOWLEDGED', 'CLIENT_OBJECTED', 'IN_PROGRESS', 'COMPLETED'].includes(plan.status)
+  // Issuing the stage report ends the execution, whatever step was saved last.
+  if (started && extras.stageReport?.status === 'issued') return 'Completed'
   if (started && extras.lifecycle) return extras.lifecycle
   switch (plan.status) {
     case 'CLIENT_ACKNOWLEDGED':
@@ -210,6 +212,10 @@ export interface PlanContext {
   /** Name of a country code, for the audit client's country. */
   countryName: (code: string | null | undefined) => string
 }
+
+/** What the lead auditor's recommendation starts as, in a Stage 1 audit only. */
+export const STAGE_1_RECOMMENDATION =
+  'Proceed to Stage 2 audit as scheduled subject to resolution of any Stage 1 areas of concern.'
 
 export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: PlanContext): AuditPlan {
   const members = (plan.teamMembers ?? []).map((member) =>
@@ -248,6 +254,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
       durationHours: Number(item.durationHours ?? 0),
     }
   })
+  const totalEffortHours = agenda.reduce((total, item) => total + item.durationHours, 0)
   // The execution passed in here is the saved workspace, which is newer than anything the plan still
   // carries in executionSharedData, so it wins.
   const mergedExtras: PlanExtras = {
@@ -272,6 +279,11 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
         report: { ...defaultExec.report, ...savedExec.report },
       }
     : defaultExec
+  // Every audit used to start with the Stage 1 sentence: other stages write their own, while the report is still open.
+  const reportOpen = ['draft', 'returned'].includes(mergedExtras.stageReport?.status ?? 'draft')
+  if (plan.auditStage !== 'STAGE_1' && reportOpen && base.report.recommendation === STAGE_1_RECOMMENDATION) {
+    base.report = { ...base.report, recommendation: '' }
+  }
   const serverObjection =
     plan.status === 'CLIENT_OBJECTED' && plan.clientObjection
       ? {
@@ -333,8 +345,11 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     standards: certificates,
     iafCodes,
     reviewedDurationCode: special ? '' : `DUR-${plan.planNumber.replace(/\D/g, '')}`,
-    reviewedDurationDays: Number(plan.reviewedDurationDays ?? 0),
-    totalEffortHours: agenda.reduce((total, item) => total + item.durationHours, 0),
+    // Quotations price stages 1 and 2 together, so those plans carry no reviewed days: use the plan's own agenda
+    // (8 h = 1 day, as for the time spent), or its dates while the agenda is empty.
+    reviewedDurationDays:
+      Number(plan.reviewedDurationDays) || Number((totalEffortHours / 8).toFixed(2)) || daysBetween(start, end),
+    totalEffortHours,
     siteCode: mergedExtras.siteCode ?? `SITE-${site?.applicationBranchId ? shortCode(site.applicationBranchId).slice(0, 4) : '001'}`,
     siteName,
     siteAddress,
@@ -400,7 +415,6 @@ export function payloadFromPlan(plan: AuditPlan): Record<string, unknown> {
     endDate: plan.proposedEndDate,
     timezone: plan.timezone,
     leadAuditorId: lead?.id ?? null,
-    reviewedDurationDays: plan.reviewedDurationDays,
     auditObjectives: plan.auditObjectives || null,
     scopeSummary: plan.scopeSummary || null,
     includeRemoteActivities: plan.remoteActivities.enabled,

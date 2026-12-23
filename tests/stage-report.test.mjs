@@ -123,3 +123,14 @@ test('issuing stores a frozen snapshot that later source changes cannot alter', 
   assert.deepEqual(plain(issued.snapshot.counts), { audited: 4, total: 6, nc: 2, findings: 3 })
   plan.clientName = 'ISSC'; plan.auditTeam.pop()
 })
+
+test('only Technical Managers outside the audit team and unrelated to the client can review', () => {
+  const person = (id, name, jobRole = 'TECHNICAL_MANAGER') => ({ id, name, jobRole })
+  const people = [
+    person('1', 'Mona Fathy'), person('2', 'Lead Only', 'LEAD_AUDITOR'), person('3', 'Sara Ali'),
+    person('4', 'Related Now'), person('5', 'Related Before'), person('6', 'Other Client'),
+  ]
+  const rel = (personId, clientName, endDate = null) => ({ personId, clientName, endDate })
+  const list = sr.technicalReviewers(people, [rel('4', ' issc '), rel('5', 'ISSC', '2025-01-01'), rel('6', 'Acme')], plan, '2026-12-23')
+  assert.deepEqual(plain(list.map((p) => p.id)), ['1', '5', '6'])
+})

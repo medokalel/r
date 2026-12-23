@@ -41,7 +41,7 @@ export interface CertificatePreviewData {
   includeQrCode: boolean
   /** Controls whether the CAB header logo and background watermark render on the certificate (defaults to true). */
   showCabLogo?: boolean
-  signatory: { title: string; signatureUrl: string | null; signatureText?: string }
+  signatory: { name: string; title: string; signatureUrl: string | null; signatureText?: string }
   marks: { id: string; name: string; imageUrl: string }[]
 }
 
@@ -273,6 +273,8 @@ function QrCode({ certificateNumber }: { certificateNumber: string }) {
   )
 }
 
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 /* ── Text helpers ───────────────────────────────────────────────────────── */
 
 interface TextBlockProps {
@@ -316,6 +318,14 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
   const label = (key: string, values?: Record<string, string | number>) =>
     t(`cab.certificatePrepare.preview.${key}`, { lng, ...values })
   const date = (value: Date) => formatCertificateLongDate(value, lng)
+
+  // Name, role and certifying body under the signature. Older certificates stored the role as the name.
+  const { name: signer, title: role } = data.signatory
+  const signatureLines = [
+    { key: 'name', text: sameText(signer, role) ? '' : signer },
+    { key: 'role', text: role },
+    { key: 'issuer', text: issuer.name },
+  ].filter((line) => line.text.trim())
 
   const certificationDetails = [
     { key: 'certificationNo', value: <span dir="ltr">{data.certificateNumber}</span> },
@@ -364,7 +374,10 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
 
         {/* Client */}
         <CenteredText ink={layout.certify} size={20} lineHeight={28} style={{ color: COLOR.muted }}>
-          {label('certifyThat', { name: client.tradeName })}
+          {/* The legal name is printed large below: the trade name only adds something when it is different. */}
+          {client.tradeName.trim() && !sameText(client.tradeName, client.name)
+            ? label('certifyThat', { name: client.tradeName })
+            : label('certify')}
         </CenteredText>
 
         <div
@@ -384,7 +397,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
           {client.address}
         </Paragraph>
         <Paragraph ink={layout.approved} size={20} lineHeight={32} width={1060} className="font-semibold">
-          {label('approvedBy', { system: data.systemName })}
+          {label('approvedBy', { system: data.systemName, issuer: issuer.name })}
         </Paragraph>
         <DiamondDivider y={layout.rule2} width={657} />
 
@@ -490,18 +503,15 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
               background: `linear-gradient(90deg, transparent, ${COLOR.teal} 20%, ${COLOR.teal} 80%, transparent)`,
             }}
           />
-          <p
-            className="absolute inset-x-0 text-center font-medium"
-            style={{ top: textTop(layout.manager, 16, 24), fontSize: d(16), lineHeight: d(24) }}
-          >
-            {data.signatory.title}
-          </p>
-          <p
-            className="absolute inset-x-0 whitespace-nowrap text-center"
-            style={{ top: textTop(layout.manager + 31, 16, 22), fontSize: d(16), lineHeight: d(22), color: COLOR.muted }}
-          >
-            {issuer.name}
-          </p>
+          {signatureLines.map((line, index) => (
+            <p
+              key={line.key}
+              className={cn('absolute inset-x-0 whitespace-nowrap text-center', index === 0 && 'font-semibold')}
+              style={{ top: textTop(layout.manager + index * 25, 16, 22), fontSize: d(16), lineHeight: d(22), ...(line.key === 'issuer' ? { color: COLOR.muted } : {}) }}
+            >
+              {line.text}
+            </p>
+          ))}
         </div>
 
         {/* Verification */}

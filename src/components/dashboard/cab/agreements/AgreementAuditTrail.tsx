@@ -4,6 +4,7 @@ import type {
   AgreementEventActor,
   AgreementEventType,
 } from '@/lib/api/cabCertificationAgreementsApi'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 
 interface AgreementAuditTrailProps {
   events: AgreementEvent[]
@@ -22,6 +23,10 @@ const EVENT_LABELS: Partial<Record<AgreementEventType, { en: string; ar: string 
   CODE_SENT: { en: 'Signature code sent', ar: 'أرسل رمز التوقيع' },
   SIGNATURE_CODE_SENT: { en: 'Signature code sent', ar: 'أرسل رمز التوقيع' },
   CLIENT_SIGNED: { en: 'Signed by the client', ar: 'وقّعها العميل' },
+  CLIENT_SIGNATURE_RECORDED: {
+    en: 'Client signature recorded manually',
+    ar: 'سُجّل توقيع العميل يدويًا',
+  },
   COUNTERSIGNED: {
     en: 'Countersigned by the certification body',
     ar: 'وقّعتها جهة المنح',
@@ -99,6 +104,16 @@ export function AgreementAuditTrail({ events = [], isAr }: AgreementAuditTrailPr
                   ) : null}
                   {event.reason ? (
                     <p className="mt-1 text-[12px] text-neutral-700">{event.reason}</p>
+                  ) : null}
+                  {event.document ? (
+                    <a
+                      href={resolvePublicAssetUrl(event.document.path)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 block truncate text-[12px] font-medium text-primary hover:underline"
+                    >
+                      {event.document.name}
+                    </a>
                   ) : null}
                 </div>
               </li>

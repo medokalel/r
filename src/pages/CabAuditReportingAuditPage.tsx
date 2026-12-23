@@ -26,6 +26,7 @@ import { ROUTES, cabAuditExecutionPath, cabAuditReportingPath, cabStageReportPat
 import { CARD, GHOST_BTN, INPUT, PRIMARY_BTN } from '@/components/cab/auditReporting/shared'
 import { ReportingStatusBadge, formatReportingDate } from '@/pages/CabAuditReportingPage'
 import { RESULT_LABEL_KEYS } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { cn } from '@/lib/utils'
 
 type Tab = 'agenda' | 'evidence' | 'findings' | 'report'
@@ -260,6 +261,11 @@ function CabAuditReportingAuditContent() {
                           <span className={cn('inline-flex rounded-[4px] px-3 py-1 text-[12px] font-medium', e.hasEvidence ? 'bg-[#ecfdf5] text-[#16a34a]' : 'bg-[#fff7ed] text-[#ea580c]')}>
                             {t(e.hasEvidence ? 'cab.auditReporting.register.evidenceRecorded' : 'cab.auditReporting.register.evidenceMissing')}
                           </span>
+                          {e.photoPath && (
+                            <a href={resolvePublicAssetUrl(e.photoPath)} target="_blank" rel="noreferrer" className="ms-2 text-[12px] font-medium text-primary hover:underline">
+                              {t('execution.conduct.viewPhoto')}
+                            </a>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-[13px] text-neutral-700" dir="ltr">{e.findingCode || '-'}</td>
                       </tr>

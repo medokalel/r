@@ -378,7 +378,7 @@
       "nameRequired": "Enter your name.",
       "note": "Note (optional)",
       "acknowledge": "Acknowledge report",
-      "print": "Print / save as PDF",
+      "print": "Download PDF",
       "acknowledgedBy": "Acknowledged by {{name}} on {{date}}",
       "acknowledgedToast": "Report acknowledged",
       "acknowledgeFailed": "Could not acknowledge the report"
@@ -2918,6 +2918,7 @@
       "noClientSignature": "At least one client attendee must sign the attendance.",
       "noTeamAttendee": "Add the audit team to the attendance.",
       "mandatoryItemsOpen": "Mandatory checklist items without a result: {{count}}",
+      "conformingWithoutEvidence": "Conforming items without evidence: {{count}}. Add a note, a document, an interview or a photo.",
       "ncWithoutFinding": "Nonconforming items without a finding: {{count}}",
       "noWrapUp": "Record at least one team wrap-up.",
       "noConsensus": "Confirm the team agreed the grading of the findings.",
@@ -2988,7 +2989,11 @@
         "open": "Not yet audited",
         "nonconforming": "Nonconforming"
       },
+      "evidenceRequired": "Add at least one piece of evidence: a note, a sampled document, a person interviewed or a photo.",
+      "viewPhoto": "View photo",
+      "photoNotStored": "Only the name of this photo was saved. Add the photo again.",
       "markAllConforming": "✓ Mark all as conforming ({{count}})",
+      "markedAllConforming": "Remaining items marked as Conforming.",
       "showGuidance": "Guidance and evidence prompts",
       "hideGuidance": "Hide guidance",
       "guidance": "What to look for",
@@ -3021,6 +3026,8 @@
       "handoffDoneLabel": "Hand-off ready",
       "goToDecision": "Go to certification decision",
       "goToDecisionBody": "The stage report is issued. The next step is the certification decision: its technical review, then the decision.",
+      "planStage2": "Plan the Stage 2 audit",
+      "planStage2Body": "The Stage 1 report is issued. The certification decision comes after the Stage 2 audit, so the next step is to plan Stage 2.",
       "handoffDoneTitle": "This step is complete",
       "handoffDoneBody": "The hand-off is already marked ready. Continue in the stage report.",
       "handoffDoneIssuedBody": "The stage report is issued. Nothing is left to do on this page.",
@@ -3091,7 +3098,7 @@
       "perAuditor": "Days per auditor",
       "daysUnit": "days",
       "hoursTotal": "{{hours}} hours recorded",
-      "reviewedDuration": "of the reviewed audit duration",
+      "reviewedDuration": "from the audit plan",
       "approved": "Approved by the client"
     },
     "teamReview": {
@@ -3135,6 +3142,14 @@
     "attendance": {
       "titleOpening": "Opening meeting attendance",
       "titleClosing": "Closing meeting attendance",
+      "alreadyAdded": "{{name}} is already in the attendance and has signed. To change it, remove the entry first.",
+      "alreadyAddedUnsigned": "{{name}} is already in the attendance. Add a signature to sign for this person.",
+      "typedMismatch": "The typed signature must match the attendee's name: {{name}}.",
+      "imageUnreadable": "{{name}} could not be read as an image. Choose a PNG or JPG.",
+      "useStored": "Use the saved digital signature?",
+      "storedNo": "No, sign now",
+      "signNow": "Sign now",
+      "askToSign": "{{name}} needs to sign. Add the signature below, then click Add attendee.",
       "description": "Each attendee signs on this device: draw, type or upload the signature.",
       "empty": "No attendee recorded yet.",
       "parties": {
@@ -3162,7 +3177,7 @@
       "clear": "Clear",
       "saveSignature": "Use this signature",
       "captured": "✓ Signature captured",
-      "typePlaceholder": "Type full name as signature",
+      "typePlaceholder": "Type the attendee's full name as signature",
       "signatureHint": "Optional now: the attendee can also sign later.",
       "add": "Add attendee",
       "quickPickTitle": "Saved & plan participants (click to fill or add directly)",
@@ -3174,7 +3189,7 @@
       "dragDrop": "Drag and drop your file here or",
       "browse": "browse",
       "hintImage": "PNG, JPG or SVG up to 5 MB",
-      "hintPhoto": "PNG or JPG up to 5 MB"
+      "hintPhoto": "PNG, JPG or WebP up to 10 MB"
     }
   },
   "stageReport": {
@@ -3210,7 +3225,8 @@
       "edit": "Edit",
       "preview": "Preview"
     },
-    "print": "Print / save as PDF",
+    "print": "Download PDF",
+    "printing": "Preparing PDF…",
     "backToExecution": "Back to audit execution",
     "issuedBanner": "Version {{version}} was issued on {{date}}. The report is frozen and read-only.",
     "frozen": "The report is with the technical reviewer and cannot be edited until it is returned.",
@@ -3237,7 +3253,8 @@
     },
     "review": {
       "title": "Technical review",
-      "hint": "The reviewer must not be a member of the audit team.",
+      "hint": "Only Technical Managers from Competence who are not on the audit team can review.",
+      "noReviewer": "No Technical Manager can review this report. In Competence, add an active Technical Manager who is not on this audit team.",
       "reviewer": "Technical reviewer",
       "choose": "Choose a reviewer",
       "onTeam": "audit team",
@@ -4326,7 +4343,12 @@
           "checked": "Checked on the selected dates",
           "approved": "Approved for {{standards}} of {{standardsTotal}} standards and {{codes}} of {{codesTotal}} IAF codes",
           "use": "Use",
-          "selected": "Selected"
+          "selected": "Selected",
+          "issues": {
+            "UNAVAILABLE": "Unavailable on the selected dates.",
+            "BOOKED": "Already assigned to audit {{plan}} on the selected dates.",
+            "CONFLICT": "Has a declared relationship with this client."
+          }
         },
         "created": "Audit plan {{number}} created.",
         "error": "The audit plan could not be created. Try again.",
@@ -4353,6 +4375,9 @@
         "planSpecial": "Plan a special audit instead",
         "proposedTeam": "Proposed team",
         "proposedTeamHint": "Chosen and confirmed on the build page.",
+        "chooseLead": "Choose the lead auditor.",
+        "noLeadFree": "No lead auditor is available, so the plan cannot be created.",
+        "specialReasonMissing": "Write the reason for the special audit.",
         "ready": "All pre-checks ready. Proceed to build the full plan.",
         "selectClient": "Select a client",
         "selectEvent": "Choose the application or cycle event",
@@ -4406,7 +4431,7 @@
         "objectivesScope": "Objectives and scope",
         "primaryContact": "Primary contact",
         "proposedDates": "Proposed dates",
-        "reviewedDuration": "Reviewed duration",
+        "reviewedDuration": "Planned duration",
         "scopeSummary": "Scope summary",
         "teamDeclarations": "Team declarations",
         "timezone": "Timezone"
@@ -4663,6 +4688,20 @@
         "team": "Audit team"
       },
       "template": {
+        "leadership": "Leadership interviews: policy, objectives, risks & opportunities",
+        "evaluation": "Internal audit, management review & legal compliance",
+        "processes": "On-site process audit: operational control, records & staff interviews",
+        "closingStage2": "Closing meeting & Stage 2 conclusions",
+        "followUp": "Follow-up of previous findings, complaints & changes",
+        "progress": "Internal audits, management review & progress on objectives",
+        "processesMarks": "On-site process audit: operational control & use of certification marks",
+        "closingSurveillance": "Closing meeting & surveillance conclusions",
+        "cyclePerformance": "Performance over the certification cycle & past findings",
+        "wholeSystem": "Effectiveness of the whole management system & changes to the scope",
+        "closingRecertification": "Closing meeting & recertification conclusions",
+        "specialReason": "Reason for the special audit & related documents",
+        "specialVerification": "On-site verification of the areas concerned",
+        "closingSpecial": "Closing meeting & special audit conclusions",
         "closing": "Closing meeting & Stage 1 conclusions",
         "documents": "Documented information review (Scope, Policy, Objectives, Manual)",
         "opening": "Opening meeting & confirmation of scope",
@@ -4677,7 +4716,7 @@
         "sent": "Audit plan sent to client.",
         "siteLogisticsSaved": "Site & logistics saved. Moving to Review & send.",
         "siteSaved": "Site allocation saved.",
-        "templateImported": "Standard iCASCO audit agenda template imported.",
+        "templateImported": "{{stage}} agenda template imported.",
         "travelSaved": "Travel & logistics saved.",
         "rescheduled": "Audit plan rescheduled."
       },
@@ -4711,10 +4750,12 @@
     "auditExecution": {
       "title": "Audit execution",
       "subtitle": "Choose an audit to start or continue.",
-      "empty": "No audits available",
       "emptyCta": "Go to Audit Planning",
-      "viewExecution": "View execution",
-      "continue": "Start / continue execution",
+      "open": {
+        "start": "Start",
+        "continue": "Continue",
+        "view": "View"
+      },
       "pleaseSendTheAuditPlanTo": "Please send the audit plan to the client first.",
       "teamAvailabilityAndImpartialityDeclarationsMust": "Team availability and impartiality declarations must be completed.",
       "pleaseConfirmThatTheClientDocuments": "Please confirm that the client documents were reviewed.",
@@ -7132,7 +7173,7 @@
       "authorizedMaker": "Authorized decision maker",
       "notAuthorizedMaker": "Not in decision authority",
       "independentMaker": "Independent from audit",
-      "notIndependentMaker": "Part of audit team",
+      "notIndependentMaker": "Not independent",
       "makerInfo": "Authorization and audit independence are verified separately from auditor roles and are required before recording a grant.",
       "applicationSummary": "Application summary",
       "client": "Client",
@@ -8738,6 +8779,7 @@
       "technicalFeasibility": {
         "title": "Technical Feasibility",
         "subtitle": "Assess technical feasibility based on scope, standards, team availability, and resource allocation.",
+        "openSelected": "Open Technical Feasibility",
         "help": "Help",
         "tour": {
           "header": {
@@ -9508,6 +9550,8 @@
         "backToRegister": "Back to certificate register",
         "notDraftTitle": "This certificate can't be issued",
         "notDraftBody": "Only draft certificates can be issued, and this one is {{status}}. Use Reissue from the certificate register instead.",
+        "signatoryMissingTitle": "Signatory name and title are missing",
+        "signatoryMissingBody": "Enter them under \"Standard and signature\". They are printed under the signature, so the certificate cannot be issued without them.",
         "issueFailedTitle": "Couldn't issue the certificate",
         "issueFailedBody": "Something went wrong while issuing. Your changes are still here — please try again."
       },
@@ -9521,7 +9565,8 @@
         "draftSample": "Draft – Sample",
         "certificateTitle": "Certificate of Registration",
         "certifyThat": "This is to certify that {{name}}",
-        "approvedBy": "has been approved by the governing board of System Certification Services to the following {{system}} Standard",
+        "certify": "This is to certify that",
+        "approvedBy": "has been approved by the governing board of {{issuer}} to the following {{system}} Standard",
         "applicableTo": "The {{system}} is applicable to:",
         "certificationNo": "Certification No:",
         "initialCertificationDate": "Initial certification date:",
@@ -9530,7 +9575,7 @@
         "secondSurveillance": "2nd Surveillance due on:",
         "verifyValidity": "To verify the validity",
         "accreditedBy": "Accredited by:",
-        "validityNotice": "This certificate remains valid while the holder maintains the management system in accordance with the standard above, which will be audited by {{issuer}} as per the surveillance schedule mentioned above. This certificate remains the property of {{issuer}}. and must be returned on request.",
+        "validityNotice": "This certificate remains valid while the holder maintains the management system in accordance with the standard above, which will be audited by {{issuer}} as per the surveillance schedule mentioned above. This certificate remains the property of {{issuer}} and must be returned on request.",
         "conditionNotice": "Lack of fulfillment of condition as set out in the certification agreement may render this certificate invalid.",
         "visitUs": "Visit us :",
         "callUs": "Call us :",
@@ -9595,6 +9640,7 @@
         "standardSection": "Standard and signature",
         "standardCode": "Standard (from the application)",
         "systemName": "Management system name",
+        "signatoryName": "Signatory name",
         "signatoryTitle": "Signatory title",
         "signature": "Digital signature",
         "signaturePlaceholder": "Type the signatory's name to sign",
@@ -12066,7 +12112,7 @@
       "commentPlaceholder": "Describe what must be corrected…",
       "reviewer": "Technical reviewer",
       "selectReviewer": "Select reviewer…",
-      "reviewerNotIndependent": "Part of the audit team — cannot review this file",
+      "reviewerNotIndependent": "On the audit team or has a declared relationship with this client. Cannot review this file.",
       "progress": "Review progress",
       "complete": "Complete review",
       "completing": "Completing…",
@@ -12104,7 +12150,7 @@
           "guidance": "The recommendation is consistent with the findings and the audit conclusions."
         }
       },
-      "noReviewer": "No eligible technical reviewer. A reviewer must be an active employee who is not on the audit team and has no active declared relationship with this client. Add one in the Personnel register or end the relationship in the Impartiality register.",
+      "noReviewer": "No Technical Manager is registered. Add an active employee with the Technical Manager role in the Competence register.",
       "evidence": {
         "viewReport": "View {{stage}} report",
         "downloadReport": "Download {{stage}} report (PDF)",

@@ -210,6 +210,8 @@ test('the document prints in its own language, not the one the app is set to', (
   assert.equal(en.systemName, 'Quality Management System')
   assert.equal(en.issuer.accreditationName, 'The Egyptian Accreditation Council (EGAC)')
   assert.equal(en.signatory.title, 'Certification Manager')
+  assert.ok(en.signatory.name)
+  assert.equal(en.signatory.name, documentFixture().signatory.name)
 
   const ar = docLib.certificatePreviewData(documentFixture({ language: 'ar' }))
   assert.equal(ar.language, 'ar')

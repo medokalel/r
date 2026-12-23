@@ -17,6 +17,7 @@ import {
 import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { evaluateAgreementGate } from '@/lib/api/auditPlanGate'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
+import { agendaTemplate } from '@/lib/auditAgendaTemplates'
 import { travelNotesFromEstimate } from '@/lib/travelNotes'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
@@ -303,16 +304,21 @@ export function CabBuildAuditPlanPage() {
   }
 
   const handleImportTemplate = async () => {
-    const template: AgendaActivity[] = [
-      { id: `act-${Date.now()}-1`, date: proposedStartDate, startTime: '09:00', endTime: '09:30', activity: t('cab.buildAuditPlan.template.opening', 'Opening meeting & confirmation of scope'), auditors: [leadAuditor], durationHours: 0.5 },
-      { id: `act-${Date.now()}-2`, date: proposedStartDate, startTime: '09:30', endTime: '13:00', activity: t('cab.buildAuditPlan.template.documents', 'Documented information review (Scope, Policy, Objectives, Manual)'), auditors: [leadAuditor], durationHours: 3.5 },
-      { id: `act-${Date.now()}-3`, date: proposedStartDate, startTime: '14:00', endTime: '17:00', activity: t('cab.buildAuditPlan.template.siteTour', 'Site tour, legal compliance & Stage 2 readiness check'), auditors: teamMembers.map((m) => m.name), durationHours: 3.0 },
-      { id: `act-${Date.now()}-4`, date: proposedEndDate, startTime: '09:00', endTime: '10:00', activity: t('cab.buildAuditPlan.template.closing', 'Closing meeting & Stage 1 conclusions'), auditors: [leadAuditor], durationHours: 1.0 },
-    ]
+    // Each audit stage has its own agenda.
+    const team = teamMembers.map((m) => m.name)
+    const template: AgendaActivity[] = agendaTemplate(auditStage, proposedStartDate, proposedEndDate).map((item, index) => ({
+      id: `act-${Date.now()}-${index + 1}`,
+      date: item.date,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      activity: t(`cab.buildAuditPlan.template.${item.key}`),
+      auditors: item.who === 'team' && team.length ? team : [leadAuditor],
+      durationHours: item.durationHours,
+    }))
     const previousAgenda = agenda
     setAgenda(template)
     if (await persistPlan({ agendaActivities: template })) {
-      showToast(t('cab.buildAuditPlan.toast.templateImported', 'Standard iCASCO audit agenda template imported.'))
+      showToast(t('cab.buildAuditPlan.toast.templateImported', { stage: auditStageLabel(t, auditStage) }))
     } else {
       setAgenda(previousAgenda)
     }

@@ -195,7 +195,7 @@ export function BuildPlanReviewStep({
               <span className="text-[12px] font-medium text-neutral-500">{t('cab.auditPlanning.review.reviewedDuration', 'Reviewed duration')}</span>
             </div>
             <p className="text-[14px] font-bold text-neutral-900">
-              {t('cab.auditPlanning.review.durationDays', '{{days}} day(s)', { days: plan.reviewedDurationDays.toFixed(1) })}
+              {t('cab.auditPlanning.review.durationDays', '{{days}} day(s)', { days: plan.reviewedDurationDays })}
             </p>
           </div>
 

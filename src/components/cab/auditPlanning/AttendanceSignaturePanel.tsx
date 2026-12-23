@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { SelectField } from '@/components/ui/Select'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { IcascoFileDropzone } from '@/components/cab/auditPlanning/shared'
+import { attendeeKey, carriedSignature, typedSignatureMatches } from '@/lib/api/auditExecutionGates'
 import type { AttendeeRecord } from '@/lib/api/cabAuditPlanningApi'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +35,29 @@ const ORG_LABEL_KEYS: Record<string, string> = {
   Observer: 'observer',
 }
 
+const newAttendeeId = () => `att-${Date.now()}`
+
+/** An uploaded signature as a small image on white, stored with the attendee like a drawn one. Rejects if unreadable. */
+async function signatureImageOf(file: File): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const scale = Math.min(1, 600 / image.naturalWidth, 240 / image.naturalHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.9)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export function AttendanceSignaturePanel({
   title,
   attendees,
@@ -56,17 +80,35 @@ export function AttendanceSignaturePanel({
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [capturedSignature, setCapturedSignature] = useState('')
   const [hasDrawn, setHasDrawn] = useState(false)
+  const [formError, setFormError] = useState('')
+  /** Name of the attendee sent to the form to sign. */
+  const [askedToSign, setAskedToSign] = useState('')
+  const formRef = useRef<HTMLFormElement | null>(null)
 
   const existingNames = useMemo(
-    () => new Set(attendees.map((a) => a.name.trim().toLowerCase())),
+    () => new Set(attendees.map((a) => attendeeKey(a.name))),
     [attendees],
   )
+  // Someone still to sign can be picked again, to sign.
+  const signedNames = useMemo(
+    () => new Set(attendees.filter((a) => a.signatureValue).map((a) => attendeeKey(a.name))),
+    [attendees],
+  )
+
+  // Signatures kept from another meeting or audit. They are offered on the attendee's row, never applied on their own.
+  const storedSignatures = useMemo(() => {
+    const stored = new Map<string, SuggestedAttendee>()
+    for (const item of [...suggestedAttendees, ...importAttendees]) {
+      if (carriedSignature(item.signatureValue)) stored.set(attendeeKey(item.name), item)
+    }
+    return stored
+  }, [suggestedAttendees, importAttendees])
 
   const remainingSuggestions = useMemo(() => {
     const seen = new Set<string>()
     const result: SuggestedAttendee[] = []
     for (const item of suggestedAttendees) {
-      const normalized = item.name.trim().toLowerCase()
+      const normalized = attendeeKey(item.name)
       if (!normalized || existingNames.has(normalized) || seen.has(normalized)) continue
       seen.add(normalized)
       result.push(item)
@@ -74,14 +116,15 @@ export function AttendanceSignaturePanel({
     return result
   }, [existingNames, suggestedAttendees])
 
-  const remainingImports = useMemo(
-    () =>
-      importAttendees.filter((item) => {
-        const normalized = item.name.trim().toLowerCase()
-        return Boolean(normalized) && !existingNames.has(normalized)
-      }),
-    [existingNames, importAttendees],
-  )
+  const remainingImports = useMemo(() => {
+    const seen = new Set(existingNames)
+    return importAttendees.filter((item) => {
+      const normalized = attendeeKey(item.name)
+      if (!normalized || seen.has(normalized)) return false
+      seen.add(normalized)
+      return true
+    })
+  }, [existingNames, importAttendees])
 
   const filteredNameOptions = useMemo(() => {
     const seen = new Set<string>()
@@ -124,14 +167,27 @@ export function AttendanceSignaturePanel({
   }, [nameMenuOpen])
 
   const applySuggestionToForm = (item: SuggestedAttendee) => {
+    // A signature made for one person is never left on the next one picked.
+    if (name.trim() && attendeeKey(name) !== attendeeKey(item.name)) resetSignature()
+    setAskedToSign('')
     setName(item.name)
+    setFormError('')
     setPosition(item.position || '')
     setOrganization(item.organization)
     setAttendedRemotely(Boolean(item.attendedRemotely))
-    if (item.signatureValue) {
-      setCapturedSignature(item.signatureValue)
-      if (item.signatureMode) setSignatureMode(item.signatureMode)
-    }
+  }
+
+  /** "Yes" on the row: signs it with the stored signature. */
+  const applyStoredSignature = (attendee: AttendeeRecord, stored: SuggestedAttendee) =>
+    onAddAttendee({ ...attendee, signatureMode: stored.signatureMode, signatureValue: stored.signatureValue })
+
+  /** "No" on the row: back to the form, filled in, for the person to sign now. */
+  const signInForm = (attendee: AttendeeRecord) => {
+    applySuggestionToForm(attendee)
+    resetSignature()
+    setSignatureMode('draw')
+    setAskedToSign(attendee.name)
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   const quickAddAttendees = (items: SuggestedAttendee[]) => {
@@ -143,8 +199,6 @@ export function AttendanceSignaturePanel({
       position: item.position.trim(),
       organization: item.organization,
       attendedRemotely: Boolean(item.attendedRemotely),
-      signatureMode: item.signatureMode,
-      signatureValue: item.signatureValue,
     }))
     if (onAddAttendees) {
       onAddAttendees(records)
@@ -215,13 +269,22 @@ export function AttendanceSignaturePanel({
     setCapturedSignature('')
   }
 
+  const resetSignature = () => {
+    clearCanvas()
+    setTypedSignature('')
+    setUploadedFile(null)
+  }
+
   const handleUseSignature = () => {
     if (signatureMode === 'draw' && canvasRef.current) {
       setCapturedSignature(canvasRef.current.toDataURL('image/png'))
     } else if (signatureMode === 'type' && typedSignature.trim()) {
+      if (name.trim() && !typedSignatureMatches(`typed:${typedSignature}`, name)) {
+        setFormError(t('execution.attendance.typedMismatch', { name: name.trim() }))
+        return
+      }
+      setFormError('')
       setCapturedSignature(`typed:${typedSignature.trim()}`)
-    } else if (signatureMode === 'upload' && uploadedFile) {
-      setCapturedSignature(`file:${uploadedFile.name}`)
     }
   }
 
@@ -236,27 +299,34 @@ export function AttendanceSignaturePanel({
     if (!finalSig && signatureMode === 'type' && typedSignature.trim()) {
       finalSig = `typed:${typedSignature.trim()}`
     }
-    if (!finalSig && signatureMode === 'upload' && uploadedFile) {
-      finalSig = `file:${uploadedFile.name}`
+
+    if (!typedSignatureMatches(finalSig, name)) {
+      setFormError(t('execution.attendance.typedMismatch', { name: name.trim() }))
+      return
+    }
+    const key = attendeeKey(name)
+    if (signedNames.has(key) || (existingNames.has(key) && !finalSig)) {
+      setFormError(
+        t(signedNames.has(key) ? 'execution.attendance.alreadyAdded' : 'execution.attendance.alreadyAddedUnsigned', { name: name.trim() }),
+      )
+      return
     }
 
     onAddAttendee({
-      id: `att-${Date.now()}`,
+      id: newAttendeeId(),
       name: name.trim(),
       position: position.trim(),
       organization,
       attendedRemotely,
-      signatureMode,
+      signatureMode: finalSig ? signatureMode : undefined,
       signatureValue: finalSig || undefined,
     })
 
     setName('')
     setPosition('')
     setAttendedRemotely(false)
-    setTypedSignature('')
-    setUploadedFile(null)
-    setCapturedSignature('')
-    clearCanvas()
+    setAskedToSign('')
+    resetSignature()
   }
 
   return (
@@ -329,10 +399,37 @@ export function AttendanceSignaturePanel({
                       {t('execution.attendance.signedWith', { value: att.signatureValue.replace(/^(typed:|file:)/, '') })}
                     </span>
                   )
+                ) : storedSignatures.has(attendeeKey(att.name)) ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[#c7d7fa] bg-[#f3f6fd] px-3 py-1.5" data-testid="stored-signature-question">
+                    <span className="text-[12px] font-medium text-neutral-800">{t('execution.attendance.useStored')}</span>
+                    <button
+                      type="button"
+                      onClick={() => applyStoredSignature(att, storedSignatures.get(attendeeKey(att.name))!)}
+                      className="h-7 rounded-[6px] bg-[#1236a3] px-3 text-[12px] font-semibold text-white hover:bg-[#0e2a80]"
+                    >
+                      {t('common.yes')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => signInForm(att)}
+                      className="h-7 rounded-[6px] border border-[#d9dde6] bg-white px-3 text-[12px] font-semibold text-neutral-700 hover:bg-neutral-50"
+                    >
+                      {t('execution.attendance.storedNo')}
+                    </button>
+                  </div>
                 ) : (
-                  <span className="rounded-[4px] bg-[#fff7ed] px-2.5 py-1 text-[11px] font-medium text-[#ea580c]">
-                    {t('execution.attendance.notSigned')}
-                  </span>
+                  <>
+                    <span className="rounded-[4px] bg-[#fff7ed] px-2.5 py-1 text-[11px] font-medium text-[#ea580c]">
+                      {t('execution.attendance.notSigned')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => signInForm(att)}
+                      className="h-7 rounded-[6px] border border-[#1236a3] bg-white px-3 text-[12px] font-semibold text-[#1236a3] hover:bg-[#f3f6fd]"
+                    >
+                      {t('execution.attendance.signNow')}
+                    </button>
+                  </>
                 )}
 
                 <button
@@ -350,10 +447,17 @@ export function AttendanceSignaturePanel({
 
       {/* Add an attendee inline form */}
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="space-y-4 rounded-[10px] border border-[#e2e8f5] bg-[#f9fafc] p-4"
       >
         <h4 className="text-[14px] font-bold text-neutral-900">{t('execution.attendance.addTitle')}</h4>
+
+        {askedToSign && (
+          <p role="status" className="rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[13px] font-medium text-[#92400e]">
+            {t('execution.attendance.askToSign', { name: askedToSign })}
+          </p>
+        )}
 
         {remainingSuggestions.length > 0 && (
           <div className="space-y-2 rounded-[8px] border border-[#dbe4f7] bg-white p-3">
@@ -408,6 +512,8 @@ export function AttendanceSignaturePanel({
                 onChange={(e) => {
                   const val = e.target.value
                   setName(val)
+                  setFormError('')
+                  setAskedToSign('')
                   if (suggestedAttendees.length > 0) setNameMenuOpen(true)
                   const matched = suggestedAttendees.find(
                     (item) => item.name.trim().toLowerCase() === val.trim().toLowerCase(),
@@ -446,20 +552,21 @@ export function AttendanceSignaturePanel({
               >
                 {filteredNameOptions.map((item) => {
                   const isSelected = item.name.trim().toLowerCase() === name.trim().toLowerCase()
-                  const alreadyRecorded = existingNames.has(item.name.trim().toLowerCase())
+                  const alreadyRecorded = existingNames.has(attendeeKey(item.name))
                   return (
                     <button
                       key={`${item.organization}-${item.name}`}
                       type="button"
                       role="option"
                       aria-selected={isSelected}
+                      disabled={signedNames.has(attendeeKey(item.name))}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         applySuggestionToForm(item)
                         setNameMenuOpen(false)
                       }}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-start transition-colors',
+                        'flex w-full items-center justify-between gap-2 rounded-xs px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                         isSelected ? 'bg-primary-subtle' : 'hover:bg-neutral-50',
                       )}
                     >
@@ -531,7 +638,11 @@ export function AttendanceSignaturePanel({
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setSignatureMode(mode)}
+                  onClick={() => {
+                    if (mode === signatureMode) return
+                    resetSignature() // leaving Draw drops the canvas, so nothing half-made is kept
+                    setSignatureMode(mode)
+                  }}
                   className={cn(
                     'rounded-[6px] px-3 py-1 font-medium capitalize transition',
                     signatureMode === mode
@@ -594,7 +705,11 @@ export function AttendanceSignaturePanel({
               <input
                 type="text"
                 value={typedSignature}
-                onChange={(e) => setTypedSignature(e.target.value)}
+                onChange={(e) => {
+                  setTypedSignature(e.target.value)
+                  setCapturedSignature('')
+                  setFormError('')
+                }}
                 placeholder={t('execution.attendance.typePlaceholder')}
                 className="h-10 flex-1 rounded-[8px] border border-[#e2e2e2] bg-white px-3 font-serif text-[15px] italic text-[#1236a3]"
               />
@@ -609,22 +724,39 @@ export function AttendanceSignaturePanel({
           )}
 
           {signatureMode === 'upload' && (
-            <IcascoFileDropzone
-              fileName={uploadedFile?.name}
-              onSelectFile={(file) => {
-                setUploadedFile(file)
-                setCapturedSignature(`file:${file.name}`)
-              }}
-              onClear={() => {
-                setUploadedFile(null)
-                setCapturedSignature('')
-              }}
-              hint={t('execution.dropzone.hintImage')}
-            />
+            <>
+              <IcascoFileDropzone
+                fileName={uploadedFile?.name}
+                onSelectFile={(file) => {
+                  resetSignature()
+                  setFormError('')
+                  signatureImageOf(file)
+                    .then((image) => {
+                      setUploadedFile(file)
+                      setCapturedSignature(image)
+                    })
+                    .catch(() => setFormError(t('execution.attendance.imageUnreadable', { name: file.name })))
+                }}
+                onClear={() => {
+                  setUploadedFile(null)
+                  setCapturedSignature('')
+                }}
+                hint={t('execution.dropzone.hintImage')}
+              />
+              {uploadedFile && capturedSignature && (
+                <img
+                  src={capturedSignature}
+                  alt={t('execution.attendance.signature')}
+                  className="h-20 rounded-[8px] border border-[#e2e2e2] bg-white p-1"
+                />
+              )}
+            </>
           )}
 
           <p className="text-[11px] text-neutral-400">{t('execution.attendance.signatureHint')}</p>
         </div>
+
+        {formError && <p role="alert" className="text-[12px] font-medium text-error-600">{formError}</p>}
 
         <div className="flex justify-end pt-1">
           <button

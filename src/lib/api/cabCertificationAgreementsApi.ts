@@ -1,6 +1,8 @@
 ﻿import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { DEFAULT_AGREEMENT_SECTIONS, type AgreementSection } from '@/lib/api/cabAgreementTermsApi'
 import { listApplications } from '@/lib/api/certificationApplicationApi'
+import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 
 export type CertificationAgreementStatus =
   | 'draft'
@@ -24,6 +26,7 @@ export type AgreementEventType =
   | 'CODE_SENT'
   | 'SIGNATURE_CODE_SENT'
   | 'CLIENT_SIGNED'
+  | 'CLIENT_SIGNATURE_RECORDED'
   | 'COUNTERSIGNED'
   | 'SUPERSEDED'
   | 'TERMINATED'
@@ -40,6 +43,7 @@ export interface AgreementEvent {
   /** ISO timestamp. */
   at: string
   reason?: string
+  document?: { path: string; name: string }
 }
 
 export interface AgreementVersionRef {
@@ -58,6 +62,8 @@ export interface AgreementSignRecord {
   otpVerified?: boolean
   ipAddress?: string
   device?: string
+  /** Set when the CAB recorded a client signature collected outside the portal. */
+  manual?: { reason: string; documentPath: string; documentName: string; recordedBy: string }
 }
 
 /** What a signer sends: their details, the signature, consent, the emailed code and the text they saw. */
@@ -135,6 +141,7 @@ export interface CertificationAgreement {
   supersededBy?: AgreementVersionRef
   terminatedAt?: string
   terminationReason?: string
+  terminatedBy?: string
   events: AgreementEvent[]
 }
 
@@ -191,7 +198,18 @@ function buildFallbackEvents(dto: CertificationAgreementDto): AgreementEvent[] {
       at: dto.lastReminderAt,
     })
   }
-  if (dto.clientSignature?.signedAt) {
+  if (dto.clientSignature?.manual) {
+    const { manual, signedAt } = dto.clientSignature
+    events.push({
+      id: `${dto.id}-client-signature-recorded`,
+      type: 'CLIENT_SIGNATURE_RECORDED',
+      actor: 'cab',
+      actorName: manual.recordedBy,
+      at: signedAt,
+      reason: manual.reason,
+      document: { path: manual.documentPath, name: manual.documentName },
+    })
+  } else if (dto.clientSignature?.signedAt) {
     events.push({
       id: `${dto.id}-client-signed`,
       type: 'CLIENT_SIGNED',
@@ -214,6 +232,7 @@ function buildFallbackEvents(dto: CertificationAgreementDto): AgreementEvent[] {
       id: `${dto.id}-terminated`,
       type: 'TERMINATED',
       actor: 'cab',
+      actorName: dto.terminatedBy,
       at: dto.terminatedAt,
       reason: dto.terminationReason,
     })
@@ -262,7 +281,16 @@ function deriveAgreementStandards(dto: CertificationAgreementDto): string[] {
 
 function fromDto(dto: CertificationAgreementDto): CertificationAgreement {
   const signature = (record?: SignatureDto): AgreementSignRecord | undefined =>
-    record ? { ...record, signedAt: formatDateTime(record.signedAt) } : undefined
+    record
+      ? {
+          ...record,
+          // A manually recorded signature uploaded as an image is shown like any other signature.
+          signatureDataUrl:
+            record.signatureDataUrl ??
+            (/\.(png|jpe?g|webp)$/i.test(record.manual?.documentPath ?? '') ? resolvePublicAssetUrl(record.manual?.documentPath) : undefined),
+          signedAt: formatDateTime(record.signedAt),
+        }
+      : undefined
   const rawEvents = dto.events ?? dto.auditTrail ?? dto.auditLogs ?? dto.history
   const events = Array.isArray(rawEvents) && rawEvents.length > 0 ? rawEvents : buildFallbackEvents(dto)
   return {
@@ -364,7 +392,11 @@ export const signClientAgreement = (id: string, payload: SignaturePayload) =>
 
 export const sendCertificationAgreement = (id: string) => request(`${agreementPath(id)}/send`, post())
 export const remindCertificationAgreement = (id: string) => request(`${agreementPath(id)}/remind`, post())
-export const recordClientSignature = (id: string) => request(`${agreementPath(id)}/client-signature`, post())
+/** A signature collected outside the client's portal: the reason and the signed original are mandatory. */
+export async function recordClientSignature(id: string, reason: string, file: File): Promise<CertificationAgreement> {
+  const { filePath, fileName } = await uploadOnboardingAsset(file)
+  return request(`${agreementPath(id)}/client-signature`, post({ reason, documentPath: filePath, documentName: fileName }))
+}
 /** Emails the signed-in CAB user a 6-digit code to countersign with. */
 export const requestCabSigningCode = (id: string) =>
   authorizedRequest<SigningCodeInfo>(`${agreementPath(id)}/signing-code`, post())
