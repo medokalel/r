@@ -63,6 +63,9 @@ export const FIELD_RULES: Record<FieldSection, FieldRule[]> = {
     { field: 'annualCapacity', required: always },
     { field: 'technicalSpecifications', required: always },
     { field: 'hasBranches', required: always },
+    // The list of branches is itself required: without a row there is nothing to
+    // fill, so the branch-count control carries the star that explains the gate.
+    { field: 'branches', required: hasBranches },
     // The fields below are read from each branch row; the star shows on the row.
     {
       field: 'employees',

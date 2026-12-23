@@ -136,13 +136,38 @@ test('two invoices on one order raise the fee task once', async () => {
   assert.equal(tasks.length, 1)
 })
 
-test('when the invoice list cannot be read the fee task stays, so a bill is never hidden', async () => {
+test('when billing cannot be read at all no fee task is invented', async () => {
+  // Unreadable billing is not evidence of a bill. Putting "collect the fees" on an
+  // order that was already paid is the defect this came from, so it raises nothing;
+  // the invoices page still shows whatever billing holds.
   const dashboard = loadDashboard({
     applications: [application('QUOTATION_ACCEPTED')],
     invoicesFail: true,
   })
   const tasks = feeTasks(await dashboard.getDashboardTasks())
+  assert.equal(tasks.length, 0)
+})
+
+test('a state the API has not named yet keeps the bill on the list', async () => {
+  // Only PAYMENT_MADE is settled. A partial payment or a disputed invoice, if the
+  // service adds one, must not be read as paid.
+  const dashboard = loadDashboard({
+    applications: [application('QUOTATION_ACCEPTED')],
+    invoices: [invoice('CASCO-N-QMS-050-26', 'PARTIALLY_PAID')],
+  })
+  const tasks = feeTasks(await dashboard.getDashboardTasks())
   assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].status, 'pending')
+})
+
+test('a paid invoice is the only thing that settles the fee', () => {
+  assert.equal(fees.isInvoiceOutstanding('PAYMENT_MADE'), false)
+  assert.equal(fees.isInvoiceOutstanding('PENDING'), true)
+  assert.equal(fees.isInvoiceOutstanding('OVERDUE'), true)
+  assert.equal(fees.isInvoiceOutstanding('DISPUTED'), true)
+  assert.equal(fees.isInvoiceOutstanding(undefined), false)
+  assert.equal(fees.feeTaskStatus('OVERDUE'), 'urgent')
+  assert.equal(fees.feeTaskStatus('DISPUTED'), 'pending')
 })
 
 test('the other client tasks are unchanged', async () => {

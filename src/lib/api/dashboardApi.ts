@@ -70,17 +70,27 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-/** How many invoices are read per outstanding state; the client's own orders, not a whole billing history. */
+/** How many invoices are read per request, and how many requests are read at most. */
 const FEE_INVOICE_PAGE = 100
+const FEE_INVOICE_MAX_PAGES = 10
 
 /**
- * The client's invoices, by order. `null` means billing could not be read: the
- * caller keeps the fee task rather than hiding a bill it cannot see.
+ * The client's invoices, by order.
+ *
+ * Every page is read, not just the first hundred: an old order's paid invoice
+ * falling off the first page would put its fee back on the list. `null` means
+ * billing could not be read at all (no permission, or the service is down), which
+ * is a different thing from an order that has no invoice.
  */
 async function clientFeeState(): Promise<ClientFeeState | null> {
   try {
-    const page = await listInvoices({ limit: FEE_INVOICE_PAGE })
-    return feeStateByOrder(page.items)
+    const invoices = []
+    for (let page = 1; page <= FEE_INVOICE_MAX_PAGES; page += 1) {
+      const result = await listInvoices({ page, limit: FEE_INVOICE_PAGE })
+      invoices.push(...result.items)
+      if (result.items.length < FEE_INVOICE_PAGE) break
+    }
+    return feeStateByOrder(invoices)
   } catch {
     return null
   }
@@ -104,10 +114,13 @@ export async function getDashboardTasks(): Promise<DashboardTask[]> {
     if (status === 'UNDER_REVIEW') return { taskType: 'documentReview', status: 'underReview' }
     if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
     if (status === 'QUOTATION_ACCEPTED') {
-      // The invoice decides the fee task, not the application status. Unreadable
-      // billing and an order with no invoice yet both keep the task: the fee is
-      // still to be collected. Only a paid invoice takes it off the list.
-      if (!fees) return { taskType: 'feeCollection', status: 'pending' }
+      // The invoice decides the fee task, not the application status. An order with
+      // no invoice at all keeps the task: the fee is still to be collected, and a
+      // paid invoice takes it off the list. Unreadable billing is evidence of
+      // nothing, so it raises no task: a "collect the fees" task on an order that
+      // was already paid is the defect this came from, and the client is who reads
+      // it. The invoices page still shows whatever billing holds.
+      if (!fees) return null
       const order = orderNumber.trim().toUpperCase()
       const invoiceStatus = fees.outstanding.get(order)
       if (invoiceStatus) return { taskType: 'feeCollection', status: feeTaskStatus(invoiceStatus) }

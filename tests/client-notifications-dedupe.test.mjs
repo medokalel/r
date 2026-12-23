@@ -56,6 +56,20 @@ test('an event that arrives from the service and the plan history is shown once'
   assert.equal(list[0].id, 'evt-1')
 })
 
+test('the same event under two different ids is shown once', async () => {
+  // The two sources do not share an id space: an event can arrive from the service
+  // and from the plan history with different ids. Identity is the kind, the
+  // reference and the moment.
+  const api = loadNotifications({
+    rows: [{ id: 'svc-9', kind: 'auditPlanSent', entityId: 'plan-1', reference: 'AUD-0001', occurredAt: '2026-12-20T09:00:00Z', pending: true }],
+    plans: [{ id: 'plan-9', reference: 'AUD-0001', kind: 'auditPlanSent', occurredAt: '2026-12-20T09:00:00Z', targetPath: '/client/audits/plan-1' }],
+  })
+  const list = await api.listNotifications()
+  assert.equal(list.length, 1)
+  // The service's row is the one kept.
+  assert.equal(list[0].id, 'svc-9')
+})
+
 test('two different events are both kept', async () => {
   const api = loadNotifications({
     rows: [{ id: 'evt-1', kind: 'auditPlanSent', entityId: 'plan-1', reference: 'AUD-0001', occurredAt: '2026-12-20T09:00:00Z', pending: true }],

@@ -10,15 +10,28 @@ import type { Invoice, InvoiceStatus } from '@/lib/api/invoicesApi'
  * task, and anything that shows the same fee reads it from here.
  */
 
-/** Invoice states that still owe the CAB money. */
+/**
+ * The one state that means the money is in. Everything else still owes it.
+ *
+ * Reading it this way, rather than listing PENDING and OVERDUE as outstanding,
+ * means a state the API adds later (a partial payment, a disputed invoice) keeps
+ * the fee on the client's list instead of being read as settled.
+ */
+export const SETTLED_INVOICE_STATUS: InvoiceStatus = 'PAYMENT_MADE'
+
+/** The states worth naming in the task: overdue money is urgent, the rest pending. */
 export const OUTSTANDING_INVOICE_STATUSES = ['PENDING', 'OVERDUE'] as const
 
 export type OutstandingInvoiceStatus = (typeof OUTSTANDING_INVOICE_STATUSES)[number]
 
-export function isInvoiceOutstanding(
-  status: InvoiceStatus | null | undefined,
-): status is OutstandingInvoiceStatus {
-  return status === 'PENDING' || status === 'OVERDUE'
+export function isInvoiceOutstanding(status: InvoiceStatus | null | undefined): boolean {
+  if (!status) return false
+  return status !== SETTLED_INVOICE_STATUS
+}
+
+/** The state the task shows for an outstanding invoice. */
+export function outstandingStatus(status: InvoiceStatus): OutstandingInvoiceStatus {
+  return status === 'OVERDUE' ? 'OVERDUE' : 'PENDING'
 }
 
 /** What the client's invoices say about each order, in one place. */
@@ -45,7 +58,7 @@ export function feeStateByOrder(
     if (!order) continue
     invoiced.add(order)
     if (!isInvoiceOutstanding(invoice.status)) continue
-    if (outstanding.get(order) !== 'OVERDUE') outstanding.set(order, invoice.status)
+    if (outstanding.get(order) !== 'OVERDUE') outstanding.set(order, outstandingStatus(invoice.status))
   }
   return { invoiced, outstanding }
 }

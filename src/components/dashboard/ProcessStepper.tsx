@@ -30,9 +30,13 @@ const CAB_STEPS: ProcessStep[] = [
 ]
 
 /**
- * The client's own seven stages, in the order a request goes through them.
+ * The client's seven stages, in the order a request goes through them.
  * Keys match `CLIENT_STAGE_KEYS` in `src/lib/clientStages.ts`, and the labels live
  * under `clientStages.*` so the CAB's process wording stays on the CAB pages.
+ *
+ * All seven are always on the bar. Audit, Decision and Certificate have no request
+ * status yet, so they stay empty until the bar derives them from the audit plan and
+ * the certificate of the order. See clientStages.ts.
  */
 const CLIENT_STEPS: ProcessStep[] = [
   { key: 'request', icon: GrantApplicationStepIcon },

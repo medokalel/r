@@ -52,6 +52,9 @@ export function resolveRequestStatus(
   quotations: ClientQuotationRecord[],
 ): { status: RequestStatus; quotationId?: string } {
   const base = API_STATUS_TO_UI[app.status] ?? 'underConstruction'
+  // A rejected request is rejected. An accepted quotation left over from before the
+  // rejection cannot make the card read Approved.
+  if (app.status === 'REJECTED') return { status: 'rejected' }
   const record = quotations.find((item) => item.applicationId === app.id) // newest first
   if (!record) return { status: base }
   const state = getClientQuotationState(record)

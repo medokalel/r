@@ -23,6 +23,12 @@ export interface DocumentSlotDefinition {
   group: string
   /** The type stored with the file. Distinct per document. */
   documentType: ApplicationDocumentType
+  /**
+   * Whether the slot takes more than one file. The "other documents" slot is a
+   * pile of unrelated attachments, so each upload is its own document; every
+   * other slot asks for one named document and a new upload replaces the old.
+   */
+  repeatable?: boolean
 }
 
 export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
@@ -36,7 +42,7 @@ export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
   { id: 'nationalAddress', group: 'nationalAddress', documentType: 'NATIONAL_ADDRESS' },
   { id: 'qualityPolicy', group: 'qualityPolicy', documentType: 'QUALITY_POLICY' },
   { id: 'consultantCv', group: 'consultantCv', documentType: 'CONSULTANT_CV' },
-  { id: 'other', group: 'other', documentType: 'OTHER' },
+  { id: 'other', group: 'other', documentType: 'OTHER', repeatable: true },
 ]
 
 /** The slot a stored document type belongs to when a saved request is opened again. */
@@ -83,12 +89,21 @@ interface StoredDocument {
   slotId: string
 }
 
+/** Whether a slot takes several files, so its uploads add up instead of replacing. */
+export function slotTakesManyFiles(slotId: string): boolean {
+  return slotFor(slotId)?.repeatable === true
+}
+
 /**
- * The document list after an upload from `slotId`: the file answers every slot in
- * its group, so it replaces whatever the group held before instead of being added
- * beside it. One document, one stored file.
+ * The document list after an upload from `slotId`.
+ *
+ * A named document answers every slot in its group, so the new file replaces
+ * whatever the group held before: one document, one stored file. A slot that takes
+ * many files (the extra documents pile) keeps every earlier upload, otherwise
+ * attaching three extra documents would leave only the last one.
  */
 export function withUploadedDocument<T extends StoredDocument>(documents: T[], entry: T): T[] {
+  if (slotTakesManyFiles(entry.slotId)) return [entry, ...documents]
   const group = documentGroupForSlot(entry.slotId)
   return [entry, ...documents.filter((doc) => documentGroupForSlot(doc.slotId) !== group)]
 }

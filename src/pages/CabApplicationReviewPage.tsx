@@ -385,8 +385,26 @@ function formatFileSize(bytes?: number | null) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** What each stored document type is called on the review page. */
+const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  COMMERCIAL_REGISTER: 'Commercial register',
+  AUTHORIZATION_LETTER: 'Authorization letter',
+  ORGANIZATION_CHART: 'Organizational structure',
+  QUALITY_MANUAL: 'Quality manual',
+  CONSULTANT_CV: 'Consultant CV',
+  DOCUMENTARY_SYSTEM: 'Documentary system',
+  VAT_CERTIFICATE: 'VAT certificate',
+  BRAND_IMAGE: 'Brand image',
+  NATIONAL_ADDRESS: 'National address',
+  QUALITY_POLICY: 'Quality policy',
+  OTHER: 'Other',
+}
+
 function formatDocumentType(type?: string | null) {
   if (!type) return '—'
+  const known = DOCUMENT_TYPE_LABELS[type]
+  if (known) return known
+  // A type this build has not seen yet still reads as words rather than an enum.
   return type
     .replace(/_/g, ' ')
     .toLowerCase()

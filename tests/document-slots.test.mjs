@@ -142,6 +142,24 @@ test('uploading the same document again replaces its file instead of adding a co
 
 // ------------------------------------------------------------- what the UI shows
 
+test('three extra documents stay three documents', () => {
+  // The "other documents" slot is a pile, not one named document: every upload is
+  // its own file, so a client attaching three keeps all three.
+  const extras = ['a.pdf', 'b.pdf', 'c.pdf'].map((name, index) => ({
+    localId: `extra-${index}`,
+    slotId: 'other',
+    fileName: name,
+  }))
+  let documents = []
+  for (const extra of extras) documents = slots.withUploadedDocument(documents, extra)
+  assert.equal(documents.length, 3)
+  assert.equal(documents.map((doc) => doc.fileName).join(','), 'c.pdf,b.pdf,a.pdf')
+  assert.equal(slots.slotTakesManyFiles('other'), true)
+  // A named document still replaces itself.
+  assert.equal(slots.slotTakesManyFiles('vatCertificate'), false)
+  assert.equal(slots.slotTakesManyFiles('commercialRegistry'), false)
+})
+
 test('both upload points read the document by its group, not by their own slot id', () => {
   assert.equal(DOCUMENTS_STEP.includes('documentAnswersSlot(doc, slotId)'), true)
   assert.equal(LEGAL_IDENTITY_STEP.includes("documentAnswersSlot(doc, 'commercialRegister')"), true)

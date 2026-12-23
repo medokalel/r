@@ -25,8 +25,20 @@ const stages = run('../src/lib/clientStages.ts')
 const en = JSON.parse(readFileSync(new URL('../src/i18n/locales/en.json', import.meta.url), 'utf8'))
 const ar = JSON.parse(readFileSync(new URL('../src/i18n/locales/ar.json', import.meta.url), 'utf8'))
 
-test('the client stages are the seven he asked for, in that order', () => {
+test('the bar carries all seven stages he asked for, in that order', () => {
   assert.equal(stages.CLIENT_STAGE_KEYS.join(','), 'request,review,offer,agreement,audit,decision,certificate')
+})
+
+test('the last three stay on the bar and empty until the plan and certificate decide them', () => {
+  // The request record stops at QUOTATION_ACCEPTED, so Audit, Decision and
+  // Certificate cannot fill from it. They are still shown, present and empty; the
+  // follow-up is to derive them from the audit plan and the certificate of the order.
+  const states = stages.clientStageStates(stages.clientStageIndex('QUOTATION_ACCEPTED'))
+  assert.equal(states.length, 7)
+  assert.equal(
+    states.slice(4).map((stage) => `${stage.key}:${stage.state}`).join(','),
+    'audit:upcoming,decision:upcoming,certificate:upcoming',
+  )
 })
 
 test('the labels are the client\'s words, in both languages', () => {

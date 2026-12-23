@@ -277,6 +277,10 @@ export function ScopeOfActivityStep() {
     update('hasBranches', value as YesNo)
     // Without branches only the head count is asked; it lives on the first branch entry.
     if (value === 'no') update('branches', [form.branches[0] ?? createEmptyBranch(1)])
+    // With branches, start from one empty row: the step asks for that row's fields,
+    // so it must be on screen and marked rather than leaving a disabled Next button
+    // with nothing to fill in.
+    if (value === 'yes' && form.branches.length === 0) update('branches', [createEmptyBranch(1)])
   }
 
   const solo = form.branches[0]
@@ -388,6 +392,7 @@ export function ScopeOfActivityStep() {
             {form.hasBranches === 'yes' && (
               <FormField
                 label={t('accreditation.entityData.fields.scope.branchCount')}
+                required={isFieldRequired('scopeOfActivity', 'branches', form)}
                 variant="question"
               >
                 <SelectField

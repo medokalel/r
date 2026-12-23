@@ -8,6 +8,15 @@ import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
  * Report), which is vocabulary the client never acts on. These are the steps the
  * client actually goes through, and the labels live under `clientStages.*`.
  */
+/**
+ * The seven stages of a request, in the client's own words.
+ *
+ * All seven are on the bar from the first day, because that is the journey the
+ * client is on. The request record only carries a status up to QUOTATION_ACCEPTED,
+ * so the last three cannot fill yet: they stay on the bar, present and empty, until
+ * the bar reads the audit plan and the certificate of the order to decide them.
+ * That derivation is the follow-up; the labels are here and in both locale files.
+ */
 export const CLIENT_STAGE_KEYS = [
   'request',
   'review',

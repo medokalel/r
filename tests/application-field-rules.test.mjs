@@ -171,6 +171,24 @@ test('branch employees in scope is required and named when empty', () => {
   assert.equal(rules.isFieldSectionComplete('scopeOfActivity', form), false)
 })
 
+test('branches with no row are named and the branch control carries the star', () => {
+  // Answering Yes with no branch row used to leave every branch rule failing with
+  // nothing marked and a disabled Next button. The row list is now required itself.
+  const form = completeForm({ hasBranches: 'yes', branches: [] })
+  assert.equal(rules.isFieldRequired('scopeOfActivity', 'branches', form), true)
+  assert.equal(rules.missingFields('scopeOfActivity', form).includes('branches'), true)
+  assert.equal(rules.isFieldSectionComplete('scopeOfActivity', form), false)
+  // One row is enough for the branch rules, and the row list no longer blocks.
+  const seeded = completeForm({ hasBranches: 'yes', branches: [branch()] })
+  assert.equal(rules.missingFields('scopeOfActivity', seeded).includes('branches'), false)
+  assert.equal(rules.isFieldSectionComplete('scopeOfActivity', seeded), true)
+})
+
+test('choosing branches starts the form with one empty row', () => {
+  const source = stepSource('scopeOfActivity')
+  assert.equal(source.includes("if (value === 'yes' && form.branches.length === 0) update('branches', [createEmptyBranch(1)])"), true)
+})
+
 test('every certificate name and address pair is required and named when empty', () => {
   for (const field of [
     'certificateNameAr',

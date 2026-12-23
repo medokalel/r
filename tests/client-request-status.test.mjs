@@ -44,6 +44,13 @@ const record = (applicationId, decision) => ({
   ...(decision ? { decision } : {}),
 })
 
+test('a request the CAB rejected stays rejected, even with an accepted quotation', () => {
+  const app = { id: 'app-1', status: 'REJECTED' }
+  const accepted = [{ applicationId: 'app-1', quotationId: 'q-1', status: 'ACCEPTED', acceptedAt: '2026-01-02T00:00:00Z' }]
+  assert.equal(status.resolveRequestStatus(app, accepted).status, 'rejected')
+  assert.equal(status.resolveRequestStatus(app, []).status, 'rejected')
+})
+
 test('an accepted offer reads as Approved, whatever the application status says', () => {
   for (const appStatus of ['QUOTATION_ACCEPTED', 'QUOTATION_ISSUED', 'APPROVED', 'UNDER_REVIEW']) {
     const result = status.resolveRequestStatus(app(appStatus), [record('app-1', { decision: 'accepted' })])

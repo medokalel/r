@@ -167,8 +167,17 @@ export async function listNotifications(): Promise<AppNotification[]> {
     targetPath: plan.targetPath,
     readAt: read[plan.id] ?? null,
   }))
+  // One row per event. The two sources can report the same event under different
+  // ids (the service's row and the plan history's row), so identity is the kind,
+  // the reference and the moment, not the id alone; the id check stays for a source
+  // that repeats itself. The API row comes first, so it is the one kept.
+  const eventKey = (n: AppNotification) => `${n.kind}|${n.reference ?? ''}|${n.occurredAt}`
   return [...fromApi, ...fromPlans]
-    .filter((notification, index, all) => all.findIndex((other) => other.id === notification.id) === index)
+    .filter(
+      (notification, index, all) =>
+        all.findIndex((other) => other.id === notification.id) === index &&
+        all.findIndex((other) => eventKey(other) === eventKey(notification)) === index,
+    )
     .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
 }
 
