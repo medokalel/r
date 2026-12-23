@@ -77,29 +77,45 @@ test('the stepper renders seven client steps and still eight CAB steps', () => {
   assert.equal(source.includes('accreditation.steps'), true)
 })
 
-test('the bar shows the stages behind the request and the one it is on', () => {
-  assert.equal(stages.visibleClientStages(0).join(','), 'request')
-  assert.equal(stages.visibleClientStages(1).join(','), 'request,review')
-  assert.equal(stages.visibleClientStages(3).join(','), 'request,review,offer,agreement')
-  assert.equal(stages.visibleClientStages(6).length, 7)
+test('the bar always shows all seven stages, in order', () => {
+  for (const active of [0, 1, 3, 6, -3, 99]) {
+    assert.equal(stages.clientStageStates(active).length, 7)
+    assert.equal(
+      stages.clientStageStates(active).map((stage) => stage.key).join(','),
+      stages.CLIENT_STAGE_KEYS.join(','),
+    )
+  }
 })
 
-test('a stage the request has not reached is not on the bar', () => {
-  const atOffer = stages.visibleClientStages(stages.clientStageIndex('QUOTATION_ISSUED'))
-  assert.equal(atOffer.includes('agreement'), false)
-  assert.equal(atOffer.includes('audit'), false)
-  assert.equal(atOffer.includes('certificate'), false)
-  assert.equal(atOffer[atOffer.length - 1], 'offer')
+test('the stages up to and including the current one are filled', () => {
+  const states = (status) =>
+    stages.clientStageStates(stages.clientStageIndex(status)).map((stage) => stage.state)
+  assert.equal(states('DRAFT').join(','), 'active,upcoming,upcoming,upcoming,upcoming,upcoming,upcoming')
+  assert.equal(states('UNDER_REVIEW').join(','), 'done,active,upcoming,upcoming,upcoming,upcoming,upcoming')
+  assert.equal(states('QUOTATION_ISSUED').join(','), 'done,done,active,upcoming,upcoming,upcoming,upcoming')
+  assert.equal(states('QUOTATION_ACCEPTED').join(','), 'done,done,done,active,upcoming,upcoming,upcoming')
 })
 
-test('the bar never runs past the last stage or before the first', () => {
-  assert.equal(stages.visibleClientStages(-3).join(','), 'request')
-  assert.equal(stages.visibleClientStages(99).length, 7)
+test('a stage the request has not reached is still on the bar, unfilled', () => {
+  const atOffer = stages.clientStageStates(stages.clientStageIndex('QUOTATION_ISSUED'))
+  const byKey = Object.fromEntries(atOffer.map((stage) => [stage.key, stage.state]))
+  assert.equal(byKey.offer, 'active')
+  assert.equal(byKey.agreement, 'upcoming')
+  assert.equal(byKey.audit, 'upcoming')
+  assert.equal(byKey.decision, 'upcoming')
+  assert.equal(byKey.certificate, 'upcoming')
 })
 
-test('the client bar is built from the reached stages, the CAB bar from all of them', () => {
+test('the last stage is active at the end of the journey, never beyond it', () => {
+  assert.equal(stages.clientStageStates(6).at(-1).state, 'active')
+  assert.equal(stages.clientStageStates(99).at(-1).state, 'active')
+  assert.equal(stages.clientStageStates(99).filter((stage) => stage.state === 'upcoming').length, 0)
+})
+
+test('the client bar is built from all seven stages, the CAB bar from its own eight', () => {
   const source = readFileSync(new URL('../src/components/dashboard/ProcessStepper.tsx', import.meta.url), 'utf8')
-  assert.equal(source.includes('visibleClientStages(activeStep)'), true)
+  assert.equal(source.includes('clientStageStates(activeStep)'), true)
+  assert.equal(source.includes('visibleClientStages'), false)
   assert.equal(source.includes(': CAB_STEPS'), true)
   // The counter belongs to the CAB bar; the client bar has no fixed total to count against.
   assert.equal(source.includes('{!isClient && ('), true)

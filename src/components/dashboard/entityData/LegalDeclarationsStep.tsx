@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { cn } from '@/lib/utils'
+import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
 
 const AR_BOLD_PHRASES = ['اسم الجهة', 'اسم المواصفة', 'جهة المنح']
 const SIGNATURE_MAX_BYTES = 2 * 1024 * 1024
@@ -399,7 +400,7 @@ export function LegalDeclarationsStep() {
             <div className="grid gap-5 pt-2 lg:grid-cols-2">
               <FormField
                 label={t('accreditation.entityData.fields.legal.authorizedSignatory')}
-                required
+                required={isFieldRequired('legalDeclarations', 'signatoryName', form)}
                 variant="question"
               >
                 <TextField
@@ -410,7 +411,7 @@ export function LegalDeclarationsStep() {
                 />
               </FormField>
 
-              <FormField label={t('accreditation.entityData.fields.legal.date')} required variant="question">
+              <FormField label={t('accreditation.entityData.fields.legal.date')} required={isFieldRequired('legalDeclarations', 'declarationDate', form)} variant="question">
                 <DatePicker
                   value={form.declarationDate}
                   onChange={(date) => update('declarationDate', date)}
@@ -459,7 +460,7 @@ export function LegalDeclarationsStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateNameAr')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateNameAr', form)}
               variant="question"
             >
               <TextField
@@ -471,7 +472,7 @@ export function LegalDeclarationsStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateNameEn')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateNameEn', form)}
               variant="question"
             >
               <TextField
@@ -485,7 +486,7 @@ export function LegalDeclarationsStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateAddressAr')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateAddressAr', form)}
               variant="question"
             >
               <TextField
@@ -497,7 +498,7 @@ export function LegalDeclarationsStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateAddressEn')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateAddressEn', form)}
               variant="question"
             >
               <TextField
@@ -511,7 +512,7 @@ export function LegalDeclarationsStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateFieldAr')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateScopeAr', form)}
               variant="question"
             >
               <TextField
@@ -523,7 +524,7 @@ export function LegalDeclarationsStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.legal.certificateFieldEn')}
-              required
+              required={isFieldRequired('legalDeclarations', 'certificateScopeEn', form)}
               variant="question"
             >
               <TextField

@@ -6,6 +6,7 @@ import {
   fileUploadRejection,
   type FileUploadRejection,
 } from '@/lib/fileUpload'
+import { DOCUMENT_SLOTS } from '@/lib/documentSlots'
 
 /** Tri-state radio value: empty string means "not answered yet". */
 export type YesNo = '' | 'yes' | 'no'
@@ -351,18 +352,17 @@ export function isSpecQuestionVisible(question: SpecQuestionDef, answers: Record
   return !question.dependsOn || answers[question.dependsOn] !== 'no'
 }
 
-/** Upload slots on the documents step → API document types. */
-export const DOCUMENT_SLOT_TYPES: Record<string, string> = {
-  documentarySystem: 'QUALITY_MANUAL',
-  organizationalStructure: 'ORGANIZATION_CHART',
-  commercialRegistry: 'COMMERCIAL_REGISTER',
-  vatCertificate: 'OTHER',
-  brandImage: 'OTHER',
-  nationalAddress: 'OTHER',
-  qualityPolicy: 'QUALITY_MANUAL',
-  consultantCv: 'CONSULTANT_CV',
-  other: 'OTHER',
-}
+/**
+ * Upload slots → the document type stored with their file.
+ *
+ * Derived from `DOCUMENT_SLOTS` so the slot list and the stored type cannot drift:
+ * every document the form asks for keeps its own type, and slots that ask for the
+ * same document share one.
+ */
+export const DOCUMENT_SLOT_TYPES: Record<string, string> = DOCUMENT_SLOTS.reduce(
+  (map, slot) => ({ ...map, [slot.id]: slot.documentType }),
+  {} as Record<string, string>,
+)
 
 /**
  * Limits of POST /uploads/application-document: PDF, JPEG or PNG up to 5 MB.

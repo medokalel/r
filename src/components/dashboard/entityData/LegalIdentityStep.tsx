@@ -27,6 +27,9 @@ import {
   standards as allStandards,
   type StandardKey,
 } from '@/components/dashboard/entityData/fieldTypes'
+import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
+import { documentAnswersSlot } from '@/lib/documentSlots'
+import { formatFileSize } from '@/lib/files'
 
 interface LegalIdentityStepProps {
   selectedStandards?: StandardKey[]
@@ -41,22 +44,37 @@ export function LegalIdentityStep({
   const {
     form,
     update,
+    removeDocument,
     uploadCommercialRegister,
     uploadingSlots = [],
     documentUploadErrors = {},
     dismissDocumentUploadError,
   } = useApplicationForm()
 
-  // The API keeps this upload as a URL on the application, not as a document row
-  const commercialRegisterFiles: UploadedDocumentFile[] = form.commercialRegisterFile
+  // The commercial register is one document: the file stored for it here is the
+  // same file the documents step shows, whichever of the two uploaded it. Older
+  // requests carry only the legal info URL, so that stays a fallback.
+  const commercialRegisterDoc = form.documents.find((doc) =>
+    documentAnswersSlot(doc, 'commercialRegister'),
+  )
+  const commercialRegisterFiles: UploadedDocumentFile[] = commercialRegisterDoc
     ? [
         {
-          id: 'commercialRegister',
-          name: form.commercialRegisterFile.split('/').filter(Boolean).pop() ?? '',
-          url: form.commercialRegisterFile,
+          id: commercialRegisterDoc.localId,
+          name: commercialRegisterDoc.originalName || commercialRegisterDoc.fileName,
+          sizeLabel: formatFileSize(commercialRegisterDoc.fileSize),
+          url: commercialRegisterDoc.fileUrl,
         },
       ]
-    : []
+    : form.commercialRegisterFile
+      ? [
+          {
+            id: 'commercialRegister',
+            name: form.commercialRegisterFile.split('/').filter(Boolean).pop() ?? '',
+            url: form.commercialRegisterFile,
+          },
+        ]
+      : []
 
   const [loadedGovernorates, setLoadedGovernorates] = useState<{
     country: CountryCode
@@ -161,7 +179,10 @@ const { fieldProps } = useFieldValidation(form, {
       <DashboardTourStep stepId="legal-identity-main-data">
         <SectionHeading title={t('accreditation.form.mainData')} accordion>
         <div className="space-y-5">
-          <FormField label={t('accreditation.form.requiredStandard')} required>
+          <FormField
+            label={t('accreditation.form.requiredStandard')}
+            required={isFieldRequired('legalIdentity', 'selectedStandards', form)}
+          >
             <MultiSelect
               tags={standardTags}
               options={standardOptions}
@@ -170,7 +191,7 @@ const { fieldProps } = useFieldValidation(form, {
           </FormField>
 
           {form.otherStandardSelected && (
-            <FormField label={t('accreditation.form.otherStandard')} required>
+            <FormField label={t('accreditation.form.otherStandard')} required={isFieldRequired('legalIdentity', 'otherStandard', form)}>
               {/* TODO: not yet wired to the backend — legalInfo has no field for
                   this (see certificationApplicationApi.ts). Confirmed with
                   backend to add it; comes back once that's ready. */}
@@ -183,7 +204,7 @@ const { fieldProps } = useFieldValidation(form, {
           )}
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.organizationName')} required>
+            <FormField label={t('accreditation.form.organizationName')} required={isFieldRequired('legalIdentity', 'organizationName', form)}>
               <TextField
                 type="text"
                 value={form.organizationName}
@@ -208,7 +229,7 @@ const { fieldProps } = useFieldValidation(form, {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.headOfficeAddress')} required>
+            <FormField label={t('accreditation.form.headOfficeAddress')} required={isFieldRequired('legalIdentity', 'headOfficeAddress', form)}>
               <Textarea
                 value={form.headOfficeAddress}
                 onChange={(e) => update('headOfficeAddress', e.target.value)}
@@ -217,7 +238,7 @@ const { fieldProps } = useFieldValidation(form, {
               />
             </FormField>
 
-            <FormField label={t('accreditation.form.auditPlaceAddress')} required>
+            <FormField label={t('accreditation.form.auditPlaceAddress')} required={isFieldRequired('legalIdentity', 'auditSiteAddress', form)}>
               <Textarea
                 value={form.auditSiteAddress}
                 onChange={(e) => update('auditSiteAddress', e.target.value)}
@@ -227,7 +248,7 @@ const { fieldProps } = useFieldValidation(form, {
             </FormField>
           </div>
         
-          <FormField label={t('accreditation.form.commercialRegistrationNo')} required>
+          <FormField label={t('accreditation.form.commercialRegistrationNo')} required={isFieldRequired('legalIdentity', 'commercialRegisterNumber', form)}>
             <TextField
               type="text"
               inputMode="numeric"
@@ -247,15 +268,19 @@ const { fieldProps } = useFieldValidation(form, {
                 : undefined
             }
             onSelectFile={(file) => void uploadCommercialRegister(file)}
-            // Clearing the reference detaches the file from the application;
-            // the stored upload stays where the API keeps it.
-            onDeleteFile={() => update('commercialRegisterFile', '')}
+            // Removing it here removes the one stored copy, so the documents step
+            // shows it as gone too. A URL that only lives on the legal info has no
+            // stored row, so clearing the reference is all there is to do.
+            onDeleteFile={() => {
+              if (commercialRegisterDoc) void removeDocument(commercialRegisterDoc.localId)
+              else update('commercialRegisterFile', '')
+            }}
             onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
           />
         
           <div className="grid gap-5 lg:grid-cols-2">
 
-            <FormField label={t('accreditation.form.productionLinesActive')} required variant="question">
+            <FormField label={t('accreditation.form.productionLinesActive')} required={isFieldRequired('legalIdentity', 'allProductionLinesIncluded', form)} variant="question">
               <RadioGroup
                 name="productionActive"
                 value={form.allProductionLinesIncluded}
@@ -269,7 +294,7 @@ const { fieldProps } = useFieldValidation(form, {
             </FormField>
 
             {form.allProductionLinesIncluded === 'no' && (
-              <FormField label={t('accreditation.form.ifNoStateWhy')} required>
+              <FormField label={t('accreditation.form.ifNoStateWhy')} required={isFieldRequired('legalIdentity', 'excludedReason', form)}>
                 <TextField
                   type="text"
                   value={form.excludedReason}
@@ -296,12 +321,12 @@ const { fieldProps } = useFieldValidation(form, {
               />
             </FormField>
 
-            <FormField label={t('accreditation.form.country')} required>
+            <FormField label={t('accreditation.form.country')} required={isFieldRequired('legalIdentity', 'country', form)}>
               <CountrySelectField value={form.country} onChange={onCountryChange} />
             </FormField>
           </div>
 
-          <FormField label={t('accreditation.form.city')} required>
+          <FormField label={t('accreditation.form.city')} required={isFieldRequired('legalIdentity', 'city', form)}>
             {cityOptions.length > 0 ? (
               <SearchableSelect
                 value={form.city}
@@ -319,7 +344,7 @@ const { fieldProps } = useFieldValidation(form, {
           </FormField>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.representativeName')} required>
+            <FormField label={t('accreditation.form.representativeName')} required={isFieldRequired('legalIdentity', 'representativeName', form)}>
               <TextField
                 type="text"
                 value={form.representativeName}
@@ -327,7 +352,7 @@ const { fieldProps } = useFieldValidation(form, {
               />
             </FormField>
 
-            <FormField label={t('accreditation.form.representativeTitle')} required>
+            <FormField label={t('accreditation.form.representativeTitle')} required={isFieldRequired('legalIdentity', 'jobTitle', form)}>
               <TextField
                 type="text"
                 value={form.jobTitle}
@@ -367,7 +392,7 @@ const { fieldProps } = useFieldValidation(form, {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.mainActivity')} required>
+            <FormField label={t('accreditation.form.mainActivity')} required={isFieldRequired('legalIdentity', 'mainActivity', form)}>
               <TextField
                 type="text"
                 value={form.mainActivity}
@@ -375,7 +400,7 @@ const { fieldProps } = useFieldValidation(form, {
               />
             </FormField>
 
-            <FormField label={t('accreditation.form.requestType')} required>
+            <FormField label={t('accreditation.form.requestType')}>
               <TextField
                 type="text"
                 readOnly

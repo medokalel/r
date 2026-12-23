@@ -18,12 +18,26 @@ export type ApplicationStatus =
 
 export type ApplicationRequestType = 'NEW' | 'RENEWAL'
 
+/**
+ * The type stored with an uploaded document.
+ *
+ * The first six are the values the API has always carried. The ones after them
+ * name the documents the request asks for that used to be stored under a shared
+ * type (everything that was not a commercial register, an organization chart, a
+ * quality manual or a consultant CV was "OTHER"), which is why the CAB file showed
+ * several documents under one label. See `src/lib/documentSlots.ts`.
+ */
 export type ApplicationDocumentType =
   | 'COMMERCIAL_REGISTER'
   | 'AUTHORIZATION_LETTER'
   | 'ORGANIZATION_CHART'
   | 'QUALITY_MANUAL'
   | 'CONSULTANT_CV'
+  | 'DOCUMENTARY_SYSTEM'
+  | 'VAT_CERTIFICATE'
+  | 'BRAND_IMAGE'
+  | 'NATIONAL_ADDRESS'
+  | 'QUALITY_POLICY'
   | 'OTHER'
 
 export type QuestionType = 'BOOLEAN' | 'TEXT' | 'DATE' | 'NUMBER'

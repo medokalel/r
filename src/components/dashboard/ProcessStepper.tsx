@@ -11,7 +11,7 @@ import {
   type ProcessStepIconComponent,
 } from '@/components/dashboard/processStepIcons'
 import { cn } from '@/lib/utils'
-import { visibleClientStages } from '@/lib/clientStages'
+import { clientStageStates } from '@/lib/clientStages'
 
 interface ProcessStep {
   key: string
@@ -53,12 +53,12 @@ interface ProcessStepperProps {
 export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepperProps) {
   const { t } = useTranslation()
   const isClient = variant === 'client'
-  // The client's bar follows the request: the stages behind it and the one it is on.
-  // The CAB bar keeps all of its steps.
-  const steps = isClient
-    ? visibleClientStages(activeStep).map((key) => CLIENT_STEPS.find((step) => step.key === key)!)
-    : CAB_STEPS
-  const currentStep = Math.min(activeStep, steps.length - 1)
+  // Both bars always show every step. The client's bar fills the stages the request
+  // has been through and the one it is on; the stages still ahead stay visible, empty.
+  const clientStages = isClient ? clientStageStates(activeStep) : null
+  const steps = isClient ? CLIENT_STEPS : CAB_STEPS
+  const currentStep = Math.min(Math.max(0, activeStep), steps.length - 1)
+  const stageState = (index: number) => clientStages?.[index]?.state
   const stepLabel = (key: string) =>
     t(`${isClient ? 'clientStages' : 'accreditation.steps'}.${key}`)
 
@@ -68,7 +68,8 @@ export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepp
       <div className="sm:hidden">
         <div className="flex items-center gap-1">
           {steps.map(({ key, icon: Icon }, index) => {
-            const isHighlighted = index <= activeStep
+            const state = stageState(index)
+            const isHighlighted = state ? state !== 'upcoming' : index <= activeStep
             return (
               <div key={key} className="flex flex-1 flex-col items-center gap-1">
                 <span
@@ -104,8 +105,9 @@ export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepp
 
       <div className="hidden gap-2 sm:flex">
       {steps.map(({ key, icon: Icon }, index) => {
-        const isActive = index === currentStep
-        const isCompleted = index < currentStep
+        const state = stageState(index)
+        const isActive = state ? state === 'active' : index === currentStep
+        const isCompleted = state ? state === 'done' : index < currentStep
         const isHighlighted = isActive || isCompleted
 
         return (
@@ -134,7 +136,11 @@ export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepp
             <p
               className={cn(
                 'truncate text-[16px] font-semibold leading-[1.6]',
-                isActive ? 'text-primary' : isClient ? 'text-neutral-800' : 'text-[#7c7c7c]'
+                isActive
+                  ? 'text-primary'
+                  : isClient && isCompleted
+                    ? 'text-neutral-800'
+                    : 'text-[#7c7c7c]'
               )}
             >
               {stepLabel(key)}

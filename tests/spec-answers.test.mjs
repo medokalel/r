@@ -22,8 +22,10 @@ function run(path, requires = {}, extra = {}) {
 }
 
 const fileUpload = run('../src/lib/fileUpload.ts')
+const documentSlots = run('../src/lib/documentSlots.ts')
 const types = run('../src/components/dashboard/entityData/applicationTypes.ts', {
   '@/lib/fileUpload': fileUpload,
+  '@/lib/documentSlots': documentSlots,
 })
 
 const QUESTION = (key) => types.SPEC_QUESTIONS.find((question) => question.questionKey === key)

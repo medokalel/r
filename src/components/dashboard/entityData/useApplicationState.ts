@@ -37,6 +37,7 @@ import { listClientQuotations } from "@/lib/api/clientQuotationsApi";
 import { listClientAgreements } from "@/lib/api/cabCertificationAgreementsApi";
 import type { ApplicationFormContextValue } from "@/components/dashboard/entityData/ApplicationFormContext";
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
+import { documentGroupForSlot, withUploadedDocument } from '@/lib/documentSlots'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
@@ -389,22 +390,28 @@ export function useApplicationState(): ApplicationState {
       );
       try {
         const result = await uploadApplicationDocument(file);
+        const entry = {
+          localId: crypto.randomUUID(),
+          slotId,
+          documentType: DOCUMENT_SLOT_TYPES[slotId] ?? "OTHER",
+          fileUrl: result.fileUrl,
+          filePath: result.filePath,
+          fileName: result.fileName,
+          originalName: file.name,
+          mimeType: result.mimeType,
+          fileSize: result.sizeBytes,
+        };
         setForm((prev) => ({
           ...prev,
-          documents: [
-            {
-              localId: crypto.randomUUID(),
-              slotId,
-              documentType: DOCUMENT_SLOT_TYPES[slotId] ?? "OTHER",
-              fileUrl: result.fileUrl,
-              filePath: result.filePath,
-              fileName: result.fileName,
-              originalName: file.name,
-              mimeType: result.mimeType,
-              fileSize: result.sizeBytes,
-            },
-            ...prev.documents,
-          ],
+          // One file per document: a slot that asks for a document another slot
+          // already holds replaces it instead of storing a second copy.
+          documents: withUploadedDocument(prev.documents, entry),
+          // The legal identity step keeps the commercial register on the
+          // application's legal info, so either upload point fills that field.
+          commercialRegisterFile:
+            documentGroupForSlot(slotId) === 'commercialRegister'
+              ? result.fileUrl
+              : prev.commercialRegisterFile,
         }));
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
@@ -443,48 +450,22 @@ export function useApplicationState(): ApplicationState {
       setForm((prev) => ({
         ...prev,
         documents: prev.documents.filter((entry) => entry.localId !== localId),
+        // Removing the commercial register anywhere clears the legal info field
+        // it is mirrored on, so the other upload point shows it as gone too.
+        commercialRegisterFile:
+          documentGroupForSlot(doc.slotId) === 'commercialRegister'
+            ? ''
+            : prev.commercialRegisterFile,
       }));
     },
     [form.documents, handleApiError],
   );
 
+  // The commercial register is one document with two upload points (legal identity
+  // and the documents step), so both go through the same slot.
   const uploadCommercialRegister = useCallback(
-    async (file: File) => {
-      const slotId = 'commercialRegister';
-      const rejection = documentUploadRejection(file);
-      if (rejection) {
-        setDocumentUploadError(slotId, uploadRejectionMessage(rejection, file));
-        return;
-      }
-      dismissDocumentUploadError(slotId);
-      setUploading(true);
-      setUploadingSlots((prev) =>
-        prev.includes(slotId) ? prev : [...prev, slotId],
-      );
-      try {
-        const result = await uploadApplicationDocument(file);
-        setForm((prev) => ({
-          ...prev,
-          commercialRegisterFile: result.fileUrl,
-        }));
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          handleApiError(error);
-          return;
-        }
-        setDocumentUploadError(slotId, getUserErrorMessage(error, t));
-      } finally {
-        setUploading(false);
-        setUploadingSlots((prev) => prev.filter((id) => id !== slotId));
-      }
-    },
-    [
-      dismissDocumentUploadError,
-      handleApiError,
-      setDocumentUploadError,
-      t,
-      uploadRejectionMessage,
-    ],
+    (file: File) => uploadDocument('commercialRegister', file),
+    [uploadDocument],
   );
 
   // Mirror the shared legal-identity fields back to the company profile on Next,

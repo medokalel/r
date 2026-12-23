@@ -20,6 +20,7 @@ import {
   type BranchFormValues,
   type YesNo,
 } from '@/components/dashboard/entityData/applicationTypes'
+import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
 
 const NEW_BRANCH_VALUE = '__new__'
 
@@ -31,7 +32,7 @@ function BranchForm({
   onChange: (localId: number, patch: Partial<BranchFormValues>) => void
 }) {
   const { t } = useTranslation()
-  const { orgBranches, saveOrgBranch } = useApplicationForm()
+  const { form, orgBranches, saveOrgBranch } = useApplicationForm()
   const [addingNew, setAddingNew] = useState(false)
 
   const selectOrgBranch = (id: string) => {
@@ -69,7 +70,7 @@ function BranchForm({
       <div className="grid gap-5 lg:grid-cols-2">
         <FormField
           label={t('accreditation.entityData.fields.scope.branchEmployees')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'employees', form)}
           variant="question"
         >
           <TextField
@@ -82,7 +83,7 @@ function BranchForm({
 
         <FormField
           label={t('accreditation.entityData.fields.scope.auditScopeEmployees')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'employeesInScope', form)}
           variant="question"
         >
           <TextField
@@ -97,7 +98,7 @@ function BranchForm({
       <div className="grid gap-5 lg:grid-cols-2">
         <FormField
           label={t('accreditation.entityData.fields.scope.shiftCount')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'shifts', form)}
           variant="question"
         >
           <TextField
@@ -143,7 +144,7 @@ function BranchForm({
       <div className="grid gap-5 lg:grid-cols-2">
         <FormField
           label={t('accreditation.entityData.fields.scope.firstPhaseDate')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'phase1ExpectedDate', form)}
           variant="question"
         >
           <DatePicker
@@ -155,7 +156,7 @@ function BranchForm({
 
         <FormField
           label={t('accreditation.entityData.fields.scope.branchName')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'branchName', form)}
           variant="question"
         >
           {!showManualEntry ? (
@@ -187,7 +188,7 @@ function BranchForm({
       <div className="grid gap-5 lg:grid-cols-2">
         <FormField
           label={t('accreditation.entityData.fields.scope.branchAddress')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'address', form)}
           variant="question"
         >
           <TextField
@@ -199,7 +200,7 @@ function BranchForm({
 
         <FormField
           label={t('accreditation.entityData.fields.scope.integratedSystem')}
-          required
+          required={isFieldRequired('scopeOfActivity', 'integratedSystem', form)}
           variant="question"
         >
           <RadioGroup
@@ -213,7 +214,7 @@ function BranchForm({
 
       <FormField
         label={t('accreditation.entityData.fields.scope.centralAdministration')}
-        required
+        required={isFieldRequired('scopeOfActivity', 'centralManagement', form)}
         variant="question"
       >
         <RadioGroup
@@ -226,7 +227,7 @@ function BranchForm({
 
       <FormField
         label={t('accreditation.entityData.fields.scope.activitiesToAudit')}
-        required
+        required={isFieldRequired('scopeOfActivity', 'activities', form)}
         variant="question"
       >
         <TextField
@@ -238,7 +239,7 @@ function BranchForm({
 
       <FormField
         label={t('accreditation.entityData.fields.scope.productsServices')}
-        required
+        required={isFieldRequired('scopeOfActivity', 'products', form)}
         variant="question"
       >
         <Textarea
@@ -249,7 +250,7 @@ function BranchForm({
 
       <FormField
         label={t('accreditation.entityData.fields.scope.technicalCommunication')}
-        required
+        required={isFieldRequired('scopeOfActivity', 'technicalCommunication', form)}
         variant="question"
       >
         <Textarea
@@ -316,7 +317,7 @@ export function ScopeOfActivityStep() {
         <FormSection>
           <FormField
             label={t('accreditation.entityData.fields.scope.scopeOfWork')}
-            required
+            required={isFieldRequired('scopeOfActivity', 'fieldOfWork', form)}
             variant="question"
           >
             <TextField
@@ -328,7 +329,7 @@ export function ScopeOfActivityStep() {
 
           <FormField
             label={t('accreditation.entityData.fields.scope.economicField')}
-            required
+            required={isFieldRequired('scopeOfActivity', 'economicFields', form)}
             variant="question"
           >
             <IafCodeSelect
@@ -339,7 +340,7 @@ export function ScopeOfActivityStep() {
 
           <FormField
             label={t('accreditation.entityData.fields.scope.productsServicesNature')}
-            required
+            required={isFieldRequired('scopeOfActivity', 'productsServices', form)}
             variant="question"
           >
             <Textarea
@@ -350,7 +351,7 @@ export function ScopeOfActivityStep() {
 
           <FormField
             label={t('accreditation.entityData.fields.scope.annualProductionCapacity')}
-            required
+            required={isFieldRequired('scopeOfActivity', 'annualCapacity', form)}
             variant="question"
           >
             <Textarea
@@ -361,7 +362,7 @@ export function ScopeOfActivityStep() {
 
           <FormField
             label={t('accreditation.entityData.fields.scope.technicalSpecifications')}
-            required
+            required={isFieldRequired('scopeOfActivity', 'technicalSpecifications', form)}
             variant="question"
           >
             <Textarea
@@ -373,7 +374,7 @@ export function ScopeOfActivityStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.scope.hasBranches')}
-              required
+              required={isFieldRequired('scopeOfActivity', 'hasBranches', form)}
               variant="question"
             >
               <RadioGroup
@@ -413,7 +414,7 @@ export function ScopeOfActivityStep() {
       {form.hasBranches === 'no' && (
         <FormSection>
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.entityData.fields.scope.branchEmployees')} required variant="question">
+            <FormField label={t('accreditation.entityData.fields.scope.branchEmployees')} required={isFieldRequired('scopeOfActivity', 'employees', form)} variant="question">
               <TextField
                 type="number"
                 min={0}
@@ -421,7 +422,7 @@ export function ScopeOfActivityStep() {
                 onChange={(e) => updateSolo({ employees: e.target.value })}
               />
             </FormField>
-            <FormField label={t('accreditation.entityData.fields.scope.auditScopeEmployees')} required variant="question">
+            <FormField label={t('accreditation.entityData.fields.scope.auditScopeEmployees')} required={isFieldRequired('scopeOfActivity', 'employeesInScope', form)} variant="question">
               <TextField
                 type="number"
                 min={1}

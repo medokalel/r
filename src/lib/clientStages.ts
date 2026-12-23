@@ -46,12 +46,24 @@ export function clientStageIndex(status: ApplicationStatus | string | null | und
   return index < 0 ? 0 : index
 }
 
+export type ClientStageState = 'done' | 'active' | 'upcoming'
+
+export interface ClientStage {
+  key: ClientStageKey
+  state: ClientStageState
+}
+
 /**
- * The stages the bar shows for a request at `activeStep`: everything it has been
- * through, ending with the stage it is on now. A stage the request has not reached
- * is not part of its journey yet, so it is not shown.
+ * The seven stages of the bar for a request at `activeStep`, in order.
+ *
+ * All seven are always on the bar: the stages the request has been through fill
+ * in, the stage it is on now is the active one, and the stages it has not
+ * reached yet stay visible and empty rather than appearing only once reached.
  */
-export function visibleClientStages(activeStep: number): ClientStageKey[] {
+export function clientStageStates(activeStep: number): ClientStage[] {
   const last = Math.min(Math.max(0, Math.trunc(activeStep) || 0), CLIENT_STAGE_KEYS.length - 1)
-  return CLIENT_STAGE_KEYS.slice(0, last + 1)
+  return CLIENT_STAGE_KEYS.map((key, index) => ({
+    key,
+    state: index < last ? 'done' : index === last ? 'active' : 'upcoming',
+  }))
 }

@@ -10,6 +10,7 @@ import {
 import { DocumentsSectionHeader } from '@/components/dashboard/entityData/DocumentsSectionHeader'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
+import { documentAnswersSlot } from '@/lib/documentSlots'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
 import { formatFileSize, formatUploadedFileName } from '@/lib/files'
 import { cn } from '@/lib/utils'
@@ -54,8 +55,10 @@ export function EntityDataDocumentsStep() {
     url: doc.fileUrl,
   })
 
+  // A document uploaded once answers every slot that asks for it, so the same file
+  // is not requested again on another slot.
   const filesForSlot = (slotId: string) =>
-    form.documents.filter((doc) => doc.slotId === slotId).map(toUploadedFile)
+    form.documents.filter((doc) => documentAnswersSlot(doc, slotId)).map(toUploadedFile)
 
   const otherDocuments = form.documents.filter((doc) => doc.slotId === 'other')
   const otherUploading = uploadingSlots.includes('other')

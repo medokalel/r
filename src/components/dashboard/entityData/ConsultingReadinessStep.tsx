@@ -20,6 +20,7 @@ import type { YesNo } from '@/components/dashboard/entityData/applicationTypes'
 import { formatFileSize } from '@/lib/files'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { cn } from '@/lib/utils'
+import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
 
 export function ConsultingReadinessStep() {
   const { t } = useTranslation()
@@ -87,7 +88,7 @@ export function ConsultingReadinessStep() {
             {form.usedConsultant === 'yes' && (
               <FormField
                 label={t('accreditation.entityData.fields.consulting.consultantName')}
-                required
+                required={isFieldRequired('consultingReadiness', 'consultantName', form)}
                 variant="question"
               >
                 <TextField
@@ -304,7 +305,7 @@ export function ConsultingReadinessStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.readiness.designActivity')}
-              required
+              required={isFieldRequired('consultingReadiness', 'designActivity', form)}
               variant="question"
             >
               <RadioGroup
@@ -322,7 +323,7 @@ export function ConsultingReadinessStep() {
             {form.designActivity === 'no' && (
               <FormField
                 label={t('accreditation.entityData.fields.readiness.designExceptionReason')}
-                required
+                required={isFieldRequired('consultingReadiness', 'designException', form)}
               >
                 <TextField
                   type="text"

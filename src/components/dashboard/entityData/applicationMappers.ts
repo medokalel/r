@@ -2,6 +2,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import type { TFunction } from 'i18next'
 import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
+import { SLOT_BY_DOCUMENT_TYPE } from '@/lib/documentSlots'
 import type {
   OrganizationProfileData,
   SaveProfileRequest,
@@ -251,7 +252,9 @@ function certificatesToApi(
 
 function documentsToApi(form: ApplicationFormValues): ApplicationDocument[] {
   const documents: ApplicationDocument[] = form.documents.map((doc) => ({
+    // Each document keeps its own type, so the CAB file can label it.
     documentType: (DOCUMENT_SLOT_TYPES[doc.slotId] ??
+      doc.documentType ??
       'OTHER') as ApplicationDocument['documentType'],
     fileUrl: doc.fileUrl,
     fileName: doc.fileName || null,
@@ -464,14 +467,7 @@ function dateFromApi(value?: string | null): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-const SLOT_FROM_DOCUMENT_TYPE: Record<string, string> = {
-  COMMERCIAL_REGISTER: 'commercialRegistry',
-  ORGANIZATION_CHART: 'organizationalStructure',
-  QUALITY_MANUAL: 'documentarySystem',
-  CONSULTANT_CV: 'consultantCv',
-  AUTHORIZATION_LETTER: 'other',
-  OTHER: 'other',
-}
+const SLOT_FROM_DOCUMENT_TYPE: Record<string, string> = SLOT_BY_DOCUMENT_TYPE
 
 const APP_EXTRAS_STORAGE_PREFIX = 'icasco_app_extras_v1:'
 
