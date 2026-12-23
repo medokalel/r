@@ -3,6 +3,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import {
+  distinctDocuments,
+  labelFromStampedOriginalName,
+  unstampedOriginalName,
+} from '@/lib/documentSlots'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { isQuotationReviewComplete } from '@/lib/api/cabApplicationQuotationApi'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
@@ -385,19 +390,22 @@ function formatFileSize(bytes?: number | null) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** What each stored document type is called on the review page. */
+/**
+ * What each stored document type is called on the review page. These are the five
+ * values the server accepts; the document itself is identified by its file name,
+ * which is what the row shows first.
+ */
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  NATIONAL_ADDRESS_CERTIFICATE: 'National address certificate',
+  ACTIVITY_LICENSE: 'Activity licence',
+  TAX_CARD: 'Tax card',
   COMMERCIAL_REGISTER: 'Commercial register',
-  AUTHORIZATION_LETTER: 'Authorization letter',
-  ORGANIZATION_CHART: 'Organizational structure',
+  OTHER: 'Other document',
+  // Values older requests were saved with.
   QUALITY_MANUAL: 'Quality manual',
+  ORGANIZATION_CHART: 'Organizational structure',
   CONSULTANT_CV: 'Consultant CV',
-  DOCUMENTARY_SYSTEM: 'Documentary system',
-  VAT_CERTIFICATE: 'VAT certificate',
-  BRAND_IMAGE: 'Brand image',
-  NATIONAL_ADDRESS: 'National address',
-  QUALITY_POLICY: 'Quality policy',
-  OTHER: 'Other',
+  AUTHORIZATION_LETTER: 'Authorization letter',
 }
 
 function formatDocumentType(type?: string | null) {
@@ -412,7 +420,19 @@ function formatDocumentType(type?: string | null) {
 }
 
 function documentName(doc: ApplicationDocument) {
-  return doc.originalName || doc.fileName || formatDocumentType(doc.documentType)
+  return (
+    unstampedOriginalName(doc.originalName, doc.documentType) ||
+    doc.fileName ||
+    formatDocumentType(doc.documentType)
+  )
+}
+
+/** The document's own name: the label stored with it, else its type. */
+function documentLabel(doc: ApplicationDocument) {
+  return (
+    labelFromStampedOriginalName(doc.originalName, doc.documentType) ??
+    formatDocumentType(doc.documentType)
+  )
 }
 
 function resolveFileUrl(url?: string | null) {
@@ -510,7 +530,7 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
   return (
     <>
       <ul className="flex flex-col gap-3">
-        {documents.map((doc, index) => {
+        {distinctDocuments(documents).map((doc, index) => {
           const url = resolveFileUrl(doc.fileUrl)
           return (
             <li
@@ -523,7 +543,7 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-[#000000]">{documentName(doc)}</p>
                 <p className="text-[11px] text-neutral-500">
-                  {formatDocumentType(doc.documentType)}
+                  {documentLabel(doc)}
                   {' · '}
                   {formatFileSize(doc.fileSize)}
                   {doc.uploadedAt ? ` · ${new Date(doc.uploadedAt).toLocaleString(i18n.language)}` : ''}

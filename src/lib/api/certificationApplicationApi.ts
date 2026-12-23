@@ -19,26 +19,24 @@ export type ApplicationStatus =
 export type ApplicationRequestType = 'NEW' | 'RENEWAL'
 
 /**
- * The type stored with an uploaded document.
- *
- * The first six are the values the API has always carried. The ones after them
- * name the documents the request asks for that used to be stored under a shared
- * type (everything that was not a commercial register, an organization chart, a
- * quality manual or a consultant CV was "OTHER"), which is why the CAB file showed
- * several documents under one label. See `src/lib/documentSlots.ts`.
+ * The document type the server accepts. Its enum has exactly these five values
+ * (`OrgDocumentInput.documentType` in the API spec), so anything else is rejected at
+ * submit and must not be invented here. A request that asks for more documents than
+ * there are types keeps them apart by the file's own name, which the server stores
+ * (`originalName`, `fileName`), not by the type. See `src/lib/documentSlots.ts`.
  */
 export type ApplicationDocumentType =
+  | 'NATIONAL_ADDRESS_CERTIFICATE'
+  | 'ACTIVITY_LICENSE'
+  | 'TAX_CARD'
   | 'COMMERCIAL_REGISTER'
-  | 'AUTHORIZATION_LETTER'
-  | 'ORGANIZATION_CHART'
-  | 'QUALITY_MANUAL'
-  | 'CONSULTANT_CV'
-  | 'DOCUMENTARY_SYSTEM'
-  | 'VAT_CERTIFICATE'
-  | 'BRAND_IMAGE'
-  | 'NATIONAL_ADDRESS'
-  | 'QUALITY_POLICY'
   | 'OTHER'
+
+/**
+ * What a stored document may carry when a request is read back. Older rows can hold
+ * values the enum no longer offers, so reading is wider than writing.
+ */
+export type StoredDocumentType = ApplicationDocumentType | string
 
 export type QuestionType = 'BOOLEAN' | 'TEXT' | 'DATE' | 'NUMBER'
 

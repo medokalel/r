@@ -48,55 +48,54 @@ const MAPPERS = readFileSync(
   'utf8',
 )
 
-// ------------------------------------------------------- one document, one type
+// ------------------------------------------------------- what the server accepts
 
-test('every document the form asks for has its own stored type', () => {
-  const typeByGroup = new Map()
-  const clashes = []
-  for (const slot of slots.DOCUMENT_SLOTS) {
-    const seen = typeByGroup.get(slot.group)
-    if (seen && seen !== slot.documentType) {
-      clashes.push(`${slot.group} stored as both ${seen} and ${slot.documentType}`)
-    }
-    typeByGroup.set(slot.group, slot.documentType)
-  }
-  assert.deepEqual(clashes, [], clashes.join('; '))
+// The server's document type enum, from the API spec (OrgDocumentInput).
+const SERVER_TYPES = [
+  'NATIONAL_ADDRESS_CERTIFICATE',
+  'ACTIVITY_LICENSE',
+  'TAX_CARD',
+  'COMMERCIAL_REGISTER',
+  'OTHER',
+]
 
-  // The reverse direction: two different documents must not share one type,
-  // which is what made the CAB file show several documents under one label.
-  const groupsByType = new Map()
-  for (const [group, type] of typeByGroup) {
-    const other = groupsByType.get(type)
-    if (other && other !== group) clashes.push(`${other} and ${group} both stored as ${type}`)
-    groupsByType.set(type, group)
+test('every slot stores a type the server accepts, and nothing invented', () => {
+  const bad = slots.DOCUMENT_SLOTS
+    .filter((slot) => !SERVER_TYPES.includes(slot.documentType))
+    .map((slot) => `${slot.id}:${slot.documentType}`)
+  assert.equal(bad.join(', '), '')
+  assert.equal(types.DOCUMENT_SLOT_TYPES.vatCertificate, 'TAX_CARD')
+  assert.equal(types.DOCUMENT_SLOT_TYPES.nationalAddress, 'NATIONAL_ADDRESS_CERTIFICATE')
+  assert.equal(types.DOCUMENT_SLOT_TYPES.commercialRegistry, 'COMMERCIAL_REGISTER')
+  // The invented values are gone from the source, not just from the map.
+  const source = readFileSync(new URL('../src/lib/documentSlots.ts', import.meta.url), 'utf8')
+  for (const invented of ['DOCUMENTARY_SYSTEM', 'VAT_CERTIFICATE', 'BRAND_IMAGE', 'QUALITY_POLICY']) {
+    assert.equal(source.includes(`'${invented}'`), false, invented)
   }
-  assert.deepEqual(clashes, [], clashes.join('; '))
 })
 
-test('the documents the old map collapsed onto one type are now distinct', () => {
-  const stored = types.DOCUMENT_SLOT_TYPES
-  assert.notEqual(stored.vatCertificate, stored.brandImage)
-  assert.notEqual(stored.vatCertificate, stored.nationalAddress)
-  assert.notEqual(stored.brandImage, stored.nationalAddress)
-  assert.notEqual(stored.documentarySystem, stored.qualityPolicy)
-  // None of them is the catch-all any more.
-  for (const slot of ['vatCertificate', 'brandImage', 'nationalAddress', 'qualityPolicy', 'documentarySystem']) {
-    assert.notEqual(stored[slot], 'OTHER', slot)
+test('documents that share a type are told apart by their own label', () => {
+  // Several documents are filed as OTHER, so the type cannot be the label: each slot
+  // carries its own, and the file's own name travels with the upload.
+  const otherSlots = slots.DOCUMENT_SLOTS.filter((slot) => slot.documentType === 'OTHER')
+  assert.equal(otherSlots.length >= 4, true)
+  const labels = otherSlots.map((slot) => slots.documentLabelForSlot(slot.id))
+  assert.equal(new Set(labels).size, labels.length, labels.join(' | '))
+  for (const slot of slots.DOCUMENT_SLOTS) {
+    assert.equal(slots.documentLabelForSlot(slot.id).length > 0, true, slot.id)
   }
-  // The types the API already knew keep their value.
-  assert.equal(stored.commercialRegistry, 'COMMERCIAL_REGISTER')
-  assert.equal(stored.organizationalStructure, 'ORGANIZATION_CHART')
-  assert.equal(stored.consultantCv, 'CONSULTANT_CV')
-  assert.equal(stored.other, 'OTHER')
 })
 
-test('the slot list is the only place the types are written down', () => {
-  for (const slot of slots.DOCUMENT_SLOTS) {
-    assert.equal(types.DOCUMENT_SLOT_TYPES[slot.id], slot.documentType, slot.id)
-  }
-  // The documents step does not keep its own copy of the types.
-  assert.equal(DOCUMENTS_STEP.includes('QUALITY_MANUAL'), false)
-  assert.equal(DOCUMENTS_STEP.includes("'OTHER'"), false)
+test('one row per stored file on the CAB list', () => {
+  const documents = [
+    { fileUrl: '/uploads/cr.pdf', fileName: 'cr.pdf' },
+    { fileUrl: '/uploads/cr.pdf', fileName: 'cr.pdf' },
+    { fileUrl: '/uploads/vat.pdf', fileName: 'vat.pdf' },
+    { fileUrl: '', fileName: 'same-name-but-other.pdf' },
+  ]
+  assert.equal(slots.distinctDocuments(documents).length, 3)
+  const cab = readFileSync(new URL('../src/pages/CabApplicationReviewPage.tsx', import.meta.url), 'utf8')
+  assert.equal(cab.includes('distinctDocuments(documents).map('), true)
 })
 
 // ------------------------------------------- the commercial register, asked twice
@@ -181,22 +180,67 @@ test('the commercial register has one upload path, and removing it clears both p
 
 // ------------------------------------------------------- a saved request reopens
 
-test('every stored type maps back to the slot that asks for it', () => {
+test('a document reopens in the slot that asked for it, even when the type cannot say', () => {
   const wrong = []
   for (const slot of slots.DOCUMENT_SLOTS) {
-    const slotId = slots.SLOT_BY_DOCUMENT_TYPE[slot.documentType]
-    if (!slotId) {
-      wrong.push(`${slot.documentType} has no slot`)
-      continue
-    }
-    if (slots.documentGroupForSlot(slotId) !== slot.group) {
-      wrong.push(`${slot.documentType} reopens on ${slotId}`)
+    const stored = slots.stampedOriginalName(slot.id, 'file.pdf')
+    const back = slots.slotFromStampedOriginalName(stored, slot.documentType)
+    // The two commercial register slots share a label and are one document, so the
+    // name resolves to the group, not to one of the pair.
+    if (!back || slots.documentGroupForSlot(back) !== slot.group) wrong.push(`${slot.id} -> ${back}`)
+    if (slots.unstampedOriginalName(stored, slot.documentType) !== 'file.pdf') {
+      wrong.push(`${slot.id} keeps a label in its name`)
     }
   }
-  assert.deepEqual(wrong, [], wrong.join('; '))
-  // Types a request may still carry from before this change.
+  assert.equal(wrong.join(', '), '')
+  // These are the documents the type cannot resolve: every one of them stores OTHER,
+  // and OTHER maps back to the extra pile. The label in the stored name is what stops
+  // them reopening under Other documents and being uploaded a second time.
+  const others = slots.DOCUMENT_SLOTS.filter((slot) => slot.documentType === 'OTHER' && slot.id !== 'other')
+  assert.equal(others.length >= 4, true)
+  for (const slot of others) {
+    assert.equal(slots.SLOT_BY_DOCUMENT_TYPE[slot.documentType], 'other')
+    assert.equal(
+      slots.slotFromStampedOriginalName(slots.stampedOriginalName(slot.id, 'x.pdf'), slot.documentType),
+      slot.id,
+    )
+  }
+  // A request saved before the label travelled still resolves by type.
+  assert.equal(slots.slotFromStampedOriginalName('plain.pdf', 'OTHER'), null)
+  // The stamp lives in originalName, never in fileName: the server deletes by fileName.
+  assert.equal(STATE.includes('originalName: stampedOriginalName(slotId, file.name)'), true)
+  assert.equal(STATE.includes('fileName: result.fileName,'), true)
+  assert.equal(STATE.includes('stampedFileName'), false)
+  assert.equal(MAPPERS.includes('slotFromStampedOriginalName(doc.originalName, doc.documentType) ??'), true)
+})
+
+test('a label only counts when it agrees with the stored type', () => {
+  // An old row whose own name happens to start with a document label must not be read
+  // as that document when the server filed it as something else.
+  const misleading = 'Quality policy - actual-contract.pdf'
+  assert.equal(slots.slotFromStampedOriginalName(misleading, 'OTHER'), 'qualityPolicy')
+  assert.equal(slots.slotFromStampedOriginalName(misleading, 'COMMERCIAL_REGISTER'), null)
+  assert.equal(slots.unstampedOriginalName(misleading, 'COMMERCIAL_REGISTER'), misleading)
+})
+
+test('every stored type maps back to a slot that exists', () => {
+  const slotIds = new Set(slots.DOCUMENT_SLOTS.map((slot) => slot.id))
+  const wrong = []
+  for (const type of SERVER_TYPES) {
+    const slotId = slots.SLOT_BY_DOCUMENT_TYPE[type]
+    if (!slotId || !slotIds.has(slotId)) wrong.push(`${type} -> ${slotId}`)
+  }
+  // The three types that name one document reopen on that document's slot.
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.COMMERCIAL_REGISTER, 'commercialRegistry')
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.NATIONAL_ADDRESS_CERTIFICATE, 'nationalAddress')
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.TAX_CARD, 'vatCertificate')
+  // OTHER cannot say which document it is, so it reopens in the extra pile.
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.OTHER, 'other')
+  // Values older requests were saved with still land somewhere.
   assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.QUALITY_MANUAL, 'documentarySystem')
-  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.AUTHORIZATION_LETTER, 'other')
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.ORGANIZATION_CHART, 'organizationalStructure')
+  assert.equal(slots.SLOT_BY_DOCUMENT_TYPE.CONSULTANT_CV, 'consultantCv')
+  assert.equal(wrong.join('; '), '')
   assert.equal(MAPPERS.includes('const SLOT_FROM_DOCUMENT_TYPE: Record<string, string> = SLOT_BY_DOCUMENT_TYPE'), true)
 })
 

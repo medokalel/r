@@ -28,7 +28,7 @@ import {
   type StandardKey,
 } from '@/components/dashboard/entityData/fieldTypes'
 import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
-import { documentAnswersSlot } from '@/lib/documentSlots'
+import { documentAnswersSlot, unstampedOriginalName } from '@/lib/documentSlots'
 import { formatFileSize } from '@/lib/files'
 
 interface LegalIdentityStepProps {
@@ -61,7 +61,11 @@ export function LegalIdentityStep({
     ? [
         {
           id: commercialRegisterDoc.localId,
-          name: commercialRegisterDoc.originalName || commercialRegisterDoc.fileName,
+          name:
+            unstampedOriginalName(
+              commercialRegisterDoc.originalName,
+              commercialRegisterDoc.documentType,
+            ) || commercialRegisterDoc.fileName,
           sizeLabel: formatFileSize(commercialRegisterDoc.fileSize),
           url: commercialRegisterDoc.fileUrl,
         },

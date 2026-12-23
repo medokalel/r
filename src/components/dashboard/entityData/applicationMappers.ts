@@ -2,7 +2,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import type { TFunction } from 'i18next'
 import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
-import { SLOT_BY_DOCUMENT_TYPE } from '@/lib/documentSlots'
+import { SLOT_BY_DOCUMENT_TYPE, slotFromStampedOriginalName } from '@/lib/documentSlots'
 import type {
   OrganizationProfileData,
   SaveProfileRequest,
@@ -252,7 +252,7 @@ function certificatesToApi(
 
 function documentsToApi(form: ApplicationFormValues): ApplicationDocument[] {
   const documents: ApplicationDocument[] = form.documents.map((doc) => ({
-    // Each document keeps its own type, so the CAB file can label it.
+    // The closest type the server accepts; the file's own name identifies it.
     documentType: (DOCUMENT_SLOT_TYPES[doc.slotId] ??
       doc.documentType ??
       'OTHER') as ApplicationDocument['documentType'],
@@ -733,7 +733,13 @@ export function formValuesFromApplication(
   form.documents = (app.documents ?? []).map((doc, index) => {
     const entry: ApplicationDocumentEntry = {
       localId: `loaded-${index}`,
-      slotId: SLOT_FROM_DOCUMENT_TYPE[doc.documentType ?? 'OTHER'] ?? 'other',
+      // The stored name carries the document's label, so a document comes back to the
+      // slot that asked for it rather than into the extra pile. Requests saved before
+      // the label travelled fall back to the type, then to the extra pile.
+      slotId:
+        slotFromStampedOriginalName(doc.originalName, doc.documentType) ??
+        SLOT_FROM_DOCUMENT_TYPE[doc.documentType ?? 'OTHER'] ??
+        'other',
       documentType: doc.documentType ?? 'OTHER',
       fileUrl: doc.fileUrl ?? '',
       filePath: '',

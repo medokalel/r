@@ -8,12 +8,15 @@ import type { ApplicationDocumentType } from '@/lib/api/certificationApplication
  * place kept its own copy, so a client who had already uploaded it was asked for it
  * again and the request ended up carrying the same document twice. And several
  * slots were stored under one shared API type, so the CAB file showed a row of
- * documents all labelled the same thing with no way to tell them apart.
+ * documents under one repeated label.
  *
- * So a slot now names the document it asks for (`group`) and the type stored with
- * the file (`documentType`). Slots in one group share the uploaded state and the
- * stored file; each document has its own type, so the CAB file lists every uploaded
- * document once under its own label.
+ * The server's document type is an enum of five values (`OrgDocumentInput` in the
+ * API spec: NATIONAL_ADDRESS_CERTIFICATE, ACTIVITY_LICENSE, TAX_CARD,
+ * COMMERCIAL_REGISTER, OTHER). Inventing a type per slot would be rejected at
+ * submit, so a slot names the document it asks for (`group`), the closest type the
+ * server accepts (`documentType`), and the label the CAB file shows (`label`). The
+ * file's own name is stored by the server and travels with it, so the CAB file can
+ * show each document once, under its real name, whatever type it was filed as.
  */
 
 export interface DocumentSlotDefinition {
@@ -21,8 +24,10 @@ export interface DocumentSlotDefinition {
   id: string
   /** Slots that ask for the same document share a group: one file, shown on all of them. */
   group: string
-  /** The type stored with the file. Distinct per document. */
+  /** The closest type the server accepts. */
   documentType: ApplicationDocumentType
+  /** What this document is, in the CAB's words. Shown beside the file's own name. */
+  label: string
   /**
    * Whether the slot takes more than one file. The "other documents" slot is a
    * pile of unrelated attachments, so each upload is its own document; every
@@ -32,31 +37,36 @@ export interface DocumentSlotDefinition {
 }
 
 export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
-  { id: 'documentarySystem', group: 'documentarySystem', documentType: 'DOCUMENTARY_SYSTEM' },
-  { id: 'organizationalStructure', group: 'organizationalStructure', documentType: 'ORGANIZATION_CHART' },
+  { id: 'documentarySystem', group: 'documentarySystem', documentType: 'OTHER', label: 'Documentary system' },
+  { id: 'organizationalStructure', group: 'organizationalStructure', documentType: 'OTHER', label: 'Organizational structure' },
   // The legal identity step and the documents step both ask for the commercial register.
-  { id: 'commercialRegister', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER' },
-  { id: 'commercialRegistry', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER' },
-  { id: 'vatCertificate', group: 'vatCertificate', documentType: 'VAT_CERTIFICATE' },
-  { id: 'brandImage', group: 'brandImage', documentType: 'BRAND_IMAGE' },
-  { id: 'nationalAddress', group: 'nationalAddress', documentType: 'NATIONAL_ADDRESS' },
-  { id: 'qualityPolicy', group: 'qualityPolicy', documentType: 'QUALITY_POLICY' },
-  { id: 'consultantCv', group: 'consultantCv', documentType: 'CONSULTANT_CV' },
-  { id: 'other', group: 'other', documentType: 'OTHER', repeatable: true },
+  { id: 'commercialRegister', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER', label: 'Commercial register' },
+  { id: 'commercialRegistry', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER', label: 'Commercial register' },
+  { id: 'vatCertificate', group: 'vatCertificate', documentType: 'TAX_CARD', label: 'VAT registration certificate' },
+  { id: 'brandImage', group: 'brandImage', documentType: 'OTHER', label: 'Brand image' },
+  { id: 'nationalAddress', group: 'nationalAddress', documentType: 'NATIONAL_ADDRESS_CERTIFICATE', label: 'National address' },
+  { id: 'qualityPolicy', group: 'qualityPolicy', documentType: 'OTHER', label: 'Quality policy' },
+  { id: 'consultantCv', group: 'consultantCv', documentType: 'OTHER', label: 'Consultant CV' },
+  { id: 'other', group: 'other', documentType: 'OTHER', label: 'Other document', repeatable: true },
 ]
 
-/** The slot a stored document type belongs to when a saved request is opened again. */
-export const SLOT_BY_DOCUMENT_TYPE: Record<string, string> = DOCUMENT_SLOTS.reduce(
-  (map, slot) => {
-    if (!map[slot.documentType]) map[slot.documentType] = slot.id
-    return map
-  },
-  {
-    // Types the API may still return that no slot of this form uploads.
-    AUTHORIZATION_LETTER: 'other',
-    QUALITY_MANUAL: 'documentarySystem',
-  } as Record<string, string>,
-)
+/**
+ * The slot a stored document belongs to when a saved request is opened again.
+ * Types the server may return that no slot of this form uploads still land
+ * somewhere sensible rather than being dropped.
+ */
+export const SLOT_BY_DOCUMENT_TYPE: Record<string, string> = {
+  COMMERCIAL_REGISTER: 'commercialRegistry',
+  NATIONAL_ADDRESS_CERTIFICATE: 'nationalAddress',
+  TAX_CARD: 'vatCertificate',
+  ACTIVITY_LICENSE: 'other',
+  OTHER: 'other',
+  // Values older requests were saved with.
+  QUALITY_MANUAL: 'documentarySystem',
+  ORGANIZATION_CHART: 'organizationalStructure',
+  CONSULTANT_CV: 'consultantCv',
+  AUTHORIZATION_LETTER: 'other',
+}
 
 function slotFor(slotId: string): DocumentSlotDefinition | undefined {
   return DOCUMENT_SLOTS.find((slot) => slot.id === slotId)
@@ -67,14 +77,79 @@ export function documentGroupForSlot(slotId: string): string {
   return slotFor(slotId)?.group ?? slotId
 }
 
-/** The type stored with a file uploaded from this slot. */
+/** The type stored with a file uploaded from this slot: one the server accepts. */
 export function documentTypeForSlot(slotId: string): ApplicationDocumentType {
   return slotFor(slotId)?.documentType ?? 'OTHER'
+}
+
+/** What this document is called on the CAB file, beside the file's own name. */
+export function documentLabelForSlot(slotId: string): string {
+  return slotFor(slotId)?.label ?? 'Other document'
 }
 
 /** Every slot id that asks for the same document. */
 export function slotIdsInGroup(group: string): string[] {
   return DOCUMENT_SLOTS.filter((slot) => slot.group === group).map((slot) => slot.id)
+}
+
+/** The separator between a document's label and its stored file name. */
+const NAME_SEPARATOR = ' - '
+
+/**
+ * The document name stored with an upload, carrying the document's label.
+ *
+ * The type cannot say which document it is (six of them share `OTHER`), so the label
+ * travels in `originalName`, the name the client and the CAB file read. It must not
+ * travel in `fileName`: that is the physical key on the server
+ * (`DELETE /uploads/application-document/{filename}`), and a name the server does not
+ * hold would leave the file behind while the client believes it is gone. That is what
+ * lets a saved request reopen with each document back in the slot that asked for it,
+ * and what lets the CAB file name each document instead of printing "Other document"
+ * six times.
+ */
+export function stampedOriginalName(slotId: string, originalName: string): string {
+  const label = documentLabelForSlot(slotId)
+  return `${label}${NAME_SEPARATOR}${originalName}`
+}
+
+/**
+ * The slot a stored document name came from, or null when it carries no label.
+ *
+ * A label only counts when it agrees with the type stored beside it: an old row whose
+ * own file name happens to begin with a document label must not be read as that
+ * document when the server filed it as something else.
+ */
+export function slotFromStampedOriginalName(
+  originalName: string | null | undefined,
+  documentType?: string | null,
+): string | null {
+  if (!originalName) return null
+  const match = DOCUMENT_SLOTS.find(
+    (slot) =>
+      originalName.startsWith(`${slot.label}${NAME_SEPARATOR}`) &&
+      (!documentType || slot.documentType === documentType),
+  )
+  return match?.id ?? null
+}
+
+/** The label a stored document name carries, for display. */
+export function labelFromStampedOriginalName(
+  originalName: string | null | undefined,
+  documentType?: string | null,
+): string | null {
+  const slotId = slotFromStampedOriginalName(originalName, documentType)
+  return slotId ? documentLabelForSlot(slotId) : null
+}
+
+/** The document's own name without the label this form put in front of it. */
+export function unstampedOriginalName(
+  originalName: string | null | undefined,
+  documentType?: string | null,
+): string {
+  if (!originalName) return ''
+  const slotId = slotFromStampedOriginalName(originalName, documentType)
+  if (!slotId) return originalName
+  return originalName.slice(`${documentLabelForSlot(slotId)}${NAME_SEPARATOR}`.length)
 }
 
 /** Whether a stored document answers this slot, whichever of the group's slots uploaded it. */
@@ -85,13 +160,13 @@ export function documentAnswersSlot(
   return documentGroupForSlot(document.slotId) === documentGroupForSlot(slotId)
 }
 
-interface StoredDocument {
-  slotId: string
-}
-
 /** Whether a slot takes several files, so its uploads add up instead of replacing. */
 export function slotTakesManyFiles(slotId: string): boolean {
   return slotFor(slotId)?.repeatable === true
+}
+
+interface StoredDocument {
+  slotId: string
 }
 
 /**
@@ -106,4 +181,24 @@ export function withUploadedDocument<T extends StoredDocument>(documents: T[], e
   if (slotTakesManyFiles(entry.slotId)) return [entry, ...documents]
   const group = documentGroupForSlot(entry.slotId)
   return [entry, ...documents.filter((doc) => documentGroupForSlot(doc.slotId) !== group)]
+}
+
+/**
+ * One row per stored file for the CAB file.
+ *
+ * Several documents share the type OTHER, so the type cannot be what tells them
+ * apart: the file itself is. Two rows pointing at the same stored file are the same
+ * document however they got there.
+ */
+export function distinctDocuments<T extends { fileUrl?: string; fileName?: string | null }>(
+  documents: readonly T[],
+): T[] {
+  const seen = new Set<string>()
+  return documents.filter((doc) => {
+    const key = doc.fileUrl || doc.fileName || ''
+    if (!key) return true
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }

@@ -10,7 +10,7 @@ import {
 import { DocumentsSectionHeader } from '@/components/dashboard/entityData/DocumentsSectionHeader'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
-import { documentAnswersSlot } from '@/lib/documentSlots'
+import { documentAnswersSlot, unstampedOriginalName } from '@/lib/documentSlots'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
 import { formatFileSize, formatUploadedFileName } from '@/lib/files'
 import { cn } from '@/lib/utils'
@@ -49,7 +49,7 @@ export function EntityDataDocumentsStep() {
 
   const toUploadedFile = (doc: ApplicationDocumentEntry): UploadedDocumentFile => ({
     id: doc.localId,
-    name: doc.originalName || doc.fileName,
+    name: unstampedOriginalName(doc.originalName, doc.documentType) || doc.fileName,
     sizeLabel: formatFileSize(doc.fileSize),
     dateLabel: new Date().toLocaleDateString(i18n.language),
     url: doc.fileUrl,

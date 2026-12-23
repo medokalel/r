@@ -37,7 +37,7 @@ import { listClientQuotations } from "@/lib/api/clientQuotationsApi";
 import { listClientAgreements } from "@/lib/api/cabCertificationAgreementsApi";
 import type { ApplicationFormContextValue } from "@/components/dashboard/entityData/ApplicationFormContext";
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
-import { documentGroupForSlot, withUploadedDocument } from '@/lib/documentSlots'
+import { documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
@@ -397,7 +397,9 @@ export function useApplicationState(): ApplicationState {
           fileUrl: result.fileUrl,
           filePath: result.filePath,
           fileName: result.fileName,
-          originalName: file.name,
+          // The label travels in the name the client and the CAB read, never in
+          // fileName, which is the key the server deletes by.
+          originalName: stampedOriginalName(slotId, file.name),
           mimeType: result.mimeType,
           fileSize: result.sizeBytes,
         };

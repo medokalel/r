@@ -84,11 +84,15 @@ const FEE_INVOICE_MAX_PAGES = 10
  */
 async function clientFeeState(): Promise<ClientFeeState | null> {
   try {
-    const invoices = []
-    for (let page = 1; page <= FEE_INVOICE_MAX_PAGES; page += 1) {
-      const result = await listInvoices({ page, limit: FEE_INVOICE_PAGE })
-      invoices.push(...result.items)
-      if (result.items.length < FEE_INVOICE_PAGE) break
+    // Page against the server's own count, not against a short page: a service that
+    // caps a page below the limit asked for would look like the last page and leave a
+    // paid invoice past it unread, putting its fee back on the list.
+    const first = await listInvoices({ page: 1, limit: FEE_INVOICE_PAGE })
+    const invoices = [...first.items]
+    const totalPages = Math.min(first.totalPages || 1, FEE_INVOICE_MAX_PAGES)
+    for (let page = 2; page <= totalPages; page += 1) {
+      const next = await listInvoices({ page, limit: first.limit || FEE_INVOICE_PAGE })
+      invoices.push(...next.items)
     }
     return feeStateByOrder(invoices)
   } catch {
@@ -115,12 +119,10 @@ export async function getDashboardTasks(): Promise<DashboardTask[]> {
     if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
     if (status === 'QUOTATION_ACCEPTED') {
       // The invoice decides the fee task, not the application status. An order with
-      // no invoice at all keeps the task: the fee is still to be collected, and a
-      // paid invoice takes it off the list. Unreadable billing is evidence of
-      // nothing, so it raises no task: a "collect the fees" task on an order that
-      // was already paid is the defect this came from, and the client is who reads
-      // it. The invoices page still shows whatever billing holds.
-      if (!fees) return null
+      // no invoice at all keeps the task, which is his answer, and so does unreadable
+      // billing: unknown is neither paid nor absent, and a fee that is never shown is
+      // money the CAB never collects. A paid or voided invoice takes it off the list.
+      if (!fees) return { taskType: 'feeCollection', status: 'pending' }
       const order = orderNumber.trim().toUpperCase()
       const invoiceStatus = fees.outstanding.get(order)
       if (invoiceStatus) return { taskType: 'feeCollection', status: feeTaskStatus(invoiceStatus) }

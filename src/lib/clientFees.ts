@@ -19,14 +19,25 @@ import type { Invoice, InvoiceStatus } from '@/lib/api/invoicesApi'
  */
 export const SETTLED_INVOICE_STATUS: InvoiceStatus = 'PAYMENT_MADE'
 
+/** States that mean the bill no longer stands: nothing is owed on them. */
+export const VOID_INVOICE_STATUSES = ['CANCELLED', 'CANCELED', 'VOID', 'VOIDED'] as const
+
 /** The states worth naming in the task: overdue money is urgent, the rest pending. */
 export const OUTSTANDING_INVOICE_STATUSES = ['PENDING', 'OVERDUE'] as const
 
 export type OutstandingInvoiceStatus = (typeof OUTSTANDING_INVOICE_STATUSES)[number]
 
+/**
+ * Whether the invoice still asks for money.
+ *
+ * Paid and void are the only answers that clear it. A status the type does not name
+ * yet, and an invoice with no status at all, count as outstanding: unknown is not
+ * paid, and hiding a bill is worse than showing one that turns out to be settled.
+ */
 export function isInvoiceOutstanding(status: InvoiceStatus | null | undefined): boolean {
-  if (!status) return false
-  return status !== SETTLED_INVOICE_STATUS
+  if (status === SETTLED_INVOICE_STATUS) return false
+  if (!status) return true
+  return !VOID_INVOICE_STATUSES.includes(status as (typeof VOID_INVOICE_STATUSES)[number])
 }
 
 /** The state the task shows for an outstanding invoice. */

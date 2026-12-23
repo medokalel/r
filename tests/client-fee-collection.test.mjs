@@ -33,7 +33,7 @@ const application = (status, orderNumber = 'CASCO-N-QMS-050-26') => ({
 const invoice = (orderNumber, status) => ({ id: `inv-${orderNumber}-${status}`, orderNumber, status, email: 'a@b.co' })
 
 /** The dashboard data layer with the client's applications and invoices behind it. */
-function loadDashboard({ applications = [], invoices = [], invoicesFail = false }) {
+function loadDashboard({ applications = [], invoices = [], invoicesFail = false, pageSize = 0 }) {
   return run('../src/lib/api/dashboardApi.ts', {
     '@/lib/routes': {
       ROUTES: { quotations: '/client/offers', certificationRequests: '/client/certification-requests' },
@@ -47,8 +47,20 @@ function loadDashboard({ applications = [], invoices = [], invoicesFail = false 
     '@/lib/api/invoicesApi': {
       listInvoices: async (params = {}) => {
         if (invoicesFail) throw new Error('billing is down')
-        const items = invoices.filter((item) => !params.status || item.status === params.status)
-        return { items, total: items.length, page: 1, limit: params.limit ?? 10, totalPages: 1 }
+        const matching = invoices.filter((item) => !params.status || item.status === params.status)
+        if (!pageSize) {
+          return { items: matching, total: matching.length, page: 1, limit: params.limit ?? 10, totalPages: 1 }
+        }
+        // A service that pages, and caps a page below the limit asked for.
+        const page = params.page ?? 1
+        const start = (page - 1) * pageSize
+        return {
+          items: matching.slice(start, start + pageSize),
+          total: matching.length,
+          page,
+          limit: pageSize,
+          totalPages: Math.ceil(matching.length / pageSize),
+        }
       },
     },
     '@/lib/clientFees': fees,
@@ -136,13 +148,29 @@ test('two invoices on one order raise the fee task once', async () => {
   assert.equal(tasks.length, 1)
 })
 
-test('when billing cannot be read at all no fee task is invented', async () => {
-  // Unreadable billing is not evidence of a bill. Putting "collect the fees" on an
-  // order that was already paid is the defect this came from, so it raises nothing;
-  // the invoices page still shows whatever billing holds.
+test('when billing cannot be read the fee task stays, so no fee is ever hidden', async () => {
+  // Unknown is neither paid nor absent. A fee that is never shown is money the CAB
+  // never collects, so unreadable billing keeps the task, the same as no invoice.
   const dashboard = loadDashboard({
     applications: [application('QUOTATION_ACCEPTED')],
     invoicesFail: true,
+  })
+  const tasks = feeTasks(await dashboard.getDashboardTasks())
+  assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].status, 'pending')
+})
+
+test('a paid invoice past the first page still clears the fee', async () => {
+  // Paging follows the server's own page count, so a service that caps a page below
+  // the limit asked for cannot make page one look like the last page.
+  const dashboard = loadDashboard({
+    applications: [application('QUOTATION_ACCEPTED')],
+    invoices: [
+      invoice('OTHER-1', 'PAYMENT_MADE'),
+      invoice('OTHER-2', 'PAYMENT_MADE'),
+      invoice('CASCO-N-QMS-050-26', 'PAYMENT_MADE'),
+    ],
+    pageSize: 2,
   })
   const tasks = feeTasks(await dashboard.getDashboardTasks())
   assert.equal(tasks.length, 0)
@@ -160,12 +188,17 @@ test('a state the API has not named yet keeps the bill on the list', async () =>
   assert.equal(tasks[0].status, 'pending')
 })
 
-test('a paid invoice is the only thing that settles the fee', () => {
+test('paid and void clear the fee; unknown and missing status do not', () => {
   assert.equal(fees.isInvoiceOutstanding('PAYMENT_MADE'), false)
   assert.equal(fees.isInvoiceOutstanding('PENDING'), true)
   assert.equal(fees.isInvoiceOutstanding('OVERDUE'), true)
   assert.equal(fees.isInvoiceOutstanding('DISPUTED'), true)
-  assert.equal(fees.isInvoiceOutstanding(undefined), false)
+  // An invoice with no status at all is not evidence of payment.
+  assert.equal(fees.isInvoiceOutstanding(undefined), true)
+  assert.equal(fees.isInvoiceOutstanding(null), true)
+  // A cancelled or voided bill must not keep the task forever.
+  assert.equal(fees.isInvoiceOutstanding('CANCELLED'), false)
+  assert.equal(fees.isInvoiceOutstanding('VOID'), false)
   assert.equal(fees.feeTaskStatus('OVERDUE'), 'urgent')
   assert.equal(fees.feeTaskStatus('DISPUTED'), 'pending')
 })
