@@ -152,6 +152,33 @@ export function unstampedOriginalName(
   return originalName.slice(`${documentLabelForSlot(slotId)}${NAME_SEPARATOR}`.length)
 }
 
+/** The country the national address belongs to. */
+export const NATIONAL_ADDRESS_COUNTRY = 'SA'
+
+/**
+ * Whether a slot is asked for in this country.
+ *
+ * The national address certificate is a Saudi requirement: every other country is
+ * asked for the rest of the list and not for it. Nothing else is country-dependent.
+ */
+export function slotAppliesToCountry(slotId: string, country: string | null | undefined): boolean {
+  if (slotId !== 'nationalAddress') return true
+  return (country ?? '').trim().toUpperCase() === NATIONAL_ADDRESS_COUNTRY
+}
+
+/**
+ * The slots the documents step shows: the ones that apply to the client's country,
+ * plus any that already hold a document. A request that attached a national address
+ * before this rule existed keeps it on screen, so nothing already uploaded is hidden.
+ */
+export function visibleDocumentSlots<T extends { id: string }>(
+  slots: readonly T[],
+  country: string | null | undefined,
+  hasDocument: (slotId: string) => boolean,
+): T[] {
+  return slots.filter((slot) => slotAppliesToCountry(slot.id, country) || hasDocument(slot.id))
+}
+
 /** Whether a stored document answers this slot, whichever of the group's slots uploaded it. */
 export function documentAnswersSlot(
   document: { slotId: string },

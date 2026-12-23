@@ -19,7 +19,10 @@ import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import { useApplicationState } from '@/components/dashboard/entityData/useApplicationState'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
-import { clientStageIndex } from '@/lib/clientStages'
+import { clientStageIndex, clientStageRecordsFor, type ClientStageRecords } from '@/lib/clientStages'
+import { listClientAudits } from '@/lib/api/clientAuditsApi'
+import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
+import { getAuthSession } from '@/lib/authStorage'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppIcon, DownloadTrayIcon } from '@/components/icons'
 import { ErrorState } from '@/components/ui'
@@ -70,9 +73,38 @@ export function CertificationRequestFormPage() {
   const { contextValue, loading, saving, submitting, status, orderNumber, notification, loadError, reload, saveDraft, submit } =
     useApplicationState()
   const { form, update } = contextValue
+  const standardsKey = form.selectedStandards.join(',')
+
+  useEffect(() => {
+    let cancelled = false
+    // Both reads are the portal's own lists, scoped to the signed-in client. A failed
+    // read leaves the stage empty rather than inventing progress.
+    Promise.all([
+      listClientAudits().catch(() => []),
+      listClientCertificates().catch(() => []),
+    ]).then(([auditPlans, certificates]) => {
+      if (cancelled) return
+      setStageRecords(
+        clientStageRecordsFor({
+          orderNumber,
+          standards: form.selectedStandards,
+          clientId: getAuthSession()?.organization?.id ?? null,
+          clientName: getAuthSession()?.organization?.name ?? null,
+          auditPlans,
+          certificates,
+        }),
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderNumber, standardsKey])
   const [searchParams] = useSearchParams()
   const requestedView = searchParams.get('view')
   const [lastReviewOrderNumber, setLastReviewOrderNumber] = useState<string | null>(null)
+  // The stages past the agreement come from the order's records, not from its status.
+  const [stageRecords, setStageRecords] = useState<ClientStageRecords>({})
 
   // On a brand-new request (no ?id=) there is no order number yet, so the
   // header falls back to the most recent under-review order's number. When
@@ -346,7 +378,7 @@ export function CertificationRequestFormPage() {
           <DashboardTourStep steps={tourSteps} stepId="form-header">
             <AccreditationHeader orderNumber={orderNumber ?? lastReviewOrderNumber ?? undefined} />
           </DashboardTourStep>
-          <ProcessStepper variant="client" activeStep={clientStageIndex(status)} />
+          <ProcessStepper variant="client" activeStep={clientStageIndex(status, stageRecords)} />
 
           <div ref={contentRef} className="flex flex-1 flex-col gap-5 overflow-auto p-5">
             {loadError ? (

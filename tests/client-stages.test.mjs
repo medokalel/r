@@ -132,3 +132,70 @@ test('the client bar is built from all seven stages, the CAB bar from its own ei
   // The counter belongs to the CAB bar; the client bar has no fixed total to count against.
   assert.equal(source.includes('{!isClient && ('), true)
 })
+
+// ------------------------------------------- the last three come from the records
+
+test('a request with no records stops at its status', () => {
+  assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', {}), 3)
+  assert.equal(stages.clientStageIndex('DRAFT', {}), 0)
+})
+
+test('an audit plan for the order fills the audit stage', () => {
+  const records = stages.clientStageRecordsFor({
+    orderNumber: 'CASCO-N-QMS-050-26',
+    auditPlans: [{ applicationNumber: 'CASCO-N-QMS-050-26' }, { applicationNumber: 'OTHER-1' }],
+  })
+  assert.equal(records.auditPlan, true)
+  assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', records), 4)
+  const other = stages.clientStageRecordsFor({
+    orderNumber: 'CASCO-N-QMS-050-26',
+    auditPlans: [{ applicationNumber: 'OTHER-1' }],
+  })
+  assert.equal(other.auditPlan, false)
+})
+
+test('a certificate record fills the decision stage, and an issued one the certificate stage', () => {
+  const decided = stages.clientStageRecordsFor({
+    orderNumber: 'CASCO-N-QMS-050-26',
+    standards: ['ISO_9001'],
+    clientName: 'ISSC',
+    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'DRAFT' }],
+  })
+  assert.equal(decided.decision, true)
+  assert.equal(decided.certificate, false)
+  assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', decided), 5)
+
+  const issued = stages.clientStageRecordsFor({
+    orderNumber: 'CASCO-N-QMS-050-26',
+    standards: ['ISO_9001'],
+    clientName: 'ISSC',
+    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(issued.certificate, true)
+  assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', issued), 6)
+})
+
+test('a certificate for another client or another standard does not fill anything', () => {
+  const otherClient = stages.clientStageRecordsFor({
+    orderNumber: 'A-1',
+    standards: ['ISO_9001'],
+    clientName: 'ISSC',
+    certificates: [{ clientName: 'Another Co', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(otherClient.decision, false)
+  assert.equal(otherClient.certificate, false)
+
+  const otherStandard = stages.clientStageRecordsFor({
+    orderNumber: 'A-1',
+    standards: ['ISO_14001'],
+    clientName: 'ISSC',
+    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(otherStandard.decision, false)
+})
+
+test('the records only move the bar forward, never back', () => {
+  const records = { auditPlan: true, decision: true, certificate: true }
+  assert.equal(stages.clientStageIndex('DRAFT', records), 6)
+  assert.equal(stages.clientStageIndex('QUOTATION_ISSUED', { decision: true }), 5)
+})

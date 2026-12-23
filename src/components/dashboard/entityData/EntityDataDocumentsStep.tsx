@@ -10,7 +10,11 @@ import {
 import { DocumentsSectionHeader } from '@/components/dashboard/entityData/DocumentsSectionHeader'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
-import { documentAnswersSlot, unstampedOriginalName } from '@/lib/documentSlots'
+import {
+  documentAnswersSlot,
+  slotAppliesToCountry,
+  unstampedOriginalName,
+} from '@/lib/documentSlots'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
 import { formatFileSize, formatUploadedFileName } from '@/lib/files'
 import { cn } from '@/lib/utils'
@@ -81,7 +85,9 @@ export function EntityDataDocumentsStep() {
         </div>
 
         <div className="mx-5 flex flex-col gap-3 rounded-[var(--radius-md)] border border-dashed border-[#a3b8f5] p-3">
-          {requiredDocuments.map((doc) => (
+          {requiredDocuments
+            .filter((doc) => slotAppliesToCountry(doc.id, form.country) || filesForSlot(doc.id).length > 0)
+            .map((doc) => (
             <DocumentUploadField
               key={doc.id}
               title={docKey(doc.titleKey)}

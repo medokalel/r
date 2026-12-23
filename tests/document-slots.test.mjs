@@ -249,3 +249,27 @@ test('the submitted document keeps the type its slot stored', () => {
   // A loaded document's own type survives when its slot is unknown.
   assert.equal(MAPPERS.includes('doc.documentType ??'), true)
 })
+
+// ------------------------------------------------- the national address by country
+
+test('the national address is asked for in Saudi Arabia only', () => {
+  assert.equal(slots.slotAppliesToCountry('nationalAddress', 'SA'), true)
+  assert.equal(slots.slotAppliesToCountry('nationalAddress', 'sa'), true)
+  assert.equal(slots.slotAppliesToCountry('nationalAddress', 'EG'), false)
+  assert.equal(slots.slotAppliesToCountry('nationalAddress', null), false)
+  assert.equal(slots.slotAppliesToCountry('nationalAddress', ''), false)
+  for (const id of ['documentarySystem', 'commercialRegistry', 'vatCertificate', 'brandImage', 'qualityPolicy', 'other']) {
+    assert.equal(slots.slotAppliesToCountry(id, 'EG'), true, id)
+  }
+})
+
+test('a national address already attached stays on screen for a non-Saudi client', () => {
+  const list = [{ id: 'documentarySystem' }, { id: 'nationalAddress' }, { id: 'qualityPolicy' }]
+  const shownForEgypt = slots.visibleDocumentSlots(list, 'EG', () => false)
+  assert.equal(shownForEgypt.map((slot) => slot.id).join(','), 'documentarySystem,qualityPolicy')
+  const kept = slots.visibleDocumentSlots(list, 'EG', (slotId) => slotId === 'nationalAddress')
+  assert.equal(kept.map((slot) => slot.id).join(','), 'documentarySystem,nationalAddress,qualityPolicy')
+  assert.equal(slots.visibleDocumentSlots(list, 'SA', () => false).length, 3)
+  const step = readFileSync(new URL('../src/components/dashboard/entityData/EntityDataDocumentsStep.tsx', import.meta.url), 'utf8')
+  assert.equal(step.includes('slotAppliesToCountry(doc.id, form.country)'), true)
+})

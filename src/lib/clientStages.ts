@@ -49,10 +49,108 @@ export function clientStageKey(status: ApplicationStatus | string | null | undef
   return (status && STAGE_BY_STATUS[status as ApplicationStatus]) || 'request'
 }
 
+/**
+ * What the request's records say about the stages past the agreement.
+ *
+ * `ApplicationStatus` stops at QUOTATION_ACCEPTED, so the last three stages cannot
+ * come from it. They come from the records the client portal already reads: the audit
+ * plan of the order, the recorded certification decision and the issued certificate.
+ * A record that is missing leaves its stage empty rather than guessing.
+ */
+export interface ClientStageRecords {
+  /** An audit plan exists for the request's order. */
+  auditPlan?: boolean
+  /** A certification decision was recorded: the certificate record exists because of it. */
+  decision?: boolean
+  /** The certificate was issued. */
+  certificate?: boolean
+}
+
+const STAGE_INDEX: Record<ClientStageKey, number> = {
+  request: 0,
+  review: 1,
+  offer: 2,
+  agreement: 3,
+  audit: 4,
+  decision: 5,
+  certificate: 6,
+}
+
 /** Index of that stage in CLIENT_STAGE_KEYS, for the step bar. */
-export function clientStageIndex(status: ApplicationStatus | string | null | undefined): number {
-  const index = CLIENT_STAGE_KEYS.indexOf(clientStageKey(status))
-  return index < 0 ? 0 : index
+export function clientStageIndex(
+  status: ApplicationStatus | string | null | undefined,
+  records: ClientStageRecords = {},
+): number {
+  const fromStatus = STAGE_INDEX[clientStageKey(status)] ?? 0
+  // The records only ever move the bar forward: a request cannot be at the audit
+  // stage and back at its agreement.
+  let index = fromStatus
+  if (records.auditPlan) index = Math.max(index, STAGE_INDEX.audit)
+  if (records.decision) index = Math.max(index, STAGE_INDEX.decision)
+  if (records.certificate) index = Math.max(index, STAGE_INDEX.certificate)
+  return index
+}
+
+/** The minimum an audit plan has to say for the stage to count. */
+export interface ClientAuditPlanLike {
+  applicationNumber?: string | null
+}
+
+/** The minimum a certificate record has to say for its stages to count. */
+export interface ClientCertificateLike {
+  clientId?: string | null
+  clientName?: string | null
+  standard?: string | null
+  status?: string | null
+}
+
+export interface ClientStageRecordSources {
+  orderNumber?: string | null
+  standards?: readonly string[]
+  clientId?: string | null
+  clientName?: string | null
+  auditPlans?: readonly ClientAuditPlanLike[]
+  certificates?: readonly ClientCertificateLike[]
+}
+
+const same = (a: string | null | undefined, b: string | null | undefined) =>
+  Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase())
+
+/**
+ * Which of the last three stages the request's records support.
+ *
+ * Audit: an audit plan whose application number is this request's order number.
+ * Decision: a certificate record for this client and standard, because a certificate
+ * can only be prepared from a recorded GRANT (`cabCertificatesApi`). There is no
+ * client-readable decisions endpoint to read the decision itself from.
+ * Certificate: that record's status is ISSUED.
+ *
+ * Matching a certificate to one request is done on the client and the standard: the
+ * certificate register carries no application number. Two requests for the same
+ * standard can therefore both read as decided, which is the limit of the record.
+ */
+export function clientStageRecordsFor(sources: ClientStageRecordSources): ClientStageRecords {
+  const auditPlans = sources.auditPlans ?? []
+  const certificates = sources.certificates ?? []
+  // 'ISO_9001' and the register's 'ISO 9001:2015' have to compare: the standard key
+  // uses an underscore, the certificate prints the edition.
+  const normalise = (value: string) => value.toLowerCase().replace(/_/g, ' ').trim()
+  const standards = (sources.standards ?? []).map(normalise)
+  const forThisClient = certificates.filter((certificate) => {
+    if (sources.clientId && certificate.clientId) return certificate.clientId === sources.clientId
+    if (sources.clientName && certificate.clientName) return same(certificate.clientName, sources.clientName)
+    return true
+  })
+  const forThisStandard = forThisClient.filter(
+    (certificate) =>
+      standards.length === 0 ||
+      standards.some((standard) => normalise(certificate.standard ?? '').includes(standard)),
+  )
+  return {
+    auditPlan: auditPlans.some((plan) => same(plan.applicationNumber, sources.orderNumber)),
+    decision: forThisStandard.length > 0,
+    certificate: forThisStandard.some((certificate) => certificate.status === 'ISSUED'),
+  }
 }
 
 export type ClientStageState = 'done' | 'active' | 'upcoming'
