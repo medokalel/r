@@ -1694,7 +1694,7 @@
       "quotationAccepted": "تم قبول العرض",
       "quotationRejected": "تم رفض العرض",
       "quotationExpired": "انتهت صلاحية العرض",
-      "approved": "معتمد، بانتظار العرض",
+      "approved": "معتمد",
       "rejected": "مرفوض"
     },
     "card": {

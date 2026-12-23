@@ -167,7 +167,9 @@ export async function listNotifications(): Promise<AppNotification[]> {
     targetPath: plan.targetPath,
     readAt: read[plan.id] ?? null,
   }))
-  return [...fromApi, ...fromPlans].sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
+  return [...fromApi, ...fromPlans]
+    .filter((notification, index, all) => all.findIndex((other) => other.id === notification.id) === index)
+    .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
 }
 
 export function markNotificationRead(id: string): void {

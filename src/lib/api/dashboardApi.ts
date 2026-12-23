@@ -6,6 +6,8 @@ import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
 import { listApplications } from '@/lib/api/certificationApplicationApi'
 import { getUsersStats } from '@/lib/api/usersApi'
 import { listClientQuotationActivities } from '@/lib/api/clientQuotationsApi'
+import { listInvoices } from '@/lib/api/invoicesApi'
+import { feeTaskStatus, outstandingFeeOrders, type OutstandingInvoiceStatus } from '@/lib/clientFees'
 
 export interface DashboardStats {
   approvedCertificates: number
@@ -68,20 +70,72 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-/** What is waiting on the client, taken from the status of each of their applications. */
+/** How many invoices are read per outstanding state; the client's own orders, not a whole billing history. */
+const FEE_INVOICE_PAGE = 100
+
+/**
+ * The orders whose invoice still waits for payment, keyed by order number.
+ * `null` means billing could not be read: the caller keeps the fee task rather
+ * than hiding a bill it cannot see.
+ */
+async function outstandingFeeOrdersByNumber(): Promise<Map<string, OutstandingInvoiceStatus> | null> {
+  try {
+    const [pending, overdue] = await Promise.all([
+      listInvoices({ status: 'PENDING', limit: FEE_INVOICE_PAGE }),
+      listInvoices({ status: 'OVERDUE', limit: FEE_INVOICE_PAGE }),
+    ])
+    return outstandingFeeOrders([...pending.items, ...overdue.items])
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What is waiting on the client. Each task is read from the record that owns it:
+ * the application for its review state, the invoice for the money still owed.
+ * One fee task per order, whatever the billing rows say.
+ */
 export async function getDashboardTasks(): Promise<DashboardTask[]> {
-  const applications = await listApplications().catch(() => [])
-  const taskFor = (status: string): Pick<DashboardTask, 'taskType' | 'status'> | null => {
+  const [applications, feeOrders] = await Promise.all([
+    listApplications().catch(() => []),
+    outstandingFeeOrdersByNumber(),
+  ])
+  const taskFor = (
+    status: string,
+    orderNumber: string,
+  ): Pick<DashboardTask, 'taskType' | 'status'> | null => {
     if (status === 'SUBMITTED') return { taskType: 'documentReview', status: 'pending' }
     if (status === 'UNDER_REVIEW') return { taskType: 'documentReview', status: 'underReview' }
     if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
-    if (status === 'QUOTATION_ACCEPTED') return { taskType: 'feeCollection', status: 'pending' }
+    if (status === 'QUOTATION_ACCEPTED') {
+      // The invoice decides the fee task, not the application status: an accepted
+      // offer whose invoice is paid is done, and no invoice means nothing to collect.
+      if (!feeOrders) return { taskType: 'feeCollection', status: 'pending' }
+      const invoiceStatus = feeOrders.get(orderNumber.trim().toUpperCase())
+      return invoiceStatus
+        ? { taskType: 'feeCollection', status: feeTaskStatus(invoiceStatus) }
+        : null
+    }
     return null
   }
+  const raisedFeeOrders = new Set<string>()
   return applications.flatMap((a) => {
-    const task = taskFor(a.status)
+    const orderNumber = a.orderNumber?.trim() ?? ''
+    const task = taskFor(a.status, orderNumber)
     if (!task) return []
-    return [{ id: a.id, applicantName: a.legalInfo?.organizationName ?? a.orderNumber ?? '', companyCode: a.orderNumber ?? '', targetPath: task.taskType === 'contractProcessing' ? ROUTES.quotations : certificationRequestFormPath(a.id, 'status'), ...task }]
+    if (task.taskType === 'feeCollection') {
+      // Two rows for one order would put the same bill on the list twice.
+      const key = orderNumber.toUpperCase() || a.id
+      if (raisedFeeOrders.has(key)) return []
+      raisedFeeOrders.add(key)
+    }
+    return [{
+      id: a.id,
+      applicantName: a.legalInfo?.organizationName ?? a.orderNumber ?? '',
+      companyCode: a.orderNumber ?? '',
+      targetPath: task.taskType === 'contractProcessing' ? ROUTES.quotations : certificationRequestFormPath(a.id, 'status'),
+      ...task,
+    }]
   })
 }
 

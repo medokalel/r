@@ -1689,7 +1689,7 @@
       "quotationAccepted": "Offer accepted",
       "quotationRejected": "Offer rejected",
       "quotationExpired": "Offer expired",
-      "approved": "Approved, awaiting offer",
+      "approved": "Approved",
       "rejected": "Rejected"
     },
     "card": {
