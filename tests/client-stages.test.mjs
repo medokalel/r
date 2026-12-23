@@ -135,6 +135,8 @@ test('the client bar is built from all seven stages, the CAB bar from its own ei
 
 // ------------------------------------------- the last three come from the records
 
+const APP = 'app-123'
+
 test('a request with no records stops at its status', () => {
   assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', {}), 3)
   assert.equal(stages.clientStageIndex('DRAFT', {}), 0)
@@ -142,56 +144,105 @@ test('a request with no records stops at its status', () => {
 
 test('an audit plan for the order fills the audit stage', () => {
   const records = stages.clientStageRecordsFor({
+    applicationId: APP,
     orderNumber: 'CASCO-N-QMS-050-26',
     auditPlans: [{ applicationNumber: 'CASCO-N-QMS-050-26' }, { applicationNumber: 'OTHER-1' }],
   })
   assert.equal(records.auditPlan, true)
   assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', records), 4)
   const other = stages.clientStageRecordsFor({
+    applicationId: APP,
     orderNumber: 'CASCO-N-QMS-050-26',
     auditPlans: [{ applicationNumber: 'OTHER-1' }],
   })
   assert.equal(other.auditPlan, false)
 })
 
-test('a certificate record fills the decision stage, and an issued one the certificate stage', () => {
-  const decided = stages.clientStageRecordsFor({
-    orderNumber: 'CASCO-N-QMS-050-26',
+test('a certificate from an earlier cycle does not fill a new request', () => {
+  const records = stages.clientStageRecordsFor({
+    applicationId: APP,
+    orderNumber: 'NEW-1',
     standards: ['ISO_9001'],
-    clientName: 'ISSC',
-    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'DRAFT' }],
+    certificates: [{ applicationId: 'old-app', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(records.decision, false)
+  assert.equal(records.certificate, false)
+  assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', records), 3)
+})
+
+test("this request's own certificate fills decision, and an issued one fills certificate", () => {
+  const decided = stages.clientStageRecordsFor({
+    applicationId: APP,
+    standards: ['ISO_9001'],
+    certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status: 'DRAFT' }],
   })
   assert.equal(decided.decision, true)
   assert.equal(decided.certificate, false)
   assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', decided), 5)
 
   const issued = stages.clientStageRecordsFor({
-    orderNumber: 'CASCO-N-QMS-050-26',
+    applicationId: APP,
     standards: ['ISO_9001'],
-    clientName: 'ISSC',
-    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+    certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status: 'ISSUED' }],
   })
   assert.equal(issued.certificate, true)
   assert.equal(stages.clientStageIndex('QUOTATION_ACCEPTED', issued), 6)
 })
 
-test('a certificate for another client or another standard does not fill anything', () => {
-  const otherClient = stages.clientStageRecordsFor({
+test('a withdrawn or expired certificate is not a grant', () => {
+  for (const status of ['WITHDRAWN', 'EXPIRED']) {
+    const records = stages.clientStageRecordsFor({
+      applicationId: APP,
+      standards: ['ISO_9001'],
+      certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status }],
+    })
+    assert.equal(records.decision, false, status)
+    assert.equal(records.certificate, false, status)
+  }
+})
+
+test('every standard the request asks for has to be covered', () => {
+  const one = stages.clientStageRecordsFor({
+    applicationId: APP,
+    standards: ['ISO_9001', 'ISO_14001'],
+    certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(one.decision, false)
+  assert.equal(one.certificate, false)
+
+  const both = stages.clientStageRecordsFor({
+    applicationId: APP,
+    standards: ['ISO_9001', 'ISO_14001'],
+    certificates: [
+      { applicationId: APP, standard: 'ISO 9001:2015', status: 'ISSUED' },
+      { applicationId: APP, standard: 'ISO 14001:2015', status: 'ISSUED' },
+    ],
+  })
+  assert.equal(both.decision, true)
+  assert.equal(both.certificate, true)
+})
+
+test("without this request's application id nothing is claimed", () => {
+  const records = stages.clientStageRecordsFor({
+    applicationId: null,
+    standards: ['ISO_9001'],
+    certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status: 'ISSUED' }],
+  })
+  assert.equal(records.decision, false)
+  assert.equal(records.certificate, false)
+})
+
+test('a rejected request keeps the stage its status gives', () => {
+  const records = stages.clientStageRecordsFor({
+    applicationId: APP,
     orderNumber: 'A-1',
     standards: ['ISO_9001'],
-    clientName: 'ISSC',
-    certificates: [{ clientName: 'Another Co', standard: 'ISO 9001:2015', status: 'ISSUED' }],
+    status: 'REJECTED',
+    auditPlans: [{ applicationNumber: 'A-1' }],
+    certificates: [{ applicationId: APP, standard: 'ISO 9001:2015', status: 'ISSUED' }],
   })
-  assert.equal(otherClient.decision, false)
-  assert.equal(otherClient.certificate, false)
-
-  const otherStandard = stages.clientStageRecordsFor({
-    orderNumber: 'A-1',
-    standards: ['ISO_14001'],
-    clientName: 'ISSC',
-    certificates: [{ clientName: 'ISSC', standard: 'ISO 9001:2015', status: 'ISSUED' }],
-  })
-  assert.equal(otherStandard.decision, false)
+  assert.equal(records.auditPlan, undefined)
+  assert.equal(stages.clientStageIndex('REJECTED', records), 1)
 })
 
 test('the records only move the bar forward, never back', () => {

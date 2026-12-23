@@ -60,9 +60,9 @@ export function clientStageKey(status: ApplicationStatus | string | null | undef
 export interface ClientStageRecords {
   /** An audit plan exists for the request's order. */
   auditPlan?: boolean
-  /** A certification decision was recorded: the certificate record exists because of it. */
+  /** A certification decision was recorded: a granted certificate exists for this request. */
   decision?: boolean
-  /** The certificate was issued. */
+  /** The certificate was issued, for every standard the request asks for. */
   certificate?: boolean
 }
 
@@ -76,14 +76,17 @@ const STAGE_INDEX: Record<ClientStageKey, number> = {
   certificate: 6,
 }
 
-/** Index of that stage in CLIENT_STAGE_KEYS, for the step bar. */
+/**
+ * Index of that stage in CLIENT_STAGE_KEYS, for the step bar.
+ *
+ * The records only ever move the bar forward: a request cannot be at the audit stage
+ * and back at its agreement.
+ */
 export function clientStageIndex(
   status: ApplicationStatus | string | null | undefined,
   records: ClientStageRecords = {},
 ): number {
   const fromStatus = STAGE_INDEX[clientStageKey(status)] ?? 0
-  // The records only ever move the bar forward: a request cannot be at the audit
-  // stage and back at its agreement.
   let index = fromStatus
   if (records.auditPlan) index = Math.max(index, STAGE_INDEX.audit)
   if (records.decision) index = Math.max(index, STAGE_INDEX.decision)
@@ -98,58 +101,86 @@ export interface ClientAuditPlanLike {
 
 /** The minimum a certificate record has to say for its stages to count. */
 export interface ClientCertificateLike {
-  clientId?: string | null
-  clientName?: string | null
+  /** The application the certificate was prepared from. The record carries it. */
+  applicationId?: string | null
   standard?: string | null
   status?: string | null
 }
 
 export interface ClientStageRecordSources {
+  /** This request's application id, the key a certificate is matched on. */
+  applicationId?: string | null
+  /** This request's order number, the key an audit plan is matched on. */
   orderNumber?: string | null
   standards?: readonly string[]
-  clientId?: string | null
-  clientName?: string | null
   auditPlans?: readonly ClientAuditPlanLike[]
   certificates?: readonly ClientCertificateLike[]
+  /** The request's status: a status that goes backwards wins over the records. */
+  status?: ApplicationStatus | string | null
 }
+
+/**
+ * Certificate states that only exist after a certification decision was recorded.
+ *
+ * A certificate can only be prepared from a recorded GRANT (`cabCertificatesApi`), so
+ * the record's existence is the decision. Withdrawn and expired certificates are not a
+ * grant in force and do not count, and a client who already holds the certificate from
+ * an earlier cycle is a different application, not this one.
+ */
+export const GRANTED_CERTIFICATE_STATUSES = ['DRAFT', 'ISSUED', 'SUSPENDED', 'SUPERSEDED'] as const
+
+/** The state that means the certificate itself is out. */
+export const ISSUED_CERTIFICATE_STATUS = 'ISSUED'
 
 const same = (a: string | null | undefined, b: string | null | undefined) =>
   Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase())
+
+const normaliseStandard = (value: string) => value.toLowerCase().replace(/_/g, ' ').trim()
 
 /**
  * Which of the last three stages the request's records support.
  *
  * Audit: an audit plan whose application number is this request's order number.
- * Decision: a certificate record for this client and standard, because a certificate
- * can only be prepared from a recorded GRANT (`cabCertificatesApi`). There is no
- * client-readable decisions endpoint to read the decision itself from.
- * Certificate: that record's status is ISSUED.
+ * Decision and Certificate: certificate records of **this application** (`applicationId`),
+ * because a certificate from an earlier cycle for the same client and standard says
+ * nothing about this request. Every standard the request asks for has to be covered;
+ * one certificate does not decide a two-standard request. Decision counts a granted
+ * certificate, Certificate counts an issued one.
  *
- * Matching a certificate to one request is done on the client and the standard: the
- * certificate register carries no application number. Two requests for the same
- * standard can therefore both read as decided, which is the limit of the record.
+ * A rejected request keeps the stage its status gives: a plan or a certificate left on
+ * file from before the rejection must not push the bar past it.
  */
 export function clientStageRecordsFor(sources: ClientStageRecordSources): ClientStageRecords {
+  if (sources.status === 'REJECTED') return {}
   const auditPlans = sources.auditPlans ?? []
-  const certificates = sources.certificates ?? []
-  // 'ISO_9001' and the register's 'ISO 9001:2015' have to compare: the standard key
-  // uses an underscore, the certificate prints the edition.
-  const normalise = (value: string) => value.toLowerCase().replace(/_/g, ' ').trim()
-  const standards = (sources.standards ?? []).map(normalise)
-  const forThisClient = certificates.filter((certificate) => {
-    if (sources.clientId && certificate.clientId) return certificate.clientId === sources.clientId
-    if (sources.clientName && certificate.clientName) return same(certificate.clientName, sources.clientName)
-    return true
-  })
-  const forThisStandard = forThisClient.filter(
-    (certificate) =>
-      standards.length === 0 ||
-      standards.some((standard) => normalise(certificate.standard ?? '').includes(standard)),
-  )
+  const standards = (sources.standards ?? []).map(normaliseStandard).filter(Boolean)
+  // Fail closed: without this request's application id no certificate can be attached
+  // to it, so nothing is claimed.
+  const forThisRequest = sources.applicationId
+    ? (sources.certificates ?? []).filter(
+        (certificate) => certificate.applicationId === sources.applicationId,
+      )
+    : []
+  const covering = (predicate: (certificate: ClientCertificateLike) => boolean) => {
+    if (forThisRequest.length === 0) return false
+    if (standards.length === 0) return forThisRequest.some(predicate)
+    // Every standard has to be covered by a record of its own.
+    return standards.every((standard) =>
+      forThisRequest.some(
+        (certificate) =>
+          predicate(certificate) &&
+          normaliseStandard(certificate.standard ?? '').includes(standard),
+      ),
+    )
+  }
   return {
     auditPlan: auditPlans.some((plan) => same(plan.applicationNumber, sources.orderNumber)),
-    decision: forThisStandard.length > 0,
-    certificate: forThisStandard.some((certificate) => certificate.status === 'ISSUED'),
+    decision: covering((certificate) =>
+      GRANTED_CERTIFICATE_STATUSES.includes(
+        certificate.status as (typeof GRANTED_CERTIFICATE_STATUSES)[number],
+      ),
+    ),
+    certificate: covering((certificate) => certificate.status === ISSUED_CERTIFICATE_STATUS),
   }
 }
 
