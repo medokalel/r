@@ -25,6 +25,8 @@ interface EntityDataFormProps {
   onSelectedCodesChange?: (codes: Record<string, string[]>) => void
   onEditRejected?: () => void
   onOpenFeedback?: () => void
+  /** The stage the request bar is on, so the status copy follows the request. */
+  activeStageKey?: string
 }
 
 interface EntityDataSectionsStepProps {
@@ -71,6 +73,7 @@ export function EntityDataForm({
   onSelectedCodesChange,
   onEditRejected,
   onOpenFeedback,
+  activeStageKey,
 }: EntityDataFormProps) {
   switch (viewTab) {
     case 'field':
@@ -100,7 +103,7 @@ export function EntityDataForm({
         />
       )
     case 'quotation':
-      return <QuotationStatusStep />
+      return <QuotationStatusStep stageKey={activeStageKey} />
     case 'entityData':
     default:
       return (

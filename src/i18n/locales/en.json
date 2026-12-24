@@ -1365,6 +1365,48 @@
         },
         "openOffers": "Open my offers"
       }
+    },
+    "requestStageCopy": {
+      "application": {
+        "title": "Your application is being filled in",
+        "subtitle": "Complete the sections and submit it to the certification body."
+      },
+      "applicationReview": {
+        "title": "Your application is under technical review",
+        "subtitle": "The certification body is reviewing what you submitted. Any request for changes appears here."
+      },
+      "quotation": {
+        "title": "Your offer is being prepared",
+        "subtitle": "The certification body is pricing your application. The offer appears in your offers once it is issued."
+      },
+      "financial": {
+        "title": "Your offer is accepted - payment is next",
+        "subtitle": "Pay by InstaPay or bank transfer and upload the receipt on the offer page. The certification body verifies it."
+      },
+      "contracting": {
+        "title": "The agreement is waiting for your signature",
+        "subtitle": "Review and sign the certification agreement. The certification body countersigns it after you."
+      },
+      "auditPlanning": {
+        "title": "The audit plan is with you",
+        "subtitle": "The certification body has planned the audit. Review the dates and the team, then get ready for Stage 1."
+      },
+      "auditExecution": {
+        "title": "Your audit is under way",
+        "subtitle": "The audit team is carrying out the audit. Findings and requests appear here as they are raised."
+      },
+      "auditReporting": {
+        "title": "Your audit report is being prepared",
+        "subtitle": "The audit team is writing up its findings before the certification decision."
+      },
+      "certificationDecision": {
+        "title": "Your certificate decision is being made",
+        "subtitle": "The certification body is deciding on your certificate from the audit report."
+      },
+      "surveillanceProgramme": {
+        "title": "Your certificate is issued",
+        "subtitle": "Surveillance audits keep it valid. The next one appears here once it is scheduled."
+      }
     }
   },
   "forgotPassword": {
@@ -6883,8 +6925,8 @@
         "active": "Active"
       },
       "table": {
-        "registration": "Trade Name",
-        "contact": "Contact",
+        "registration": "Trade / Registration",
+        "contact": "Primary Contact",
         "location": "Location",
         "serial": "#",
         "client": "Audit Client",
@@ -6892,10 +6934,7 @@
         "assignedPerson": "Assigned Person",
         "status": "Status",
         "createdAt": "Date of Creation",
-        "actions": "Actions",
-        "registration": "Trade / Registration",
-        "contact": "Primary Contact",
-        "location": "Location"
+        "actions": "Actions"
       }
     },
     "contacts": {

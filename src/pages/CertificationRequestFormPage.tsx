@@ -19,7 +19,7 @@ import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import { useApplicationState } from '@/components/dashboard/entityData/useApplicationState'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
-import { requestStageIndex, requestStageRecordsFor, type RequestStageRecords } from '@/lib/clientStages'
+import { REQUEST_STAGE_KEYS, requestStageIndex, requestStageRecordsFor, type RequestStageRecords } from '@/lib/clientStages'
 import { listClientAudits } from '@/lib/api/clientAuditsApi'
 import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
 import {
@@ -144,6 +144,9 @@ export function CertificationRequestFormPage() {
     () => resolveRequestStatus({ id: applicationId ?? '', status }, clientQuotations).status,
     [applicationId, status, clientQuotations],
   )
+
+  // The bar's stage, used for the copy under it, so the two can never disagree.
+  const activeStageKey = REQUEST_STAGE_KEYS[requestStageIndex(clientStatus, stageRecords)]
 
   const [searchParams] = useSearchParams()
   const requestedView = searchParams.get('view')
@@ -497,6 +500,7 @@ export function CertificationRequestFormPage() {
                       onSelectedStandardsChange={setSelectedStandards}
                       selectedCodes={form.selectedCodes}
                       onSelectedCodesChange={setSelectedCodes}
+                      activeStageKey={activeStageKey}
                     />
                   </div>
                 </div>

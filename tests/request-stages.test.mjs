@@ -36,6 +36,21 @@ test('the request bar carries the ten request stages in the order the process ru
   assert.deepEqual([...stages.REQUEST_STAGE_KEYS].sort(), [...workflow.CLIENT_WORKFLOW_STEP_KEYS].sort())
 })
 
+test('every stage has its own copy for the text under the bar, in both languages', () => {
+  const seen = new Set()
+  for (const key of stages.REQUEST_STAGE_KEYS) {
+    for (const [name, locale] of [['en', en], ['ar', ar]]) {
+      const copy = locale.accreditation?.requestStageCopy?.[key]
+      assert.ok(copy?.title, `missing title copy for ${key} in ${name}`)
+      assert.ok(copy?.subtitle, `missing subtitle copy for ${key} in ${name}`)
+      assert.ok(!seen.has(`${name}:${copy.title}`), `duplicate copy for ${key}`)
+      seen.add(`${name}:${copy.title}`)
+    }
+  }
+  assert.equal(Object.keys(en.accreditation.requestStageCopy).length, stages.REQUEST_STAGE_KEYS.length)
+  assert.equal(Object.keys(ar.accreditation.requestStageCopy).length, stages.REQUEST_STAGE_KEYS.length)
+})
+
 test('every stage has a client label in both languages', () => {
   for (const key of stages.REQUEST_STAGE_KEYS) {
     assert.ok(en.clientRequestStages[key], `missing en label for ${key}`)
