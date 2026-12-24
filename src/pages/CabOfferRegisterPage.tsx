@@ -367,7 +367,7 @@ export function CabOfferRegisterPage() {
                                               { label: t('cab.applications.quotation.breakdown.columns.description', 'Description') },
                                               { label: t('cab.offersPage.table.amount', 'Amount'), align: 'end' },
                                             ],
-                                            rows: offer.fees.map((f) => [f.label, `${f.amount.toLocaleString()} ${offer.currency}`]),
+                                            rows: offer.fees.map((f) => [f.description, `${f.amount.toLocaleString()} ${offer.currency}`]),
                                             totals: [
                                               {
                                                 label: t('cab.applications.quotation.breakdown.total', 'Total'),

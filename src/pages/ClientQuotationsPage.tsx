@@ -94,7 +94,7 @@ export function ClientQuotationsPage() {
   const exportColumns: TableColumn<ClientQuotationRecord>[] = [
     {
       header: t('clientQuotations.table.offer'),
-      value: (record) => `${quotationReference(record.quotation)} (${quotationVersion(record.quotation)})`,
+      value: (record) => `${quotationReference(record)} (v${quotationVersion(record)})`,
     },
     {
       header: t('clientQuotations.table.amount'),
@@ -106,11 +106,11 @@ export function ClientQuotationsPage() {
     },
     {
       header: t('clientQuotations.table.validUntil'),
-      value: (record) => formatQuotationDate(record.quotation.validUntil, i18n.language),
+      value: (record) => formatQuotationDate(record.quotation.offerEndDate, i18n.language),
     },
     {
       header: t('clientQuotations.table.status'),
-      value: (record) => t(`clientQuotations.state.${getClientQuotationState(record.quotation)}`),
+      value: (record) => t(`clientQuotations.state.${getClientQuotationState(record)}`),
       badge: true,
     },
   ]

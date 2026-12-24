@@ -119,6 +119,7 @@ export interface CertificationAgreementValues {
 
 export interface CertificationAgreement {
   id: string
+  clientId?: string
   reference: string
   version: number
   /** SHA-256 of the exact text and values a signature covers. */

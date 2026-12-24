@@ -29,6 +29,7 @@ import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { markTourPending } from '@/context/TourContext'
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
+import type { WorkflowStep } from '@/lib/workflowSteps'
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { useApplicationReceiptTourSteps } from '@/config/applicationReceiptTourSteps'
 

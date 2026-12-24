@@ -71,7 +71,6 @@ import {
   cabApplicationTechnicalFeasibilityPath,
 } from '@/lib/routes'
 import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
-import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
 import { cn } from '@/lib/utils'
