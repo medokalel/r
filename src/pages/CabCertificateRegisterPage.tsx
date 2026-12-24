@@ -365,10 +365,10 @@ export function CabCertificateRegisterPage() {
                         <td className="px-4 py-4 font-medium text-[15px] text-primary" dir="ltr">
                           {cert.certificateNumber}
                         </td>
-                        <td className="px-4 py-4 text-start">
+                        <td className="px-4 py-4">
                           <div className="font-medium text-[15px] text-neutral-900">{cert.clientName}</div>
                           <div className="text-[12px] text-neutral-500">
-                            <span dir="ltr">{cert.clientId}</span>
+                            <bdi dir="ltr">{cert.clientId}</bdi>
                             <span className="mx-1">|</span>
                             {countryName(cert.countryCode)}
                           </div>
@@ -377,8 +377,8 @@ export function CabCertificateRegisterPage() {
                         <td className="max-w-[280px] px-4 py-4 text-start text-[14px] text-neutral-600">
                           {cert.scope}
                         </td>
-                        <td className="px-4 py-4 text-[15px] text-neutral-700" dir="ltr">
-                          {formatDate(cert.validUntil)}
+                        <td className="px-4 py-4 text-[15px] text-neutral-700">
+                          <bdi>{formatDate(cert.validUntil)}</bdi>
                         </td>
                         <td className="px-4 py-4">
                           <span
@@ -446,8 +446,8 @@ export function CabCertificateRegisterPage() {
                 paginated.map((cert) => (
                   <div key={cert.id} className="w-full rounded-[12px] border border-[#ececec] p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-[14px] text-primary" dir="ltr">
-                        {cert.certificateNumber}
+                      <p className="font-semibold text-[14px] text-primary">
+                        <bdi dir="ltr">{cert.certificateNumber}</bdi>
                       </p>
                       <span
                         className={cn(
@@ -465,8 +465,8 @@ export function CabCertificateRegisterPage() {
                     <p className="mt-2 text-[13px] text-neutral-700">
                       {cert.standard} — {cert.scope}
                     </p>
-                    <p className="mt-2 text-[13px] text-neutral-500" dir="ltr">
-                      {formatDate(cert.validUntil)}
+                    <p className="mt-2 text-[13px] text-neutral-500">
+                      <bdi>{formatDate(cert.validUntil)}</bdi>
                     </p>
                     <Button
                       variant="outline"

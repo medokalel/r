@@ -576,8 +576,8 @@ export function CabQuotationsPage() {
                             <div className="max-w-[220px] truncate text-[14px] font-medium text-neutral-900">
                               {item.clientName || '—'}
                             </div>
-                            <div className="mt-0.5 text-[12px] text-neutral-500" dir="ltr">
-                              {item.applicationNumber || `#${item.applicationId.slice(0, 8).toUpperCase()}`}
+                            <div className="mt-0.5 text-[12px] text-neutral-500">
+                              <bdi dir="ltr">{item.applicationNumber || `#${item.applicationId.slice(0, 8).toUpperCase()}`}</bdi>
                             </div>
                           </td>
 
@@ -753,7 +753,7 @@ export function CabQuotationsPage() {
                           <span>
                             {t('cab.quotationFlow.offerEnd')}: {formatDate(item.offerEndDate)}
                           </span>
-                          <span dir="ltr">{formatDate(item.createdAt)}</span>
+                          <span><bdi>{formatDate(item.createdAt)}</bdi></span>
                         </div>
                       </button>
                     ))}

@@ -473,7 +473,7 @@ export function CabBuildAuditPlanPage() {
                 <span>·</span>
                 <span>{auditStageLabel(t, auditStage)}</span>
                 <span>·</span>
-                <span dir="ltr">{formatShortRange(proposedStartDate, proposedEndDate, auditDateLocale(i18n.language))}</span>
+                <span><bdi>{formatShortRange(proposedStartDate, proposedEndDate, auditDateLocale(i18n.language))}</bdi></span>
                 <span>·</span>
                 <span>{plan.applicationNumber}</span>
               </div>
@@ -770,7 +770,7 @@ export function CabBuildAuditPlanPage() {
                     {agenda.map((item, idx) => (
                       <tr key={item.id} className={cn('transition-colors hover:bg-[#e8edfc]/40', idx % 2 === 1 ? 'bg-[#f9fafc]' : 'bg-white')}>
                         <td className="px-3.5 py-3 text-[13px] text-neutral-400">{idx + 1}</td>
-                        <td className="px-3.5 py-3 text-[14px] font-medium text-neutral-800" dir="ltr">{formatIcascoDate(item.date, auditDateLocale(i18n.language))}</td>
+                        <td className="px-3.5 py-3 text-[14px] font-medium text-neutral-800"><bdi>{formatIcascoDate(item.date, auditDateLocale(i18n.language))}</bdi></td>
                         <td className="px-3.5 py-3 text-[13px] text-neutral-600">{item.startTime} – {item.endTime}</td>
                         <td className="px-3.5 py-3 text-[14px] font-medium text-neutral-900">{item.activity}</td>
                         <td className="px-3.5 py-3 text-[13px] text-neutral-700">{item.auditors.join(', ')}</td>

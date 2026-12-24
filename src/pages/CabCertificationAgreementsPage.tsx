@@ -339,7 +339,9 @@ export function CabCertificationAgreementsPage() {
                         <div className="truncate font-medium text-[15px] text-neutral-900">
                           {isAr ? item.values.clientLegalNameAr : item.values.clientLegalNameEn}
                         </div>
-                        <div className="mt-0.5 text-[12px] text-neutral-500" dir="ltr">{item.values.offerRef} · {isAr ? item.values.clientCityAr : item.values.clientCityEn}</div>
+                        <div className="mt-0.5 text-[12px] text-neutral-500">
+                          <bdi dir="ltr">{item.values.offerRef}</bdi> · {isAr ? item.values.clientCityAr : item.values.clientCityEn}
+                        </div>
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-wrap gap-1.5">
@@ -354,7 +356,7 @@ export function CabCertificationAgreementsPage() {
                         <AgreementStatusBadge status={item.status} label={getStatusLabel(item.status)} />
                       </td>
                       <td className="px-4 py-4 text-[13px] font-medium text-neutral-700 whitespace-nowrap">{getNextStepLabel(item.status)}</td>
-                      <td className="px-4 py-4 text-start text-[13px] text-neutral-600 whitespace-nowrap" dir="ltr">{item.lastChange}</td>
+                      <td className="px-4 py-4 text-start text-[13px] text-neutral-600 whitespace-nowrap"><bdi>{item.lastChange}</bdi></td>
                       <td className="px-5 py-4 text-center whitespace-nowrap">
                         <button
                           type="button"

@@ -555,9 +555,14 @@ export function CabPersonnelRegisterPage() {
                                     >
                                       {displayName}
                                     </button>
-                                    <div className="text-[12px] text-neutral-500" dir="ltr">
-                                      {entry.employeeCode}
-                                      {entry.email ? ` | ${entry.email}` : ''}
+                                    <div className="text-[12px] text-neutral-500">
+                                      <bdi dir="ltr">{entry.employeeCode}</bdi>
+                                      {entry.email ? (
+                                        <>
+                                          {' | '}
+                                          <bdi dir="ltr">{entry.email}</bdi>
+                                        </>
+                                      ) : null}
                                     </div>
                                   </div>
                                 </div>
@@ -915,13 +920,13 @@ export function CabPersonnelRegisterPage() {
                         </td>
 
                         {/* Start Date Column */}
-                        <td className="px-4 py-4 text-center text-[14px] text-neutral-700 whitespace-nowrap" dir="ltr">
-                          {formatDate(p.employmentStartDate)}
+                        <td className="px-4 py-4 text-center text-[14px] text-neutral-700 whitespace-nowrap">
+                          <bdi>{formatDate(p.employmentStartDate)}</bdi>
                         </td>
 
                         {/* Expiry Column */}
-                        <td className="px-4 py-4 text-center text-[14px] text-neutral-700 whitespace-nowrap" dir="ltr">
-                          {formatDate(p.expiryDate)}
+                        <td className="px-4 py-4 text-center text-[14px] text-neutral-700 whitespace-nowrap">
+                          <bdi>{formatDate(p.expiryDate)}</bdi>
                         </td>
 
                         {/* Status Column */}
@@ -1012,8 +1017,8 @@ export function CabPersonnelRegisterPage() {
                           >
                             {p.name}
                           </button>
-                          <p className="text-[12px] text-neutral-500" dir="ltr">
-                            {p.code}
+                          <p className="text-[12px] text-neutral-500">
+                            <bdi dir="ltr">{p.code}</bdi>
                           </p>
                         </div>
                       </div>
@@ -1068,16 +1073,16 @@ export function CabPersonnelRegisterPage() {
                         <span className="block text-[11px] font-medium text-neutral-400">
                           {t('cab.competence.columns.startDate', 'Start date')}
                         </span>
-                        <span className="font-medium text-neutral-800 whitespace-nowrap" dir="ltr">
-                          {formatDate(p.employmentStartDate)}
+                        <span className="font-medium text-neutral-800 whitespace-nowrap">
+                          <bdi>{formatDate(p.employmentStartDate)}</bdi>
                         </span>
                       </div>
                       <div>
                         <span className="block text-[11px] font-medium text-neutral-400">
                           {t('cab.competence.columns.expiry', 'Expiry (optional)')}
                         </span>
-                        <span className="font-medium text-neutral-800 whitespace-nowrap" dir="ltr">
-                          {formatDate(p.expiryDate)}
+                        <span className="font-medium text-neutral-800 whitespace-nowrap">
+                          <bdi>{formatDate(p.expiryDate)}</bdi>
                         </span>
                       </div>
                     </div>

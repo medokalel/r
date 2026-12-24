@@ -510,9 +510,14 @@ export function CabImpartialityRegisterPage() {
                                 >
                                   {row.name}
                                 </button>
-                                <div className="text-[12px] text-neutral-500" dir="ltr">
-                                  {row.code}
-                                  {row.email ? ` | ${row.email}` : ''}
+                                <div className="text-[12px] text-neutral-500">
+                                  <bdi dir="ltr">{row.code}</bdi>
+                                  {row.email ? (
+                                    <>
+                                      {' | '}
+                                      <bdi dir="ltr">{row.email}</bdi>
+                                    </>
+                                  ) : null}
                                 </div>
                                 {row.role && (
                                   <div className="text-[12px] text-neutral-400">

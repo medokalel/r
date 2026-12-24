@@ -7610,7 +7610,7 @@
         "search": "بحث",
         "searchPlaceholder": "ابحث باسم العميل أو الكود...",
         "addedPeriod": "فترة الإضافة",
-        "addedPeriodPlaceholder": "كل الفترات",
+        "addedPeriodPlaceholder": "من - إلى",
         "country": "الدولة",
         "allCountries": "كل الدول",
         "filters": "الفلاتر",

@@ -36,13 +36,16 @@ function isBetween(date: Date, from: Date, to: Date) {
  * every other date field in the app.
  */
 export function DateRangePicker({ value, onChange, placeholder, className, disabled }: DateRangePickerProps) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isRTL = i18n.dir() === 'rtl'
-  const displayPlaceholder = placeholder ?? (isRTL ? 'يوم/شهر/سنة - يوم/شهر/سنة' : 'DD/MM/YYYY - DD/MM/YYYY')
+  const displayPlaceholder =
+    placeholder ?? (isRTL ? 'من تاريخ - إلى تاريخ' : 'From date - To date')
 
   const today = new Date()
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
+  const [activePart, setActivePart] = useState<'from' | 'to'>('from')
+  const [hoverDate, setHoverDate] = useState<Date | null>(null)
   const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null)
   const [viewYear, setViewYear] = useState((value.from ?? today).getFullYear())
   const [viewMonth, setViewMonth] = useState((value.from ?? today).getMonth())
@@ -87,29 +90,37 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
   function handleDayClick(date: Date) {
     const { from, to } = value
 
-    // Start a new range whenever there's no in-progress selection, or the
-    // previous range was already complete.
-    if (!from || (from && to)) {
-      onChange({ from: date, to: null })
+    if (activePart === 'from' || !from) {
+      if (to && activePart === 'from' && date.getTime() <= to.getTime()) {
+        onChange({ from: date, to })
+      } else {
+        onChange({ from: date, to: null })
+      }
+      setActivePart('to')
+      setHoverDate(null)
       return
     }
 
-    // Completing the range — normalize so `from` is always the earlier date.
+    // Selecting `to` — normalize so `from` is always the earlier date.
     if (date.getTime() < from.getTime()) {
       onChange({ from: date, to: from })
     } else {
       onChange({ from, to: date })
     }
+    setHoverDate(null)
+    setActivePart('from')
     setOpen(false)
   }
 
-  const POPOVER_HEIGHT = 420
+  const POPOVER_HEIGHT = 480
 
   function handleOpen() {
     if (disabled) return
     const base = value.from ?? today
     setViewYear(base.getFullYear())
     setViewMonth(base.getMonth())
+    setActivePart(value.from && !value.to ? 'to' : 'from')
+    setHoverDate(null)
     const rect = ref.current?.getBoundingClientRect()
     if (rect) {
       const spaceBelow = window.innerHeight - rect.bottom
@@ -119,10 +130,15 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
     setOpen(true)
   }
 
+  const fromLabel = t('common.from', isRTL ? 'من' : 'From')
+  const toLabel = t('common.to', isRTL ? 'إلى' : 'To')
+  const clearLabel = t('common.clear', isRTL ? 'مسح' : 'Clear')
+  const selectDatePlaceholder = isRTL ? 'يوم/شهر/سنة' : 'DD/MM/YYYY'
+
   const displayValue = value.from
     ? value.to
       ? `${formatDisplayDate(value.from)} - ${formatDisplayDate(value.to)}`
-      : formatDisplayDate(value.from)
+      : `${formatDisplayDate(value.from)} - ...`
     : null
 
   return (
@@ -155,22 +171,89 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
               ? { bottom: window.innerHeight - triggerRect.top + 8 }
               : { top: triggerRect.bottom + 8 }),
           }}
-          className="z-50 w-[340px] rounded-[var(--radius-md)] border border-neutral-100 bg-white p-5 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          className="z-50 w-[340px] rounded-[var(--radius-md)] border border-neutral-100 bg-white p-4 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
         >
-          <CalendarGrid
-            viewYear={viewYear}
-            viewMonth={viewMonth}
-            onPrevMonth={prevMonth}
-            onNextMonth={nextMonth}
-            onDayClick={handleDayClick}
-            isDaySelected={(date) =>
-              (!!value.from && isSameDay(date, value.from)) || (!!value.to && isSameDay(date, value.to))
-            }
-            isToday={(date) => isSameDay(date, today)}
-            dayClassName={(date) =>
-              value.from && value.to && isBetween(date, value.from, value.to) ? 'rounded-none bg-primary/10' : undefined
-            }
-          />
+          <div className="mb-3 grid grid-cols-2 gap-2 border-b border-[#ececec] pb-3">
+            <button
+              type="button"
+              onClick={() => {
+                setActivePart('from')
+                if (value.from) {
+                  setViewYear(value.from.getFullYear())
+                  setViewMonth(value.from.getMonth())
+                }
+              }}
+              className={cn(
+                'flex flex-col items-start rounded-[8px] border px-2.5 py-1.5 text-start transition-colors',
+                activePart === 'from'
+                  ? 'border-primary bg-[#f3f6fd] ring-2 ring-primary/15'
+                  : 'border-[#e2e2e2] bg-white hover:border-neutral-300',
+              )}
+            >
+              <span className="text-[11px] font-semibold text-neutral-500">{fromLabel}</span>
+              <span className={cn('mt-0.5 text-[12px] font-semibold', value.from ? 'text-neutral-900' : 'text-neutral-400')}>
+                {value.from ? formatDisplayDate(value.from) : selectDatePlaceholder}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActivePart(value.from ? 'to' : 'from')
+                if (value.to) {
+                  setViewYear(value.to.getFullYear())
+                  setViewMonth(value.to.getMonth())
+                }
+              }}
+              className={cn(
+                'flex flex-col items-start rounded-[8px] border px-2.5 py-1.5 text-start transition-colors',
+                activePart === 'to'
+                  ? 'border-primary bg-[#f3f6fd] ring-2 ring-primary/15'
+                  : 'border-[#e2e2e2] bg-white hover:border-neutral-300',
+              )}
+            >
+              <span className="text-[11px] font-semibold text-neutral-500">{toLabel}</span>
+              <span className={cn('mt-0.5 text-[12px] font-semibold', value.to ? 'text-neutral-900' : 'text-neutral-400')}>
+                {value.to ? formatDisplayDate(value.to) : selectDatePlaceholder}
+              </span>
+            </button>
+          </div>
+
+          <div onMouseLeave={() => setHoverDate(null)}>
+            <CalendarGrid
+              viewYear={viewYear}
+              viewMonth={viewMonth}
+              onPrevMonth={prevMonth}
+              onNextMonth={nextMonth}
+              onDayClick={handleDayClick}
+              isDaySelected={(date) =>
+                (!!value.from && isSameDay(date, value.from)) || (!!value.to && isSameDay(date, value.to))
+              }
+              isToday={(date) => isSameDay(date, today)}
+              dayClassName={(date) => {
+                const rangeEnd = value.to ?? (activePart === 'to' ? hoverDate : null)
+                return value.from && rangeEnd && isBetween(date, value.from, rangeEnd)
+                  ? 'rounded-none bg-primary/10'
+                  : undefined
+              }}
+            />
+          </div>
+
+          {(value.from || value.to) && (
+            <div className="mt-3 flex items-center justify-end border-t border-[#ececec] pt-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange({ from: null, to: null })
+                  setActivePart('from')
+                  setHoverDate(null)
+                }}
+                className="text-[12px] font-semibold text-primary hover:underline"
+              >
+                {clearLabel}
+              </button>
+            </div>
+          )}
         </div>,
         document.body
       )}

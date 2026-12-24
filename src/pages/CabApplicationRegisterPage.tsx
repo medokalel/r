@@ -597,12 +597,12 @@ export function CabApplicationRegisterPage() {
                       >
                         {app.applicationCode}
                       </td>
-                      <td className="px-4 py-4 text-start">
+                      <td className="px-4 py-4">
                         <p className="font-medium text-[15px] text-neutral-900">
                           {app.clientName}
                         </p>
-                        <p className="text-[12px] text-neutral-500" dir="ltr">
-                          {app.clientCode}
+                        <p className="text-[12px] text-neutral-500">
+                          <bdi dir="ltr">{app.clientCode}</bdi>
                         </p>
                       </td>
                       <td className="px-4 py-4 text-[15px] text-neutral-700">
@@ -641,9 +641,8 @@ export function CabApplicationRegisterPage() {
                       </td>
                       <td
                         className="px-4 py-4 text-[15px] text-neutral-700"
-                        dir="ltr"
                       >
-                        {formatDate(app.updatedAt)}
+                        <bdi>{formatDate(app.updatedAt)}</bdi>
                       </td>
                       <td className="px-4 py-4">
                         <CabTourStep
@@ -826,8 +825,8 @@ export function CabApplicationRegisterPage() {
                         )}
                       </span>
                     </div>
-                    <p className="text-[13px] text-neutral-500" dir="ltr">
-                      {app.clientCode}
+                    <p className="text-[13px] text-neutral-500">
+                      <bdi dir="ltr">{app.clientCode}</bdi>
                     </p>
                     <p className="mt-2 text-[14px] font-medium text-neutral-900">
                       {app.clientName}
@@ -835,8 +834,8 @@ export function CabApplicationRegisterPage() {
                     <p className="text-[13px] text-neutral-500">
                       {app.standards.join(", ")}
                     </p>
-                    <p className="mt-2 text-[13px] text-neutral-500" dir="ltr">
-                      {formatDate(app.updatedAt)}
+                    <p className="mt-2 text-[13px] text-neutral-500">
+                      <bdi>{formatDate(app.updatedAt)}</bdi>
                     </p>
                   </button>
                 </div>

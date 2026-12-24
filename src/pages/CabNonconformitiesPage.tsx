@@ -342,7 +342,7 @@ export function CabNonconformitiesPage() {
                             to={cabNonconformityPath(item.id)}
                             className="rounded-[10px] border border-[#ececec] bg-white p-3 transition-colors hover:border-primary"
                           >
-                            <p className="text-[14px] font-semibold text-primary" dir="ltr">{item.ncId}</p>
+                            <p className="text-[14px] font-semibold text-primary"><bdi dir="ltr">{item.ncId}</bdi></p>
                             <p className="mt-0.5 truncate text-[13px] text-neutral-800">{item.clientName || '—'}</p>
                             <p className="mt-0.5 text-[12px] text-neutral-500">
                               {w(`class.${item.classification}`, item.classificationLabel)}
@@ -405,7 +405,7 @@ export function CabNonconformitiesPage() {
                           </td>
                           <td className="px-4 py-4">
                             <div className="text-[15px] font-medium text-neutral-900">{row.clientName}</div>
-                            <div className="text-[12px] text-neutral-500" dir="ltr">{row.clientId || row.auditId}</div>
+                            <div className="text-[12px] text-neutral-500"><bdi dir="ltr">{row.clientId || row.auditId}</bdi></div>
                           </td>
                           <td className="px-4 py-4 text-[15px] text-neutral-700">{row.classificationLabel}</td>
                           <td

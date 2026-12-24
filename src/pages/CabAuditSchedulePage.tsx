@@ -734,7 +734,7 @@ export function CabAuditSchedulePage() {
                               ))}
                             </div>
                             <div className="mt-3 flex w-full items-center justify-between border-t border-[#ececec] pt-2 text-[11px] text-neutral-500">
-                              <span dir="ltr">{formatIcascoDate(plan.proposedStartDate, auditDateLocale(i18n.language))}</span>
+                              <span><bdi>{formatIcascoDate(plan.proposedStartDate, auditDateLocale(i18n.language))}</bdi></span>
                               <span className="font-medium text-neutral-700">{plan.leadAuditor}</span>
                             </div>
                           </button>

@@ -7443,7 +7443,7 @@
         "search": "Search",
         "searchPlaceholder": "Search by client name or code...",
         "addedPeriod": "Added period",
-        "addedPeriodPlaceholder": "All periods",
+        "addedPeriodPlaceholder": "From - To",
         "country": "Country",
         "city": "City",
         "allCountries": "All countries",

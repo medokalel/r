@@ -409,14 +409,14 @@ export function ClientRegisterPage() {
                       </td>
                       <td className="px-4 py-4 font-medium text-[15px] text-neutral-900">{client.name}</td>
                       <td className="px-4 py-4 text-[14px] text-neutral-700">{client.city || '—'}</td>
-                      <td className="px-4 py-4 text-start">
+                      <td className="px-4 py-4">
                         {client.contactName && <p className="text-[14px] font-medium text-neutral-900">{client.contactName}</p>}
-                        <p className="text-[13px] text-neutral-500" dir="ltr">
-                          {client.contactEmail || '—'}
+                        <p className="text-[13px] text-neutral-500">
+                          <bdi dir="ltr">{client.contactEmail || '—'}</bdi>
                         </p>
                       </td>
-                      <td className="px-4 py-4 text-[14px] text-neutral-700" dir="ltr">
-                        {formatDate(client.updatedAt)}
+                      <td className="px-4 py-4 text-[14px] text-neutral-700">
+                        <bdi>{formatDate(client.updatedAt)}</bdi>
                       </td>
                       <td className="px-4 py-4">
                         <CabTourStep steps={tourSteps} stepId={index === 0 ? 'audit-clients-actions' : undefined}>
@@ -488,8 +488,8 @@ export function ClientRegisterPage() {
                           aria-label={client.name}
                         />
                       </div>
-                      <p className="font-semibold text-[14px] text-primary" dir="ltr">
-                        {client.code}
+                      <p className="font-semibold text-[14px] text-primary">
+                        <bdi dir="ltr">{client.code}</bdi>
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-[13px] text-neutral-600">
@@ -498,11 +498,11 @@ export function ClientRegisterPage() {
                   </div>
                   <p className="mt-2 text-[14px] font-medium text-neutral-900">{client.name}</p>
                   {client.contactName && <p className="text-[13px] text-neutral-500">{client.contactName}</p>}
-                  <p className="text-[13px] text-neutral-500" dir="ltr">
-                    {client.contactEmail}
+                  <p className="text-[13px] text-neutral-500">
+                    <bdi dir="ltr">{client.contactEmail}</bdi>
                   </p>
-                  <p className="mt-2 text-[13px] text-neutral-500" dir="ltr">
-                    {formatDate(client.updatedAt)}
+                  <p className="mt-2 text-[13px] text-neutral-500">
+                    <bdi>{formatDate(client.updatedAt)}</bdi>
                   </p>
                 </div>
               ))
