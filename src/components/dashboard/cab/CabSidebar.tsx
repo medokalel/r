@@ -171,6 +171,11 @@ const navGroups: CabNavGroup[] = [
         labelKey: 'cab.sidebar.reportsAnalytics',
         href: ROUTES.cabDashboard,
       },
+      {
+        icon: WalletIcon,
+        labelKey: 'cab.sidebar.subscription',
+        href: ROUTES.cabSubscription,
+      },
     ],
   },
   {

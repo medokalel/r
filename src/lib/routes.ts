@@ -46,6 +46,7 @@ export const ROUTES = {
   cabOffers: "/cab/offers",
   cabOfferNew: "/cab/offers/new",
   cabInvoices: "/cab/invoices",
+  cabSubscription: "/cab/subscription",
   cabInvoiceDetails: "/cab/invoices/:invoiceId",
   cabAuditPlanning: "/cab/audit-planning",
   cabAuditSchedule: "/cab/audit-planning/schedule",

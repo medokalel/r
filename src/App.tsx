@@ -28,6 +28,7 @@ import {
   CabSettingsPage,
   CabTravelPolicyPage,
   CabSsoSettingsPage,
+  CabSubscriptionPage,
   CabAuditChecklistsPage,
   CabDataMigrationPage,
   AbDashboardPage,
@@ -220,6 +221,16 @@ export default function App() {
                   <RequireAuth>
                     <RequireCabOnboarded>
                       <CabTravelPolicyPage />
+                    </RequireCabOnboarded>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.cabSubscription}
+                element={
+                  <RequireAuth>
+                    <RequireCabOnboarded>
+                      <CabSubscriptionPage />
                     </RequireCabOnboarded>
                   </RequireAuth>
                 }

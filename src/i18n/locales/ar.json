@@ -3480,7 +3480,8 @@
       "help": "المساعدة",
       "salesHub": "مركز المبيعات",
       "agreementTerms": "شروط الاتفاقية",
-      "certificationAgreements": "اتفاقيات منح الشهادة"
+      "certificationAgreements": "اتفاقيات منح الشهادة",
+      "subscription": "الاشتراك"
     },
     "teamAvailability": {
       "title": "توفر الفريق",
@@ -12589,5 +12590,130 @@
     "auditReporting": "تقرير التدقيق",
     "certificationDecision": "القرار",
     "surveillanceProgramme": "المتابعة"
+  },
+  "cabSubscription": {
+    "breadcrumbRoot": "مركز الطلبات",
+    "helpful": { "question": "هل كانت هذه الصفحة مفيدة؟" },
+    "title": "اشتراكي",
+    "subtitle": "خطة iCASCO بتاعتك، واشتملت على إيه، وقد إيه بتستخدم منها، وفواتيرك.",
+    "changePlan": "تغيير الخطة",
+    "currentPlan": "الخطة الحالية",
+    "renewsOn": "يتجدد في",
+    "inDays": "بعد {{count}} يوم",
+    "support": "الدعم",
+    "hoursPerMonth": "{{count}} ساعة / شهر",
+    "unlimited": "غير محدود",
+    "cycle": {
+      "monthly": "شهري",
+      "yearly": "سنوي",
+      "year": "سنة"
+    },
+    "status": {
+      "active": "نشط"
+    },
+    "usage": {
+      "title": "الاستخدام",
+      "namedUsers": "المستخدمون",
+      "activeCertificates": "الشهادات النشطة",
+      "userWarning": "قربت من حد المستخدمين.",
+      "certificateWarning": "استهلكت 80% أو أكثر من حد الشهادات النشطة. فوق الحد لازم ترقية عشان تصدر شهادات جديدة."
+    },
+    "planDetails": {
+      "title": "تفاصيل الخطة",
+      "plan": "الخطة",
+      "billingCycle": "دورة الفوترة",
+      "includedUsers": "المستخدمون المشمولون",
+      "certificateCap": "حد الشهادات النشطة",
+      "price": "السعر",
+      "modules": "الوحدات",
+      "included": "مشمول ({{count}})",
+      "alwaysIncluded": "ملف جهة الاعتماد، عملاء التدقيق، الطلبات، الحساب والإشعارات جزء من كل خطة.",
+      "notIncluded": "غير مشمول ({{count}})",
+      "seePlans": "شاهد الخطط"
+    },
+    "plans": {
+      "title": "الخطط",
+      "subtitle": "قارن الخطط جنب بعض وبدّل في خطوة واحدة. الخطط الأعلى تبدأ فورًا، والأقل تبدأ في تاريخ التجديد.",
+      "yearlyNote": "ادفع سنوي واحصل على شهرين مجانًا",
+      "equalsPerMonth": "يعادل {{amount}} / شهر",
+      "namedUsers": "المستخدمون",
+      "activeCertificates": "الشهادات النشطة",
+      "iafCalls": "استدعاءات IAF API / شهر",
+      "current": "خطتك الحالية",
+      "yourPlan": "خطتك · {{cycle}}",
+      "customizeFrom": "خصّص من {{plan}}",
+      "contact": "محتاج مستخدمين زيادة أو خطة مخصصة؟",
+      "contactLink": "تواصل مع iCASCO",
+      "switchTo": {
+        "basic": "التبديل إلى Basic",
+        "professional": "التبديل إلى Professional",
+        "enterprise": "الترقية إلى Enterprise"
+      }
+    },
+    "build": {
+      "title": "ابنِ خطتك",
+      "subtitle": "ابدأ من أي خطة، خلّي الوحدات اللي تحتاجها بس، ضيف مستخدمين، وشوف السعر بعملتك.",
+      "step1": "1. ابدأ من",
+      "includes": "تشمل {{users}} مستخدم و{{certs}} شهادة نشطة و{{calls}} استدعاء IAF API شهريًا و{{hours}} ساعة دعم شهريًا.",
+      "step2": "2. اختر الوحدات",
+      "step2Hint": "علّم على اللي تحتاجه وشيل اللي مش بتستخدمه. السعر بيتحدث أول بأول.",
+      "billingCycle": "دورة الفوترة",
+      "selectAll": "تحديد الكل ({{selected}}/{{total}})",
+      "selectAllLabel": "تحديد الكل",
+      "selectAllAction": "تحديد الكل",
+      "clearAll": "إلغاء التحديد",
+      "partOf": "جزء من {{plan}}",
+      "includedEverywhere": "مشمول في كل الخطط",
+      "step3": "3. المستخدمون",
+      "usersHint": "{{included}} مستخدم مشمولين. كل مستخدم زيادة بـ {{price}} شهريًا. عندك {{active}} مستخدم نشط حاليًا.",
+      "usersTotal": "{{count}} مستخدم إجمالًا",
+      "yourPrice": "سعرك",
+      "showPricesIn": "اعرض الأسعار بـ",
+      "base": "الأساسية",
+      "extraUsers": "{{count}} مستخدم زيادة",
+      "perMonth": "شهريًا",
+      "perYear": "تدفع سنويًا",
+      "vatLine": "{{subtotal}} + {{vat}} ضريبة قيمة مضافة ({{rate}}%)",
+      "invoicedUsd": "الفاتورة بالدولار: {{amount}}. الأسعار استرشادية، محدّثة {{date}}.",
+      "coupon": "كود الخصم",
+      "couponPlaceholder": "أدخل الكود",
+      "apply": "تطبيق",
+      "noChanges": "لا تغييرات بعد"
+    },
+    "invoices": {
+      "title": "فواتير iCASCO",
+      "number": "الفاتورة",
+      "period": "الفترة",
+      "due": "الاستحقاق",
+      "dueShort": "الاستحقاق: {{date}}",
+      "amount": "المبلغ",
+      "status": "الحالة",
+      "statusValues": {
+        "paid": "مدفوعة",
+        "due": "مستحقة",
+        "overdue": "متأخرة"
+      },
+      "note": "ادفع بتحويل بنكي مع ذكر رقم الفاتورة. المبالغ بالدولار، والمقابل بالريال وضريبة 15% موضحين على كل فاتورة."
+    },
+    "modules": {
+      "quotations": "عروض الأسعار",
+      "offers": "العروض",
+      "invoices": "الفواتير",
+      "auditPlanning": "تخطيط التدقيق",
+      "auditReporting": "تقارير التدقيق",
+      "nonconformities": "عدم المطابقة",
+      "certificationDecisions": "قرارات الاعتماد",
+      "certificates": "الشهادات",
+      "certificationCycles": "دورات الاعتماد",
+      "competence": "الكفاءة والموظفون",
+      "contacts": "جهات الاتصال",
+      "clientPortal": "بوابة العميل",
+      "digitalWallet": "المحفظة الرقمية",
+      "reportsAnalytics": "التقارير والتحليلات",
+      "excelImport": "استيراد Excel",
+      "sso": "الدخول الموحّد (SSO)",
+      "aiAssistant": "المساعد الذكي",
+      "iafCertSearchApi": "IAF CertSearch API"
+    }
   }
 }

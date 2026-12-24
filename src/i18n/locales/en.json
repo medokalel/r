@@ -3455,7 +3455,8 @@
       "help": "Help",
       "salesHub": "Sales Hub",
       "agreementTerms": "Agreement terms",
-      "certificationAgreements": "Certification agreements"
+      "certificationAgreements": "Certification agreements",
+      "subscription": "Subscription"
     },
     "teamAvailability": {
       "title": "Team availability",
@@ -12388,5 +12389,130 @@
     "auditReporting": "Audit report",
     "certificationDecision": "Decision",
     "surveillanceProgramme": "Surveillance"
+  },
+  "cabSubscription": {
+    "breadcrumbRoot": "Application hub",
+    "helpful": { "question": "Was this page helpful?" },
+    "title": "My subscription",
+    "subtitle": "Your iCASCO plan, what it includes, how much of it you use and your invoices.",
+    "changePlan": "Change plan",
+    "currentPlan": "Current plan",
+    "renewsOn": "Renews on",
+    "inDays": "in {{count}} days",
+    "support": "Support",
+    "hoursPerMonth": "{{count}} hours / month",
+    "unlimited": "Unlimited",
+    "cycle": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "year": "year"
+    },
+    "status": {
+      "active": "Active"
+    },
+    "usage": {
+      "title": "Usage",
+      "namedUsers": "Named users",
+      "activeCertificates": "Active certificates",
+      "userWarning": "You are close to your user limit.",
+      "certificateWarning": "You have used 80 % or more of your active certificate cap. Above the cap an upgrade is required to issue new certificates."
+    },
+    "planDetails": {
+      "title": "Plan details",
+      "plan": "Plan",
+      "billingCycle": "Billing cycle",
+      "includedUsers": "Included users",
+      "certificateCap": "Active certificate cap",
+      "price": "Price",
+      "modules": "Modules",
+      "included": "Included ({{count}})",
+      "alwaysIncluded": "CAB profile, audit clients, applications, account and notifications are part of every plan.",
+      "notIncluded": "Not included ({{count}})",
+      "seePlans": "See plans"
+    },
+    "plans": {
+      "title": "Plans",
+      "subtitle": "Compare the plans side by side and switch in one step. Higher plans start now; lower plans start on your renewal date.",
+      "yearlyNote": "Pay yearly and get up to 2 months free",
+      "equalsPerMonth": "Equals {{amount}} / month",
+      "namedUsers": "Named users",
+      "activeCertificates": "Active certificates",
+      "iafCalls": "IAF API calls / month",
+      "current": "Your current plan",
+      "yourPlan": "Your plan · {{cycle}}",
+      "customizeFrom": "Customize from {{plan}}",
+      "contact": "Need extra users or a custom plan?",
+      "contactLink": "Contact iCASCO",
+      "switchTo": {
+        "basic": "Switch to Basic",
+        "professional": "Switch to Professional",
+        "enterprise": "Upgrade to Enterprise"
+      }
+    },
+    "build": {
+      "title": "Build your plan",
+      "subtitle": "Start from any plan, keep only the modules you need, add users, and see the price in your currency.",
+      "step1": "1. Start from",
+      "includes": "Includes {{users}} users, {{certs}} active certificates, {{calls}} IAF API calls a month and {{hours}} support hours a month.",
+      "step2": "2. Choose your modules",
+      "step2Hint": "Tick what you need and untick what you do not use. The price updates as you go.",
+      "billingCycle": "Billing cycle",
+      "selectAll": "Select all ({{selected}}/{{total}})",
+      "selectAllLabel": "Select all",
+      "selectAllAction": "Select all",
+      "clearAll": "Clear all",
+      "partOf": "Part of {{plan}}",
+      "includedEverywhere": "Included in every plan",
+      "step3": "3. Users",
+      "usersHint": "{{included}} users are included. Each extra user costs {{price}} a month. You have {{active}} active users today.",
+      "usersTotal": "{{count}} users in total",
+      "yourPrice": "Your price",
+      "showPricesIn": "Show prices in",
+      "base": "base",
+      "extraUsers": "{{count}} extra users",
+      "perMonth": "Per month",
+      "perYear": "You pay per year",
+      "vatLine": "{{subtotal}} + {{vat}} VAT ({{rate}}%)",
+      "invoicedUsd": "Invoiced in USD: {{amount}}. Rates are indicative, updated {{date}}.",
+      "coupon": "Coupon code",
+      "couponPlaceholder": "Enter code",
+      "apply": "Apply",
+      "noChanges": "No changes yet"
+    },
+    "invoices": {
+      "title": "iCASCO invoices",
+      "number": "Invoice",
+      "period": "Period",
+      "due": "Due",
+      "dueShort": "Due: {{date}}",
+      "amount": "Amount",
+      "status": "Status",
+      "statusValues": {
+        "paid": "Paid",
+        "due": "Due",
+        "overdue": "Overdue"
+      },
+      "note": "Pay by bank transfer quoting the invoice number. Amounts are in USD; the SAR equivalent and 15 % VAT are shown on each invoice."
+    },
+    "modules": {
+      "quotations": "Quotations",
+      "offers": "Offers",
+      "invoices": "Invoices",
+      "auditPlanning": "Audit planning",
+      "auditReporting": "Audit reporting",
+      "nonconformities": "Nonconformities",
+      "certificationDecisions": "Certification decisions",
+      "certificates": "Certificates",
+      "certificationCycles": "Certification cycles",
+      "competence": "Competence & personnel",
+      "contacts": "Contacts",
+      "clientPortal": "Client portal",
+      "digitalWallet": "Digital wallet",
+      "reportsAnalytics": "Reports & analytics",
+      "excelImport": "Excel import",
+      "sso": "Single sign-on (SSO)",
+      "aiAssistant": "AI assistant",
+      "iafCertSearchApi": "IAF CertSearch API"
+    }
   }
 }

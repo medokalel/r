@@ -26,6 +26,7 @@ export const CabCompanyProfilePage = lazyNamed(() => import('@/pages/CabCompanyP
 export const CabSettingsPage = lazyNamed(() => import('@/pages/CabSettingsPage'), 'CabSettingsPage')
 export const CabTravelPolicyPage = lazyNamed(() => import('@/pages/CabTravelPolicyPage'), 'CabTravelPolicyPage')
 export const CabSsoSettingsPage = lazyNamed(() => import('@/pages/CabSsoSettingsPage'), 'CabSsoSettingsPage')
+export const CabSubscriptionPage = lazyNamed(() => import('@/pages/CabSubscriptionPage'), 'CabSubscriptionPage')
 export const CabAuditChecklistsPage = lazyNamed(() => import('@/pages/CabAuditChecklistsPage'), 'CabAuditChecklistsPage')
 export const CabDataMigrationPage = lazyNamed(() => import('@/pages/CabDataMigrationPage'), 'CabDataMigrationPage')
 export const AbDashboardPage = lazyNamed(() => import('@/pages/AbDashboardPage'), 'AbDashboardPage')
