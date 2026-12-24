@@ -4,6 +4,7 @@ import {
   listCabEmployees,
   type CabEmployee,
 } from '@/lib/api/cabEmployeesApi'
+import { getAuthSession } from '@/lib/authStorage'
 import { getCountryOptions } from '@/lib/countries'
 import type { RelationshipType, UnavailabilityReason } from './catalog'
 import { getRegister, setRegister, type PersonnelRegister } from './personnelRegister'
@@ -127,15 +128,29 @@ async function fetchRegister(): Promise<PersonnelRegister> {
 }
 
 let loadedAt = 0
+let loadedForSessionKey = ''
 let inFlight: Promise<PersonnelRegister> | null = null
 
-/** The register, loaded once a minute at most. Pass `force` after changing people or records. */
+function currentSessionKey(): string {
+  try {
+    const s = getAuthSession()
+    return `${s?.user?.id ?? ''}|${s?.cab?.id ?? ''}`
+  } catch {
+    return ''
+  }
+}
+
+/** The register, loaded once a minute at most per signed-in CAB session. Pass `force` after changing people or records. */
 export function loadPersonnelRegister(force = false): Promise<PersonnelRegister> {
-  if (!force && loadedAt && Date.now() - loadedAt < TTL_MS) return Promise.resolve(getRegister())
+  const sessionKey = currentSessionKey()
+  if (!force && loadedAt && loadedForSessionKey === sessionKey && Date.now() - loadedAt < TTL_MS) {
+    return Promise.resolve(getRegister())
+  }
   inFlight ??= fetchRegister()
     .then((next) => {
       setRegister(next)
       loadedAt = Date.now()
+      loadedForSessionKey = sessionKey
       return next
     })
     .finally(() => {

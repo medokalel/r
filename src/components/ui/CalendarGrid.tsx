@@ -29,6 +29,8 @@ interface CalendarGridProps {
   isDaySelected?: (date: Date) => boolean
   /** Whether a given day (in the current month) is "today". */
   isToday?: (date: Date) => boolean
+  /** Whether a given day is disabled and cannot be picked. */
+  isDayDisabled?: (date: Date) => boolean
   /** Extra content rendered inside a day button (e.g. an event dot). */
   renderDayIndicator?: (date: Date) => ReactNode
   /** Extra classes appended to a day's button (e.g. range-selection shading). Additive — never overrides the base selected/today styling. */
@@ -53,6 +55,7 @@ export function CalendarGrid({
   onDayClick,
   isDaySelected,
   isToday,
+  isDayDisabled,
   renderDayIndicator,
   dayClassName,
   size = 'md',
@@ -121,22 +124,28 @@ export function CalendarGrid({
           const date = new Date(viewYear, viewMonth, d)
           const selected = isDaySelected?.(date) ?? false
           const today = isToday?.(date) ?? false
+          const dayDisabled = isDayDisabled?.(date) ?? false
 
           return (
             <button
               key={d}
               type="button"
-              onClick={() => onDayClick(date)}
+              disabled={dayDisabled}
+              onClick={() => {
+                if (!dayDisabled) onDayClick(date)
+              }}
               className={cn(
                 'relative mx-auto flex items-center justify-center rounded-full transition-colors',
                 cell,
                 dayClassName?.(date),
                 text,
-                selected
-                  ? 'bg-primary font-semibold text-white'
-                  : today
-                    ? 'border-2 border-primary bg-primary/10 font-semibold text-primary hover:bg-primary/15'
-                    : 'bg-primary/5 text-neutral-800 hover:bg-primary/10'
+                dayDisabled
+                  ? 'cursor-not-allowed bg-transparent text-neutral-300'
+                  : selected
+                    ? 'bg-primary font-semibold text-white'
+                    : today
+                      ? 'border-2 border-primary bg-primary/10 font-semibold text-primary hover:bg-primary/15'
+                      : 'bg-primary/5 text-neutral-800 hover:bg-primary/10'
               )}
             >
               {d}

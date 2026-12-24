@@ -138,9 +138,10 @@ export function CabBuildAuditPlanPage() {
   useEffect(() => {
     async function load() {
       setIsLoading(true)
-      const data = await fetchAuditPlanById(planId || '')
-      if (data) {
-        const planTeam = await fetchPlanTeam(data.id)
+      try {
+        const data = await fetchAuditPlanById(planId || '')
+        if (data) {
+          const planTeam = await fetchPlanTeam(data.id)
         setPlan(data)
         setTeam(planTeam.members)
         setSavedTeam(planTeam.members)
@@ -171,18 +172,22 @@ export function CabBuildAuditPlanPage() {
         setActDate(data.proposedStartDate)
         setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
         // Open the step the plan is actually on, instead of always starting at the team step.
-        if (searchParams.get('tab') !== 'agenda') {
-          const sent = Boolean(data.execution?.preparation?.planSentToClient)
-          const teamDone = Boolean(planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft'))
-          const agendaDone = (data.agendaActivities?.length ?? 0) > 0
-          const siteDone = Boolean(
-            (data.siteAllocation?.siteCode || data.siteCode || '').trim() &&
-              (data.siteAllocation?.siteAddress || data.siteAddress || '').trim(),
-          )
-          setActiveStep(sent ? 4 : !teamDone ? 1 : !agendaDone ? 2 : !siteDone ? 3 : 4)
+          if (searchParams.get('tab') !== 'agenda') {
+            const sent = Boolean(data.execution?.preparation?.planSentToClient)
+            const teamDone = Boolean(planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft'))
+            const agendaDone = (data.agendaActivities?.length ?? 0) > 0
+            const siteDone = Boolean(
+              (data.siteAllocation?.siteCode || data.siteCode || '').trim() &&
+                (data.siteAllocation?.siteAddress || data.siteAddress || '').trim(),
+            )
+            setActiveStep(sent ? 4 : !teamDone ? 1 : !agendaDone ? 2 : !siteDone ? 3 : 4)
+          }
         }
+      } catch (error) {
+        toast.error(planErrorMessage(error, t))
+      } finally {
+        setIsLoading(false)
       }
-      setIsLoading(false)
     }
     load()
   }, [planId])
@@ -584,11 +589,13 @@ export function CabBuildAuditPlanPage() {
             const saved = await persistPlan({
               proposedStartDate: start,
               proposedEndDate: end,
+              teamDeclarations: { availabilityConfirmed: false, noConflictsDeclared },
               events: [...(plan.events ?? []), createPlanEvent('plan.rescheduled', reason)],
             })
             if (!saved) return
             setProposedStartDate(start)
             setProposedEndDate(end)
+            setAvailabilityConfirmed(false)
             setIsChangeModalOpen(false)
             showToast(t('cab.buildAuditPlan.toast.rescheduled', 'Audit plan rescheduled.'))
           }}
@@ -666,9 +673,8 @@ export function CabBuildAuditPlanPage() {
                 const refreshed = await fetchAuditPlanById(plan.id)
                 if (refreshed) {
                   setPlan(refreshed)
-                  // Confirming the team also confirms its availability and impartiality: keep the page in step so the next save does not undo it.
-                  setAvailabilityConfirmed(refreshed.teamDeclarations.availabilityConfirmed)
-                  setNoConflictsDeclared(refreshed.teamDeclarations.noConflictsDeclared)
+                  setAvailabilityConfirmed(Boolean(refreshed.teamDeclarations?.availabilityConfirmed))
+                  setNoConflictsDeclared(Boolean(refreshed.teamDeclarations?.noConflictsDeclared))
                 }
                 setActiveStep(2)
                 showToast(t('cab.auditPlanning.team.panel.confirmed', 'Audit team confirmed. The CAB and the assigned people were notified.'))

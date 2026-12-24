@@ -50,9 +50,10 @@ interface DatePickerProps {
   placeholder?: string
   className?: string
   disabled?: boolean
+  maxDate?: Date
 }
 
-export function DatePicker({ value, onChange, placeholder, className, disabled }: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder, className, disabled, maxDate }: DatePickerProps) {
   const { i18n } = useTranslation()
   const isRTL = i18n.dir() === 'rtl'
   const displayPlaceholder = placeholder ?? (isRTL ? 'يوم/شهر/سنة' : 'DD/MM/YYYY')
@@ -171,6 +172,14 @@ export function DatePicker({ value, onChange, placeholder, className, disabled }
             onDayClick={handleDayClick}
             isDaySelected={(date) => !!selected && isSameDay(date, selected)}
             isToday={(date) => isSameDay(date, today)}
+            isDayDisabled={
+              maxDate
+                ? (date) => {
+                    const end = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate(), 23, 59, 59, 999)
+                    return date.getTime() > end.getTime()
+                  }
+                : undefined
+            }
             renderDayIndicator={(date) =>
               isSameDay(date, today) && !(selected && isSameDay(date, selected)) ? (
                 <span className="absolute bottom-1 size-1 rounded-full bg-primary" />

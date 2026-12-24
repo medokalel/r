@@ -285,9 +285,9 @@ const exceptionsOf = (planId: string): TeamSelectionException[] =>
 const toRefs = (exceptions: TeamSelectionException[]) =>
   exceptions.map(({ id, issueCode, personId, status }) => ({ id, issueCode, personId, status }))
 
-async function loadSelectionData(plan: AuditPlan, overrides: TeamDateOverrides = {}) {
+async function loadSelectionData(plan: AuditPlan, overrides: TeamDateOverrides = {}, forceReload = false) {
   const store = loadStore()
-  await loadPersonnelRegister()
+  await loadPersonnelRegister(forceReload)
   const plans = await fetchAuditPlans()
   const context = buildPlanContext(plan, store.settings, overrides)
   const pool = buildPersonRecords({
@@ -299,11 +299,27 @@ async function loadSelectionData(plan: AuditPlan, overrides: TeamDateOverrides =
   return { store, context, pool }
 }
 
-function resolveMembers(members: TeamMemberRequest[], pool: PersonRecord[]): TeamMemberInput[] {
+function resolveMembers(
+  members: TeamMemberRequest[],
+  pool: PersonRecord[],
+  { allowUnknown = false }: { allowUnknown?: boolean } = {},
+): TeamMemberInput[] {
   return members.map((member) => {
-    const person = member.personId ? (pool.find((candidate) => candidate.id === member.personId) ?? null) : null
-    if (member.personId && !person) throw new TeamSelectionError('Team member not found.', 404)
-    return { personId: member.personId ?? null, name: person?.name ?? member.name ?? '', role: member.role, person }
+    const person = member.personId
+      ? (pool.find((candidate) => candidate.id === member.personId) ??
+          (member.name
+            ? pool.find((candidate) => candidate.name.trim().toLowerCase() === member.name!.trim().toLowerCase()) ?? null
+            : null))
+      : null
+    if (member.personId && !person && !allowUnknown) {
+      throw new TeamSelectionError('Team member not found.', 404)
+    }
+    return {
+      personId: person?.id ?? (allowUnknown ? null : (member.personId ?? null)),
+      name: person?.name ?? member.name ?? '',
+      role: member.role,
+      person,
+    }
   })
 }
 
@@ -356,17 +372,31 @@ export async function validateTeamSelection(
   options: TeamDateOverrides = {},
 ): Promise<TeamValidationResult> {
   const plan = await loadPlan(planIdOrNumber)
-  const { context, pool } = await loadSelectionData(plan, options)
+  let { context, pool } = await loadSelectionData(plan, options)
+  if (members.some((m) => m.personId && !pool.some((p) => p.id === m.personId))) {
+    ;({ context, pool } = await loadSelectionData(plan, options, true))
+  }
   const exceptions = exceptionsOf(plan.id)
-  const validation = validateTeam(context, resolveMembers(members, pool), { exceptions: toRefs(exceptions), pool })
+  const validation = validateTeam(context, resolveMembers(members, pool, { allowUnknown: true }), {
+    exceptions: toRefs(exceptions),
+    pool,
+  })
   return { context: toPublicContext(context), ...validation, exceptions }
 }
 
 async function describePlanTeam(plan: AuditPlan): Promise<PlanTeam> {
-  const { store, context, pool } = await loadSelectionData(plan)
-  const members = planAssignments(plan, store.assignments[plan.id])
+  let { store, context, pool } = await loadSelectionData(plan)
+  let rawMembers = planAssignments(plan, store.assignments[plan.id])
+  if (rawMembers.some((m) => m.personId && !pool.some((p) => p.id === m.personId))) {
+    ;({ store, context, pool } = await loadSelectionData(plan, {}, true))
+    rawMembers = planAssignments(plan, store.assignments[plan.id])
+  }
+  const resolved = resolveMembers(rawMembers, pool, { allowUnknown: true })
+  const members: PlanAssignment[] = resolved
+    .filter((m) => Boolean(m.personId || m.name.trim()))
+    .map((m) => ({ personId: m.personId, name: m.name, role: m.role }))
   const exceptions = exceptionsOf(plan.id)
-  const validation = validateTeam(context, resolveMembers(members, pool), { exceptions: toRefs(exceptions), pool })
+  const validation = validateTeam(context, resolved, { exceptions: toRefs(exceptions), pool })
   const confirmation = store.confirmations[plan.id]
   return {
     auditPlanId: plan.id,
@@ -451,7 +481,15 @@ export async function confirmPlanTeam(
   store.assignments[plan.id] = nextTeam
   store.confirmations[plan.id] = { at: new Date().toISOString(), by: getActingAdmin() }
 
+  const teamChanged =
+    nextTeam.length !== previousTeam.length ||
+    nextTeam.some((member) => {
+      const prev = previousTeam.find((candidate) => keyOf(candidate) === keyOf(member))
+      return !prev || prev.role !== member.role
+    })
   const onSiteNames = nextTeam.filter((member) => member.role !== 'OBSERVER').map((member) => member.name)
+  // #19: Never pre-check availability or impartiality declarations automatically when confirming the team;
+  // they must be explicitly ticked by the user in Review & Send, and reset if team composition changes.
   const updated = await saveAuditPlan({
     id: plan.id,
     planNumber: plan.planNumber,
@@ -459,7 +497,11 @@ export async function confirmPlanTeam(
     auditTeam: onSiteNames,
     teamMembers: nextTeam.map(assignmentToTeamMember),
     teamConfirmed: true,
-    teamDeclarations: { ...plan.teamDeclarations, availabilityConfirmed: true, noConflictsDeclared: true },
+    teamDeclarations: {
+      ...plan.teamDeclarations,
+      availabilityConfirmed: teamChanged ? false : Boolean(plan.teamDeclarations?.availabilityConfirmed),
+      noConflictsDeclared: teamChanged ? false : Boolean(plan.teamDeclarations?.noConflictsDeclared),
+    },
     siteAllocation: plan.siteAllocation ? { ...plan.siteAllocation, onSitePersonnel: onSiteNames } : plan.siteAllocation,
   })
 

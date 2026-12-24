@@ -47,6 +47,11 @@ const statusConfig: Record<
     borderColor: 'border-[#fee685]',
     textColor: 'text-[#a58401]',
   },
+  submitted: {
+    bgColor: 'bg-[#e0e7ff]',
+    borderColor: 'border-[#bedbff]',
+    textColor: 'text-[#1236a3]',
+  },
   underReview: {
     bgColor: 'bg-[#e0e7ff]',
     borderColor: 'border-[#c395ff]',
@@ -107,6 +112,7 @@ function StatusIcon({ status }: { status: RequestStatus }) {
     )
   }
   if (
+    status === 'submitted' ||
     status === 'underReview' ||
     status === 'quotationIssued' ||
     status === 'quotationAccepted' ||

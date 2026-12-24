@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
-import { AddCircleIcon, AppIcon, DownloadTrayIcon, SearchIcon } from '@/components/icons'
+import { AddCircleIcon, AppIcon, ChevronDownIcon, DownloadTrayIcon, ExcelFileIcon, PdfFileIcon, SearchIcon } from '@/components/icons'
 import { fetchAuditPlanById, type AuditPlan } from '@/lib/api/cabAuditPlanningApi'
 import {
   SCHEME_RULES,
-  downloadFile,
   listFindingRecords,
-  toCsv,
   type FindingRecord,
 } from '@/lib/api/cabAuditReportingApi'
+import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import {
   buildEvidenceRows,
   buildReportingRow,
@@ -113,21 +113,39 @@ function CabAuditReportingAuditContent() {
     { id: 'report', label: t('cab.auditReporting.tabs.report') as string },
   ]
 
-  const exportEvidence = () => {
-    const headers = ['Clause', 'Item', 'Result', 'Evidence', 'Documents', 'People', 'Finding']
-    const rows = shownEvidence.map((e) => ({
-      Clause: e.clauseRef, Item: e.title, Result: e.result, Evidence: e.evidenceNotes,
-      Documents: e.documentsSampled, People: e.peopleInterviewed, Finding: e.findingCode,
-    }))
-    downloadFile(`${plan.planNumber}-evidence.csv`, toCsv(rows, headers), 'text/csv')
+  const exportEvidence = (format: 'pdf' | 'xlsx') => {
+    const columns: TableColumn<(typeof shownEvidence)[number]>[] = [
+      { header: t('cab.auditReporting.register.evidenceColumns.clause') as string, value: (e) => e.clauseRef },
+      { header: t('cab.auditReporting.register.evidenceColumns.item') as string, value: (e) => e.title },
+      {
+        header: t('cab.auditReporting.register.evidenceColumns.result') as string,
+        value: (e) => t(`execution.results.${RESULT_LABEL_KEYS[e.result] ?? 'notAudited'}`) as string,
+        badge: true,
+      },
+      { header: t('cab.auditReporting.register.evidenceColumns.evidence') as string, value: (e) => e.evidenceNotes || '-' },
+      { header: t('cab.auditReporting.register.evidenceColumns.finding') as string, value: (e) => e.findingCode || '-' },
+    ]
+    const title = `${plan.planNumber} — ${t('cab.auditReporting.evidenceTitle')}`
+    if (format === 'pdf') {
+      downloadPdfFromTable(`${plan.planNumber}-evidence`, title, columns, shownEvidence, { title })
+    } else {
+      downloadExcelCsv(`${plan.planNumber}-evidence`, columns, shownEvidence, { title })
+    }
   }
-  const exportFindings = () => {
-    const headers = ['ID', 'Type', 'Requirement', 'Classification', 'Statement', 'Status']
-    const rows = own.map((f) => ({
-      ID: f.findingCode ?? '', Type: f.findingType, Requirement: f.requirementRef,
-      Classification: f.classification, Statement: f.statement, Status: f.status,
-    }))
-    downloadFile(`${plan.planNumber}-findings.csv`, toCsv(rows, headers), 'text/csv')
+  const exportFindings = (format: 'pdf' | 'xlsx') => {
+    const columns: TableColumn<FindingRecord>[] = [
+      { header: t('cab.auditReporting.register.findingColumns.finding') as string, value: (f) => `${f.findingCode ?? '-'} (${typeLabel(t, f.findingType)})` },
+      { header: t('cab.auditReporting.register.findingColumns.requirement') as string, value: (f) => f.requirementRef },
+      { header: t('cab.auditReporting.register.findingColumns.statement') as string, value: (f) => f.statement },
+      { header: t('cab.auditReporting.register.findingColumns.classification') as string, value: (f) => classificationLabel(t, f.classification), badge: true },
+      { header: t('cab.auditReporting.register.findingColumns.status') as string, value: (f) => f.status, badge: true },
+    ]
+    const title = `${plan.planNumber} — ${t('cab.auditReporting.findingsTitle')}`
+    if (format === 'pdf') {
+      downloadPdfFromTable(`${plan.planNumber}-findings`, title, columns, own, { title })
+    } else {
+      downloadExcelCsv(`${plan.planNumber}-findings`, columns, own, { title })
+    }
   }
 
   const addFindingPath = `${ROUTES.cabAddFinding}?planId=${encodeURIComponent(plan.id)}&returnTo=${encodeURIComponent(workspacePath)}`
@@ -223,10 +241,27 @@ function CabAuditReportingAuditContent() {
                 <h2 className="text-[20px] font-bold text-neutral-900">{t('cab.auditReporting.evidenceTitle')}</h2>
                 <p className="mt-0.5 text-[13px] text-neutral-500">{t('cab.auditReporting.register.evidenceSub')}</p>
               </div>
-              <button type="button" className={GHOST_BTN} onClick={exportEvidence} disabled={shownEvidence.length === 0}>
-                <AppIcon icon={DownloadTrayIcon} size={18} />
-                {t('cab.auditReporting.exportFiltered')}
-              </button>
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button type="button" className={GHOST_BTN} disabled={shownEvidence.length === 0}>
+                    <AppIcon icon={DownloadTrayIcon} size={18} />
+                    {t('cab.auditReporting.exportFiltered')}
+                    <AppIcon icon={ChevronDownIcon} size={16} />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-[180px] rounded-[8px] border border-[#e2e2e2] bg-white p-1 shadow-lg">
+                    <DropdownMenu.Item onSelect={() => exportEvidence('pdf')} className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50">
+                      <AppIcon icon={PdfFileIcon} size={18} />
+                      {t('cab.applicationRegister.exportPdf', 'Export PDF')}
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item onSelect={() => exportEvidence('xlsx')} className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50">
+                      <AppIcon icon={ExcelFileIcon} size={18} />
+                      {t('cab.applicationRegister.exportExcel', 'Export Excel (.xlsx)')}
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
             </div>
             <div className="mb-2 flex flex-wrap items-center gap-3 border-b border-[#ececec] bg-[#f8fafd] p-4">
               <div className="relative min-w-[220px] flex-1">
@@ -285,10 +320,27 @@ function CabAuditReportingAuditContent() {
                 <p className="mt-0.5 text-[13px] text-neutral-500">{t('cab.auditReporting.register.findingsSub')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" className={GHOST_BTN} onClick={exportFindings} disabled={own.length === 0}>
-                  <AppIcon icon={DownloadTrayIcon} size={18} />
-                  {t('cab.auditReporting.exportFiltered')}
-                </button>
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <button type="button" className={GHOST_BTN} disabled={own.length === 0}>
+                      <AppIcon icon={DownloadTrayIcon} size={18} />
+                      {t('cab.auditReporting.exportFiltered')}
+                      <AppIcon icon={ChevronDownIcon} size={16} />
+                    </button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-[180px] rounded-[8px] border border-[#e2e2e2] bg-white p-1 shadow-lg">
+                      <DropdownMenu.Item onSelect={() => exportFindings('pdf')} className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50">
+                        <AppIcon icon={PdfFileIcon} size={18} />
+                        {t('cab.applicationRegister.exportPdf', 'Export PDF')}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item onSelect={() => exportFindings('xlsx')} className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50">
+                        <AppIcon icon={ExcelFileIcon} size={18} />
+                        {t('cab.applicationRegister.exportExcel', 'Export Excel (.xlsx)')}
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
                 <button type="button" className={PRIMARY_BTN} disabled={!addAllowed} onClick={() => navigate(addFindingPath)}>
                   <AppIcon icon={AddCircleIcon} size={18} />
                   {t('cab.auditReporting.addFinding')}

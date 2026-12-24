@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/client'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { isSignedInEmployee } from '@/lib/signedInEmployee'
 
 export type DecisionReviewStatus = 'awaiting_technical_review' | 'ready_for_decision' | 'decided_granted' | 'decided_deferred' | 'decided_refused'
 export type DecisionOutcome = 'grant' | 'defer' | 'refuse'
@@ -209,9 +210,11 @@ export type GateBlockerKey =
   | 'selectMaker'
   | 'makerNotAuthorized'
   | 'makerNotIndependent'
+  | 'makerNotCurrentUser'
   | 'rationale'
   | 'scope'
   | 'date'
+  | 'dateInFuture'
   | 'outcome'
 export interface GateResult {
   technicalReviewCompleted: boolean; findingsClosed: boolean
@@ -233,10 +236,17 @@ export function blockingFindings(d: DecisionDetail, outcome: DecisionOutcome | n
   if (outcome && outcome !== 'grant') return []
   return d.findings.filter((f) => (f.severity === 'Minor' ? f.status === 'Open' : f.status !== 'Closed'))
 }
+export function localTodayIso(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
 /** Certification-decision gates — mirrors the server check, which stays the authority on record. */
-export function evaluateGates(d: DecisionDetail, draft: DraftInput): GateResult {
+export function evaluateGates(d: DecisionDetail, draft: DraftInput, todayIso = localTodayIso()): GateResult {
   const open = blockingFindings(d, draft.outcome)
   const maker = d.decisionMakers.find((m) => m.id === draft.decisionMakerId) ?? null
+  const makerIsCurrentUser = maker ? isSignedInEmployee({ personId: maker.id, personName: maker.name }) : false
+  const normalizedDate = draft.decisionDate.trim().slice(0, 10)
+  const dateInFuture = Boolean(normalizedDate && normalizedDate > todayIso)
   const blockers: string[] = []
   const blockerKeys: GateBlockerKey[] = []
   const pushBlocker = (key: GateBlockerKey, text: string) => {
@@ -246,13 +256,19 @@ export function evaluateGates(d: DecisionDetail, draft: DraftInput): GateResult 
   if (!d.technicalReviewCompleted) pushBlocker('technicalReview', 'Technical review is not complete.')
   if (open.length > 0) pushBlocker('findings', 'Unresolved findings: Critical and Major findings must be closed, and each Minor finding needs an accepted corrective-action plan before a grant can be recorded.')
   if (!maker) pushBlocker('selectMaker', 'Select an authorized decision-maker.')
-  else if (draft.outcome === 'grant') {
-    if (!maker.authorized) pushBlocker('makerNotAuthorized', 'Selected user is not authorized as decision-maker.')
-    if (!maker.independentFromAudit) pushBlocker('makerNotIndependent', 'Decision-maker must be independent from the audit team.')
+  else {
+    if (draft.outcome === 'grant') {
+      if (!maker.authorized) pushBlocker('makerNotAuthorized', 'Selected user is not authorized as decision-maker.')
+      if (!maker.independentFromAudit) pushBlocker('makerNotIndependent', 'Decision-maker must be independent from the audit team.')
+    }
+    if (!makerIsCurrentUser) {
+      pushBlocker('makerNotCurrentUser', 'Only the assigned decision-maker can sign in to record this decision; you cannot record a decision in another person\'s name.')
+    }
   }
   if (!hasReason(draft)) pushBlocker('rationale', draft.outcome === 'defer' ? 'Choose why it is deferred, pick the nonconformities it waits on, or write the reason.' : 'Rationale is required.')
   if (!draft.confirmedScope.trim()) pushBlocker('scope', 'Confirmed scope is required.')
-  if (!draft.decisionDate) pushBlocker('date', 'Decision date is required.')
+  if (!normalizedDate) pushBlocker('date', 'Decision date is required.')
+  else if (dateInFuture) pushBlocker('dateInFuture', 'Decision date cannot be in the future.')
   if (!draft.outcome) pushBlocker('outcome', 'Outcome is required.')
   return {
     technicalReviewCompleted: d.technicalReviewCompleted,
@@ -261,7 +277,7 @@ export function evaluateGates(d: DecisionDetail, draft: DraftInput): GateResult 
     makerIndependent: Boolean(maker?.independentFromAudit),
     scopeOk: draft.confirmedScope.trim().length > 0,
     rationaleOk: hasReason(draft),
-    dateOk: draft.decisionDate.length > 0,
+    dateOk: normalizedDate.length > 0 && !dateInFuture,
     canRecord: blockers.length === 0,
     canGrant: blockers.length === 0 && draft.outcome === 'grant',
     blockers,

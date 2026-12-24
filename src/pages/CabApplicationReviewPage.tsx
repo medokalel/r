@@ -70,6 +70,7 @@ import {
   cabApplicationReviewPath,
   cabApplicationTechnicalFeasibilityPath,
 } from '@/lib/routes'
+import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
@@ -766,7 +767,12 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     applySectionDraft(sectionIndex, comments, sectionStatuses)
   }, [applySectionDraft, comments, commentsLoading, sectionIndex, sectionStatuses])
 
-  const workflowSteps = useMemo(() => cabWorkflowStepsForStatus(t, application?.status), [t, application?.status])
+  const workflowSteps = useCabApplicationWorkflow(t, {
+    applicationId,
+    orderNumber: application?.orderNumber,
+    organizationId: application?.organizationId,
+    status: application?.status,
+  })
 
   if (loading) return <p className="p-6 text-[14px] text-neutral-500">{t('common.loading')}</p>
   if (loadError || !application) {
@@ -786,19 +792,18 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const applicationType = application.legalInfo?.requestType || '—'
   const primaryStandard =
     application.certificates?.[0]?.certificateName || application.certificates?.[0]?.certificateCode || '—'
-  // The API has no Quotation status; derive the displayed stage from saved reviews.
-  const quotationReady = isQuotationReviewComplete(application.status, sectionStatuses)
-  const statusLabel = quotationReady
-    ? t('cab.quotationEditor.status')
-    : t(`cab.applicationRegister.status.${APPLICATION_STATUS_LABEL_KEYS[application.status]}`)
-  const statusClassName = quotationReady
-    ? APPLICATION_STATUS_STYLES.UNDER_REVIEW
-    : APPLICATION_STATUS_STYLES[application.status]
-  // Findings 1, 4 and 5: the review actions belong to the review, so they follow the status.
+  const statusKey = APPLICATION_STATUS_LABEL_KEYS[application.status] ?? 'submitted'
+  const statusLabel = t(`cab.applicationRegister.status.${statusKey}`)
+  const statusClassName = APPLICATION_STATUS_STYLES[application.status] ?? APPLICATION_STATUS_STYLES.SUBMITTED
+  // Findings 1, 4, 5 & #10: completeness approval requires all 7 sections to be reviewed (complete or N/A).
+  const reviewedSectionsCount = REVIEW_SECTIONS.filter((key) => Boolean(sectionStatuses[key])).length
+  const allSectionsComplete = isQuotationReviewComplete('UNDER_REVIEW', sectionStatuses) &&
+    REVIEW_SECTIONS.some((key) => sectionStatuses[key] === 'complete')
   const inReview = application.status === 'SUBMITTED' || application.status === 'UNDER_REVIEW'
-  const canApprove = application.status === 'UNDER_REVIEW'
+  const canApprove = inReview && allSectionsComplete
   const canReject = inReview
-  const canSendToFeasibility = application.status === 'UNDER_REVIEW' || application.status === 'APPROVED'
+  const canSendToFeasibility =
+    (application.status === 'UNDER_REVIEW' && allSectionsComplete) || application.status === 'APPROVED'
   const rejectReasonTooShort = rejectReason.trim().length < REJECT_REASON_MIN_LENGTH
   const receivedOn = application.submittedAt || application.createdAt
   const documents = application.documents ?? []
@@ -878,8 +883,11 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     if (!canApprove) return
     setDeciding('approve')
     try {
-      await applyDecisionToAllSections('complete', 'Done')
-      // Finding 4: the approval is recorded on the application, not only in the sections.
+      if (application.status === 'SUBMITTED') {
+        const started = await startCabApplicationReview(applicationId)
+        setApplication({ ...application, status: started.status })
+      }
+      // Finding 4 & #10: preserve the reviewer's saved section statuses/comments and record approval on the application.
       const approved = await updateCabApplicationStatus(
         applicationId,
         'APPROVED',
@@ -922,7 +930,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     <FlagContext.Provider value={canReject ? { flagged, toggle: toggleFlag } : null}>
       <DashboardTourStep steps={tourSteps} stepId="header">
         <div>
-          <CabHeader title={stripNumberedTitle(t('cab.applications.review.title'))} notificationCount={2} />
+          <CabHeader title={stripNumberedTitle(t('cab.applications.review.title'))} />
         </div>
       </DashboardTourStep>
 
@@ -1377,8 +1385,6 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                                 {' · '}
                                 {t('cab.applications.review.documentsOverview.valid')}: {validDocs.length}
                                 {' · '}
-                                {t('cab.applications.review.documentsOverview.expired')}: 0
-                                {' · '}
                                 {t('cab.applications.review.documentsOverview.pending')}: {pendingDocs.length}
                               </p>
                             </section>
@@ -1509,6 +1515,16 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           ? t('cab.applications.review.reviewActions.approving')
                           : t('cab.applications.review.reviewActions.approveCompleteness')}
                       </Button>
+                      {inReview && !allSectionsComplete && (
+                        <p className="text-[12px] leading-relaxed text-neutral-500">
+                          {t('cab.applications.review.reviewActions.completeAllSectionsHint', {
+                            reviewed: reviewedSectionsCount,
+                            total: REVIEW_SECTIONS.length,
+                            defaultValue:
+                              'Complete all {{total}} review sections ({{reviewed}}/{{total}} reviewed) with Complete or Not Applicable before approving.',
+                          })}
+                        </p>
+                      )}
                       <Button
                         variant="destructive"
                         className="w-full h-11 px-4 text-[14px] font-medium"

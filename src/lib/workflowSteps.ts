@@ -95,6 +95,18 @@ export interface CabWorkflowOptions {
    * application status leave it alone and never show the step.
    */
   hasInformationRequest?: boolean
+  /** Live quotation status when loaded, so Quotation Approval is never marked completed unless ACCEPTED (#12). */
+  quotationStatus?: string | null
+  /** Live payment receipt review status ('NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'). */
+  paymentReceiptStatus?: string | null
+  hasInvoice?: boolean
+  /** Latest certification agreement status ('draft' | 'sent' | 'signed_by_client' | 'active' | 'terminated'). */
+  agreementStatus?: string | null
+  hasAuditPlan?: boolean
+  auditExecutionStarted?: boolean
+  auditExecutionCompleted?: boolean
+  hasReportOrDecision?: boolean
+  hasIssuedCertificate?: boolean
 }
 
 /** Statuses that can only be reached once an information request exists. */
@@ -106,9 +118,11 @@ const STATUS_IMPLIES_INFORMATION_REQUEST = new Set<string>(['INFORMATION_REQUIRE
  * Feasibility 4, Quotation 5) instead of leaving a gap.
  */
 function visibleStepKeys(hasInformationRequest: boolean): CabWorkflowStepKey[] {
-  return hasInformationRequest
-    ? [...CAB_WORKFLOW_STEP_KEYS]
-    : CAB_WORKFLOW_STEP_KEYS.filter((key) => key !== CAB_INFORMATION_REQUEST_STEP_KEY)
+  return CAB_WORKFLOW_STEP_KEYS.filter(
+    (key) =>
+      key !== 'invoicing' &&
+      (hasInformationRequest || key !== CAB_INFORMATION_REQUEST_STEP_KEY),
+  )
 }
 
 /**
@@ -162,7 +176,64 @@ const CAB_WORKFLOW_PROGRESS: Record<string, CabWorkflowProgress> = {
     completedThrough: 'quotationApproval',
     active: 'payment',
   },
-  QUOTATION_REJECTED: { completedThrough: 'quotationApproval', active: null },
+  // #12: A rejected quotation was NOT approved — stop after 'quotation', never mark 'quotationApproval' completed.
+  QUOTATION_REJECTED: { completedThrough: 'quotation', active: null },
+}
+
+function advanceProgressWithReality(
+  base: CabWorkflowProgress,
+  options: CabWorkflowOptions,
+): CabWorkflowProgress {
+  let progress = { ...base }
+  const qStatus = options.quotationStatus?.toUpperCase()
+
+  if (qStatus === 'CREATED' || qStatus === 'DRAFT') {
+    progress = { completedThrough: 'technicalFeasibility', active: 'quotation' }
+  } else if (qStatus === 'ISSUED') {
+    progress = { completedThrough: 'quotation', active: 'quotationApproval' }
+  } else if (qStatus === 'REJECTED' || qStatus === 'CANCELLED') {
+    progress = { completedThrough: 'quotation', active: null }
+  } else if (qStatus === 'ACCEPTED') {
+    progress = { completedThrough: 'quotationApproval', active: 'payment' }
+  }
+
+  const pastApproval =
+    qStatus === 'ACCEPTED' ||
+    (progress.completedThrough != null &&
+      STEP_INDEX[progress.completedThrough] >= STEP_INDEX.quotationApproval)
+
+  if (!pastApproval) {
+    return progress
+  }
+
+  if (options.paymentReceiptStatus?.toUpperCase() === 'APPROVED' || options.hasInvoice) {
+    progress = { completedThrough: 'invoicing', active: 'contracting' }
+  }
+
+  const agr = options.agreementStatus?.toLowerCase()
+  if (agr === 'active') {
+    progress = { completedThrough: 'contracting', active: 'auditPlanning' }
+  } else if (agr === 'draft' || agr === 'sent' || agr === 'signed_by_client') {
+    progress = {
+      completedThrough: 'payment',
+      active: 'contracting',
+    }
+  }
+
+  if (options.hasAuditPlan) {
+    progress = { completedThrough: 'contracting', active: 'auditPlanning' }
+  }
+  if (options.auditExecutionStarted) {
+    progress = { completedThrough: 'auditPlanning', active: 'auditExecution' }
+  }
+  if (options.auditExecutionCompleted || options.hasReportOrDecision) {
+    progress = { completedThrough: 'auditExecution', active: 'reporting' }
+  }
+  if (options.hasIssuedCertificate) {
+    progress = { completedThrough: 'reporting', active: 'surveillance' }
+  }
+
+  return progress
 }
 
 function stepsFromProgress(
@@ -200,15 +271,16 @@ function stepsFromProgress(
 export function cabWorkflowStepsForStatus(
   t: TFunction,
   status?: string | null,
-  { hasInformationRequest }: CabWorkflowOptions = {},
+  options: CabWorkflowOptions = {},
 ): WorkflowStep[] {
   const key = (status ?? 'RECEIVED').toUpperCase()
-  const progress = CAB_WORKFLOW_PROGRESS[key] ?? RECEIVED_PROGRESS
+  const baseProgress = CAB_WORKFLOW_PROGRESS[key] ?? RECEIVED_PROGRESS
+  const progress = key === 'REJECTED' ? baseProgress : advanceProgressWithReality(baseProgress, options)
 
   return stepsFromProgress(
     t,
     progress,
-    hasInformationRequest ?? STATUS_IMPLIES_INFORMATION_REQUEST.has(key),
+    options.hasInformationRequest ?? STATUS_IMPLIES_INFORMATION_REQUEST.has(key),
   )
 }
 

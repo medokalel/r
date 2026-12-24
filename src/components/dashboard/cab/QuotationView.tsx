@@ -5,6 +5,7 @@ import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgram
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
 import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { FormField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
@@ -99,6 +100,7 @@ export function QuotationView({
   )
   const [offerEnd, setOfferEnd] = useState(quotation.offerEndDate?.slice(0, 10) ?? '')
   const [notes, setNotes] = useState(quotation.notes ?? '')
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
 
   const version = quotation.version ?? 1
   const rejectionReason = quotation.rejectionReason ?? quotation.lastRejection?.reason ?? null
@@ -178,6 +180,10 @@ export function QuotationView({
   }
 
   const transition = (action: QuotationTransition) => {
+    if (action === 'cancel') {
+      setCancelDialogOpen(true)
+      return
+    }
     if (action !== 'issue' && action !== 'reopen' && !window.confirm(t(`cab.quotationFlow.confirm.${action}`))) return
     void run(async () => {
       if (action === 'issue' && editable && formValid) {
@@ -185,6 +191,12 @@ export function QuotationView({
       }
       return transitionQuotation(quotation.id, action, note)
     })
+    setNote('')
+  }
+
+  const confirmCancelQuotation = () => {
+    setCancelDialogOpen(false)
+    void run(() => transitionQuotation(quotation.id, 'cancel', note))
     setNote('')
   }
 
@@ -581,23 +593,51 @@ export function QuotationView({
             <label htmlFor="transition-note" className="text-[14px] font-medium">{t('cab.quotationFlow.note')}</label>
             <Textarea id="transition-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {actions.map((action) => (
+          {/* #13: Keep primary Issue action and destructive Cancel action in separate fixed zones so Cancel never jumps under the cursor after clicking Issue. */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {actions.includes('issue') ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={busy || !travelValid || !itemsValid}
+                  onClick={() => transition('issue')}
+                >
+                  {version > 1
+                    ? t('cab.quotationFlow.action.reissue', { version })
+                    : t('cab.quotationFlow.action.issue')}
+                </Button>
+              ) : (
+                <span className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 text-[13px] font-semibold text-[#15803d]">
+                  <span aria-hidden>✓</span>
+                  {t('cab.quotationFlow.status.ISSUED')}
+                </span>
+              )}
+            </div>
+            {actions.includes('cancel') && (
               <Button
-                key={action}
                 type="button"
-                variant={action === 'issue' || action === 'accept' ? 'primary' : 'outline'}
-                disabled={busy || (action === 'issue' && (!travelValid || !itemsValid))}
-                onClick={() => transition(action)}
+                variant="destructive"
+                disabled={busy}
+                onClick={() => setCancelDialogOpen(true)}
               >
-                {action === 'issue' && version > 1
-                  ? t('cab.quotationFlow.action.reissue', { version })
-                  : t(`cab.quotationFlow.action.${action}`)}
+                {t('cab.quotationFlow.action.cancel')}
               </Button>
-            ))}
+            )}
           </div>
         </section>
       )}
+
+      <ConfirmDialog
+        open={cancelDialogOpen}
+        title={t('cab.quotationFlow.action.cancel')}
+        description={t('cab.quotationFlow.confirm.cancel')}
+        confirmLabel={t('cab.quotationFlow.action.cancel')}
+        destructive
+        confirmDisabled={busy}
+        onConfirm={confirmCancelQuotation}
+        onClose={() => setCancelDialogOpen(false)}
+      />
 
       {error && <p role="alert" className="text-[13px] text-error-500">{error}</p>}
     </div>

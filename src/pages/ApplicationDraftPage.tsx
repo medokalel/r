@@ -14,6 +14,7 @@ import { buildClientWorkflowSteps } from '@/lib/workflowSteps'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { DashboardFooter } from '@/components/dashboard/DashboardFooter'
 import { Button } from '@/components/ui/Button'
+import { getCabDisplayName } from '@/lib/api/cabApi'
 import {
   emptyApplicationDraftForm,
   isApplicationDraftComplete,
@@ -63,6 +64,17 @@ export function ApplicationDraftPage() {
     pendingSiteOnLoad || pendingMultiSiteRuleOnLoad ? 3 : restoredSnapshot?.step ?? 1
   )
   const [form, setForm] = useState(restoredSnapshot?.form ?? emptyApplicationDraftForm)
+  useEffect(() => {
+    let cancelled = false
+    void getCabDisplayName().then((name) => {
+      if (!cancelled && name) {
+        setForm((prev) => (prev.certificationBody ? prev : { ...prev, certificationBody: name }))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const [standardsScopeForm, setStandardsScopeForm] = useState(
     restoredSnapshot?.standardsScopeForm ?? emptyStandardsScopeForm
   )

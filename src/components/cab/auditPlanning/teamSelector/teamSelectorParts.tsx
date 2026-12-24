@@ -63,22 +63,27 @@ export function CriterionMark({ status }: { status: CriterionStatus }) {
 
 export function ScoreBar({ score, eligible }: { score: number; eligible: boolean }) {
   const { t } = useTranslation()
+  const effectiveScore = eligible ? Math.max(0, Math.min(100, score)) : 0
   return (
     <div
       className="flex min-w-[96px] items-center gap-2"
-      title={t('cab.auditPlanning.team.score', 'Suitability score {{score}} of 100', { score })}
+      title={
+        eligible
+          ? t('cab.auditPlanning.team.score', 'Suitability score {{score}} of 100', { score: effectiveScore })
+          : t('cab.auditPlanning.team.candidate.ineligible', 'Not eligible')
+      }
     >
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
         <div
-          className={cn('h-full rounded-full', eligible ? 'bg-[#1236a3]' : 'bg-neutral-400')}
-          style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
+          className={cn('h-full rounded-full', eligible ? 'bg-[#1236a3]' : 'bg-neutral-300')}
+          style={{ width: `${effectiveScore}%` }}
         />
       </div>
       <span
-        className={cn('w-8 text-end text-[12px] font-semibold', eligible ? 'text-[#1236a3]' : 'text-neutral-500')}
+        className={cn('w-8 text-end text-[12px] font-semibold', eligible ? 'text-[#1236a3]' : 'text-neutral-400')}
         dir="ltr"
       >
-        {score}
+        {eligible ? effectiveScore : '—'}
       </span>
     </div>
   )

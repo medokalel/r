@@ -7,6 +7,7 @@ import type { ApplicationResponse, ApplicationStatus } from '@/lib/api/certifica
 /** The status a client reads on a request card. */
 export type RequestStatus =
   | 'underConstruction'
+  | 'submitted'
   | 'underReview'
   | 'closedByDirector'
   | 'approved'
@@ -19,7 +20,7 @@ export type RequestStatus =
 
 export const API_STATUS_TO_UI: Record<ApplicationStatus, RequestStatus> = {
   DRAFT: 'underConstruction',
-  SUBMITTED: 'underReview',
+  SUBMITTED: 'submitted',
   UNDER_REVIEW: 'underReview',
   // Finding 6: approval is not a certificate, and a rejection is a rejection.
   APPROVED: 'approved',

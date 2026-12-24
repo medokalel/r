@@ -38,6 +38,7 @@ import {
 import { AuditStatusBadge, BreadcrumbChevron } from '@/components/cab/auditPlanning/shared'
 import { toast } from '@/lib/toast'
 import { ROUTES, cabAuditExecutionPath, cabAuditReportingPath } from '@/lib/routes'
+import { isSignedInEmployee } from '@/lib/signedInEmployee'
 import { cn } from '@/lib/utils'
 
 const CLASS_KEYS: Record<string, string> = {
@@ -341,7 +342,20 @@ export function CabStageReportPage() {
     toast.success(t('stageReport.toast.submitted'))
   }
 
+  const canActAsAssignedReviewer = Boolean(
+    state.reviewer && isSignedInEmployee({ personName: state.reviewer }),
+  )
+
   const handleDecision = async (decision: 'approve' | 'return') => {
+    if (!canActAsAssignedReviewer) {
+      toast.error(
+        t('stageReport.review.onlyAssignedReviewerCanAct', {
+          name: state.reviewer,
+          defaultValue: 'Only the assigned technical reviewer ({{name}}) can sign in to approve or return this report.',
+        }) as string,
+      )
+      return
+    }
     const result = decideReview(plan, state, decision, reviewComment, new Date().toISOString())
     if (!result.ok || !result.next) {
       if (result.error === 'commentRequired') toast.error(t('stageReport.review.commentRequired') as string)
@@ -665,24 +679,36 @@ export function CabStageReportPage() {
 
                 {status === 'inReview' && (
                   <div className="space-y-2" data-testid="review-actions">
-                    <p className="text-[12px] text-neutral-600">{t('stageReport.review.actingAs', { name: state.reviewer })}</p>
-                    <textarea
-                    dir="auto"
-                      data-testid="review-comment"
-                      rows={3}
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      placeholder={t('stageReport.review.commentPlaceholder') as string}
-                      className={TEXTAREA}
-                    />
-                    <div className="flex gap-2">
-                      <button type="button" data-testid="approve-report" onClick={() => void handleDecision('approve')} className="h-10 flex-1 rounded-[8px] bg-[#16a34a] px-3 text-[13px] font-semibold text-white hover:bg-[#15803d]">
-                        {t('stageReport.review.approve')}
-                      </button>
-                      <button type="button" data-testid="return-report" onClick={() => void handleDecision('return')} className="h-10 flex-1 rounded-[8px] border border-[#fecaca] bg-white px-3 text-[13px] font-semibold text-[#dc2626] hover:bg-[#fef2f2]">
-                        {t('stageReport.review.return')}
-                      </button>
-                    </div>
+                    {canActAsAssignedReviewer ? (
+                      <>
+                        <p className="text-[12px] text-neutral-600">{t('stageReport.review.reviewer')}: <span className="font-semibold text-neutral-900">{state.reviewer}</span></p>
+                        <textarea
+                          dir="auto"
+                          data-testid="review-comment"
+                          rows={3}
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder={t('stageReport.review.commentPlaceholder') as string}
+                          className={TEXTAREA}
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" data-testid="approve-report" onClick={() => void handleDecision('approve')} className="h-10 flex-1 rounded-[8px] bg-[#16a34a] px-3 text-[13px] font-semibold text-white hover:bg-[#15803d]">
+                            {t('stageReport.review.approve')}
+                          </button>
+                          <button type="button" data-testid="return-report" onClick={() => void handleDecision('return')} className="h-10 flex-1 rounded-[8px] border border-[#fecaca] bg-white px-3 text-[13px] font-semibold text-[#dc2626] hover:bg-[#fef2f2]">
+                            {t('stageReport.review.return')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2.5 text-[12px] font-medium leading-relaxed text-[#92400e]">
+                        {t('stageReport.review.assignedToOtherNotice', {
+                          name: state.reviewer,
+                          defaultValue:
+                            'Awaiting technical review by {{name}}. Only {{name}} can sign in under their own account to approve or return this report.',
+                        })}
+                      </p>
+                    )}
                   </div>
                 )}
 

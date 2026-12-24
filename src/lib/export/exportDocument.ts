@@ -189,6 +189,7 @@ export async function exportUnifiedDocumentPdf(spec: UnifiedDocumentSpec): Promi
 <head>
   <meta charset="utf-8" />
   <title>${esc(pdfTitle)}</title>
+  <link rel="stylesheet" href="${window.location.origin}/assets/fonts.css" />
   <link rel="stylesheet" href="${window.location.origin}/assets/print-export.css" />
 </head>
 <body class="doc-portrait">

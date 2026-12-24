@@ -1,3 +1,4 @@
+import { getCabDisplayName } from '@/lib/api/cabApi'
 import { getQuotation, listQuotations, type Quotation } from '@/lib/api/cabQuotationApi'
 
 export type QuotationApprovalStatus = 'inProgress' | 'approved' | 'rejected'
@@ -148,8 +149,12 @@ const EMPTY: CabQuotationApproval = fromQuotation({
 
 /** The CAB's quotation for the application (the latest one when no application is given). */
 export async function getCabQuotationApproval(applicationId?: string): Promise<CabQuotationApproval> {
-  const list = await listQuotations({ applicationId, limit: 1 }).catch(() => null)
+  const [list, cabName] = await Promise.all([
+    listQuotations({ applicationId, limit: 1 }).catch(() => null),
+    getCabDisplayName().catch(() => ''),
+  ])
   const first = list?.items?.[0]
-  if (!first) return EMPTY
-  return fromQuotation(await getQuotation(first.id))
+  if (!first) return cabName ? { ...EMPTY, certificationBody: cabName } : EMPTY
+  const detail = fromQuotation(await getQuotation(first.id))
+  return cabName ? { ...detail, certificationBody: cabName } : detail
 }

@@ -1691,6 +1691,7 @@
     },
     "status": {
       "underConstruction": "Under construction",
+      "submitted": "Submitted",
       "underReview": "Under review",
       "closedByDirector": "Closed by director's decision",
       "issued": "The certificate has been issued",
@@ -8875,7 +8876,8 @@
             "feasible": "Feasible",
             "partiallyFeasible": "Partially Feasible",
             "notFeasible": "Not Feasible",
-            "notApplicable": "Not Applicable"
+            "notApplicable": "Not Applicable",
+            "pending": "Not assessed yet"
           },
           "legend": {
             "title": "Status:"

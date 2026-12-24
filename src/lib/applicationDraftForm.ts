@@ -23,20 +23,20 @@ export interface ApplicationDraftForm {
 
 export const emptyApplicationDraftForm: ApplicationDraftForm = {
   applicationType: 'Initial Certification',
-  primaryStandard: 'ISO 9001:2015 - Quality Management',
+  primaryStandard: '',
   applicationDate: new Date(),
-  certificationBody: 'TÜV Rheinland / Casco',
-  additionalStandards: ['ISO 14001:2015 - Environmental Management'],
-  requestedAuditDate: new Date(Date.now() + 14 * 86400000),
-  applicableScheme: 'IAF MD 22:2023',
-  accreditationBody: 'Emirates International',
+  certificationBody: '',
+  additionalStandards: [],
+  requestedAuditDate: undefined,
+  applicableScheme: '',
+  accreditationBody: '',
   auditLanguage: 'English',
-  scopeDescription: 'Design, manufacturing, testing, and distribution of industrial automation components and systems.',
-  billingFullName: 'Arjun Verma',
-  billingEmail: 'arjun.verma@greenleaf.com',
-  billingMobileCountryCode: 'EG',
-  billingMobile: '1001234567',
-  billingAddress: 'Building 4, Industrial Zone, Cairo, Egypt',
+  scopeDescription: '',
+  billingFullName: '',
+  billingEmail: '',
+  billingMobileCountryCode: 'SA',
+  billingMobile: '',
+  billingAddress: '',
 }
 
 /** Only the fields marked required (*) in the design gate "Save & Continue" — Billing Contact is optional throughout. */

@@ -27,6 +27,7 @@ import {
   type ReviewItemStatus,
 } from '@/lib/api/cabDecisionsApi'
 import { ROUTES, cabDecisionPath } from '@/lib/routes'
+import { findSignedInOption, isSignedInEmployee } from '@/lib/signedInEmployee'
 import { cn } from '@/lib/utils'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
@@ -69,7 +70,8 @@ export function CabDecisionReviewPage() {
       if (d) {
         setItems(d.technicalReview.items)
         const options = technicalReviewerOptions(d)
-        const chosen = options.find((m) => m.id === d.technicalReview.reviewerId) ?? options.find((m) => m.independentFromAudit)
+        const selfOption = findSignedInOption(options.filter((m) => m.independentFromAudit))
+        const chosen = options.find((m) => m.id === d.technicalReview.reviewerId) ?? selfOption
         setReviewerId(chosen?.id ?? '')
       }
     } catch (e) {
@@ -88,8 +90,11 @@ export function CabDecisionReviewPage() {
   const reviewer = reviewers.find((r) => r.id === reviewerId) ?? null
   const completed = Boolean(detail?.technicalReviewCompleted)
   const reviewerOk = Boolean(reviewer?.independentFromAudit)
-  const canComplete = !completed && reviewerOk && summary.total > 0 && summary.ok === summary.total
-  const canReturn = !completed && reviewerOk && summary.needsCorrection > 0 && summary.missingComments === 0
+  const reviewerIsCurrentUser = Boolean(
+    reviewer && isSignedInEmployee({ personId: reviewer.id, personName: reviewer.name }),
+  )
+  const canComplete = !completed && reviewerOk && reviewerIsCurrentUser && summary.total > 0 && summary.ok === summary.total
+  const canReturn = !completed && reviewerOk && reviewerIsCurrentUser && summary.needsCorrection > 0 && summary.missingComments === 0
   const progress = summary.total ? Math.round(((summary.total - summary.pending) / summary.total) * 100) : 0
 
   const categoryLabel = (c: ReviewItemCategory) =>
@@ -415,6 +420,15 @@ export function CabDecisionReviewPage() {
                       : `✕ ${t('cab.decisionReview.reviewerNotIndependent', 'Part of the audit team — cannot review this file')}`}
                   </p>
                 )}
+                {!completed && reviewer && !reviewerIsCurrentUser && (
+                  <p className="mt-2 rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[12px] font-medium leading-relaxed text-[#92400e]">
+                    {t('cab.decisionReview.assignedToOtherNotice', {
+                      name: reviewer.name,
+                      defaultValue:
+                        'Assigned to {{name}}. Save progress to assign them — only {{name}} can sign in to complete or return this technical review.',
+                    })}
+                  </p>
+                )}
               </div>
             </section>
 
@@ -464,7 +478,7 @@ export function CabDecisionReviewPage() {
                       <button
                         type="button"
                         onClick={markAllOk}
-                        disabled={summary.pending === 0}
+                        disabled={summary.pending === 0 || !reviewerIsCurrentUser}
                         className="flex min-h-10 flex-1 items-center justify-center rounded-[8px] border border-[#e2e2e2] bg-white px-3 py-2 text-center text-[13px] font-medium leading-tight text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50"
                       >
                         {t('cab.decisionReview.markRemaining', 'Mark remaining OK')}

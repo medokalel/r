@@ -1696,6 +1696,7 @@
     },
     "status": {
       "underConstruction": "قيد الإنشاء",
+      "submitted": "مُقدَّم",
       "underReview": "تحت المراجعة",
       "closedByDirector": "مغلق بقرار المدير",
       "issued": "تم إصدار الشهادة",
@@ -9041,7 +9042,8 @@
             "feasible": "مجدٍ",
             "partiallyFeasible": "مجدٍ جزئياً",
             "notFeasible": "غير مجدٍ",
-            "notApplicable": "غير قابل للتطبيق"
+            "notApplicable": "غير قابل للتطبيق",
+            "pending": "لم يُقيّم بعد"
           },
           "legend": {
             "title": "الحالة:"

@@ -6,11 +6,13 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useDecisionsTourSteps } from '@/config/decisionsTourSteps'
 import { TablePagination } from '@/components/dashboard/TablePagination'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
 import { SelectField } from '@/components/ui/Select'
-import { AppIcon, EyeIcon, SearchIcon, DownloadTrayIcon } from '@/components/icons'
-import { decisionsToCsv, downloadCsv, getDecisionQueue } from '@/lib/api/cabDecisionsApi'
+import { AppIcon, ChevronDownIcon, DownloadTrayIcon, ExcelFileIcon, EyeIcon, PdfFileIcon, SearchIcon } from '@/components/icons'
+import { getDecisionQueue } from '@/lib/api/cabDecisionsApi'
 import type { DecisionQueueItem } from '@/lib/api/cabDecisionsApi'
+import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 
@@ -60,7 +62,7 @@ export function CabDecisionQueuePage() {
     load()
   }, [])
 
-  const doExport = async () => {
+  const doExport = async (format: 'pdf' | 'xlsx') => {
     setBusy(true)
     try {
       const all = await getDecisionQueue({
@@ -70,7 +72,34 @@ export function CabDecisionQueuePage() {
         startDate: toIsoDate(period.from),
         endDate: toIsoDate(period.to),
       })
-      downloadCsv('decision-queue.csv', decisionsToCsv(all))
+      const columns: TableColumn<DecisionQueueItem>[] = [
+        { header: t('cab.decisions.table.file', 'File'), value: (row) => row.decisionId },
+        { header: t('cab.decisions.table.client', 'Client'), value: (row) => row.clientName },
+        { header: t('cab.applicationRegister.table.clientCode', 'Client ID'), value: (row) => row.clientId },
+        { header: t('cab.decisions.country', 'Country'), value: (row) => countryLabel(row.country) },
+        { header: t('cab.decisions.table.scheme', 'Scheme'), value: (row) => row.scheme },
+        {
+          header: t('cab.decisions.table.status', 'Review status'),
+          value: (row) => statusLabel(row.reviewStatus, row.reviewStatusLabel),
+          badge: true,
+        },
+        {
+          header: t('cab.decisions.table.decisionMaker', 'Decision maker'),
+          value: (row) => row.decisionMakerName || t('cab.decisions.unassigned', 'Unassigned'),
+        },
+        { header: t('cab.decisions.table.due', 'Due'), value: (row) => formatDate(row.dueDateRaw, row.dueDate) },
+      ]
+      const activeFilters = [
+        search.trim() ? `${t('common.search', 'Search')}: ${search.trim()}` : '',
+        country !== 'all' ? `${t('cab.decisions.country', 'Country')}: ${countryLabel(country)}` : '',
+        status !== 'all' ? `${t('cab.decisions.status', 'Status')}: ${statusLabel(status, status)}` : '',
+      ].filter(Boolean)
+      const title = t('cab.decisions.title', 'Decision queue')
+      if (format === 'pdf') {
+        downloadPdfFromTable('decision-queue', title, columns, all, { title, filters: activeFilters })
+      } else {
+        downloadExcelCsv('decision-queue', columns, all, { title, filters: activeFilters })
+      }
     } finally {
       setBusy(false)
     }
@@ -244,15 +273,41 @@ export function CabDecisionQueuePage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={doExport}
-                    className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-60"
-                  >
-                    <AppIcon icon={DownloadTrayIcon} size={18} />
-                    <span>{busy ? t('common.exporting', 'Exporting…') : t('common.export', 'Export')}</span>
-                  </button>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger asChild>
+                      <button
+                        type="button"
+                        disabled={busy || items.length === 0}
+                        className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-60"
+                      >
+                        <AppIcon icon={DownloadTrayIcon} size={18} />
+                        <span>{busy ? t('common.exporting', 'Exporting…') : t('common.export', 'Export')}</span>
+                        <AppIcon icon={ChevronDownIcon} size={16} />
+                      </button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Content
+                        align="end"
+                        sideOffset={4}
+                        className="z-50 min-w-[180px] rounded-[8px] border border-[#e2e2e2] bg-white p-1 shadow-lg"
+                      >
+                        <DropdownMenu.Item
+                          onSelect={() => void doExport('pdf')}
+                          className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                        >
+                          <AppIcon icon={PdfFileIcon} size={18} />
+                          {t('cab.applicationRegister.exportPdf', 'Export PDF')}
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Item
+                          onSelect={() => void doExport('xlsx')}
+                          className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                        >
+                          <AppIcon icon={ExcelFileIcon} size={18} />
+                          {t('cab.applicationRegister.exportExcel', 'Export Excel (.xlsx)')}
+                        </DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Root>
                 </div>
 
                 <div className="overflow-x-auto">

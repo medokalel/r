@@ -5,13 +5,17 @@ import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
 import { TableFilterSelect } from '@/components/dashboard/TableFilterSelect'
 import { TablePagination } from '@/components/dashboard/TablePagination'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import {
   AppIcon,
+  ChevronDownIcon,
   DashboardGridIcon,
   DocumentTextOutlineIcon,
   DownloadTrayIcon,
+  ExcelFileIcon,
   EyeIcon,
   FilterFunnelIcon,
+  PdfFileIcon,
   RequestsListIcon,
   SearchOutlineIcon,
 } from '@/components/icons'
@@ -27,11 +31,11 @@ import {
 import { formatQuotationDate, formatQuotationMoney } from '@/lib/clientQuotationFormat'
 import {
   OFFERS_PAGE_SIZE,
-  buildOffersCsv,
   filterClientOffers,
   paginateOffers,
   type OfferStateFilter,
 } from '@/lib/clientOffersList'
+import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import { clientQuotationPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
@@ -87,17 +91,41 @@ export function ClientQuotationsPage() {
 
   const openOffer = (record: ClientQuotationRecord) => navigate(clientQuotationPath(record.quotationId))
 
-  const exportOffers = () => {
-    const headers = ['offer', 'amount', 'currency', 'validUntil', 'status'].map((key) =>
-      t(`clientQuotations.table.${key}`),
-    )
-    const csv = buildOffersCsv(visible, headers, (state) => t(`clientQuotations.state.${state}`))
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'offers.csv'
-    link.click()
-    URL.revokeObjectURL(url)
+  const exportColumns: TableColumn<ClientQuotationRecord>[] = [
+    {
+      header: t('clientQuotations.table.offer'),
+      value: (record) => `${quotationReference(record.quotation)} (${quotationVersion(record.quotation)})`,
+    },
+    {
+      header: t('clientQuotations.table.amount'),
+      value: (record) => amountOnly(record),
+    },
+    {
+      header: t('clientQuotations.table.currency'),
+      value: (record) => record.quotation.currency,
+    },
+    {
+      header: t('clientQuotations.table.validUntil'),
+      value: (record) => formatQuotationDate(record.quotation.validUntil, i18n.language),
+    },
+    {
+      header: t('clientQuotations.table.status'),
+      value: (record) => t(`clientQuotations.state.${getClientQuotationState(record.quotation)}`),
+      badge: true,
+    },
+  ]
+
+  const exportOffers = (format: 'pdf' | 'xlsx') => {
+    const title = t('clientQuotations.pageTitle')
+    const activeFilters = [
+      search.trim() ? `${t('clientQuotations.search')}: ${search.trim()}` : '',
+      filter !== 'all' ? `${t('clientQuotations.filterLabel')}: ${t(`clientQuotations.filters.${filter}`)}` : '',
+    ].filter(Boolean)
+    if (format === 'pdf') {
+      downloadPdfFromTable('offers', title, exportColumns, visible, { title, filters: activeFilters })
+    } else {
+      downloadExcelCsv('offers', exportColumns, visible, { title, filters: activeFilters })
+    }
   }
 
   const money = (record: ClientQuotationRecord) =>
@@ -187,15 +215,41 @@ export function ClientQuotationsPage() {
                 </button>
               </div>
             </form>
-            <button
-              type="button"
-              onClick={exportOffers}
-              disabled={visible.length === 0}
-              className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <AppIcon icon={DownloadTrayIcon} size={18} />
-              <span>{t('clientQuotations.export')}</span>
-            </button>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  disabled={visible.length === 0}
+                  className="flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <AppIcon icon={DownloadTrayIcon} size={18} />
+                  <span>{t('clientQuotations.export')}</span>
+                  <AppIcon icon={ChevronDownIcon} size={16} />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={4}
+                  className="z-50 min-w-[180px] rounded-[8px] border border-[#e2e2e2] bg-white p-1 shadow-lg"
+                >
+                  <DropdownMenu.Item
+                    onSelect={() => exportOffers('pdf')}
+                    className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                  >
+                    <AppIcon icon={PdfFileIcon} size={18} />
+                    {t('cab.applicationRegister.exportPdf', 'Export PDF')}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() => exportOffers('xlsx')}
+                    className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                  >
+                    <AppIcon icon={ExcelFileIcon} size={18} />
+                    {t('cab.applicationRegister.exportExcel', 'Export Excel (.xlsx)')}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
 
           {view === 'list' ? (

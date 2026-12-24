@@ -6,10 +6,11 @@ import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { cabDisplayName } from '@/lib/api/cabApi'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
-import { cabWorkflowStepsForStatus } from '@/lib/workflowSteps'
+import { APPLICATION_STATUS_LABEL_KEYS, APPLICATION_STATUS_STYLES } from '@/lib/applicationStatus'
+import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import { TravelEstimatePanel } from '@/components/dashboard/cab/travelPolicy/TravelEstimatePanel'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
-import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView } from '@/components/dashboard/cab/QuotationView'
+import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView, getQuotationReceiptStatus } from '@/components/dashboard/cab/QuotationView'
 import { FsmsDurationForm } from '@/components/dashboard/cab/FsmsDurationForm'
 import type { FsmsDurationPayload } from '@/lib/api/fsmsDurationApi'
 import { AppIcon, DownloadIcon } from '@/components/icons'
@@ -70,6 +71,26 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [createError, setCreateError] = useState<string | null>(null)
   const today = useMemo(() => toIsoDate(new Date()), [])
   const personnel = useMemo(() => getStoredPersonnel(), [])
+  const workflowOverrides = useMemo(
+    () =>
+      quotation && !creatingNewAfterReject
+        ? {
+            quotationStatus: quotation.status,
+            paymentReceiptStatus: getQuotationReceiptStatus(quotation),
+            hasInvoice: getQuotationReceiptStatus(quotation) === 'APPROVED',
+          }
+        : data?.quotation
+          ? { quotationStatus: 'DRAFT' }
+          : undefined,
+    [quotation, creatingNewAfterReject, data?.quotation],
+  )
+  const workflowSteps = useCabApplicationWorkflow(t, {
+    applicationId,
+    orderNumber: data?.application?.orderNumber,
+    organizationId: data?.application?.organization?.id ?? data?.application?.organizationId,
+    status: data?.application?.status,
+    overrides: workflowOverrides,
+  })
   const namesWithRole = (roles: string[]) =>
     [...new Set(personnel.filter((person) => roles.includes(person.role)).map((person) => person.name.trim()))]
 
@@ -331,7 +352,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           certificationBody={cabDisplayName(cab) || '—'}
           primaryStandard={application.certificates?.[0]?.certificateName || application.certificates?.[0]?.certificateCode || '—'}
           receivedOn={application.submittedAt || application.createdAt}
-          statusLabel={t('cab.quotationEditor.status')}
+          statusLabel={t(`cab.applicationRegister.status.${APPLICATION_STATUS_LABEL_KEYS[application.status] ?? 'approved'}`)}
+          statusClassName={APPLICATION_STATUS_STYLES[application.status] ?? APPLICATION_STATUS_STYLES.APPROVED}
         />
         {quotation && !creatingNewAfterReject && (
           <section className="rounded-[10px] border border-[#ececec] bg-white px-5 py-4">
@@ -368,7 +390,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
 
       </div>
       <WorkflowProgressCard
-        steps={cabWorkflowStepsForStatus(t, application.status)}
+        steps={workflowSteps}
         title={t('cab.applications.receipt.sections.workflowProgress')}
         viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
         statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}

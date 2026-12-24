@@ -36,6 +36,7 @@ import {
   type DraftInput,
 } from '@/lib/api/cabDecisionsApi'
 import { ROUTES } from '@/lib/routes'
+import { findSignedInOption, isSignedInEmployee } from '@/lib/signedInEmployee'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 
@@ -132,14 +133,19 @@ export function CabDecisionDetailsPage() {
         setDetail(null)
         return
       }
-      const preferred = d.decisionMakers.find((m) => m.authorized && m.independentFromAudit)
+      const selfMaker = findSignedInOption(
+        d.decisionMakers.filter((m) => m.authorized && m.independentFromAudit),
+      )
+      const todayIso = toIsoDate(new Date())
       setDetail(d)
       setOutcome(d.record.outcome ?? '')
       setRationale(d.record.rationale || '')
       setDeferralFindingIds(d.record.deferralFindingIds)
       setDeferralReasons(d.record.deferralReasons)
-      setDecisionMakerId(d.record.decisionMakerId || preferred?.id || '')
-      setDecisionDate(d.record.decisionDate || d.dueDateRaw || '')
+      // #38: Only auto-select the signed-in user if eligible; never pre-pick another person to decide in their name.
+      setDecisionMakerId(d.record.decisionMakerId || selfMaker?.id || '')
+      // #41: Default to today's date, never to the future SLA dueDateRaw.
+      setDecisionDate(d.record.decisionDate || todayIso)
       setConfirmedScope(d.record.confirmedScope || d.proposedScope)
       setDirty(false)
       setSaveError('')
@@ -210,10 +216,16 @@ export function CabDecisionDetailsPage() {
     }
   }
 
-  const translateBlocker = (key: string) =>
-    t(`cab.decisionDetails.blockers.${key}`, {
-      defaultValue: key,
+  const translateBlocker = (key: string) => {
+    const defaults: Record<string, string> = {
+      dateInFuture: 'Decision date cannot be in the future.',
+      makerNotCurrentUser:
+        "You cannot record a certification decision in another person's name. Save as draft to assign them, or sign in with the assigned decision-maker's account.",
+    }
+    return t(`cab.decisionDetails.blockers.${key}`, {
+      defaultValue: defaults[key] ?? key,
     })
+  }
 
   const translateOutcome = (value: DecisionOutcome) =>
     t(`cab.decisionDetails.outcomes.${value}`, DECISION_OUTCOME_OPTIONS.find((o) => o.value === value)?.label ?? value)
@@ -690,8 +702,14 @@ export function CabDecisionDetailsPage() {
                         <span>{t('cab.decisionDetails.decisionDate', 'Decision date')}</span>
                         <DatePicker
                           value={asDate(decisionDate)}
+                          maxDate={new Date()}
                           onChange={(d) => { setDecisionDate(toIsoDate(d)); setDirty(true); setSaveError('') }}
                         />
+                        {decisionDate && decisionDate.slice(0, 10) > toIsoDate(new Date()) && (
+                          <span className="text-[12px] font-medium text-[#e74c3c]">
+                            {t('cab.decisionDetails.blockers.dateInFuture', 'Decision date cannot be in the future.')}
+                          </span>
+                        )}
                       </div>
 
                       <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
@@ -763,7 +781,7 @@ export function CabDecisionDetailsPage() {
                       <button
                         type="button"
                         onClick={() => void handleRecordDecision()}
-                        disabled={saving === 'record' || !outcome}
+                        disabled={saving === 'record' || !outcome || Boolean(gates && !gates.canRecord)}
                         className="flex h-11 items-center justify-center rounded-[8px] bg-primary px-5 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors disabled:opacity-60"
                       >
                         {saving === 'record' ? t('cab.decisionDetails.recording', 'Recording…') : t('cab.decisionDetails.recordDecision', 'Record decision')}
@@ -930,6 +948,15 @@ export function CabDecisionDetailsPage() {
                         ? `· ✓ ${t('cab.decisionDetails.independentMaker', 'Independent from audit')}`
                         : `· ✕ ${t('cab.decisionDetails.notIndependentMaker', 'Part of audit team')}`}
                     </span>
+                  )}
+                  {!immutable && selectedMaker && !isSignedInEmployee({ personId: selectedMaker.id, personName: selectedMaker.name }) && (
+                    <p className="mt-2 rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[12px] font-medium leading-relaxed text-[#92400e]">
+                      {t('cab.decisionDetails.assignedToOtherNotice', {
+                        name: selectedMaker.name,
+                        defaultValue:
+                          'Assigned to {{name}}. You may save this assignment as a draft, but only {{name}} can sign in to record the final decision.',
+                      })}
+                    </p>
                   )}
                   <div className="mt-4 flex items-start gap-2 rounded-[8px] bg-[#eef2ff] px-4 py-3 text-[13px] leading-relaxed text-[#3730a3]">
                     <AppIcon icon={InfoIcon} size={16} className="mt-0.5 shrink-0" />

@@ -324,7 +324,8 @@ test('API: confirming a valid team saves it on the plan and logs the change', as
   assert.deepEqual(Array.from(saved.auditTeam), ['Omar Hassan'], 'observers are not on-site personnel')
   assert.equal(saved.teamConfirmed, true)
   assert.deepEqual(saved.teamMembers.map((m) => [m.id, m.role]), [['emp-0001', 'Lead Auditor'], ['emp-0004', 'Observer']])
-  assert.equal(saved.teamDeclarations.noConflictsDeclared, true)
+  assert.equal(saved.teamDeclarations.availabilityConfirmed, false)
+  assert.equal(saved.teamDeclarations.noConflictsDeclared, false)
 
   const actions = (await api.listTeamEvents({ auditPlanId: 'P1' })).map((e) => e.action)
   assert.ok(actions.includes('TEAM_CONFIRMED') && actions.includes('MEMBER_ADDED'))

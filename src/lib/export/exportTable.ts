@@ -298,6 +298,7 @@ export async function exportPdf<T>(
 <head>
   <meta charset="utf-8" />
   <title>${esc(pdfTitle)}</title>
+  <link rel="stylesheet" href="${window.location.origin}/assets/fonts.css" />
   <link rel="stylesheet" href="${window.location.origin}/assets/print-export.css" />
 </head>
 <body>
@@ -340,7 +341,9 @@ export async function exportPdf<T>(
 
 export function printHtmlInHiddenIframe(html: string) {
   const iframe = document.createElement('iframe')
-  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;'
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.style.cssText =
+    'position:fixed;left:-10000px;top:0;width:820px;height:1160px;opacity:0;pointer-events:none;border:0;'
   document.body.appendChild(iframe)
 
   const doc = iframe.contentDocument
@@ -382,30 +385,57 @@ export function printHtmlInHiddenIframe(html: string) {
     )
   }
 
+  const waitForFonts = async () => {
+    if (!doc.fonts) return
+    const specs = [
+      '300 10pt Montserrat',
+      '400 10pt Montserrat',
+      '500 10pt Montserrat',
+      '600 10pt Montserrat',
+      '700 16pt Montserrat',
+      '400 10pt "ICASCO Arabic"',
+      '600 10pt "ICASCO Arabic"',
+      '700 16pt "ICASCO Arabic"',
+    ]
+    await Promise.all(specs.map((spec) => doc.fonts.load(spec).catch(() => [])))
+    await doc.fonts.ready.catch(() => undefined)
+  }
+
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    iframe.remove()
+  }
+
   let printed = false
   const runPrint = () => {
     if (printed) return
     printed = true
+    win.addEventListener('afterprint', cleanup, { once: true })
+    window.setTimeout(cleanup, 60_000)
     try {
       win.focus()
       win.print()
-    } finally {
-      window.setTimeout(() => iframe.remove(), 1500)
+    } catch {
+      cleanup()
     }
   }
 
-  // Safety timeout in case a font or stylesheet takes longer than 2.5s
-  const fallbackTimer = window.setTimeout(runPrint, 2500)
+  // Safety timeout in case a font or stylesheet takes longer than 3s
+  const fallbackTimer = window.setTimeout(runPrint, 3000)
 
-  Promise.all([
-    waitForStyles(),
-    doc.fonts?.ready ?? Promise.resolve(),
-    waitForImages(),
-  ])
+  ;(async () => {
+    await waitForStyles()
+    await Promise.all([waitForFonts(), waitForImages()])
+  })()
     .then(() => {
       window.clearTimeout(fallbackTimer)
-      // Allow one layout frame after fonts & CSS settle
-      window.setTimeout(runPrint, 80)
+      win.requestAnimationFrame(() => {
+        win.requestAnimationFrame(() => {
+          window.setTimeout(runPrint, 60)
+        })
+      })
     })
     .catch(() => {
       window.clearTimeout(fallbackTimer)

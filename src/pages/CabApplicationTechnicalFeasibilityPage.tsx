@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
@@ -10,17 +11,22 @@ import {
   AppIcon,
   ArrowRightIcon,
   BuildingsIcon,
+  ChevronDownIcon,
   DownloadIcon,
   FileTextIcon,
   HistoryIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
+import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import {
+  computeFeasibilityMetrics,
   getCabApplicationTechnicalFeasibility,
+  saveStoredFeasibility,
   type AssessmentStatus,
   type CabApplicationTechnicalFeasibility,
 } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { listQuotationApplications } from '@/lib/api/cabApplicationQuotationApi'
+import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import { ROUTES, cabApplicationQuotationPath, cabApplicationTechnicalFeasibilityPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
@@ -160,10 +166,11 @@ function InfoIcon({ className }: { className?: string }) {
   )
 }
 
-function FeasibilityDonut({ percent }: { percent: number }) {
+function FeasibilityDonut({ percent, feasible }: { percent: number; feasible: boolean }) {
   const radius = 42
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (percent / 100) * circumference
+  const color = feasible ? '#16a34a' : '#d97706'
 
   return (
     <div className="relative flex size-28 items-center justify-center">
@@ -174,25 +181,131 @@ function FeasibilityDonut({ percent }: { percent: number }) {
           cy="56"
           r={radius}
           fill="none"
-          stroke="#16a34a"
+          stroke={color}
           strokeWidth="10"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
         />
       </svg>
-      <span className="absolute text-[22px] font-bold text-[#16a34a]">{percent}%</span>
+      <span className="absolute text-[22px] font-bold" style={{ color }}>{percent}%</span>
     </div>
   )
 }
 
-function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
+const ASSESSMENT_STATUS_OPTIONS: AssessmentStatus[] = [
+  'pending',
+  'feasible',
+  'partiallyFeasible',
+  'notFeasible',
+  'notApplicable',
+]
+
+const STATUS_DOT_COLORS: Record<AssessmentStatus, string> = {
+  feasible: 'bg-[#16a34a]',
+  partiallyFeasible: 'bg-[#f59e0b]',
+  notFeasible: 'bg-[#e74c3c]',
+  notApplicable: 'bg-[#989898]',
+  pending: 'bg-[#94a3b8]',
+}
+
+const STATUS_PILL_STYLES: Record<'feasible' | 'partial' | 'notFeasible' | 'neutral', string> = {
+  feasible: 'bg-[#eafaf1] text-[#16a34a] border-[#bbf7d0]',
+  partial: 'bg-[#fff7e6] text-[#d97706] border-[#fde68a]',
+  notFeasible: 'bg-[#fde8e8] text-[#e74c3c] border-[#fecaca]',
+  neutral: 'bg-[#f3f4f6] text-[#64748b] border-[#e2e8f0]',
+}
+
+function StatusPickerPill({
+  value,
+  options,
+  disabled,
+  ariaLabel,
+  onChange,
+}: {
+  value: AssessmentStatus
+  options: Array<{ value: AssessmentStatus; label: string }>
+  disabled?: boolean
+  ariaLabel: string
+  onChange: (next: AssessmentStatus) => void
+}) {
+  const variant = assessmentVariant(value)
+  const currentLabel = options.find((opt) => opt.value === value)?.label ?? value
+
+  if (disabled) {
+    return <StatusBadge label={currentLabel} variant={variant} />
+  }
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          className={cn(
+            'inline-flex max-w-full items-center justify-center gap-1 rounded-[6px] border px-2.5 py-1 text-[11px] font-bold leading-tight transition-shadow hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1236a3]/25',
+            STATUS_PILL_STYLES[variant],
+          )}
+        >
+          {variant === 'feasible' && <span aria-hidden>✓</span>}
+          <span className="truncate">{currentLabel}</span>
+          <AppIcon icon={ChevronDownIcon} size={12} className="shrink-0 opacity-75" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="center"
+          sideOffset={6}
+          className="z-50 min-w-[185px] rounded-[10px] border border-[#e2e2e2] bg-white p-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+        >
+          {options.map((option) => {
+            const active = option.value === value
+            return (
+              <DropdownMenu.Item
+                key={option.value}
+                onSelect={() => onChange(option.value)}
+                className={cn(
+                  'flex cursor-pointer select-none items-center justify-between gap-2.5 rounded-[6px] px-2.5 py-2 text-[12px] font-medium outline-none transition-colors data-[highlighted]:bg-[#f4f7ff]',
+                  active ? 'bg-[#eef2fc] font-semibold text-[#1236a3]' : 'text-neutral-800',
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT_COLORS[option.value])} />
+                  <span>{option.label}</span>
+                </span>
+                {active && <span className="text-[12px] font-bold text-[#1236a3]" aria-hidden>✓</span>}
+              </DropdownMenu.Item>
+            )
+          })}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+
+function AssessmentTable({
+  data,
+  t,
+  disabled,
+  onChangeRow,
+}: {
+  data: CabApplicationTechnicalFeasibility
+  t: Translate
+  disabled?: boolean
+  onChangeRow: (areaKey: string, patch: { status?: AssessmentStatus; comments?: string }) => void
+}) {
   const legend = [
     { key: 'feasible', color: 'bg-[#16a34a]' },
     { key: 'partiallyFeasible', color: 'bg-[#f59e0b]' },
     { key: 'notFeasible', color: 'bg-[#e74c3c]' },
     { key: 'notApplicable', color: 'bg-[#989898]' },
+    { key: 'pending', color: 'bg-[#94a3b8]' },
   ] as const
+
+  const statusOptions = ASSESSMENT_STATUS_OPTIONS.map((value) => ({
+    value,
+    label: t(`cab.applications.technicalFeasibility.assessment.status.${value}`),
+  }))
 
   return (
     <section className={cn(cardClassName, 'min-w-0 overflow-hidden')}>
@@ -201,13 +314,13 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
           {t('cab.applications.technicalFeasibility.assessment.title')}
         </h2>
       </div>
-      <div className="hidden overflow-x-auto md:block">
-      <table className="w-full table-fixed border-collapse text-start [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-[#ececec] [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-white/20">
+      <div className="hidden md:block">
+        <table className="w-full table-fixed border-collapse text-start [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-[#ececec] [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-white/20">
           <colgroup>
             <col className="w-[22%]" />
-            <col className="w-[26%]" />
-            <col className="w-[14%]" />
-            <col className="w-[38%]" />
+            <col className="w-[24%]" />
+            <col className="w-[18%]" />
+            <col className="w-[36%]" />
           </colgroup>
           <thead>
             <tr className="bg-[#1236a3] text-[13px] font-semibold text-white">
@@ -220,15 +333,36 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
           <tbody>
             {data.assessments.map((row) => (
               <tr key={row.id} className="border-b border-[#ececec] text-[12px] text-[#000000] last:border-b-0">
-                <td className="px-3 py-3 font-semibold align-top">{t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}</td>
-                <td className="px-3 py-3 font-medium align-top break-words">{row.assessment}</td>
-                <td className="px-3 py-3 text-center align-top">
-                  <StatusBadge
-                    label={t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)}
-                    variant={assessmentVariant(row.status)}
+                <td className="px-3 py-3 font-semibold align-middle">{t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}</td>
+                <td className="px-3 py-3 font-medium align-middle break-words">
+                  {row.assessment === 'Not assessed yet'
+                    ? row.status === 'pending'
+                      ? t('cab.applications.technicalFeasibility.assessment.status.pending')
+                      : t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)
+                    : row.assessment}
+                </td>
+                <td className="px-2.5 py-3 text-center align-middle">
+                  <StatusPickerPill
+                    value={row.status}
+                    options={statusOptions}
+                    disabled={disabled}
+                    ariaLabel={t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}
+                    onChange={(next) => onChangeRow(row.areaKey, { status: next })}
                   />
                 </td>
-                <td className="px-3 py-3 font-medium align-top break-words text-[#000000]">{row.comments}</td>
+                <td className="px-3 py-2.5 font-medium align-middle break-words text-[#000000]">
+                  {disabled ? (
+                    row.comments || '—'
+                  ) : (
+                    <textarea
+                      rows={row.comments.length > 48 ? 2 : 1}
+                      value={row.comments}
+                      onChange={(event) => onChangeRow(row.areaKey, { comments: event.target.value })}
+                      placeholder={t('cab.applications.technicalFeasibility.comments.placeholder')}
+                      className="w-full resize-none rounded-[6px] border border-transparent bg-transparent px-2 py-1.5 text-[12px] leading-snug text-[#000000] transition-colors placeholder:text-neutral-400 hover:border-[#e2e8f0] hover:bg-[#fafbfd] focus:border-[#1236a3] focus:bg-white focus:outline-none"
+                    />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -236,18 +370,31 @@ function AssessmentTable({ data, t }: { data: CabApplicationTechnicalFeasibility
       </div>
       <div className="flex flex-col gap-3 px-4 py-4 md:hidden">
         {data.assessments.map((row) => (
-          <div key={row.id} className="rounded-[12px] border border-[#ececec] p-4">
+          <div key={row.id} className="rounded-[12px] border border-[#ececec] p-4 space-y-2.5">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[13px] font-semibold text-[#000000]">
                 {t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}
               </p>
-              <StatusBadge
-                label={t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)}
-                variant={assessmentVariant(row.status)}
+              <StatusPickerPill
+                value={row.status}
+                options={statusOptions}
+                disabled={disabled}
+                ariaLabel={t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`)}
+                onChange={(next) => onChangeRow(row.areaKey, { status: next })}
               />
             </div>
-            <p className="mt-2 text-[13px] font-medium text-[#000000]">{row.assessment}</p>
-            {row.comments ? <p className="mt-2 text-[12px] text-neutral-500">{row.comments}</p> : null}
+            <p className="text-[13px] font-medium text-[#000000]">{row.assessment}</p>
+            {disabled ? (
+              row.comments ? <p className="text-[12px] text-neutral-500">{row.comments}</p> : null
+            ) : (
+              <textarea
+                rows={2}
+                value={row.comments}
+                onChange={(event) => onChangeRow(row.areaKey, { comments: event.target.value })}
+                placeholder={t('cab.applications.technicalFeasibility.comments.placeholder')}
+                className="w-full resize-none rounded-[8px] border border-[#e2e8f0] bg-[#fafbfd] px-2.5 py-1.5 text-[12px] text-[#000000] placeholder:text-neutral-400 focus:border-[#1236a3] focus:bg-white focus:outline-none"
+              />
+            )}
           </div>
         ))}
       </div>
@@ -298,36 +445,105 @@ function CommentsSection({ data, t }: { data: CabApplicationTechnicalFeasibility
   )
 }
 
-function AuditTeamCard({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
+function AuditTeamCard({
+  data,
+  t,
+  disabled,
+  onToggleMember,
+}: {
+  data: CabApplicationTechnicalFeasibility
+  t: Translate
+  disabled?: boolean
+  onToggleMember: (memberId: string) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const selectedIds = new Set(data.auditTeam.map((member) => member.id))
+  const showPicker = !disabled && (editing || (data.auditTeam.length === 0 && data.availablePersonnel.length > 0))
+
   return (
     <section className={cn(cardClassName, 'min-w-0 p-5')}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h3 className="text-[14px] font-bold text-[#1236a3]">
           {t('cab.applications.technicalFeasibility.auditTeam.title')}
         </h3>
-        <button type="button" className="text-[12px] font-semibold text-[#1236a3] hover:underline">
-          {t('cab.applications.technicalFeasibility.auditTeam.edit')}
-        </button>
+        {!disabled && (
+          <button
+            type="button"
+            onClick={() => setEditing((prev) => !prev)}
+            className="shrink-0 rounded-[6px] border border-[#d6e0fa] bg-[#f4f7ff] px-2.5 py-1 text-[12px] font-semibold text-[#1236a3] transition-colors hover:bg-[#e8edfc]"
+          >
+            {editing ? t('common.done', { defaultValue: 'Done' }) : t('cab.applications.technicalFeasibility.auditTeam.edit')}
+          </button>
+        )}
       </div>
-      <ul className="space-y-4">
-        {data.auditTeam.map((member) => (
-          <li key={member.name} className="flex items-start gap-3">
-            <AvatarInitials initials={member.initials} color={member.color} size="lg" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[13px] font-bold text-[#000000]">{member.name}</p>
-                <span className="rounded-full bg-[#e8edfc] px-2.5 py-0.5 text-[10px] font-semibold text-[#1236a3]">
-                  {t(`cab.applications.technicalFeasibility.auditTeam.roles.${member.roleKey}`)}
-                </span>
+      {data.auditTeam.length === 0 && (
+        <p className="mb-3 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2.5 text-[12px] font-medium text-[#92400e]">
+          {t('cab.applications.technicalFeasibility.auditTeam.emptyWarning', {
+            defaultValue: 'No proposed audit team assigned yet. Assign at least one qualified auditor to confirm feasibility.',
+          })}
+        </p>
+      )}
+      {showPicker && (
+        <div className="mb-4 space-y-2 rounded-[10px] border border-[#ececec] bg-[#fafafa] p-3">
+          {data.availablePersonnel.length === 0 ? (
+            <p className="text-[12px] text-neutral-500">
+              {t('cab.applications.technicalFeasibility.auditTeam.noPersonnel', {
+                defaultValue: 'No auditors found in the competence register.',
+              })}
+            </p>
+          ) : (
+            data.availablePersonnel.map((person) => {
+              const checked = selectedIds.has(person.id)
+              return (
+                <button
+                  key={person.id}
+                  type="button"
+                  onClick={() => onToggleMember(person.id)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-[8px] border px-3 py-2 text-start text-[12px] transition-colors',
+                    checked ? 'border-[#1236a3] bg-[#eef2fc] font-semibold text-[#1236a3]' : 'border-[#e2e2e2] bg-white text-neutral-800 hover:border-[#b6c6f5]',
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        'flex size-4 shrink-0 items-center justify-center rounded-[4px] border text-[10px] font-bold',
+                        checked ? 'border-[#1236a3] bg-[#1236a3] text-white' : 'border-neutral-300 bg-white text-transparent',
+                      )}
+                      aria-hidden
+                    >
+                      ✓
+                    </span>
+                    <span>{person.name}</span>
+                  </span>
+                  <span className="text-[11px]">{t(`cab.applications.technicalFeasibility.auditTeam.roles.${person.roleKey}`)}</span>
+                </button>
+              )
+            })
+          )}
+        </div>
+      )}
+      {data.auditTeam.length > 0 && (
+        <ul className="space-y-4">
+          {data.auditTeam.map((member) => (
+            <li key={member.id} className="flex items-start gap-3">
+              <AvatarInitials initials={member.initials} color={member.color} size="lg" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[13px] font-bold text-[#000000]">{member.name}</p>
+                  <span className="rounded-full bg-[#e8edfc] px-2.5 py-0.5 text-[10px] font-semibold text-[#1236a3]">
+                    {t(`cab.applications.technicalFeasibility.auditTeam.roles.${member.roleKey}`)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] font-medium text-[#989898]">{member.certification}</p>
+                <p className="text-[11px] font-medium text-[#989898]">
+                  {t('cab.applications.technicalFeasibility.auditTeam.experience', { value: member.experience })}
+                </p>
               </div>
-              <p className="mt-1 text-[11px] font-medium text-[#989898]">{member.certification}</p>
-              <p className="text-[11px] font-medium text-[#989898]">
-                {t('cab.applications.technicalFeasibility.auditTeam.experience', { value: member.experience })}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -343,8 +559,12 @@ function ResourcesCard({ data, t }: { data: CabApplicationTechnicalFeasibility; 
           <li key={resource.key} className="flex items-center justify-between gap-3 text-[12px] font-medium text-[#000000]">
             <span>{t(`cab.applications.technicalFeasibility.resources.items.${resource.key}`)}</span>
             <StatusBadge
-              label={t('cab.applications.technicalFeasibility.resources.available')}
-              variant="feasible"
+              label={t(
+                resource.available
+                  ? 'cab.applications.technicalFeasibility.resources.available'
+                  : 'cab.applications.technicalFeasibility.resources.unavailable',
+              )}
+              variant={resource.available ? 'feasible' : 'neutral'}
               pill
               showCheck={false}
             />
@@ -355,18 +575,71 @@ function ResourcesCard({ data, t }: { data: CabApplicationTechnicalFeasibility; 
   )
 }
 
-function RecommendationCard({ t, onProceed }: { t: Translate; onProceed: () => void }) {
+function RecommendationCard({
+  data,
+  t,
+  disabled,
+  onProceed,
+}: {
+  data: CabApplicationTechnicalFeasibility
+  t: Translate
+  disabled?: boolean
+  onProceed: () => void
+}) {
+  const ready = data.isFeasible && !disabled
+  const blockers: string[] = []
+  if (data.unassessedCount > 0) {
+    blockers.push(
+      t('cab.applications.technicalFeasibility.recommendation.unassessedBlocker', {
+        count: data.unassessedCount,
+        defaultValue: '{{count}} feasibility area(s) have not been assessed yet.',
+      }),
+    )
+  }
+  if (data.notFeasibleCount > 0) {
+    blockers.push(
+      t('cab.applications.technicalFeasibility.recommendation.notFeasibleBlocker', {
+        count: data.notFeasibleCount,
+        defaultValue: '{{count}} area(s) are marked Not Feasible.',
+      }),
+    )
+  }
+  if (data.auditTeam.length === 0) {
+    blockers.push(
+      t('cab.applications.technicalFeasibility.recommendation.noTeamBlocker', {
+        defaultValue: 'No proposed audit team has been assigned.',
+      }),
+    )
+  }
+
   return (
-    <section className="rounded-[16px] border border-[#b6d0ff] bg-[#e8edfc] p-5">
+    <section
+      className={cn(
+        'rounded-[16px] border p-5',
+        ready ? 'border-[#b6d0ff] bg-[#e8edfc]' : 'border-[#fde68a] bg-[#fffbeb]',
+      )}
+    >
       <div className="flex items-start gap-2.5">
-        <InfoIcon className="mt-0.5 text-[#1236a3]" />
+        <InfoIcon className={cn('mt-0.5', ready ? 'text-[#1236a3]' : 'text-[#b45309]')} />
         <div className="min-w-0">
-          <h3 className="text-[14px] font-bold text-[#1236a3]">
-            {t('cab.applications.technicalFeasibility.recommendation.title')}
+          <h3 className={cn('text-[14px] font-bold', ready ? 'text-[#1236a3]' : 'text-[#92400e]')}>
+            {ready
+              ? t('cab.applications.technicalFeasibility.recommendation.title')
+              : t('cab.applications.technicalFeasibility.recommendation.incompleteTitle', {
+                  defaultValue: 'Feasibility Assessment Incomplete',
+                })}
           </h3>
-          <p className="mt-1.5 text-[12px] font-medium leading-snug text-[#000000]">
-            {t('cab.applications.technicalFeasibility.recommendation.text')}
-          </p>
+          {ready ? (
+            <p className="mt-1.5 text-[12px] font-medium leading-snug text-[#000000]">
+              {t('cab.applications.technicalFeasibility.recommendation.text')}
+            </p>
+          ) : (
+            <ul className="mt-1.5 list-disc space-y-1 ps-4 text-[12px] font-medium leading-snug text-[#92400e]">
+              {blockers.map((blocker) => (
+                <li key={blocker}>{blocker}</li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
       <Button
@@ -374,6 +647,7 @@ function RecommendationCard({ t, onProceed }: { t: Translate; onProceed: () => v
         className="mt-5 w-full h-11 px-4 text-[14px] font-medium"
         icon={<AppIcon icon={ArrowRightIcon} size={18} />}
         iconPosition="end"
+        disabled={!ready}
         onClick={onProceed}
       >
         {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
@@ -389,14 +663,14 @@ function ReviewSummaryCard({ data, t }: { data: CabApplicationTechnicalFeasibili
         <h3 className="mb-3 text-[14px] font-bold text-[#1236a3]">
           {t('cab.applications.technicalFeasibility.reviewSummary.title')}
         </h3>
-        <p className="text-[12px] font-semibold text-[#16a34a]">
+        <p className={cn('text-[12px] font-semibold', data.isFeasible ? 'text-[#16a34a]' : 'text-[#b45309]')}>
           {t('cab.applications.technicalFeasibility.reviewSummary.feasibleCount', {
             count: data.feasibleCount,
             total: data.totalAssessments,
           })}
         </p>
       </div>
-      <FeasibilityDonut percent={data.feasibilityPercent} />
+      <FeasibilityDonut percent={data.feasibilityPercent} feasible={data.isFeasible} />
     </section>
   )
 }
@@ -428,16 +702,11 @@ function KeyInformationCard({ data, t }: { data: CabApplicationTechnicalFeasibil
 }
 
 function WorkflowProgressSidebar({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
-  const steps = useMemo(
-    () =>
-      data.workflowSteps.map((step) => ({
-        key: step.key,
-        label: t(`cab.applications.technicalFeasibility.workflowSteps.${step.key}`),
-        description: t(`cab.applications.technicalFeasibility.workflowStepDescriptions.${step.key}`),
-        status: step.status,
-      })),
-    [data.workflowSteps, t]
-  )
+  const steps = useCabApplicationWorkflow(t, {
+    applicationId: data.rawApplicationId,
+    orderNumber: data.applicationId,
+    status: data.applicationStatus || 'TECHNICAL_FEASIBILITY',
+  })
 
   return (
     <SharedWorkflowProgressCard
@@ -518,10 +787,51 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     )
   }
 
-  // Finding 1: feasibility does not hand a rejected application to quotation.
+  // Finding 1 & #11: feasibility does not hand a rejected or unassessed/teamless application to quotation.
   const isRejected = data.applicationStatus === 'REJECTED'
+  const canProceed = !isRejected && data.isFeasible
+  const realStatusKey =
+    APPLICATION_STATUS_LABEL_KEYS[data.applicationStatus as keyof typeof APPLICATION_STATUS_LABEL_KEYS] ?? 'underReview'
+
+  const updateRow = (areaKey: string, patch: { status?: AssessmentStatus; comments?: string }) => {
+    setData((prev) => {
+      if (!prev) return prev
+      const assessments = prev.assessments.map((row) =>
+        row.areaKey === areaKey
+          ? {
+              ...row,
+              ...(patch.status ? { status: patch.status } : {}),
+              ...(patch.comments !== undefined ? { comments: patch.comments } : {}),
+            }
+          : row,
+      )
+      const targetRow = assessments.find((row) => row.areaKey === areaKey)
+      if (targetRow) {
+        saveStoredFeasibility(prev.rawApplicationId, {
+          rows: { [areaKey]: { status: targetRow.status, comments: targetRow.comments } },
+        })
+      }
+      return { ...prev, assessments, ...computeFeasibilityMetrics(assessments, prev.auditTeam) }
+    })
+  }
+
+  const toggleTeamMember = (memberId: string) => {
+    setData((prev) => {
+      if (!prev) return prev
+      const exists = prev.auditTeam.some((member) => member.id === memberId)
+      const auditTeam = exists
+        ? prev.auditTeam.filter((member) => member.id !== memberId)
+        : prev.availablePersonnel.filter((person) => person.id === memberId || prev.auditTeam.some((m) => m.id === person.id))
+      saveStoredFeasibility(prev.rawApplicationId, { teamIds: auditTeam.map((member) => member.id) })
+      const resources = prev.resources.map((res) =>
+        res.key === 'technicalExpertsOnCall' ? { ...res, available: auditTeam.length > 0 } : res,
+      )
+      return { ...prev, auditTeam, resources, ...computeFeasibilityMetrics(prev.assessments, auditTeam) }
+    })
+  }
+
   const proceedToQuotation = () => {
-    if (isRejected) return
+    if (!canProceed) return
     navigate(cabApplicationQuotationPath(applicationId, clientId))
   }
 
@@ -537,7 +847,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
           <div>
-            <CabHeader title={stripNumberedTitle(t('cab.applications.technicalFeasibility.title'))} notificationCount={5} />
+            <CabHeader title={stripNumberedTitle(t('cab.applications.technicalFeasibility.title'))} />
           </div>
         </DashboardTourStep>
 
@@ -598,7 +908,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={ArrowRightIcon} size={18} />}
                           iconPosition="end"
-                          disabled={isRejected}
+                          disabled={!canProceed}
                           onClick={proceedToQuotation}
                         >
                           {t('cab.applications.technicalFeasibility.actions.proceedToQuotation')}
@@ -621,8 +931,8 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                       </span>
                       <span className="text-[24px] font-bold leading-none text-[#000000] sm:text-[26px]">{data.applicationId}</span>
                       <StatusBadge
-                        label={t('cab.applications.technicalFeasibility.status.inProgress')}
-                        variant="inProgress"
+                        label={t(`cab.applicationRegister.status.${realStatusKey}`)}
+                        variant={isRejected ? 'notFeasible' : data.isFeasible ? 'feasible' : 'inProgress'}
                         pill
                       />
                     </div>
@@ -689,7 +999,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                   <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
                     <div className="flex min-w-0 flex-col gap-4">
                       <DashboardTourStep steps={tourSteps} stepId="assessment-table">
-                        <AssessmentTable data={data} t={t} />
+                        <AssessmentTable data={data} t={t} disabled={isRejected} onChangeRow={updateRow} />
                       </DashboardTourStep>
                       <DashboardTourStep steps={tourSteps} stepId="comments-section">
                         <CommentsSection data={data} t={t} />
@@ -700,9 +1010,9 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                     </div>
                     <DashboardTourStep steps={tourSteps} stepId="audit-team">
                       <div className="flex min-w-0 flex-col gap-4">
-                        <AuditTeamCard data={data} t={t} />
+                        <AuditTeamCard data={data} t={t} disabled={isRejected} onToggleMember={toggleTeamMember} />
                         <ResourcesCard data={data} t={t} />
-                        <RecommendationCard t={t} onProceed={proceedToQuotation} />
+                        <RecommendationCard data={data} t={t} disabled={isRejected} onProceed={proceedToQuotation} />
                         <KeyInformationCard data={data} t={t} />
                       </div>
                     </DashboardTourStep>

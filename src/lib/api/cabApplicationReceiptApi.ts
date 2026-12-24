@@ -141,7 +141,7 @@ export async function getCabApplicationReceipt(
   const { getCabDisplayName } = await import('@/lib/api/cabApi')
   const uploaded = application.documents?.length ?? 0
   const displayName = clientName || MOCK_RECEIPT.clientName
-  const resolvedCabName = (await getCabDisplayName())?.trim() || 'iCASCO'
+  const resolvedCabName = (await getCabDisplayName())?.trim() || '—'
   const dateFmt = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',

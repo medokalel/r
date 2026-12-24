@@ -28,8 +28,8 @@ import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { markTourPending } from '@/context/TourContext'
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
+import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
-import { cabWorkflowStepsForStatus, type WorkflowStep } from '@/lib/workflowSteps'
 import { useApplicationReceiptTourSteps } from '@/config/applicationReceiptTourSteps'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
@@ -263,6 +263,12 @@ export function CabApplicationReceiptPage() {
   const [loading, setLoading] = useState(Boolean(applicationId))
 
   const tourSteps = useApplicationReceiptTourSteps()
+  const workflowSteps = useCabApplicationWorkflow(t, {
+    applicationId,
+    orderNumber: receipt?.applicationId,
+    organizationId: clientId,
+    status: receipt?.applicationStatus,
+  })
 
   useEffect(() => {
     if (!applicationId) {
@@ -301,8 +307,6 @@ export function CabApplicationReceiptPage() {
       </CabLayout>
     )
   }
-
-  const workflowSteps = receipt ? cabWorkflowStepsForStatus(t, receipt.applicationStatus) : []
 
   if (loading || !receipt) {
     return (
