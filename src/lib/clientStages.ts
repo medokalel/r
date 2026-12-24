@@ -220,8 +220,8 @@ export const REQUEST_STAGE_KEYS = [
   'application',
   'applicationReview',
   'quotation',
-  'contracting',
   'financial',
+  'contracting',
   'auditPlanning',
   'auditExecution',
   'auditReporting',
@@ -235,8 +235,8 @@ const REQUEST_STAGE_INDEX: Record<RequestStageKey, number> = {
   application: 0,
   applicationReview: 1,
   quotation: 2,
-  contracting: 3,
-  financial: 4,
+  financial: 3,
+  contracting: 4,
   auditPlanning: 5,
   auditExecution: 6,
   auditReporting: 7,
@@ -261,7 +261,7 @@ const REQUEST_STAGE_BY_STATUS: Record<string, RequestStageKey> = {
   approved: 'quotation',
   quotationIssued: 'quotation',
   quotationRejected: 'quotation',
-  quotationAccepted: 'contracting',
+  quotationAccepted: 'financial',
   request: 'application',
   review: 'applicationReview',
   offer: 'quotation',
@@ -281,6 +281,8 @@ const REQUEST_STAGE_BY_STATUS: Record<string, RequestStageKey> = {
 export interface RequestStageRecords extends ClientStageRecords {
   /** An offer exists for this request. */
   quotation?: boolean
+  /** The client accepted the offer, so the fee is due next. */
+  quotationAccepted?: boolean
   /** The agreement of the order is active. */
   agreementActive?: boolean
   /** The order has moved past payment. */
@@ -316,8 +318,9 @@ export function requestStageIndex(
     index = Math.max(index, REQUEST_STAGE_INDEX[key])
   }
   if (records.quotation) forward('quotation')
+  if (records.quotationAccepted) forward('financial')
+  if (records.financialSettled) forward('contracting')
   if (records.agreementActive) forward('contracting')
-  if (records.financialSettled) forward('financial')
   if (records.auditPlan) forward('auditPlanning')
   if (records.auditExecutionStarted) forward('auditExecution')
   if (records.auditReporting) forward('auditReporting')
@@ -371,13 +374,14 @@ export function requestStageRecordsFor(sources: RequestStageRecordSources): Requ
   const quotations = sources.applicationId
     ? (sources.quotations ?? []).filter((entry) => entry.applicationId === sources.applicationId)
     : []
-  // An accepted offer opens the agreement even when the backend status has not moved,
-  // which is the same reason the request cards overlay the quotation on the status.
-  const acceptedOffer = quotations.some((entry) => entry.accepted)
-  const agreementActive = Boolean(plan?.agreementActive) || acceptedOffer
+  // An accepted offer means the fee is due next, not that an agreement exists: the
+  // process pays first and contracts after. Only a real agreement record opens the
+  // agreement stage.
+  const agreementActive = Boolean(plan?.agreementActive)
   return {
     ...base,
     quotation: quotations.length > 0,
+    quotationAccepted: quotations.some((entry) => entry.accepted),
     agreementActive,
     financialSettled: Boolean(plan?.agreementActive) || Boolean(plan) || Boolean(base.decision),
     auditExecutionStarted: Boolean(plan?.executionStarted),

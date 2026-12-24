@@ -25,8 +25,15 @@ const workflow = run('../src/lib/workflowSteps.ts')
 const en = JSON.parse(readFileSync(new URL('../src/i18n/locales/en.json', import.meta.url), 'utf8'))
 const ar = JSON.parse(readFileSync(new URL('../src/i18n/locales/ar.json', import.meta.url), 'utf8'))
 
-test('the request bar carries the same ten stages as the request ladder', () => {
-  assert.equal(stages.REQUEST_STAGE_KEYS.join(','), workflow.CLIENT_WORKFLOW_STEP_KEYS.join(','))
+test('the request bar carries the ten request stages in the order the process runs them', () => {
+  // Same ten keys as the request ladder, except that payment comes before the
+  // agreement: the client pays the fee and signs afterwards, which is the order the
+  // request page and the CAB workflow both follow. The ladder keeps its own order.
+  assert.equal(
+    stages.REQUEST_STAGE_KEYS.join(','),
+    'application,applicationReview,quotation,financial,contracting,auditPlanning,auditExecution,auditReporting,certificationDecision,surveillanceProgramme',
+  )
+  assert.deepEqual([...stages.REQUEST_STAGE_KEYS].sort(), [...workflow.CLIENT_WORKFLOW_STEP_KEYS].sort())
 })
 
 test('every stage has a client label in both languages', () => {
@@ -46,7 +53,7 @@ test('the client-facing status puts the bar on the right stage', () => {
   assert.equal(index('quotationAccepted'), 3)
 })
 
-test('an accepted offer opens the agreement even when the backend status has not moved', () => {
+test('an accepted offer puts the bar on payment, not on the agreement', () => {
   const records = stages.requestStageRecordsFor({
     applicationId: 'app-1',
     orderNumber: 'CASCO-N-QMS-038-26',
@@ -55,7 +62,7 @@ test('an accepted offer opens the agreement even when the backend status has not
     auditPlans: [],
     certificates: [],
   })
-  assert.equal(records.agreementActive, true)
+  assert.equal(records.agreementActive, false)
   assert.equal(stages.requestStageIndex('approved', records), 3)
 })
 
