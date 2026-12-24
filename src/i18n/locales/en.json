@@ -847,7 +847,8 @@
       "documents": "Documents",
       "accreditation": "Accreditation",
       "renewals": "Renewals",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "companyProfile": "Company profile"
     },
     "steps": {
       "grantApplication": "Certification application",

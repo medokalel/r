@@ -31,6 +31,9 @@ const primaryItems = [
 ]
 
 const moreItems = [
+  // Users is not in the bottom bar (four primary slots only), so it has to live here:
+  // without it the page is unreachable on anything narrower than md.
+  { icon: UsersIcon, labelKey: 'accreditation.sidebar.users', href: ROUTES.users },
   { icon: DocumentFileIcon, labelKey: 'accreditation.sidebar.agreements', href: ROUTES.agreements },
   { icon: CalendarIcon, labelKey: 'accreditation.sidebar.audits', href: ROUTES.audits },
   { icon: InfoIcon, labelKey: 'clientFindings.navLabel', href: ROUTES.findings },
@@ -39,6 +42,8 @@ const moreItems = [
   { icon: RenewalsIcon, labelKey: 'accreditation.sidebar.renewals', href: ROUTES.periodicVisits },
   { icon: ReceiptIcon, labelKey: 'accreditation.sidebar.invoices', href: ROUTES.invoices },
   { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.settings },
+  // The sidebar's settings entry is the company profile page, which had no mobile entry.
+  { icon: SettingsIcon, labelKey: 'accreditation.sidebar.companyProfile', href: ROUTES.companyProfile },
 ]
 
 export function MobileBottomNav() {
@@ -96,7 +101,7 @@ export function MobileBottomNav() {
             onClick={() => setMoreOpen(false)}
             aria-hidden
           />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[20px] bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-[20px] bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-200" />
             <div className="flex flex-col gap-1">
               {moreItems.map(({ icon, labelKey, href }) => (

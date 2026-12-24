@@ -852,7 +852,8 @@
       "documents": "المستندات",
       "accreditation": "الاعتماد",
       "renewals": "التجديدات",
-      "invoices": "الفواتير"
+      "invoices": "الفواتير",
+      "companyProfile": "ملف الشركة"
     },
     "steps": {
       "grantApplication": "طلب المنح",

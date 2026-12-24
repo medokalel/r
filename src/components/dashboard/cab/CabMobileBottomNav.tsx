@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   AppIcon,
+  CalendarIcon,
+  CertificateBadgeIcon,
   CorrectiveActionIcon,
   DashboardIcon,
   ExportIcon,
@@ -14,8 +16,11 @@ import {
   ReportIcon,
   SettingsIcon,
   ShieldIcon,
+  SuccessCircleIcon,
   TaskSquareIcon,
+  UserIcon,
   UsersIcon,
+  WalletIcon,
 } from '@/components/icons'
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
@@ -44,6 +49,26 @@ const moreItems = [
   },
   { icon: ShieldIcon, labelKey: 'cab.sidebar.competence', href: ROUTES.cabCompetence },
   { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.cabCompanyProfile },
+  // Every route the CAB sidebar offers has to be reachable here too: the sidebar is
+  // hidden below md, so anything missing from the bottom bar and this sheet is a dead end.
+  { icon: CorrectiveActionIcon, labelKey: 'cab.sidebar.informationRequired', href: ROUTES.cabApplicationInformationRequired },
+  { icon: SettingsIcon, labelKey: 'cab.sidebar.technicalFeasibility', href: ROUTES.cabApplicationTechnicalFeasibility },
+  { icon: WalletIcon, labelKey: 'cab.sidebar.quotation', href: ROUTES.cabApplicationQuotation },
+  { icon: SuccessCircleIcon, labelKey: 'cab.sidebar.quotationApproval', href: ROUTES.cabQuotationApproval },
+  { icon: FileTextIcon, labelKey: 'cab.sidebar.applicationReview', href: ROUTES.cabApplicationReview },
+  { icon: FileTextIcon, labelKey: 'cab.sidebar.applicationDraft', href: '/cab/applications/draft' },
+  { icon: FileTextIcon, labelKey: 'cab.sidebar.applicationSubmission', href: ROUTES.cabApplicationSubmission },
+  { icon: FileTextIcon, labelKey: 'cab.sidebar.applicationReceipt', href: '/cab/applications/receipt' },
+  { icon: FileTextIcon, labelKey: 'cab.sidebar.certificationAgreements', href: ROUTES.cabCertificationAgreements },
+  { icon: SettingsIcon, labelKey: 'cab.sidebar.agreementTerms', href: ROUTES.cabAgreementTerms },
+  { icon: SuccessCircleIcon, labelKey: 'cab.sidebar.decisions', href: ROUTES.cabDecisions },
+  { icon: ShieldIcon, labelKey: 'cab.sidebar.certification', href: ROUTES.cabCertificationCycles },
+  { icon: CertificateBadgeIcon, labelKey: 'cab.sidebar.certificates', href: ROUTES.cabCertificates },
+  { icon: ShieldIcon, labelKey: 'cab.sidebar.impartialityRegister', href: ROUTES.cabImpartiality },
+  { icon: CalendarIcon, labelKey: 'cab.sidebar.teamAvailability', href: ROUTES.cabTeamAvailability },
+  { icon: UserIcon, labelKey: 'cab.sidebar.clientPortal', href: ROUTES.portal },
+  { icon: DashboardIcon, labelKey: 'cab.sidebar.reportsAnalytics', href: ROUTES.cabDashboard },
+  { icon: SettingsIcon, labelKey: 'cab.sidebar.settings', href: ROUTES.cabSettings },
 ]
 
 export function CabMobileBottomNav() {

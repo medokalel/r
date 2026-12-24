@@ -34,7 +34,10 @@ const navItems: { icon: typeof DashboardGridIcon; labelKey: string; href: string
   { icon: WalletCardIcon, labelKey: 'accreditation.sidebar.payments', href: ROUTES.wallet, comingSoon: true },
   { icon: RenewalsIcon, labelKey: 'accreditation.sidebar.renewals', href: ROUTES.periodicVisits },
   { icon: ReceiptIcon, labelKey: 'accreditation.sidebar.invoices', href: ROUTES.invoices },
-  { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.companyProfile },
+  // Settings and Company profile are two different pages and both belong here; they get
+  // distinct labels so the sidebar and the mobile More sheet never show two "Settings".
+  { icon: SettingsIcon, labelKey: 'nav.settings', href: ROUTES.settings },
+  { icon: SettingsIcon, labelKey: 'accreditation.sidebar.companyProfile', href: ROUTES.companyProfile },
 ]
 
 export function DashboardSidebar() {
