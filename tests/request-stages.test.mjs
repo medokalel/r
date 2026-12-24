@@ -1,0 +1,111 @@
+// Run: node --test tests/request-stages.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import ts from 'typescript'
+
+function transpile(path) {
+  return ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+}
+
+function run(path, requires = {}) {
+  const exports = {}
+  runInNewContext(transpile(path), {
+    exports, Date, JSON, Promise, Number, String, Math, RegExp, Set, Map, Array, Object, Boolean,
+    require: (name) => requires[name] ?? {},
+  })
+  return exports
+}
+
+const stages = run('../src/lib/clientStages.ts')
+const workflow = run('../src/lib/workflowSteps.ts')
+const en = JSON.parse(readFileSync(new URL('../src/i18n/locales/en.json', import.meta.url), 'utf8'))
+const ar = JSON.parse(readFileSync(new URL('../src/i18n/locales/ar.json', import.meta.url), 'utf8'))
+
+test('the request bar carries the same ten stages as the request ladder', () => {
+  assert.equal(stages.REQUEST_STAGE_KEYS.join(','), workflow.CLIENT_WORKFLOW_STEP_KEYS.join(','))
+})
+
+test('every stage has a client label in both languages', () => {
+  for (const key of stages.REQUEST_STAGE_KEYS) {
+    assert.ok(en.clientRequestStages[key], `missing en label for ${key}`)
+    assert.ok(ar.clientRequestStages[key], `missing ar label for ${key}`)
+  }
+})
+
+test('the client-facing status puts the bar on the right stage', () => {
+  const index = (status) => stages.requestStageIndex(status)
+  assert.equal(index('underConstruction'), 0)
+  assert.equal(index('submitted'), 1)
+  assert.equal(index('underReview'), 1)
+  assert.equal(index('approved'), 2)
+  assert.equal(index('quotationIssued'), 2)
+  assert.equal(index('quotationAccepted'), 3)
+})
+
+test('an accepted offer opens the agreement even when the backend status has not moved', () => {
+  const records = stages.requestStageRecordsFor({
+    applicationId: 'app-1',
+    orderNumber: 'CASCO-N-QMS-038-26',
+    status: 'APPROVED',
+    quotations: [{ applicationId: 'app-1', accepted: true }],
+    auditPlans: [],
+    certificates: [],
+  })
+  assert.equal(records.agreementActive, true)
+  assert.equal(stages.requestStageIndex('approved', records), 3)
+})
+
+test('the order\'s plan carries planning, execution and reporting', () => {
+  const plan = {
+    applicationNumber: 'CASCO-N-QMS-038-26',
+    agreementActive: true,
+    executionStarted: true,
+    stageReport: true,
+  }
+  const records = stages.requestStageRecordsFor({
+    applicationId: 'app-1',
+    orderNumber: 'CASCO-N-QMS-038-26',
+    status: 'QUOTATION_ACCEPTED',
+    quotations: [{ applicationId: 'app-1', accepted: true }],
+    auditPlans: [plan],
+    certificates: [],
+  })
+  assert.equal(stages.requestStageIndex('quotationAccepted', records), 7)
+})
+
+test('a missing source never drops the stages the other records support', () => {
+  // The certificates read failed, so only the plan is there: the bar must still
+  // reach audit planning rather than fall back to the status stage.
+  const records = stages.requestStageRecordsFor({
+    applicationId: 'app-1',
+    orderNumber: 'CASCO-N-QMS-038-26',
+    status: 'QUOTATION_ACCEPTED',
+    quotations: [],
+    auditPlans: [{ applicationNumber: 'CASCO-N-QMS-038-26' }],
+    certificates: [],
+  })
+  assert.equal(stages.requestStageIndex('quotationAccepted', records), 5)
+})
+
+test('a rejected request stays where its status puts it', () => {
+  const records = stages.requestStageRecordsFor({
+    applicationId: 'app-1',
+    orderNumber: 'CASCO-N-QMS-038-26',
+    status: 'REJECTED',
+    auditPlans: [{ applicationNumber: 'CASCO-N-QMS-038-26' }],
+    certificates: [],
+  })
+  assert.equal(stages.requestStageIndex('rejected', records), 1)
+})
+
+test('the bar fills behind the active stage and leaves the rest ahead', () => {
+  const states = stages.requestStageStates(4)
+  assert.equal(states.length, 10)
+  assert.equal(states[3].state, 'done')
+  assert.equal(states[4].state, 'active')
+  assert.equal(states[5].state, 'upcoming')
+})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
@@ -19,9 +19,15 @@ import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import { useApplicationState } from '@/components/dashboard/entityData/useApplicationState'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
-import { clientStageIndex, clientStageRecordsFor, type ClientStageRecords } from '@/lib/clientStages'
+import { requestStageIndex, requestStageRecordsFor, type RequestStageRecords } from '@/lib/clientStages'
 import { listClientAudits } from '@/lib/api/clientAuditsApi'
 import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
+import {
+  getClientQuotationState,
+  listClientQuotations,
+  type ClientQuotationRecord,
+} from '@/lib/api/clientQuotationsApi'
+import { resolveRequestStatus } from '@/lib/clientRequestStatus'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppIcon, DownloadTrayIcon } from '@/components/icons'
 import { ErrorState } from '@/components/ui'
@@ -73,32 +79,47 @@ export function CertificationRequestFormPage() {
     useApplicationState()
   const { form, update, applicationId } = contextValue
   const standardsKey = form.selectedStandards.join(',')
-  // The stages past the agreement come from the order's records, not from its status.
-  const [stageRecords, setStageRecords] = useState<ClientStageRecords>({})
+  // Every stage past the offer comes from the order's records, not from the request's
+  // status: the audit plan carries planning, execution and reporting, the certificate
+  // records carry the decision, and the client's own offers carry the quotation.
+  const [stageRecords, setStageRecords] = useState<RequestStageRecords>({})
+  // The offers of this client, kept so the bar can read the same client-facing status
+  // the request cards read instead of the raw backend status.
+  const [clientQuotations, setClientQuotations] = useState<ClientQuotationRecord[]>([])
   // The bar waits for the records: drawing it from the status first would show the
-  // agreement stage and then jump forward once they arrive.
+  // offer stage and then jump forward once they arrive.
   const [stageRecordsReady, setStageRecordsReady] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    // Both reads are the portal's own lists, scoped to the signed-in client.
+    // These are the portal's own lists, scoped to the signed-in client.
     Promise.all([
       listClientAudits().catch(() => null),
       listClientCertificates().catch(() => null),
+      listClientQuotations().catch(() => null),
     ])
-      .then(([auditPlans, certificates]) => {
+      .then(([auditPlans, certificates, quotations]) => {
         if (cancelled) return
-        // A failed read leaves the records as they were: the bar keeps the stage the
-        // status gives and never goes backwards because a list was unavailable.
-        if (!auditPlans || !certificates) return
+        // A failed read only loses the stages that read feeds: the bar keeps whatever
+        // the request's own status and the other records already support.
+        setClientQuotations(quotations ?? [])
         setStageRecords(
-          clientStageRecordsFor({
+          requestStageRecordsFor({
             applicationId,
             orderNumber,
             standards: form.selectedStandards,
             status,
-            auditPlans,
-            certificates,
+            auditPlans: (auditPlans ?? []).map((plan) => ({
+              applicationNumber: plan.applicationNumber,
+              agreementActive: Boolean(plan.execution?.preparation?.agreementActive),
+              executionStarted: Boolean(plan.execution?.started),
+              stageReport: Boolean(plan.stageReport),
+            })),
+            certificates: certificates ?? [],
+            quotations: (quotations ?? []).map((record) => ({
+              applicationId: record.applicationId,
+              accepted: getClientQuotationState(record) === 'accepted',
+            })),
           }),
         )
       })
@@ -110,6 +131,14 @@ export function CertificationRequestFormPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applicationId, orderNumber, standardsKey, status])
+
+  // The same client-facing status the request cards read, so the bar cannot lag behind
+  // a card that already shows the offer accepted while the backend still says approved.
+  const clientStatus = useMemo(
+    () => resolveRequestStatus({ id: applicationId ?? '', status }, clientQuotations).status,
+    [applicationId, status, clientQuotations],
+  )
+
   const [searchParams] = useSearchParams()
   const requestedView = searchParams.get('view')
   const [lastReviewOrderNumber, setLastReviewOrderNumber] = useState<string | null>(null)
@@ -387,7 +416,7 @@ export function CertificationRequestFormPage() {
             <AccreditationHeader orderNumber={orderNumber ?? lastReviewOrderNumber ?? undefined} />
           </DashboardTourStep>
           {stageRecordsReady && (
-            <ProcessStepper variant="client" activeStep={clientStageIndex(status, stageRecords)} />
+            <ProcessStepper variant="client" activeStep={requestStageIndex(clientStatus, stageRecords)} />
           )}
 
           <div ref={contentRef} className="flex flex-1 flex-col gap-5 overflow-auto p-5">

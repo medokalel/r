@@ -12336,5 +12336,17 @@
       "clientCertificatesTitle": "Certificates & Renewal Reminders",
       "clientCertificatesDesc": "Notify when certificates are issued or surveillance visits approach."
     }
+  },
+  "clientRequestStages": {
+    "application": "Application",
+    "applicationReview": "Review",
+    "quotation": "Offer",
+    "contracting": "Agreement",
+    "financial": "Payment",
+    "auditPlanning": "Audit planning",
+    "auditExecution": "Audit",
+    "auditReporting": "Audit report",
+    "certificationDecision": "Decision",
+    "surveillanceProgramme": "Surveillance"
   }
 }

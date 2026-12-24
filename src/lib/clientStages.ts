@@ -205,3 +205,182 @@ export function clientStageStates(activeStep: number): ClientStage[] {
     state: index < last ? 'done' : index === last ? 'active' : 'upcoming',
   }))
 }
+
+/**
+ * The request's own ten stages — the same ladder as `CLIENT_WORKFLOW_STEP_KEYS` in
+ * `workflowSteps.ts`, in the same order.
+ *
+ * The bar on the request page reads this ladder now, so the bar and the request's own
+ * stages cannot drift apart. `CLIENT_STAGE_KEYS` above stays as the coarse seven-stage
+ * journey used where only that view is shown.
+ *
+ * Keep the two lists in step: `tests/request-stages.test.mjs` fails if they diverge.
+ */
+export const REQUEST_STAGE_KEYS = [
+  'application',
+  'applicationReview',
+  'quotation',
+  'contracting',
+  'financial',
+  'auditPlanning',
+  'auditExecution',
+  'auditReporting',
+  'certificationDecision',
+  'surveillanceProgramme',
+] as const
+
+export type RequestStageKey = (typeof REQUEST_STAGE_KEYS)[number]
+
+const REQUEST_STAGE_INDEX: Record<RequestStageKey, number> = {
+  application: 0,
+  applicationReview: 1,
+  quotation: 2,
+  contracting: 3,
+  financial: 4,
+  auditPlanning: 5,
+  auditExecution: 6,
+  auditReporting: 7,
+  certificationDecision: 8,
+  surveillanceProgramme: 9,
+}
+
+/**
+ * Which rung of the ladder a client-facing request status puts the bar on.
+ *
+ * The status is the one the request cards read (`resolveRequestStatus` in
+ * `clientRequestStatus.ts`), not the raw backend status, so the bar cannot lag behind
+ * the card. The coarse seven-stage names are accepted too, so a caller that only has
+ * those still lands somewhere sensible.
+ */
+const REQUEST_STAGE_BY_STATUS: Record<string, RequestStageKey> = {
+  underConstruction: 'application',
+  submitted: 'applicationReview',
+  underReview: 'applicationReview',
+  rejected: 'applicationReview',
+  // An approved file is accepted; the offer is what comes next.
+  approved: 'quotation',
+  quotationIssued: 'quotation',
+  quotationRejected: 'quotation',
+  quotationAccepted: 'contracting',
+  request: 'application',
+  review: 'applicationReview',
+  offer: 'quotation',
+  agreement: 'contracting',
+  audit: 'auditPlanning',
+  decision: 'certificationDecision',
+  certificate: 'surveillanceProgramme',
+}
+
+/**
+ * What the order's records say about the stages the request status cannot reach.
+ *
+ * Every field is optional and every one only moves the bar forward: a record that is
+ * missing leaves its stage where the status put it, so one unavailable list never
+ * drops the whole bar back.
+ */
+export interface RequestStageRecords extends ClientStageRecords {
+  /** An offer exists for this request. */
+  quotation?: boolean
+  /** The agreement of the order is active. */
+  agreementActive?: boolean
+  /** The order has moved past payment. */
+  financialSettled?: boolean
+  /** The audit execution has been started on the plan. */
+  auditExecutionStarted?: boolean
+  /** A stage report exists on the plan. */
+  auditReporting?: boolean
+}
+
+export interface RequestStage {
+  key: RequestStageKey
+  state: ClientStageState
+}
+
+/** Where the bar sits for a request status, before the order's records are applied. */
+export function requestStageKey(status: string | null | undefined): RequestStageKey {
+  return (status && REQUEST_STAGE_BY_STATUS[status]) || 'application'
+}
+
+/**
+ * Index of the stage the request has reached.
+ *
+ * `status` is the client-facing status. `records` may be empty or partial: each record
+ * can only move the bar forward, never back.
+ */
+export function requestStageIndex(
+  status: string | null | undefined,
+  records: RequestStageRecords = {},
+): number {
+  let index = REQUEST_STAGE_INDEX[requestStageKey(status)]
+  const forward = (key: RequestStageKey) => {
+    index = Math.max(index, REQUEST_STAGE_INDEX[key])
+  }
+  if (records.quotation) forward('quotation')
+  if (records.agreementActive) forward('contracting')
+  if (records.financialSettled) forward('financial')
+  if (records.auditPlan) forward('auditPlanning')
+  if (records.auditExecutionStarted) forward('auditExecution')
+  if (records.auditReporting) forward('auditReporting')
+  if (records.decision) forward('certificationDecision')
+  if (records.certificate) forward('surveillanceProgramme')
+  return index
+}
+
+/** The ten stages with the ones behind the bar done, the current one active, the rest ahead. */
+export function requestStageStates(activeStep: number): RequestStage[] {
+  const last = Math.min(Math.max(0, Math.trunc(activeStep) || 0), REQUEST_STAGE_KEYS.length - 1)
+  return REQUEST_STAGE_KEYS.map((key, index) => ({
+    key,
+    state: index < last ? 'done' : index === last ? 'active' : 'upcoming',
+  }))
+}
+
+/** An offer record as far as the bar cares about it. */
+export interface RequestQuotationLike {
+  applicationId?: string | null
+  accepted?: boolean
+}
+
+/** An audit plan as far as the bar cares about it. */
+export interface RequestAuditPlanLike extends ClientAuditPlanLike {
+  agreementActive?: boolean
+  executionStarted?: boolean
+  stageReport?: boolean
+}
+
+export interface RequestStageRecordSources extends Omit<ClientStageRecordSources, 'auditPlans'> {
+  quotations?: readonly RequestQuotationLike[]
+  auditPlans?: readonly RequestAuditPlanLike[]
+}
+
+/**
+ * The record flags for the ten-stage bar.
+ *
+ * Audit planning, execution and reporting come from the order's audit plan; decision
+ * and certificate come from its certificate records. The client's own record set holds
+ * no payment document, so payment counts as settled once the order shows evidence of
+ * having moved past it: an active agreement, an audit plan on file, or a decision.
+ */
+export function requestStageRecordsFor(sources: RequestStageRecordSources): RequestStageRecords {
+  if (sources.status === 'REJECTED') return {}
+  const base = clientStageRecordsFor({
+    ...sources,
+    auditPlans: sources.auditPlans ?? [],
+  })
+  const plan = (sources.auditPlans ?? []).find((entry) => same(entry.applicationNumber, sources.orderNumber))
+  const quotations = sources.applicationId
+    ? (sources.quotations ?? []).filter((entry) => entry.applicationId === sources.applicationId)
+    : []
+  // An accepted offer opens the agreement even when the backend status has not moved,
+  // which is the same reason the request cards overlay the quotation on the status.
+  const acceptedOffer = quotations.some((entry) => entry.accepted)
+  const agreementActive = Boolean(plan?.agreementActive) || acceptedOffer
+  return {
+    ...base,
+    quotation: quotations.length > 0,
+    agreementActive,
+    financialSettled: Boolean(plan?.agreementActive) || Boolean(plan) || Boolean(base.decision),
+    auditExecutionStarted: Boolean(plan?.executionStarted),
+    auditReporting: Boolean(plan?.stageReport),
+  }
+}

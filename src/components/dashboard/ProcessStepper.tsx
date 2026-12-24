@@ -11,7 +11,7 @@ import {
   type ProcessStepIconComponent,
 } from '@/components/dashboard/processStepIcons'
 import { cn } from '@/lib/utils'
-import { clientStageStates } from '@/lib/clientStages'
+import { requestStageStates } from '@/lib/clientStages'
 
 interface ProcessStep {
   key: string
@@ -30,22 +30,25 @@ const CAB_STEPS: ProcessStep[] = [
 ]
 
 /**
- * The client's seven stages, in the order a request goes through them.
- * Keys match `CLIENT_STAGE_KEYS` in `src/lib/clientStages.ts`, and the labels live
- * under `clientStages.*` so the CAB's process wording stays on the CAB pages.
+ * The client's request stages, in the order a request goes through them: the same ten
+ * as `CLIENT_WORKFLOW_STEP_KEYS` in `workflowSteps.ts`, so the bar and the request's
+ * own stages cannot drift apart. Keys match `REQUEST_STAGE_KEYS` in
+ * `src/lib/clientStages.ts`, and the labels live under `clientRequestStages.*`.
  *
- * All seven are always on the bar. Audit, Decision and Certificate have no request
- * status yet, so they stay empty until the bar derives them from the audit plan and
- * the certificate of the order. See clientStages.ts.
+ * All ten are always on the bar. The stages the request has been through fill in, the
+ * one it is on is active, and the ones still ahead stay visible and empty.
  */
 const CLIENT_STEPS: ProcessStep[] = [
-  { key: 'request', icon: GrantApplicationStepIcon },
-  { key: 'review', icon: FileReviewStepIcon },
-  { key: 'offer', icon: DocumentReviewStepIcon },
-  { key: 'agreement', icon: ChecklistsStepIcon },
-  { key: 'audit', icon: AssessmentVisitStepIcon },
-  { key: 'decision', icon: CorrectiveActionStepIcon },
-  { key: 'certificate', icon: FinalReportStepIcon },
+  { key: 'application', icon: GrantApplicationStepIcon },
+  { key: 'applicationReview', icon: FileReviewStepIcon },
+  { key: 'quotation', icon: DocumentReviewStepIcon },
+  { key: 'contracting', icon: ChecklistsStepIcon },
+  { key: 'financial', icon: DocumentReviewStepIcon },
+  { key: 'auditPlanning', icon: ChecklistsStepIcon },
+  { key: 'auditExecution', icon: AssessmentVisitStepIcon },
+  { key: 'auditReporting', icon: FinalReportStepIcon },
+  { key: 'certificationDecision', icon: CorrectiveActionStepIcon },
+  { key: 'surveillanceProgramme', icon: AccreditationFieldStepIcon },
 ]
 
 interface ProcessStepperProps {
@@ -59,12 +62,12 @@ export function ProcessStepper({ activeStep = 0, variant = 'cab' }: ProcessStepp
   const isClient = variant === 'client'
   // Both bars always show every step. The client's bar fills the stages the request
   // has been through and the one it is on; the stages still ahead stay visible, empty.
-  const clientStages = isClient ? clientStageStates(activeStep) : null
+  const clientStages = isClient ? requestStageStates(activeStep) : null
   const steps = isClient ? CLIENT_STEPS : CAB_STEPS
   const currentStep = Math.min(Math.max(0, activeStep), steps.length - 1)
   const stageState = (index: number) => clientStages?.[index]?.state
   const stepLabel = (key: string) =>
-    t(`${isClient ? 'clientStages' : 'accreditation.steps'}.${key}`)
+    t(`${isClient ? 'clientRequestStages' : 'accreditation.steps'}.${key}`)
 
   return (
     <div className="shrink-0 border-b-2 border-[#ececec] bg-white p-4 sm:p-5">

@@ -12537,5 +12537,17 @@
       "clientCertificatesTitle": "الشهادات وتذكيرات التجديد",
       "clientCertificatesDesc": "تنبيه عند إصدار الشهادات أو اقتراب مواعيد زيارات المتابعة الدورية."
     }
+  },
+  "clientRequestStages": {
+    "application": "الطلب",
+    "applicationReview": "المراجعة",
+    "quotation": "العرض",
+    "contracting": "الاتفاقية",
+    "financial": "الدفع",
+    "auditPlanning": "التخطيط للتدقيق",
+    "auditExecution": "التدقيق",
+    "auditReporting": "تقرير التدقيق",
+    "certificationDecision": "القرار",
+    "surveillanceProgramme": "المتابعة"
   }
 }

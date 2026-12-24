@@ -73,7 +73,7 @@ test('an unknown or missing status starts at the first stage', () => {
   assert.equal(stages.clientStageIndex('SOMETHING_NEW'), 0)
 })
 
-test('the stepper renders seven client steps and still eight CAB steps', () => {
+test('the stepper renders the ten request stages and still eight CAB steps', () => {
   const source = readFileSync(new URL('../src/components/dashboard/ProcessStepper.tsx', import.meta.url), 'utf8')
   const block = (name) => {
     const start = source.indexOf(`const ${name}`)
@@ -82,10 +82,11 @@ test('the stepper renders seven client steps and still eight CAB steps', () => {
   }
   const clientKeys = [...block('CLIENT_STEPS').matchAll(/key: '([a-zA-Z]+)'/g)].map((m) => m[1])
   const cabKeys = [...block('CAB_STEPS').matchAll(/key: '([a-zA-Z]+)'/g)].map((m) => m[1])
-  assert.equal(clientKeys.join(','), stages.CLIENT_STAGE_KEYS.join(','))
+  // The bar follows the request's own ten stages (see tests/request-stages.test.mjs).
+  assert.equal(clientKeys.join(','), stages.REQUEST_STAGE_KEYS.join(','))
   assert.equal(cabKeys.length, 8)
   // The client labels are their own keys, so the CAB pages keep their wording.
-  assert.equal(source.includes('clientStages'), true)
+  assert.equal(source.includes('clientRequestStages'), true)
   assert.equal(source.includes('accreditation.steps'), true)
 })
 
@@ -124,9 +125,9 @@ test('the last stage is active at the end of the journey, never beyond it', () =
   assert.equal(stages.clientStageStates(99).filter((stage) => stage.state === 'upcoming').length, 0)
 })
 
-test('the client bar is built from all seven stages, the CAB bar from its own eight', () => {
+test('the client bar is built from all ten request stages, the CAB bar from its own eight', () => {
   const source = readFileSync(new URL('../src/components/dashboard/ProcessStepper.tsx', import.meta.url), 'utf8')
-  assert.equal(source.includes('clientStageStates(activeStep)'), true)
+  assert.equal(source.includes('requestStageStates(activeStep)'), true)
   assert.equal(source.includes('visibleClientStages'), false)
   assert.equal(source.includes(': CAB_STEPS'), true)
   // The counter belongs to the CAB bar; the client bar has no fixed total to count against.
