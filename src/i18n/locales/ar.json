@@ -12592,8 +12592,10 @@
     "surveillanceProgramme": "المتابعة"
   },
   "cabSubscription": {
+    "dialog": { "upgradeTitle": "الترقية إلى {{plan}}", "switchTitle": "التبديل إلى {{plan}}", "currentPlan": "الخطة الحالية", "newPlan": "الخطة الجديدة", "userLimit": "لديك {{active}} مستخدم نشط و{{plan}} تسمح بـ {{limit}}. أوقف بعض المستخدمين أولًا ثم بدّل.", "locked": "سيتم قفل {{count}} موديول", "lockedNote": "بياناتك في هذه الموديولات محفوظة؛ تقدر تشوفها تاني بعد الترقية.", "unlocked": "سيتم فتح {{count}} موديول", "startsNow": "يبدأ النهاردة. تدفع الفرق في الفاتورة الجاية.", "startsRenewal": "يبدأ في {{date}}، تاريخ التجديد. تفضل على {{plan}} حتى ذلك الحين.", "cancel": "إلغاء", "confirm": "تأكيد التبديل" },
     "breadcrumbRoot": "مركز الطلبات",
     "helpful": { "question": "هل كانت هذه الصفحة مفيدة؟" },
+    "dismiss": "إغلاق",
     "title": "اشتراكي",
     "subtitle": "خطة iCASCO بتاعتك، واشتملت على إيه، وقد إيه بتستخدم منها، وفواتيرك.",
     "changePlan": "تغيير الخطة",
@@ -12606,7 +12608,8 @@
     "cycle": {
       "monthly": "شهري",
       "yearly": "سنوي",
-      "year": "سنة"
+      "year": "سنة",
+      "monthShort": "شهر"
     },
     "status": {
       "active": "نشط"
@@ -12636,11 +12639,13 @@
       "subtitle": "قارن الخطط جنب بعض وبدّل في خطوة واحدة. الخطط الأعلى تبدأ فورًا، والأقل تبدأ في تاريخ التجديد.",
       "yearlyNote": "ادفع سنوي واحصل على شهرين مجانًا",
       "equalsPerMonth": "يعادل {{amount}} / شهر",
+      "equalsPerYear": "يعادل {{amount}} / سنة",
       "namedUsers": "المستخدمون",
       "activeCertificates": "الشهادات النشطة",
       "iafCalls": "استدعاءات IAF API / شهر",
       "current": "خطتك الحالية",
       "yourPlan": "خطتك · {{cycle}}",
+      "changed": "أنت الأن على {{plan}}.",
       "customizeFrom": "خصّص من {{plan}}",
       "contact": "محتاج مستخدمين زيادة أو خطة مخصصة؟",
       "contactLink": "تواصل مع iCASCO",
@@ -12677,6 +12682,9 @@
       "invoicedUsd": "الفاتورة بالدولار: {{amount}}. الأسعار استرشادية، محدّثة {{date}}.",
       "coupon": "كود الخصم",
       "couponPlaceholder": "أدخل الكود",
+      "couponApplied": "تم تطبيق الكوبون: خصم {{rate}}%.",
+      "couponInvalid": "الكود غير صالح.",
+      "discount": "كوبون {{code}}",
       "apply": "تطبيق",
       "noChanges": "لا تغييرات بعد"
     },

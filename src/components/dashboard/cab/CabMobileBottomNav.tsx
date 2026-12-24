@@ -6,6 +6,7 @@ import {
   CalendarIcon,
   CertificateBadgeIcon,
   CorrectiveActionIcon,
+  CrownIcon,
   DashboardIcon,
   ExportIcon,
   FileTextIcon,
@@ -42,7 +43,7 @@ const moreItems = [
   { icon: TaskSquareIcon, labelKey: 'cab.sidebar.auditPlanning', href: ROUTES.cabAuditPlanning },
   { icon: FileTextIcon, labelKey: 'cab.sidebar.auditExecution', href: ROUTES.cabAuditExecutionList },
   { icon: ReportIcon, labelKey: 'cab.sidebar.auditReporting', href: ROUTES.cabAuditReporting },
-  { icon: WalletIcon, labelKey: 'cab.sidebar.subscription', href: ROUTES.cabSubscription },
+  { icon: CrownIcon, labelKey: 'cab.sidebar.subscription', href: ROUTES.cabSubscription },
   {
     icon: CorrectiveActionIcon,
     labelKey: 'cab.sidebar.nonconformities',

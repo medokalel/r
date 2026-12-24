@@ -12391,8 +12391,10 @@
     "surveillanceProgramme": "Surveillance"
   },
   "cabSubscription": {
+    "dialog": { "upgradeTitle": "Upgrade to {{plan}}", "switchTitle": "Switch to {{plan}}", "currentPlan": "Current plan", "newPlan": "New plan", "userLimit": "You have {{active}} active users and {{plan}} allows {{limit}}. Deactivate users first, then switch.", "locked": "{{count}} modules will be locked", "lockedNote": "Your data in these modules is kept; you can view it again after upgrading.", "unlocked": "{{count}} modules will be unlocked", "startsNow": "Starts today. You pay the difference on your next invoice.", "startsRenewal": "Starts on {{date}}, your renewal date. You keep {{plan}} until then.", "cancel": "Cancel", "confirm": "Confirm change" },
     "breadcrumbRoot": "Application hub",
     "helpful": { "question": "Was this page helpful?" },
+    "dismiss": "Dismiss",
     "title": "My subscription",
     "subtitle": "Your iCASCO plan, what it includes, how much of it you use and your invoices.",
     "changePlan": "Change plan",
@@ -12405,7 +12407,8 @@
     "cycle": {
       "monthly": "Monthly",
       "yearly": "Yearly",
-      "year": "year"
+      "year": "year",
+      "monthShort": "month"
     },
     "status": {
       "active": "Active"
@@ -12435,11 +12438,13 @@
       "subtitle": "Compare the plans side by side and switch in one step. Higher plans start now; lower plans start on your renewal date.",
       "yearlyNote": "Pay yearly and get up to 2 months free",
       "equalsPerMonth": "Equals {{amount}} / month",
+      "equalsPerYear": "Equals {{amount}} / year",
       "namedUsers": "Named users",
       "activeCertificates": "Active certificates",
       "iafCalls": "IAF API calls / month",
       "current": "Your current plan",
       "yourPlan": "Your plan · {{cycle}}",
+      "changed": "You are now on {{plan}}.",
       "customizeFrom": "Customize from {{plan}}",
       "contact": "Need extra users or a custom plan?",
       "contactLink": "Contact iCASCO",
@@ -12476,6 +12481,9 @@
       "invoicedUsd": "Invoiced in USD: {{amount}}. Rates are indicative, updated {{date}}.",
       "coupon": "Coupon code",
       "couponPlaceholder": "Enter code",
+      "couponApplied": "Coupon applied: {{rate}}% off.",
+      "couponInvalid": "That code is not valid.",
+      "discount": "Coupon {{code}}",
       "apply": "Apply",
       "noChanges": "No changes yet"
     },

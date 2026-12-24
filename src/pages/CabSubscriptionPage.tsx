@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
-import { getCabSubscription, type CabSubscription } from '@/lib/subscription/cabSubscriptionMock'
+import { getCabSubscription, type CabSubscription, type SubscriptionPlanCard } from '@/lib/subscription/cabSubscriptionMock'
 import { cn } from '@/lib/utils'
+
+const SAR_PER_USD = 3.75
+const COUPON_CODE = 'WELCOME10'
+const COUPON_RATE = 0.1
 
 const money = (value: number, currency: 'USD' | 'SAR', language: string) =>
   new Intl.NumberFormat(language?.startsWith('ar') ? 'ar-EG' : 'en-US', {
@@ -62,20 +66,11 @@ function CheckIcon({ muted }: { muted?: boolean }) {
   )
 }
 
-function CrownIcon() {
+function CrownIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" className="size-[16px]" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg viewBox="0 0 20 20" className={cn('size-[16px]', className)} fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M3 6.5 6 9l4-4.5L14 9l3-2.5-1.2 8H4.2L3 6.5Z" strokeLinejoin="round" />
       <path d="M4.6 16h10.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function ThumbIcon({ down }: { down?: boolean }) {
-  return (
-    <svg viewBox="0 0 20 20" className={cn('size-[16px]', down && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.4">
-      <path d="M7 9.5 9.6 3c1.3 0 2 .9 2 2.1V8h3.2c1 0 1.7.9 1.5 1.9l-.9 4.3c-.1.7-.8 1.2-1.5 1.2H7" strokeLinejoin="round" />
-      <rect x="3" y="9.2" width="3" height="6.2" rx="1" />
     </svg>
   )
 }
@@ -89,6 +84,11 @@ export function CabSubscriptionPage() {
   const [selectedModules, setSelectedModules] = useState<string[]>([])
   const [users, setUsers] = useState(17)
   const [coupon, setCoupon] = useState('')
+  const [couponState, setCouponState] = useState<'idle' | 'applied' | 'invalid'>('idle')
+  const [currency, setCurrency] = useState<'USD' | 'SAR'>('SAR')
+  const [pendingPlan, setPendingPlan] = useState<SubscriptionPlanCard | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const plansRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -113,13 +113,16 @@ export function CabSubscriptionPage() {
   const moduleTotal = (data?.buildYourPlan.modules ?? [])
     .filter((module) => selectedModules.includes(module.id))
     .reduce((sum, module) => sum + module.monthlyPriceSar, 0)
-  const baseMonthlySar = basePlan ? (basePlan.pricePerYear / 12) * 3.75 : 0
-  const perMonth = useMemo(
+  const baseMonthlySar = basePlan ? (basePlan.pricePerYear / 12) * SAR_PER_USD : 0
+  const grossPerMonth = useMemo(
     () => baseMonthlySar + moduleTotal + extraUsers * (data?.buildYourPlan.extraUserMonthlySar ?? 0),
     [baseMonthlySar, moduleTotal, extraUsers, data],
   )
+  const discount = couponState === 'applied' ? COUPON_RATE : 0
+  const perMonth = grossPerMonth * (1 - discount)
   const perYear = perMonth * 12
   const vat = perYear * ((data?.buildYourPlan.vatRatePct ?? 15) / 100)
+  const panelMoney = (sar: number) => money(currency === 'SAR' ? sar : sar / SAR_PER_USD, currency, language)
 
   if (!data) {
     return (
@@ -133,7 +136,6 @@ export function CabSubscriptionPage() {
   const userPct = Math.min(100, Math.round((data.usage.namedUsers / Math.max(1, data.usage.includedUsers)) * 100))
   const certPct = Math.min(100, Math.round((data.usage.activeCertificates / Math.max(1, data.usage.certificateCap)) * 100))
 
-  // Catalogue order: the plan's own modules first, then anything it does not include.
   const moduleUniverse = Array.from(
     new Set([
       ...data.includedModules,
@@ -145,9 +147,40 @@ export function CabSubscriptionPage() {
   const cycleLabel = (value: 'monthly' | 'yearly') =>
     t(`cabSubscription.cycle.${value}`, value === 'monthly' ? 'Monthly' : 'Yearly')
 
-  const scrollToPlans = () => {
-    document.getElementById('cab-subscription-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const scrollToPlans = () => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  const planPrice = (plan: SubscriptionPlanCard) =>
+    cycle === 'monthly'
+      ? `${money(plan.pricePerYear / 12, 'USD', language)} / ${t('cabSubscription.cycle.monthShort', 'month')}`
+      : `${money(plan.pricePerYear, 'USD', language)} / ${t('cabSubscription.cycle.year', 'year')}`
+
+  const confirmPlanChange = () => {
+    if (!pendingPlan) return
+    const plan = pendingPlan
+    setData((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        planId: plan.id,
+        planName: plan.name,
+        priceUsdPerYear: plan.pricePerYear,
+        supportHoursPerMonth: plan.supportHoursPerMonth,
+        usage: {
+          ...current.usage,
+          includedUsers: plan.namedUsers,
+          certificateCap: typeof plan.activeCertificates === 'number' ? plan.activeCertificates : current.usage.certificateCap,
+        },
+        includedModules: moduleUniverse.filter((id) => plan.modules.includes(id)),
+        notIncludedModules: moduleUniverse.filter((id) => !plan.modules.includes(id)),
+      }
+    })
+    setBasePlanId(plan.id)
+    setNotice(t('cabSubscription.plans.changed', 'You are now on {{plan}}.', { plan: plan.name }))
+    setPendingPlan(null)
   }
+
+  const lockedByPending = pendingPlan ? moduleUniverse.filter((id) => data.includedModules.includes(id) && !pendingPlan.modules.includes(id)) : []
+  const unlockedByPending = pendingPlan ? moduleUniverse.filter((id) => !data.includedModules.includes(id) && pendingPlan.modules.includes(id)) : []
 
   return (
     <CabLayout>
@@ -165,11 +198,24 @@ export function CabSubscriptionPage() {
               {t('cabSubscription.subtitle', 'Your iCASCO plan, what it includes, how much of it you use and your invoices.')}
             </p>
           </div>
-          <button type="button" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#1236a3] px-5 text-[14px] font-semibold text-white">
+          <button
+            type="button"
+            onClick={scrollToPlans}
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#1236a3] px-5 text-[14px] font-semibold text-white"
+          >
             <CrownIcon />
             {t('cabSubscription.changePlan', 'Change plan')}
           </button>
         </div>
+
+        {notice && (
+          <div className="flex items-center justify-between rounded-[10px] border border-[#c9e7d6] bg-[#eef8f2] px-4 py-3 text-[13px] text-[#1b7f5a]">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} className="text-[12px] font-semibold text-[#1b7f5a] underline">
+              {t('cabSubscription.dismiss', 'Dismiss')}
+            </button>
+          </div>
+        )}
 
         {/* Current plan */}
         <section className="rounded-[16px] bg-gradient-to-r from-[#1236a3] via-[#1658a8] to-[#1b8f7a] px-7 py-6 text-white">
@@ -243,20 +289,20 @@ export function CabSubscriptionPage() {
 
         {/* Modules */}
         <Card title={t('cabSubscription.planDetails.modules', 'Modules')}>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-0 sm:grid-cols-2">
             <div>
               <p className="text-[13px] text-neutral-500">{t('cabSubscription.planDetails.included', 'Included ({{count}})', { count: data.includedModules.length })}</p>
-              <ul className="mt-3 space-y-1.5 text-[13px] text-neutral-700">
+              <ul className="mt-2 grid gap-y-0.5 text-[13px] leading-6 text-neutral-700">
                 {data.includedModules.map((id) => (
-                  <li key={id} className="flex items-center gap-2"><CheckIcon />{moduleName(id)}</li>
+                  <li key={id} className="flex h-6 items-center gap-2"><CheckIcon />{moduleName(id)}</li>
                 ))}
               </ul>
             </div>
             <div>
               <p className="text-[13px] text-neutral-500">{t('cabSubscription.planDetails.notIncluded', 'Not included ({{count}})', { count: data.notIncludedModules.length })}</p>
-              <ul className="mt-3 space-y-1.5 text-[13px] text-neutral-500">
+              <ul className="mt-2 grid gap-y-0.5 text-[13px] leading-6 text-neutral-500">
                 {data.notIncludedModules.map((id) => (
-                  <li key={id} className="flex items-center gap-2"><CheckIcon muted />{moduleName(id)}</li>
+                  <li key={id} className="flex h-6 items-center gap-2"><CheckIcon muted />{moduleName(id)}</li>
                 ))}
               </ul>
               <button type="button" onClick={scrollToPlans} className="mt-4 h-9 rounded-[8px] border border-[#1236a3] px-4 text-[13px] font-semibold text-[#1236a3]">
@@ -264,13 +310,13 @@ export function CabSubscriptionPage() {
               </button>
             </div>
           </div>
-          <p className="mt-5 text-[12px] text-neutral-500">
+          <p className="mt-4 text-[12px] text-neutral-500">
             {t('cabSubscription.planDetails.alwaysIncluded', 'CAB profile, audit clients, applications, account and notifications are part of every plan.')}
           </p>
         </Card>
 
         {/* Plans */}
-        <div id="cab-subscription-plans">
+        <div ref={plansRef}>
           <Card
             title={t('cabSubscription.plans.title', 'Plans')}
             subtitle={t('cabSubscription.plans.subtitle', 'Compare the plans side by side and switch in one step. Higher plans start now; lower plans start on your renewal date.')}
@@ -292,16 +338,13 @@ export function CabSubscriptionPage() {
               <p className="text-[13px] font-medium text-[#1f9d63]">{t('cabSubscription.plans.yearlyNote', 'Pay yearly and get up to 2 months free')}</p>
             </div>
 
-            <div className="mt-5 grid gap-4 lg:grid-cols-3">
+            <div className="mt-5 grid items-start gap-4 lg:grid-cols-3">
               {data.plans.map((plan) => {
                 const isCurrent = plan.id === data.planId
                 return (
                   <div
                     key={plan.id}
-                    className={cn(
-                      'flex flex-col rounded-[12px] border p-4',
-                      isCurrent ? 'border-2 border-[#1236a3] bg-white' : 'border-[#e9e9e9] bg-white',
-                    )}
+                    className={cn('flex flex-col rounded-[12px] border bg-white p-4', isCurrent ? 'border-2 border-[#1236a3]' : 'border-[#e9e9e9]')}
                   >
                     {isCurrent && (
                       <span className="mb-2 inline-flex w-fit rounded-full bg-[#1236a3] px-2.5 py-1 text-[11px] font-semibold text-white">
@@ -310,10 +353,12 @@ export function CabSubscriptionPage() {
                     )}
                     <p className="text-[18px] font-semibold text-neutral-900">{plan.name}</p>
                     <p className="mt-1 min-h-[40px] text-[13px] leading-snug text-neutral-500">{plan.tagline}</p>
-                    <p className="mt-3 text-[24px] font-semibold leading-none text-neutral-900">
-                      {money(plan.pricePerYear, 'USD', language)} <span className="text-[14px] font-medium text-neutral-500">/ {t('cabSubscription.cycle.year', 'year')}</span>
+                    <p className="mt-3 text-[24px] font-semibold leading-none text-neutral-900">{planPrice(plan)}</p>
+                    <p className="mt-1 text-[12px] text-neutral-500">
+                      {cycle === 'yearly'
+                        ? t('cabSubscription.plans.equalsPerMonth', 'Equals {{amount}} / month', { amount: money(plan.pricePerMonthEquivalent, 'USD', language) })
+                        : t('cabSubscription.plans.equalsPerYear', 'Equals {{amount}} / year', { amount: money(plan.pricePerYear, 'USD', language) })}
                     </p>
-                    <p className="mt-1 text-[12px] text-neutral-500">{t('cabSubscription.plans.equalsPerMonth', 'Equals {{amount}} / month', { amount: money(plan.pricePerMonthEquivalent, 'USD', language) })}</p>
 
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 rounded-[10px] bg-[#f7f7f7] px-3 py-3 text-[12px]">
                       <div><dt className="text-neutral-500">{t('cabSubscription.plans.namedUsers', 'Named users')}</dt><dd className="mt-0.5 text-[13px] font-semibold text-neutral-900">{plan.namedUsers}</dd></div>
@@ -322,11 +367,11 @@ export function CabSubscriptionPage() {
                       <div><dt className="text-neutral-500">{t('cabSubscription.support', 'Support')}</dt><dd className="mt-0.5 text-[13px] font-semibold text-neutral-900">{t('cabSubscription.hoursPerMonth', '{{count}} hours / month', { count: plan.supportHoursPerMonth })}</dd></div>
                     </dl>
 
-                    <ul className="mt-3 flex-1 space-y-1 text-[12px]">
+                    <ul className="mt-3 flex-1 text-[12px] leading-6">
                       {moduleUniverse.map((id) => {
                         const has = plan.modules.includes(id)
                         return (
-                          <li key={id} className={cn('flex items-center gap-2', has ? 'text-neutral-700' : 'text-neutral-400 line-through')}>
+                          <li key={id} className={cn('flex h-6 items-center gap-2', has ? 'text-neutral-700' : 'text-neutral-400 line-through')}>
                             <CheckIcon muted={!has} />
                             {moduleName(id)}
                           </li>
@@ -337,7 +382,7 @@ export function CabSubscriptionPage() {
                     <button
                       type="button"
                       disabled={isCurrent}
-                      onClick={() => setBasePlanId(plan.id)}
+                      onClick={() => setPendingPlan(plan)}
                       className={cn(
                         'mt-4 h-10 rounded-[8px] text-[13px] font-semibold',
                         isCurrent ? 'bg-white text-[#1236a3] ring-1 ring-[#c7d2ee]' : 'bg-[#1236a3] text-white',
@@ -345,7 +390,7 @@ export function CabSubscriptionPage() {
                     >
                       {isCurrent ? t('cabSubscription.plans.current', 'Your current plan') : t(`cabSubscription.plans.switchTo.${plan.id}`, 'Switch to {{plan}}', { plan: plan.name })}
                     </button>
-                    <button type="button" onClick={() => setBasePlanId(plan.id)} className="mt-2 text-[12px] font-medium text-[#1236a3]">
+                    <button type="button" onClick={() => setPendingPlan(plan)} className="mt-2 text-[12px] font-medium text-[#1236a3]">
                       {t('cabSubscription.plans.customizeFrom', 'Customize from {{plan}}', { plan: plan.name })}
                     </button>
                   </div>
@@ -403,6 +448,9 @@ export function CabSubscriptionPage() {
                   />
                   <span className="font-semibold text-neutral-800">{t('cabSubscription.build.selectAllLabel', 'Select all')}</span>
                   <span className="text-neutral-500">({selectedModules.length}/{data.buildYourPlan.modules.length})</span>
+                  <button type="button" onClick={() => setSelectedModules([])} className="ms-auto font-medium text-[#1236a3]">
+                    {t('cabSubscription.build.clearAll', 'Clear all')}
+                  </button>
                 </div>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {data.buildYourPlan.modules.map((module) => {
@@ -442,9 +490,9 @@ export function CabSubscriptionPage() {
                   })}
                 </ul>
                 <p className="mt-4 text-[13px] font-semibold text-neutral-700">{t('cabSubscription.build.includedEverywhere', 'Included in every plan')}</p>
-                <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] text-neutral-600">
+                <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] leading-6 text-neutral-600">
                   {data.buildYourPlan.includedEverywhere.map((id) => (
-                    <li key={id} className="flex items-center gap-1.5"><CheckIcon />{moduleName(id)}</li>
+                    <li key={id} className="flex h-6 items-center gap-1.5"><CheckIcon />{moduleName(id)}</li>
                   ))}
                 </ul>
               </div>
@@ -466,7 +514,7 @@ export function CabSubscriptionPage() {
 
               <div>
                 <p className="text-[14px] font-semibold text-neutral-900">{t('cabSubscription.build.billingCycle', 'Billing cycle')}</p>
-                <div className="mt-2 flex items-center gap-1 rounded-full bg-[#f2f2f2] p-1 w-fit">
+                <div className="mt-2 flex w-fit items-center gap-1 rounded-full bg-[#f2f2f2] p-1">
                   {(['monthly', 'yearly'] as const).map((option) => (
                     <button
                       key={option}
@@ -485,31 +533,39 @@ export function CabSubscriptionPage() {
               <div className="flex items-start justify-between gap-3">
                 <p className="text-[15px] font-semibold text-neutral-900">{t('cabSubscription.build.yourPrice', 'Your price')}</p>
                 <div className="text-end">
-                  <p className="text-[11px] text-neutral-500">{t('cabSubscription.build.showPricesIn', 'Show prices in')}</p>
-                  <div className="mt-1 flex h-8 items-center justify-between gap-6 rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] font-semibold text-neutral-800">
-                    <span>SAR</span>
-                    <span className="text-neutral-400">▾</span>
-                  </div>
+                  <label htmlFor="cab-subscription-currency" className="block text-[11px] text-neutral-500">{t('cabSubscription.build.showPricesIn', 'Show prices in')}</label>
+                  <select
+                    id="cab-subscription-currency"
+                    value={currency}
+                    onChange={(event) => setCurrency(event.target.value as 'USD' | 'SAR')}
+                    className="mt-1 h-8 rounded-[8px] border border-[#e2e2e2] bg-white px-2 text-[13px] font-semibold text-neutral-800"
+                  >
+                    <option value="SAR">SAR</option>
+                    <option value="USD">USD</option>
+                  </select>
                 </div>
               </div>
               <ul className="mt-4 space-y-1.5 text-[12px]">
-                <li className="flex justify-between"><span className="text-neutral-600">{basePlan?.name} {t('cabSubscription.build.base', 'base')}</span><span className="font-medium text-neutral-900">{money(baseMonthlySar, 'SAR', language)}</span></li>
+                <li className="flex justify-between"><span className="text-neutral-600">{basePlan?.name} {t('cabSubscription.build.base', 'base')}</span><span className="font-medium text-neutral-900">{panelMoney(baseMonthlySar)}</span></li>
                 {data.buildYourPlan.modules.filter((module) => selectedModules.includes(module.id)).map((module) => (
-                  <li key={module.id} className="flex justify-between"><span className="text-neutral-600">{moduleName(module.id)}</span><span className="font-medium text-neutral-900">{money(module.monthlyPriceSar, 'SAR', language)}</span></li>
+                  <li key={module.id} className="flex justify-between"><span className="text-neutral-600">{moduleName(module.id)}</span><span className="font-medium text-neutral-900">{panelMoney(module.monthlyPriceSar)}</span></li>
                 ))}
                 {extraUsers > 0 && (
-                  <li className="flex justify-between"><span className="text-neutral-600">{t('cabSubscription.build.extraUsers', '{{count}} extra users', { count: extraUsers })}</span><span className="font-medium text-neutral-900">{money(extraUsers * data.buildYourPlan.extraUserMonthlySar, 'SAR', language)}</span></li>
+                  <li className="flex justify-between"><span className="text-neutral-600">{t('cabSubscription.build.extraUsers', '{{count}} extra users', { count: extraUsers })}</span><span className="font-medium text-neutral-900">{panelMoney(extraUsers * data.buildYourPlan.extraUserMonthlySar)}</span></li>
+                )}
+                {discount > 0 && (
+                  <li className="flex justify-between text-[#1b7f5a]"><span>{t('cabSubscription.build.discount', 'Coupon {{code}}', { code: COUPON_CODE })}</span><span className="font-medium">-{Math.round(COUPON_RATE * 100)}%</span></li>
                 )}
               </ul>
               <div className="mt-3 flex justify-between border-t border-[#efefef] pt-3 text-[13px]">
                 <span className="font-semibold text-neutral-800">{t('cabSubscription.build.perMonth', 'Per month')}</span>
-                <span className="font-semibold text-neutral-900">{money(perMonth, 'SAR', language)}</span>
+                <span className="font-semibold text-neutral-900">{panelMoney(perMonth)}</span>
               </div>
               <div className="mt-3 rounded-[8px] bg-[#eef2fd] p-3">
                 <p className="text-[11px] text-neutral-600">{t('cabSubscription.build.perYear', 'You pay per year')}</p>
-                <p className="mt-0.5 text-[22px] font-semibold leading-tight text-neutral-900">{money(perYear, 'SAR', language)}</p>
+                <p className="mt-0.5 text-[22px] font-semibold leading-tight text-neutral-900">{panelMoney(perYear)}</p>
                 <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
-                  {t('cabSubscription.build.vatLine', '{{subtotal}} + {{vat}} VAT ({{rate}}%)', { subtotal: money(perYear, 'SAR', language), vat: money(vat, 'SAR', language), rate: data.buildYourPlan.vatRatePct })}
+                  {t('cabSubscription.build.vatLine', '{{subtotal}} + {{vat}} VAT ({{rate}}%)', { subtotal: panelMoney(perYear), vat: panelMoney(vat), rate: data.buildYourPlan.vatRatePct })}
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
                   {t('cabSubscription.build.invoicedUsd', 'Invoiced in USD: {{amount}}. Rates are indicative, updated {{date}}.', { amount: money(data.buildYourPlan.invoicedUsd, 'USD', language), date: shortDate(data.buildYourPlan.ratesUpdatedOn, language) })}
@@ -520,14 +576,27 @@ export function CabSubscriptionPage() {
                 <div className="mt-1.5 flex gap-2">
                   <input
                     value={coupon}
-                    onChange={(event) => setCoupon(event.target.value)}
+                    onChange={(event) => {
+                      setCoupon(event.target.value)
+                      setCouponState('idle')
+                    }}
                     className="h-9 min-w-0 flex-1 rounded-[8px] border border-[#e2e2e2] px-3 text-[13px]"
                     placeholder={t('cabSubscription.build.couponPlaceholder', 'E.G. WELCOME10')}
                   />
-                  <button type="button" className="h-9 rounded-[8px] border border-[#1236a3] px-3 text-[13px] font-semibold text-[#1236a3]">
+                  <button
+                    type="button"
+                    onClick={() => setCouponState(coupon.trim().toUpperCase() === COUPON_CODE ? 'applied' : 'invalid')}
+                    className="h-9 rounded-[8px] border border-[#1236a3] px-3 text-[13px] font-semibold text-[#1236a3]"
+                  >
                     {t('cabSubscription.build.apply', 'Apply')}
                   </button>
                 </div>
+                {couponState === 'applied' && (
+                  <p className="mt-1.5 text-[11px] font-medium text-[#1b7f5a]">{t('cabSubscription.build.couponApplied', 'Coupon applied: {{rate}}% off.', { rate: Math.round(COUPON_RATE * 100) })}</p>
+                )}
+                {couponState === 'invalid' && (
+                  <p className="mt-1.5 text-[11px] font-medium text-[#b3261e]">{t('cabSubscription.build.couponInvalid', 'That code is not valid.')}</p>
+                )}
               </div>
               <button type="button" disabled className="mt-4 h-10 w-full rounded-[8px] bg-[#c9d3ef] text-[13px] font-semibold text-white">
                 {t('cabSubscription.build.noChanges', 'No changes yet')}
@@ -535,51 +604,76 @@ export function CabSubscriptionPage() {
             </div>
           </div>
         </Card>
+      </div>
 
-        {/* Invoices */}
-        <Card title={t('cabSubscription.invoices.title', 'iCASCO invoices')} bodyClassName="px-5 pb-5 pt-4">
-          <ul className="space-y-3">
-            {data.invoices.map((invoice) => (
-              <li key={invoice.number} className="flex flex-wrap items-start justify-between gap-3">
+      {pendingPlan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-[520px] overflow-hidden rounded-[14px] bg-white shadow-xl">
+            <div className="border-b border-[#efefef] px-5 py-4">
+              <h3 className="text-[16px] font-semibold text-neutral-900">
+                {pendingPlan.pricePerYear > data.priceUsdPerYear
+                  ? t('cabSubscription.dialog.upgradeTitle', 'Upgrade to {{plan}}', { plan: pendingPlan.name })
+                  : t('cabSubscription.dialog.switchTitle', 'Switch to {{plan}}', { plan: pendingPlan.name })}
+              </h3>
+            </div>
+            <div className="space-y-4 px-5 py-4 text-[13px]">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-[14px] font-semibold text-[#1236a3]">{invoice.number}</p>
-                  <p className="mt-0.5 text-[12px] text-neutral-500">
-                    {shortDate(invoice.periodStart, language)} – {shortDate(invoice.periodEnd, language)}
-                    {' · '}
-                    {t('cabSubscription.invoices.dueShort', 'Due: {{date}}', { date: shortDate(invoice.dueDate, language) })}
-                  </p>
+                  <p className="text-neutral-500">{t('cabSubscription.dialog.currentPlan', 'Current plan')}</p>
+                  <p className="font-semibold text-neutral-900">{data.planName}</p>
+                  <p className="text-neutral-600">{money(data.priceUsdPerYear, 'USD', language)} / {t('cabSubscription.cycle.year', 'year')}</p>
                 </div>
-                <div className="flex items-start gap-3">
-                  <div className="text-end">
-                    <p className="text-[14px] font-semibold text-neutral-900">{money(invoice.amountUsd, 'USD', language)}</p>
-                    <p className="text-[11px] text-neutral-500">≈ {money(invoice.amountSar, 'SAR', language)}</p>
-                  </div>
-                  <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold', invoice.status === 'paid' ? 'bg-[#e8f5ef] text-[#1b7f5a]' : 'bg-[#fdf3e0] text-[#8a6a00]')}>
-                    {t(`cabSubscription.invoices.statusValues.${invoice.status}`, invoice.status)}
-                  </span>
+                <div>
+                  <p className="text-neutral-500">{t('cabSubscription.dialog.newPlan', 'New plan')}</p>
+                  <p className="font-semibold text-neutral-900">{pendingPlan.name}</p>
+                  <p className="text-neutral-600">{money(pendingPlan.pricePerYear, 'USD', language)} / {t('cabSubscription.cycle.year', 'year')}</p>
                 </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-[12px] text-neutral-500">
-            {t('cabSubscription.invoices.note', 'Pay by bank transfer quoting the invoice number. Amounts are in USD; the SAR equivalent and 15 % VAT are shown on each invoice.')}
-          </p>
-        </Card>
+              </div>
 
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[14px] text-neutral-700">{t('cabSubscription.helpful.question', 'Was this page helpful?')}</p>
-            <div className="flex items-center gap-2">
-              <button type="button" className="grid size-9 place-items-center rounded-[8px] border border-[#e2e2e2] text-neutral-600">
-                <ThumbIcon />
+              {data.usage.namedUsers > pendingPlan.namedUsers && (
+                <p className="rounded-[8px] bg-[#fdf6e6] px-3 py-2 text-[#8a6a00]">
+                  {t('cabSubscription.dialog.userLimit', 'You have {{active}} active users and {{plan}} allows {{limit}}. Deactivate users first, then switch.', { active: data.usage.namedUsers, plan: pendingPlan.name, limit: pendingPlan.namedUsers })}
+                </p>
+              )}
+
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-[8px] bg-[#f7f7f7] px-3 py-3 text-[12px]">
+                <div className="flex justify-between"><dt className="text-neutral-500">{t('cabSubscription.plans.namedUsers', 'Named users')}</dt><dd>{data.usage.includedUsers} → {pendingPlan.namedUsers}</dd></div>
+                <div className="flex justify-between"><dt className="text-neutral-500">{t('cabSubscription.plans.activeCertificates', 'Active certificates')}</dt><dd>{data.usage.certificateCap} → {String(pendingPlan.activeCertificates)}</dd></div>
+                <div className="flex justify-between"><dt className="text-neutral-500">{t('cabSubscription.plans.iafCalls', 'IAF API calls / month')}</dt><dd>{String(pendingPlan.iafApiCallsPerMonth)}</dd></div>
+                <div className="flex justify-between"><dt className="text-neutral-500">{t('cabSubscription.support', 'Support')}</dt><dd>{pendingPlan.supportHoursPerMonth} h</dd></div>
+              </dl>
+
+              {lockedByPending.length > 0 && (
+                <div>
+                  <p className="font-medium text-neutral-800">{t('cabSubscription.dialog.locked', '{{count}} modules will be locked', { count: lockedByPending.length })}</p>
+                  <p className="mt-1 text-neutral-600">{lockedByPending.map(moduleName).join(', ')}</p>
+                  <p className="mt-1 text-[12px] text-neutral-500">{t('cabSubscription.dialog.lockedNote', 'Your data in these modules is kept; you can view it again after upgrading.')}</p>
+                </div>
+              )}
+              {unlockedByPending.length > 0 && (
+                <div>
+                  <p className="font-medium text-neutral-800">{t('cabSubscription.dialog.unlocked', '{{count}} modules will be unlocked', { count: unlockedByPending.length })}</p>
+                  <p className="mt-1 text-neutral-600">{unlockedByPending.map(moduleName).join(', ')}</p>
+                </div>
+              )}
+
+              <p className="text-[12px] text-neutral-500">
+                {pendingPlan.pricePerYear > data.priceUsdPerYear
+                  ? t('cabSubscription.dialog.startsNow', 'Starts today. You pay the difference on your next invoice.')
+                  : t('cabSubscription.dialog.startsRenewal', 'Starts on {{date}}, your renewal date. You keep {{plan}} until then.', { date: shortDate(data.renewsOn, language), plan: data.planName })}
+              </p>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[#efefef] px-5 py-3">
+              <button type="button" onClick={() => setPendingPlan(null)} className="h-9 rounded-[8px] border border-[#e2e2e2] px-4 text-[13px] font-semibold text-neutral-700">
+                {t('cabSubscription.dialog.cancel', 'Cancel')}
               </button>
-              <button type="button" className="grid size-9 place-items-center rounded-[8px] border border-[#e2e2e2] text-neutral-600">
-                <ThumbIcon down />
+              <button type="button" onClick={confirmPlanChange} className="h-9 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white">
+                {t('cabSubscription.dialog.confirm', 'Confirm change')}
               </button>
             </div>
           </div>
-        </Card>
-      </div>
+        </div>
+      )}
     </CabLayout>
   )
 }

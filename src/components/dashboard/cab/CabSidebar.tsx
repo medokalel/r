@@ -12,6 +12,7 @@ import {
   CertificateBadgeIcon,
   ChevronDownIcon,
   CorrectiveActionIcon,
+  CrownIcon,
   DashboardIcon,
   ExportIcon,
   FileTextIcon,
@@ -172,7 +173,7 @@ const navGroups: CabNavGroup[] = [
         href: ROUTES.cabDashboard,
       },
       {
-        icon: WalletIcon,
+        icon: CrownIcon,
         labelKey: 'cab.sidebar.subscription',
         href: ROUTES.cabSubscription,
       },
