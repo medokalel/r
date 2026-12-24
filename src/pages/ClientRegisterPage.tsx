@@ -210,14 +210,9 @@ export function ClientRegisterPage() {
               >
                 {t('cab.clientRegister.newClient')}
               </Button>
-              {selectedIds.length > 0 && (
-                <span className="text-[13px] font-medium text-primary">
-                  {t('cab.clientRegister.selectedCount', { count: selectedIds.length })}
-                </span>
-              )}
             </CabTourStep>
             {selectedIds.length > 0 && (
-              <span className="text-[13px] font-medium text-primary">
+              <span className="inline-flex h-8 items-center rounded-full bg-[#eef2fc] px-3 text-[12px] font-semibold text-primary">
                 {t('cab.clientRegister.selectedCount', { count: selectedIds.length })}
               </span>
             )}
