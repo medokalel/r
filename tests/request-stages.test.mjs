@@ -66,6 +66,44 @@ test('an accepted offer puts the bar on payment, not on the agreement', () => {
   assert.equal(stages.requestStageIndex('approved', records), 3)
 })
 
+test('a verified payment receipt moves the bar from payment to the agreement', () => {
+  // What the client actually gets: the CAB approves the receipt on the offer, and the
+  // offer record carries receiptStatus/paymentReceipt.status = APPROVED. That is the
+  // only client-side evidence that payment settled, so the bar has to read it.
+  const base = {
+    applicationId: 'app-1',
+    orderNumber: 'CASCO-N-QMS-053-26',
+    status: 'APPROVED',
+    auditPlans: [],
+    certificates: [],
+  }
+  const pending = stages.requestStageRecordsFor({
+    ...base,
+    quotations: [{ applicationId: 'app-1', accepted: true, receiptStatus: 'PENDING_REVIEW' }],
+  })
+  assert.equal(pending.financialSettled, false)
+  assert.equal(stages.requestStageIndex('approved', pending), 3)
+
+  const verified = stages.requestStageRecordsFor({
+    ...base,
+    quotations: [{ applicationId: 'app-1', accepted: true, receiptStatus: 'APPROVED' }],
+  })
+  assert.equal(verified.financialSettled, true)
+  assert.equal(stages.requestStageIndex('approved', verified), 4)
+
+  const nested = stages.requestStageRecordsFor({
+    ...base,
+    quotations: [{ applicationId: 'app-1', accepted: true, paymentReceipt: { status: 'APPROVED' } }],
+  })
+  assert.equal(nested.financialSettled, true)
+
+  const rejected = stages.requestStageRecordsFor({
+    ...base,
+    quotations: [{ applicationId: 'app-1', accepted: true, receiptStatus: 'REJECTED' }],
+  })
+  assert.equal(rejected.financialSettled, false)
+})
+
 test('the order\'s plan carries planning, execution and reporting', () => {
   const plan = {
     applicationNumber: 'CASCO-N-QMS-038-26',

@@ -342,6 +342,15 @@ export function requestStageStates(activeStep: number): RequestStage[] {
 export interface RequestQuotationLike {
   applicationId?: string | null
   accepted?: boolean
+  /** The client-facing receipt status the offer page reads ('APPROVED' once the CAB verifies). */
+  receiptStatus?: string | null
+  paymentReceipt?: { status?: string | null } | null
+}
+
+/** True when the certification body has verified the payment receipt on an offer. */
+function receiptVerified(entry: RequestQuotationLike): boolean {
+  const status = entry.paymentReceipt?.status ?? entry.receiptStatus ?? ''
+  return String(status).toUpperCase() === 'APPROVED'
 }
 
 /** An audit plan as far as the bar cares about it. */
@@ -383,7 +392,10 @@ export function requestStageRecordsFor(sources: RequestStageRecordSources): Requ
     quotation: quotations.length > 0,
     quotationAccepted: quotations.some((entry) => entry.accepted),
     agreementActive,
-    financialSettled: Boolean(plan?.agreementActive) || Boolean(plan) || Boolean(base.decision),
+    // A verified receipt is the client's own evidence that payment settled: the CAB
+    // approves it on the offer page and the bar must follow, not wait for an audit plan.
+    financialSettled:
+      quotations.some(receiptVerified) || Boolean(plan?.agreementActive) || Boolean(plan) || Boolean(base.decision),
     auditExecutionStarted: Boolean(plan?.executionStarted),
     auditReporting: Boolean(plan?.stageReport),
   }

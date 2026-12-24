@@ -119,6 +119,12 @@ export function CertificationRequestFormPage() {
             quotations: (quotations ?? []).map((record) => ({
               applicationId: record.applicationId,
               accepted: getClientQuotationState(record) === 'accepted',
+              // The receipt lives on the quotation the CAB issued, which the client
+              // record wraps; that nested status is what the offer page shows.
+              receiptStatus: record.quotation?.receiptStatus ?? null,
+              paymentReceipt: record.quotation?.paymentReceipt
+                ? { status: record.quotation.paymentReceipt.status ?? null }
+                : null,
             })),
           }),
         )
