@@ -7,6 +7,12 @@
  * without moving the global palette under every other screen.
  */
 .cab-sub-page {
+  /* The app's body runs at --text-body-1 with 1.6 leading; the ported design
+     inherits a 16px base with normal leading, which is what keeps the chips,
+     the segmented controls and the module rows the height they are. */
+  font-size: 1rem;
+  line-height: normal;
+
   --color-neutral-0: #fff;
   --color-neutral-25: #fcfcfc;
   --color-neutral-50: #f4f4f4;
@@ -47,10 +53,16 @@
 }
 
 .cab-sub-page .page-title {
-  font-size: var(--text-h1);
+  /* The app's h1 clamp tops out at 32px; the design's tops out at 30.8px. */
+  font-size: clamp(1.375rem, 0.939vw + 1.155rem, 1.925rem);
   font-weight: 700;
   line-height: 1.375;
   color: var(--color-neutral-900);
+}
+
+/* The design's tight leading is 1.2, the app's utility is 1.25. */
+.cab-sub-page .leading-tight {
+  line-height: 1.2;
 }
 
 /* The user stepper is a bare number between two round buttons. */
