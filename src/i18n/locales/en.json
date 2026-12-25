@@ -12390,137 +12390,299 @@
     "certificationDecision": "Decision",
     "surveillanceProgramme": "Surveillance"
   },
-  "cabSubscription": {
-    "dialog": { "upgradeTitle": "Upgrade to {{plan}}", "switchTitle": "Switch to {{plan}}", "currentPlan": "Current plan", "newPlan": "New plan", "userLimit": "You have {{active}} active users and {{plan}} allows {{limit}}. Deactivate users first, then switch.", "locked": "{{count}} modules will be locked", "lockedNote": "Your data in these modules is kept; you can view it again after upgrading.", "unlocked": "{{count}} modules will be unlocked", "startsNow": "Starts today. You pay the difference on your next invoice.", "startsRenewal": "Starts on {{date}}, your renewal date. You keep {{plan}} until then.", "cancel": "Cancel", "confirm": "Confirm change" },
-    "breadcrumbRoot": "Application hub",
-    "helpful": { "question": "Was this page helpful?" },
-    "dismiss": "Dismiss",
-    "title": "My subscription",
-    "subtitle": "Your iCASCO plan, what it includes, how much of it you use and your invoices.",
-    "changePlan": "Change plan",
-    "currentPlan": "Current plan",
-    "renewsOn": "Renews on",
-    "inDays": "in {{count}} days",
-    "support": "Support",
-    "hoursPerMonth": "{{count}} hours / month",
-    "unlimited": "Unlimited",
-    "cycle": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
-      "year": "year",
-      "monthShort": "month"
+  "subscription": {
+    "menuItem": "My subscription",
+    "notInPlan": "Not in your plan",
+    "lockedTileAria": "{{name}}: not in your plan. Open My subscription",
+    "openMySubscription": "Open My subscription",
+    "requestUpgrade": "Request upgrade",
+    "notice": {
+      "feature": "Module: {{feature}}",
+      "usage": "In use: {{used}} of {{limit}}"
     },
-    "status": {
-      "active": "Active"
+    "errors": {
+      "FEATURE_NOT_IN_PLAN": "This feature is not included in your plan. Open My subscription to upgrade.",
+      "SUBSCRIPTION_READ_ONLY": "Your subscription is read-only, so changes cannot be saved. Open My subscription for details.",
+      "USER_LIMIT_REACHED": "You have reached the number of users in your plan. Open My subscription to add users or upgrade.",
+      "CERTIFICATE_LIMIT_REACHED": "You have reached the active certificate limit of your plan. Open My subscription to upgrade.",
+      "SUBSCRIPTION_ENDED": "This workspace's subscription has ended.",
+      "COUPON_INVALID": "This coupon code does not exist. Check the spelling.",
+      "COUPON_EXPIRED": "This coupon has expired.",
+      "COUPON_PLAN": "This coupon does not apply to the plan you chose.",
+      "COUPON_CYCLE": "This coupon needs yearly billing.",
+      "DOWNGRADE_USERS_OVER_LIMIT": "You have more active users than this plan allows. Add users or deactivate some first.",
+      "DOWNGRADE_CERTIFICATES_OVER_LIMIT": "You have more active certificates than this plan allows.",
+      "SAME_PLAN": "This is already your plan.",
+      "PLAN_NOT_AVAILABLE": "This plan is no longer available.",
+      "SUBSCRIPTION_NOT_CHANGEABLE": "Your subscription cannot be changed in its current status. Contact iCASCO."
     },
-    "usage": {
-      "title": "Usage",
-      "namedUsers": "Named users",
-      "activeCertificates": "Active certificates",
-      "userWarning": "You are close to your user limit.",
-      "certificateWarning": "You have used 80 % or more of your active certificate cap. Above the cap an upgrade is required to issue new certificates."
+    "banners": {
+      "impersonation": "Signed in by iCASCO support to {{name}}",
+      "impersonationNoName": "Signed in by iCASCO support",
+      "endsAt": "ends at {{time}}",
+      "endImpersonation": "End support session",
+      "readOnlyTitle": "Read-only workspace.",
+      "readOnlyBody": {
+        "SUSPENDED": "Your subscription is suspended; you can view your data but not change it until it is reactivated.",
+        "CANCELLED": "Your subscription has ended; your data stays available to view for a limited time.",
+        "EXPIRED": "Your subscription has expired; your data stays available to view for a limited time.",
+        "default": "Changes cannot be saved right now."
+      },
+      "dismiss": "Dismiss"
     },
-    "planDetails": {
-      "title": "Plan details",
-      "plan": "Plan",
-      "billingCycle": "Billing cycle",
+    "locked": {
+      "badge": "Not in your plan",
+      "title": "{{feature}} is not included in your plan",
+      "body": "Your {{plan}} plan does not include {{feature}}. Request an upgrade and the iCASCO team will contact you.",
+      "backToHub": "Back to the application hub"
+    },
+    "upgrade": {
+      "title": "Request an upgrade",
+      "description": "Tell us what you need. The iCASCO team is notified and will get back to you.",
+      "whatYouNeed": "What do you need?",
+      "options": {
+        "PROFESSIONAL": "Professional plan",
+        "ENTERPRISE": "Enterprise plan",
+        "BASIC": "Basic plan",
+        "EXTRA_USERS": "More users on my plan",
+        "OTHER": "Something else"
+      },
+      "message": "Message",
+      "messagePlaceholder": "e.g. We need certification cycles and 5 more users from next month.",
+      "prefill": "We would like to use {{feature}}.",
+      "submit": "Send request",
+      "sent": "Request sent. The iCASCO team will contact you."
+    },
+    "page": {
+      "title": "My subscription",
+      "breadcrumbParent": "Application hub",
+      "subtitle": "Your iCASCO plan, what it includes, how much of it you use and your invoices.",
+      "loadError": "Your subscription could not be loaded.",
+      "currentPlan": "Current plan",
+      "renewal": "Renews on",
+      "trialEnds": "Trial ends on",
+      "supportHours": "Support",
+      "hoursPerMonth": "{{count}} hour / month",
+      "hoursPerMonth_other": "{{count}} hours / month",
+      "usage": "Usage",
+      "users": "Named users",
+      "certificates": "Active certificates",
+      "usersWarning": "You are close to your user limit.",
+      "certificatesWarning": "You have used 80 % or more of your active certificate cap. Above the cap an upgrade is required to issue new certificates.",
+      "planDetails": "Plan details",
       "includedUsers": "Included users",
       "certificateCap": "Active certificate cap",
       "price": "Price",
       "modules": "Modules",
       "included": "Included ({{count}})",
-      "alwaysIncluded": "CAB profile, audit clients, applications, account and notifications are part of every plan.",
       "notIncluded": "Not included ({{count}})",
-      "seePlans": "See plans"
+      "coreAlways": "CAB profile, audit clients, applications, account and notifications are part of every plan.",
+      "endedBody": "The read-only period is over. Contact iCASCO to renew your subscription and restore access to your data.",
+      "everythingIncluded": "Every module is included in your plan.",
+      "invoices": "iCASCO invoices",
+      "noInvoices": "No invoices yet",
+      "paymentNote": "Pay by bank transfer quoting the invoice number. Amounts are in USD; the SAR equivalent and 15 % VAT are shown on each invoice."
+    },
+    "tour": {
+      "title": "My subscription",
+      "body": "Your plan, renewal date, usage against your limits, included modules and iCASCO invoices. Request an upgrade from here."
+    },
+    "impersonationStart": {
+      "opening": "Opening the workspace…",
+      "failedTitle": "This link has expired",
+      "failedBody": "Start the support session again from the iCASCO platform console.",
+      "toLogin": "Go to sign in"
     },
     "plans": {
       "title": "Plans",
       "subtitle": "Compare the plans side by side and switch in one step. Higher plans start now; lower plans start on your renewal date.",
-      "yearlyNote": "Pay yearly and get up to 2 months free",
-      "equalsPerMonth": "Equals {{amount}} / month",
-      "equalsPerYear": "Equals {{amount}} / year",
-      "namedUsers": "Named users",
-      "activeCertificates": "Active certificates",
-      "iafCalls": "IAF API calls / month",
-      "current": "Your current plan",
+      "changePlan": "Change plan",
+      "seePlans": "See plans",
+      "cycle": "Billing cycle",
+      "yearlySaving": "Pay yearly and get up to {{count}} months free",
+      "yearlySaving_one": "Pay yearly and get {{count}} month free",
+      "perMonthEquivalent": "Equals {{price}} / month",
       "yourPlan": "Your plan · {{cycle}}",
-      "changed": "You are now on {{plan}}.",
-      "customizeFrom": "Customize from {{plan}}",
-      "contact": "Need extra users or a custom plan?",
-      "contactLink": "Contact iCASCO",
-      "switchTo": {
-        "basic": "Switch to Basic",
-        "professional": "Switch to Professional",
-        "enterprise": "Upgrade to Enterprise"
+      "startsOn": "Starts {{date}}",
+      "current": "Your current plan",
+      "users": "Named users",
+      "certificates": "Active certificates",
+      "iafQuota": "IAF API calls / month",
+      "support": "Support",
+      "action": {
+        "UPGRADE": "Upgrade to {{plan}}",
+        "DOWNGRADE": "Switch to {{plan}}",
+        "CYCLE": "Switch to {{cycle}} billing"
+      },
+      "adminOnly": "Only your CAB admin can change the plan.",
+      "somethingElse": "Need extra users or a custom plan?",
+      "contactUs": "Contact iCASCO",
+      "loadError": "The plans could not be loaded.",
+      "compare": {
+        "price": "Price",
+        "now": "Now: {{plan}}",
+        "new": "New: {{plan}}",
+        "current": "Current plan",
+        "newLabel": "New plan",
+        "up": "Higher",
+        "down": "Lower",
+        "supportHours": "Support hours a month"
+      },
+      "dialog": {
+        "title": {
+          "UPGRADE": "Upgrade to {{plan}}",
+          "DOWNGRADE": "Switch to {{plan}}",
+          "CYCLE": "Switch to {{cycle}} billing"
+        },
+        "submit": {
+          "now": "Upgrade now",
+          "schedule": "Confirm change"
+        },
+        "gained": "You get {{count}} more module",
+        "gained_other": "You get {{count}} more modules",
+        "lost": "{{count}} module will be locked",
+        "lost_other": "{{count}} modules will be locked",
+        "dataKept": "Your data in these modules is kept; you can view it again after upgrading.",
+        "when": "When does it start?",
+        "upgradeNow": "Now. The new modules and limits are available as soon as you confirm, and your renewal date stays the same.",
+        "prorated": "You pay only for the {{count}} days left until {{date}}: about {{amount}} before VAT, on a separate invoice that iCASCO sends you; it then appears under iCASCO invoices.",
+        "prorated_one": "You pay only for the {{count}} day left until {{date}}: about {{amount}} before VAT, on a separate invoice that iCASCO sends you; it then appears under iCASCO invoices.",
+        "cycleAtRenewal": "{{cycle}} billing starts on your renewal date, {{date}}.",
+        "atRenewal": "On your renewal date, {{date}}. You keep {{plan}} until then, and you can cancel the change before that date.",
+        "usersOver": "You have {{used}} active users and {{plan}} allows {{limit}}. Deactivate users first, then switch.",
+        "certsOver": "You have {{used}} active certificates and {{plan}} allows {{limit}}. This plan cannot be chosen right now.",
+        "startsNowTitle": "Starts as soon as you confirm",
+        "startsOnTitle": "Starts on {{date}}",
+        "dueNow": "To pay now (about, before VAT)",
+        "dueNowNote": "Only the {{count}} days left until {{date}}, on a separate invoice from iCASCO.",
+        "dueNowNote_one": "Only the {{count}} day left until {{date}}, on a separate invoice from iCASCO.",
+        "upgradeNowBody": "The new modules and limits are available right away, and your renewal date stays the same."
+      },
+      "done": {
+        "now": "You are now on {{plan}}. The new modules are open.",
+        "scheduled": "Done. Your plan changes to {{plan}} on {{date}}."
+      },
+      "scheduled": {
+        "title": "Your plan changes to {{plan}} ({{cycle}}) on {{date}}.",
+        "body": "You keep {{plan}} and all its modules until then.",
+        "cancel": "Cancel this change",
+        "cancelled": "The change was cancelled. Your plan stays as it is."
       }
     },
-    "build": {
+    "builder": {
       "title": "Build your plan",
       "subtitle": "Start from any plan, keep only the modules you need, add users, and see the price in your currency.",
-      "step1": "1. Start from",
-      "includes": "Includes {{users}} users, {{certs}} active certificates, {{calls}} IAF API calls a month and {{hours}} support hours a month.",
-      "step2": "2. Choose your modules",
-      "step2Hint": "Tick what you need and untick what you do not use. The price updates as you go.",
-      "billingCycle": "Billing cycle",
-      "selectAll": "Select all ({{selected}}/{{total}})",
-      "selectAllLabel": "Select all",
-      "selectAllAction": "Select all",
-      "clearAll": "Clear all",
-      "partOf": "Part of {{plan}}",
-      "includedEverywhere": "Included in every plan",
-      "step3": "3. Users",
-      "usersHint": "{{included}} users are included. Each extra user costs {{price}} a month. You have {{active}} active users today.",
-      "usersTotal": "{{count}} users in total",
-      "yourPrice": "Your price",
-      "showPricesIn": "Show prices in",
-      "base": "base",
-      "extraUsers": "{{count}} extra users",
-      "perMonth": "Per month",
-      "perYear": "You pay per year",
-      "vatLine": "{{subtotal}} + {{vat}} VAT ({{rate}}%)",
-      "invoicedUsd": "Invoiced in USD: {{amount}}. Rates are indicative, updated {{date}}.",
-      "coupon": "Coupon code",
-      "couponPlaceholder": "Enter code",
-      "couponApplied": "Coupon applied: {{rate}}% off.",
-      "couponInvalid": "That code is not valid.",
-      "discount": "Coupon {{code}}",
-      "apply": "Apply",
-      "noChanges": "No changes yet"
-    },
-    "invoices": {
-      "title": "iCASCO invoices",
-      "number": "Invoice",
-      "period": "Period",
-      "due": "Due",
-      "dueShort": "Due: {{date}}",
-      "amount": "Amount",
-      "status": "Status",
-      "statusValues": {
-        "paid": "Paid",
-        "due": "Due",
-        "overdue": "Overdue"
+      "customizeFrom": "Customize from {{plan}}",
+      "customName": "{{plan}} (customized)",
+      "startFrom": "1. Start from",
+      "tierIncludes": "Includes {{users}} users, {{certificates}} active certificates, {{iaf}} IAF API calls a month and {{hours}} support hours a month.",
+      "modules": "2. Choose your modules",
+      "modulesHint": "Tick what you need and untick what you do not use. The price updates as you go.",
+      "inPlan": "Part of {{plan}}",
+      "core": "Included in every plan",
+      "users": "3. Users",
+      "usersHint": "{{included}} users are included. Each extra user costs {{price}} a month. You have {{used}} active users today.",
+      "extraUsers": "Extra users",
+      "fewerUsers": "One user less",
+      "moreUsers": "One user more",
+      "totalUsers": "{{count}} user in total",
+      "totalUsers_other": "{{count}} users in total",
+      "usersOver": "You have {{used}} active users. Add at least {{count}} extra users or deactivate users first.",
+      "switchYearly": "Pay yearly and save {{amount}} a year.",
+      "summary": "Your price",
+      "currency": "Show prices in",
+      "line": {
+        "tier": "{{plan}} base",
+        "users": "{{count}} extra user",
+        "users_other": "{{count}} extra users",
+        "coupon": "Coupon {{code}}"
       },
-      "note": "Pay by bank transfer quoting the invoice number. Amounts are in USD; the SAR equivalent and 15 % VAT are shown on each invoice."
-    },
-    "modules": {
+      "perMonth": "Per month",
+      "youPay": "You pay per {{cycle}}",
+      "vatIncluded": "{{amount}} + {{vat}} VAT ({{rate}})",
+      "billedInUsd": "Invoiced in USD: {{amount}}. Rates are indicative, updated {{date}}.",
+      "sameMonthly": "Same monthly price as now",
+      "more": "{{amount}} a month more than now",
+      "less": "{{amount}} a month less than now",
+      "coupon": "Coupon code",
+      "couponPlaceholder": "e.g. WELCOME10",
+      "applyCoupon": "Apply",
+      "removeCoupon": "Remove",
+      "couponOk": "{{percent}} off every invoice.",
+      "couponOkMonths": "{{percent}} off for {{count}} month.",
+      "couponOkMonths_other": "{{percent}} off for {{count}} months.",
+      "couponNotFor": {
+        "EXPIRED": "This coupon has expired.",
+        "PLAN": "This coupon does not apply to the plan you chose.",
+        "CYCLE": "This coupon needs yearly billing."
+      },
+      "couponActive": "Coupon {{code}} applied",
+      "noChange": "No changes yet",
+      "applyNow": "Apply now",
+      "schedule": "Apply on {{date}}",
+      "confirmTitle": "Confirm your plan",
+      "proratedNote": "You pay only the difference for the days left until {{date}}, on a separate invoice from iCASCO.",
+      "doneNow": "Your plan is updated. The new modules and users are available now.",
+      "doneScheduled": "Done. Your plan changes on {{date}}."
+    }
+  },
+  "platform": {
+    "features": {
       "quotations": "Quotations",
       "offers": "Offers",
       "invoices": "Invoices",
-      "auditPlanning": "Audit planning",
-      "auditReporting": "Audit reporting",
+      "audit_planning": "Audit planning",
+      "audit_reporting": "Audit reporting",
       "nonconformities": "Nonconformities",
-      "certificationDecisions": "Certification decisions",
+      "decisions": "Certification decisions",
       "certificates": "Certificates",
-      "certificationCycles": "Certification cycles",
+      "certification_cycles": "Certification cycles",
       "competence": "Competence & personnel",
       "contacts": "Contacts",
-      "clientPortal": "Client portal",
-      "digitalWallet": "Digital wallet",
-      "reportsAnalytics": "Reports & analytics",
-      "excelImport": "Excel import",
+      "client_portal": "Client portal",
+      "wallet": "Digital wallet",
+      "assistant": "AI assistant",
+      "dashboard_analytics": "Reports & analytics",
+      "iaf_api": "IAF CertSearch API",
+      "excel_import": "Excel import",
       "sso": "Single sign-on (SSO)",
-      "aiAssistant": "AI assistant",
-      "iafCertSearchApi": "IAF CertSearch API"
+      "title": "Features",
+      "hint": "Each module follows the plan unless you override it for this tenant. \"Plan\" removes the override.",
+      "feature": "Feature",
+      "planDefault": "Plan default",
+      "override": "Override",
+      "effective": "Effective",
+      "saved": "Feature access updated",
+      "tri": {
+        "plan": "Plan",
+        "on": "On",
+        "off": "Off"
+      }
+    },
+    "cycle": {
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly"
+    },
+    "common": {
+      "breadcrumb": "Breadcrumb",
+      "plan": "Plan",
+      "billingCycle": "Billing cycle",
+      "unlimited": "Unlimited",
+      "inDays": "in {{count}} day",
+      "inDays_other": "in {{count}} days",
+      "month": "month",
+      "year": "year"
+    },
+    "status": {
+      "TRIAL": "Trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Past due",
+      "SUSPENDED": "Suspended",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "plans": {
+      "selectAll": "Select all"
     }
   }
 }

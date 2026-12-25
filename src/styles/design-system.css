@@ -274,3 +274,30 @@
     line-height: var(--leading-typography);
   }
 }
+
+/* ── My subscription page ──
+   Tokens the ported subscription screen needs that the app palette does not
+   define yet. Additive only: no existing token changes value. */
+@theme {
+  --color-neutral-0: #fff;
+  --color-neutral-25: #fcfcfc;
+  --color-primary-25: #f3f6fd;
+  --color-primary-50: #e8edfc;
+  --color-primary-100: #d1dbfa;
+  --color-primary-200: #a3b8f5;
+  --color-primary-500: #1236a3;
+  --color-primary-600: #143db8;
+  --color-primary-700: #0f2e8a;
+  --color-success-25: #f4fcf7;
+  --color-error-25: #fef6f5;
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #666;
+  --color-border-focus: #1236a3;
+  --color-border-strong: #e0e0e0;
+  --text-caption: 0.75rem;
+  --text-body-sm: 0.875rem;
+  --text-body: 1rem;
+  --text-body-lg: 1.25rem;
+  --shadow-card: 0 6px 20px 0 #999ba81a;
+  --radius-3xl: 24px;
+}
