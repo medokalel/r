@@ -8,8 +8,8 @@
  */
 
 export type Cycle = 'MONTHLY' | 'YEARLY'
-export type PlanCode = 'BASIC' | 'PROFESSIONAL' | 'ENTERPRISE'
-export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED'
+export type PlanCode = string
+export type SubscriptionStatus = string
 
 /** Every module the platform sells, in the order the designs list them. */
 export const FEATURES = [
@@ -59,11 +59,14 @@ export interface Plan {
   sortOrder: number
   priceMonthly: number
   priceYearly: number
-  includedUsers: number
+  /** `null` = unlimited (the platform sends teamLimit null for unlimited). */
+  includedUsers: number | null
   maxActiveCertificates: number | null
   iafApiQuota: number | null
-  supportHoursMonthly: number
+  supportHoursMonthly: number | null
   features: Record<string, boolean>
+  /** True for a plan that came from the platform API: it carries no IAF quota or support hours. */
+  fromApi?: boolean
 }
 
 const featuresOf = (keys: FeatureKey[]): Record<string, boolean> =>
@@ -137,13 +140,15 @@ export const PLANS: Plan[] = [
 ]
 
 /** Monthly base of each plan inside the configurator (before modules). */
-export const TIER_BASE: Record<PlanCode, number> = {
+export const TIER_BASE: Record<string, number> = {
   BASIC: 299,
   PROFESSIONAL: 389,
   ENTERPRISE: 839,
 }
 
 export interface Catalog {
+  /** Monthly base per plan code, when the API supplies the plans. */
+  tierBase?: Record<string, number>
   modulePrices: Partial<Record<FeatureKey, number>>
   extraUserPrice: number
   vatRate: number
@@ -197,8 +202,9 @@ export interface Subscription {
   currentPeriodEnd: string
   features: Record<string, boolean>
   limits: {
-    users: { used: number; limit: number }
-    certificates: { active: number; limit: number | null }
+    users: { used: number; limit: number | null }
+    /** `unknown` marks a usage figure the API does not report yet. */
+    certificates: { active: number; limit: number | null; unknown?: boolean }
   }
   config: PlanConfig
   scheduledChange: ScheduledChange | null
@@ -302,7 +308,7 @@ export function priceBreakdown(
   config: PlanConfig,
   coupon: Coupon | null = null,
 ): PriceBreakdown {
-  const base = TIER_BASE[config.tier] ?? 0
+  const base = catalog.tierBase?.[config.tier] ?? TIER_BASE[config.tier] ?? 0
   const lines: PriceLine[] = [{ kind: 'tier', key: config.tier, monthly: base }]
 
   for (const module of PRICED_MODULES) {

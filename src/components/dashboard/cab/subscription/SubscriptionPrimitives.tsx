@@ -49,7 +49,7 @@ export function SectionCard({
   )
 }
 
-export function UsageMeter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+export function UsageMeter({ label, used, limit, unknown = false }: { label: string; used: number; limit: number | null; unknown?: boolean }) {
   const max = limit ?? used
   const ratio = limit ? Math.min(1, used / Math.max(1, limit)) : 0
   const tone = !limit ? 'bg-success-500' : ratio >= 0.8 ? 'bg-warning-500' : 'bg-primary'
@@ -58,7 +58,7 @@ export function UsageMeter({ label, used, limit }: { label: string; used: number
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <span className="truncate text-body-sm font-medium text-neutral-800">{label}</span>
         <span className="shrink-0 text-body-sm text-neutral-600" dir="ltr">
-          {used} / {limit ?? '∞'}
+          {unknown ? '—' : used} / {limit ?? '∞'}
         </span>
       </div>
       <div
@@ -67,9 +67,12 @@ export function UsageMeter({ label, used, limit }: { label: string; used: number
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={max}
-        aria-valuenow={used}
+        aria-valuenow={unknown ? 0 : used}
       >
-        <div className={cn('h-full rounded-full transition-[width] duration-500', tone)} style={{ width: `${Math.round(ratio * 100)}%` }} />
+        <div
+          className={cn('h-full rounded-full transition-[width] duration-500', tone)}
+          style={{ width: `${unknown ? 0 : Math.round(ratio * 100)}%` }}
+        />
       </div>
     </div>
   )

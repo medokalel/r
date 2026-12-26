@@ -162,7 +162,7 @@ export function PlanBuilder({
           {plan && (
             <p className="mt-2 text-body-sm text-neutral-600">
               {t('subscription.builder.tierIncludes', {
-                users: formatNumber(plan.includedUsers),
+                users: plan.includedUsers == null ? t('platform.common.unlimited') : formatNumber(plan.includedUsers),
                 certificates:
                   plan.maxActiveCertificates == null ? t('platform.common.unlimited') : formatNumber(plan.maxActiveCertificates),
                 iaf: plan.iafApiQuota == null ? t('platform.common.unlimited') : formatNumber(plan.iafApiQuota),

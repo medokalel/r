@@ -43,7 +43,7 @@ export function PlanChangeDialog({
   const gained = FEATURES.filter((feature) => plan.features[feature] && !sub.features[feature])
   const lost = state === 'UPGRADE' ? [] : FEATURES.filter((feature) => !plan.features[feature] && sub.features[feature])
   const usersAfter =
-    plan.includedUsers + Math.max(0, (sub.limits.users.limit ?? 0) - (currentPlan?.includedUsers ?? 0))
+    (plan.includedUsers ?? 0) + Math.max(0, (sub.limits.users.limit ?? 0) - (currentPlan?.includedUsers ?? 0))
   const usersOver = state === 'DOWNGRADE' && sub.limits.users.used > usersAfter
   const certsOver =
     state === 'DOWNGRADE' &&
@@ -80,8 +80,8 @@ export function PlanChangeDialog({
     {
       label: t('subscription.plans.compare.supportHours'),
       before: formatNumber(currentPlan?.supportHoursMonthly ?? 0),
-      after: formatNumber(plan.supportHoursMonthly),
-      trend: plan.supportHoursMonthly - (currentPlan?.supportHoursMonthly ?? 0),
+      after: stat(plan.supportHoursMonthly),
+      trend: trendOf(plan.supportHoursMonthly) - trendOf(currentPlan?.supportHoursMonthly),
     },
   ]
 

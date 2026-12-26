@@ -123,7 +123,9 @@ export function PlanCards({
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md bg-neutral-25 p-3 text-body-sm">
                 <div>
                   <dt className="text-caption text-neutral-600">{t('subscription.plans.users')}</dt>
-                  <dd className="font-semibold text-neutral-900">{formatNumber(plan.includedUsers)}</dd>
+                  <dd className="font-semibold text-neutral-900">
+                    {plan.includedUsers == null ? t('platform.common.unlimited') : formatNumber(plan.includedUsers)}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-caption text-neutral-600">{t('subscription.plans.certificates')}</dt>
@@ -136,13 +138,19 @@ export function PlanCards({
                 <div>
                   <dt className="text-caption text-neutral-600">{t('subscription.plans.iafQuota')}</dt>
                   <dd className="font-semibold text-neutral-900">
-                    {plan.iafApiQuota == null ? t('platform.common.unlimited') : formatNumber(plan.iafApiQuota)}
+                    {plan.iafApiQuota == null
+                      ? plan.fromApi
+                        ? '—'
+                        : t('platform.common.unlimited')
+                      : formatNumber(plan.iafApiQuota)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-caption text-neutral-600">{t('subscription.plans.support')}</dt>
                   <dd className="font-semibold text-neutral-900">
-                    {t('subscription.page.hoursPerMonth', { count: plan.supportHoursMonthly })}
+                    {plan.supportHoursMonthly == null
+                      ? '—'
+                      : t('subscription.page.hoursPerMonth', { count: plan.supportHoursMonthly })}
                   </dd>
                 </div>
               </dl>
