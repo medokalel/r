@@ -1,5 +1,8 @@
 import { API_BASE_URL } from '@/lib/api/config'
 
+/** Fired when the server refuses a CAB request because of its plan or account status. */
+export const ACCESS_DENIED_EVENT = 'icasco:access-denied'
+
 export class ApiError extends Error {
   readonly status: number
   readonly errors?: string[]
@@ -47,6 +50,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
         ? body.message
         : response.statusText || 'Request failed'
     const errors = (body && 'errors' in body ? body.errors : undefined) ?? validationLines(body)
+    if ((body as { details?: { code?: string } } | null)?.details?.code === 'CAB_ACCESS') window.dispatchEvent(new Event(ACCESS_DENIED_EVENT))
     throw new ApiError(message, response.status, errors)
   }
 

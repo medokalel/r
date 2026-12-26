@@ -11,6 +11,7 @@ import { RequireAuditeeOnboarded } from "@/components/auth/RequireAuditeeOnboard
 import { DirectionProvider } from "@/context/DirectionContext";
 import { CabSidebarProvider } from "@/context/CabSidebarContext";
 import { PageLoadingSkeleton, RouteSkeletonOverlay } from "@/components/routing/PageLoadingSkeleton";
+import { PLAN_PAGE, SUPER_ADMIN_HOME, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ValidationFocus } from "@/components/routing/ValidationFocus";
 import { Toaster } from "@/components/ui/Toaster";
@@ -28,6 +29,10 @@ import {
   CabSettingsPage,
   CabTravelPolicyPage,
   CabSsoSettingsPage,
+  CabPlanPage,
+  CabTeamLimitPage,
+  SuperAdminPlansPage,
+  SuperAdminSubscriptionsPage,
   CabSubscriptionPage,
   CabAuditChecklistsPage,
   CabDataMigrationPage,
@@ -225,6 +230,10 @@ export default function App() {
                   </RequireAuth>
                 }
               />
+              <Route path={PLAN_PAGE} element={<RequireAuth><CabPlanPage /></RequireAuth>} />
+              <Route path={TEAM_PAGE} element={<RequireAuth><CabTeamLimitPage /></RequireAuth>} />
+              <Route path={SUPER_ADMIN_HOME} element={<RequireAuth><SuperAdminSubscriptionsPage /></RequireAuth>} />
+              <Route path={SUPER_ADMIN_PLANS} element={<RequireAuth><SuperAdminPlansPage /></RequireAuth>} />
               <Route
                 path={ROUTES.cabSubscription}
                 element={

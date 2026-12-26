@@ -75,6 +75,8 @@ import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
+import { InPlan } from '@/components/auth/InPlan'
+import { useHasModule } from '@/lib/subscription/store'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
 const MAX_COMMENT = 4900
@@ -678,6 +680,7 @@ function SectionData({ value, section }: { value: unknown; section?: ReviewSecti
 
 function ReviewFlow({ applicationId }: { applicationId: string }) {
   const { t, i18n } = useTranslation()
+  const has = useHasModule()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const clientId = searchParams.get('clientId') ?? undefined
@@ -1292,7 +1295,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                                       value: 'hold',
                                       label: t('cab.applications.review.overallReview.decisions.hold'),
                                     },
-                                  ]}
+                                  ].filter((o) => (o.value !== 'informationRequired' || has('APPLICATIONS_INFORMATION')) && (o.value !== 'quotation' || has('QUOTATIONS')))}
                                 />
                               </div>
                             </section>
@@ -1494,15 +1497,17 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                   <section className={cn(cardClassName, 'p-4')}>
                     <h3 className="mb-3 text-[15px] font-semibold text-[#000000]">{t('cab.applications.review.reviewActions.title')}</h3>
                     <div className="flex flex-col gap-3">
-                      <Button
-                        variant="outline"
-                        className="w-full h-11 px-4 text-[14px] font-medium"
-                        icon={<AppIcon icon={CommentIcon} size={18} />}
-                        disabled={Boolean(deciding) || !inReview}
-                        onClick={() => navigate(cabApplicationInformationRequiredPath(applicationId, clientId))}
-                      >
-                        {t('cab.applications.review.reviewActions.requestInformation')}
-                      </Button>
+                      <InPlan need="APPLICATIONS_INFORMATION">
+                        <Button
+                          variant="outline"
+                          className="w-full h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={CommentIcon} size={18} />}
+                          disabled={Boolean(deciding) || !inReview}
+                          onClick={() => navigate(cabApplicationInformationRequiredPath(applicationId, clientId))}
+                        >
+                          {t('cab.applications.review.reviewActions.requestInformation')}
+                        </Button>
+                      </InPlan>
                       <Button
                         variant="primary"
                         className="w-full h-11 px-4 text-[14px] font-medium"

@@ -40,6 +40,7 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { InPlan } from '@/components/auth/InPlan'
 
 function Chevron() {
   return (
@@ -162,9 +163,11 @@ export function CabCertificationAgreementsPage() {
             </p>
           </div>
           <div className="register-actions flex w-full shrink-0 flex-wrap items-center gap-3 sm:w-auto">
-            <Button type="button" variant="outline" onClick={() => navigate(ROUTES.cabAgreementTerms)} icon={<AppIcon icon={SettingsIcon} size={18} />} className="flex-1 whitespace-nowrap sm:flex-none">
-              {isAr ? 'شروط الاتفاقية' : 'Agreement terms'}
-            </Button>
+            <InPlan need="AGREEMENTS_TERMS">
+              <Button type="button" variant="outline" onClick={() => navigate(ROUTES.cabAgreementTerms)} icon={<AppIcon icon={SettingsIcon} size={18} />} className="flex-1 whitespace-nowrap sm:flex-none">
+                {isAr ? 'شروط الاتفاقية' : 'Agreement terms'}
+              </Button>
+            </InPlan>
             <Button type="button" variant="primary" onClick={() => setShowGenerator((p) => !p)} icon={<AppIcon icon={AddCircleIcon} size={20} />} className="whitespace-nowrap">
               {isAr ? 'إنشاء اتفاقية' : 'Generate agreement'}
             </Button>

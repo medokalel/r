@@ -28,6 +28,8 @@ import {
 import { createQuotation, prepareQuotationPricing, type Quotation } from '@/lib/api/cabQuotationApi'
 import { ApiError } from '@/lib/api/client'
 import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath } from '@/lib/routes'
+import { InPlan } from '@/components/auth/InPlan'
+import { useHasModule } from '@/lib/subscription/store'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6'
 const asDate = (iso: string) => (iso ? new Date(`${iso}T00:00:00`) : undefined)
@@ -62,6 +64,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [charges, setCharges] = useState<ChargeRow[]>([])
   const [notes, setNotes] = useState('')
   const [complexities, setComplexities] = useState<Record<string, string>>({})
+  const fsmsInPlan = useHasModule()('QUOTATIONS_FSMS')
   const [fsmsState, setFsmsState] = useState<{
     payload: FsmsDurationPayload | null
     valid: boolean
@@ -237,7 +240,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
                 onChange={(value) => setComplexities((prev) => ({ ...prev, [code]: value }))}
               />
             ))}
-            {hasFsms && (
+            {hasFsms && !fsmsInPlan && <p role="alert" className="text-[13px] text-error-500">{t('subscription.fsmsNotInPlan')}</p>}
+            {hasFsms && fsmsInPlan && (
               <FsmsDurationForm
                 branches={application.branches}
                 certificates={application.certificates}
@@ -257,15 +261,17 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         )}
         {step === 3 && (
           <div className="space-y-6">
-            <TravelEstimatePanel
-              auditors={auditors.length + experts.length}
-              auditDays={3}
-              daysEditable
-              siteHints={[application.legalInfo?.city ?? ''].filter(Boolean)}
-              siteCountry={application.legalInfo?.country}
-              applyCurrency={pricing?.currency}
-              onApply={(amount) => setTravel(String(amount))}
-            />
+            <InPlan need="QUOTATIONS_TRAVEL">
+              <TravelEstimatePanel
+                auditors={auditors.length + experts.length}
+                auditDays={3}
+                daysEditable
+                siteHints={[application.legalInfo?.city ?? ''].filter(Boolean)}
+                siteCountry={application.legalInfo?.country}
+                applyCurrency={pricing?.currency}
+                onApply={(amount) => setTravel(String(amount))}
+              />
+            </InPlan>
             <TextField id="quotation-travel" label={`${t('cab.quotationEditor.travelExpenses')} (${pricing?.currency ?? ''})`} type="number" min="0" step="0.01" required value={travel} onChange={(event) => setTravel(event.target.value)} />
             <div className="space-y-4">
               <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationEditor.additionalCosts')}</h2>

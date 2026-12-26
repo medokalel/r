@@ -13,6 +13,7 @@ import {
 } from '@/lib/api/cabCertificationApi'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
+import { useHasModule } from '@/lib/subscription/store'
 
 export type CycleDetailTab = 'certificateDetails' | 'auditHistory' | 'sites' | 'scope' | 'documents' | 'relatedApplications' | 'transfer' | 'suspension' | 'findings' | 'history'
 
@@ -105,6 +106,7 @@ function ActionForm({ title, submitLabel, onSubmit, children }: { title: string;
 
 /** The tabs of the manage-cycle page. One request per cycle, shared by all tabs. */
 export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab: CycleDetailTab; onTab?: (tab: CycleDetailTab) => void }) {
+  const has = useHasModule()
   const [act, setAct] = useState<"" | "reissue" | "extend" | "withdraw">("")
   const { t } = useTranslation()
   const [state, setState] = useState<{ id: string; data: CertificationCycleExtras | null; failed: boolean } | null>(null)
@@ -255,7 +257,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
         />
       )
     case 'scope': {
-      const canRequest = !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canRequest = has('CERTIFICATES_CHANGES') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Facts
@@ -303,7 +305,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
         />
       )
     case 'transfer': {
-      const canLog = !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canLog = has('CERTIFICATES_TRANSFERS') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Table

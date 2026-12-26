@@ -1,6 +1,7 @@
 import type { LoginResponseData, OrganizationType } from '@/lib/api/authApi'
 import { isOnboardingComplete } from '@/lib/onboardingStatus'
 import { AUTHENTICATED_HOME, ROUTES } from '@/lib/routes'
+import { SUPER_ADMIN_HOME } from '@/lib/subscription/access'
 const TOKEN_KEY = 'icasco_auth_token'
 const SESSION_KEY = 'icasco_auth_session'
 
@@ -53,9 +54,14 @@ export function isAuditClientSession(session = getAuthSession()): boolean {
   return isAuditClientOrganization(session?.organization)
 }
 
+export function isSuperAdminSession(session = getAuthSession()): boolean {
+  return (session?.user?.role?.name ?? session?.role?.name) === 'SUPER_ADMIN'
+}
+
 /** After login, unfinished onboarding goes to the shared wizard. Every
  *  onboarded account lands in the application workspace. */
 export function getPostLoginRedirect(session: LoginResponseData): string {
+  if (isSuperAdminSession(session)) return SUPER_ADMIN_HOME
   if (isAuditClientSession(session)) {
     return session.organization?.onboardingCompleted === false ? ROUTES.companyProfile : ROUTES.dashboard
   }

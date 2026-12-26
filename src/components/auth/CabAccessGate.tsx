@@ -1,0 +1,32 @@
+import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { PageLoadingSkeleton } from '@/components/routing/PageLoadingSkeleton'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { clearAuthSession } from '@/lib/authStorage'
+import { ROUTES } from '@/lib/routes'
+import { cabRedirect } from '@/lib/subscription/access'
+import { refreshCabAccess, useCabAccess } from '@/lib/subscription/store'
+import { toast } from '@/lib/toast'
+
+/** The single check for every page of a CAB account: sends it to the step it is at, or away from a page its plan lacks. */
+export function CabAccessGate({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const { pathname, search } = useLocation()
+  const { access, failed } = useCabAccess()
+  const move = access && cabRedirect(access, pathname)
+  const notInPlan = Boolean(move?.notInPlan)
+  const expired = failed === 401
+
+  useEffect(() => {
+    if (notInPlan) toast.warning(t('subscription.notInPlan'))
+  }, [notInPlan, t])
+  useEffect(() => {
+    if (expired) clearAuthSession()
+  }, [expired])
+
+  if (expired) return <Navigate to={`${ROUTES.login}?next=${encodeURIComponent(pathname + search)}`} replace />
+  if (failed !== null) return <ErrorState onRetry={() => void refreshCabAccess()} />
+  if (!access) return <PageLoadingSkeleton />
+  return move ? <Navigate to={move.to} replace /> : children
+}

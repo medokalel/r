@@ -45,6 +45,7 @@ import {
 } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
 import { ROUTES } from '@/lib/routes'
 import { StandardChip } from '@/components/ui/StandardChip'
+import { useHasModule } from '@/lib/subscription/store'
 
 type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
@@ -81,6 +82,7 @@ export function CabAuditExecutionPage() {
   const mainRef = useRef<HTMLElement | null>(null)
   const [openBlocked, setOpenBlocked] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const hasChecklists = useHasModule()('AUDIT_PLANNING_CHECKLISTS')
   const [libraryChecklists, setLibraryChecklists] = useState<AuditChecklist[]>([])
   const [ownChecklists, setOwnChecklists] = useState<AuditChecklist[]>([])
 
@@ -129,6 +131,7 @@ export function CabAuditExecutionPage() {
   }, [agreementGate, execution])
 
   useEffect(() => {
+    if (!hasChecklists) return
     let active = true
     fetchAuditChecklists()
       .then(({ library, mine }) => {
@@ -144,7 +147,7 @@ export function CabAuditExecutionPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [hasChecklists])
 
   const showToast = (message: string, variant: 'success' | 'warning' = 'success') => {
     if (variant === 'warning') {
@@ -272,7 +275,7 @@ export function CabAuditExecutionPage() {
   const handleStart = async () => {
     if (!execution || !plan || startBlockers.length > 0) return
     try {
-      const matched = await loadMatchedSections(plan)
+      const matched = hasChecklists ? await loadMatchedSections(plan) : []
       await persistExecution(
         { ...execution, started: true, checklists: matched.length ? matched : execution.checklists },
         'In progress',

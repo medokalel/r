@@ -37,6 +37,7 @@ import {
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { ROUTES, cabBuildAuditPlanPath, cabPrepareCertificatePath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { useHasModule } from '@/lib/subscription/store'
 
 /** Same breadcrumb chevron used across every CAB page (e.g. CabCertificationCyclesPage). */
 function Chevron() {
@@ -67,6 +68,8 @@ type TabId = (typeof TABS)[number]
 const LIFECYCLE_ACTIONS = ['scheduleSurveillance', 'requestScopeChange', 'transferCertificate', 'suspendCertificate'] as const
 /** Menu actions that just open the tab holding their form. */
 const ACTION_TAB: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], TabId>> = { requestScopeChange: 'scope', transferCertificate: 'transfer', suspendCertificate: 'suspension' }
+
+const ACTION_NEEDS: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], string>> = { requestScopeChange: 'CERTIFICATES_CHANGES', transferCertificate: 'CERTIFICATES_TRANSFERS' }
 
 const RECORD_GROUP_ICONS: Record<string, AppIconComponent> = {
   scopeChanges: SortIcon,
@@ -198,6 +201,7 @@ export function CabManageCertificationCyclePage() {
   const { cycleId = '' } = useParams<{ cycleId: string }>()
   const navigate = useNavigate()
 
+  const has = useHasModule()
   const [tab, setTab] = useState<TabId>('cycle')
   const [retryToken, setRetryToken] = useState(0)
   /** Result is tagged with the id it belongs to, so a stale result from a
@@ -392,7 +396,7 @@ export function CabManageCertificationCyclePage() {
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content align="end" sideOffset={4} className={dropdownMenuContentClassName}>
-                    {LIFECYCLE_ACTIONS.map((action) => (
+                    {LIFECYCLE_ACTIONS.filter((action) => has(ACTION_NEEDS[action] ?? 'CERTIFICATES')).map((action) => (
                       <DropdownMenu.Item
                         key={action}
                         className={dropdownMenuItemClassName}

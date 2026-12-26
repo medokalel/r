@@ -1,6 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import { getAuthSession, getAuthToken, isAuditClientSession } from '@/lib/authStorage'
+import { CabAccessGate } from '@/components/auth/CabAccessGate'
+import { getAuthSession, getAuthToken, isAuditClientSession, isSuperAdminSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
+import { SUPER_ADMIN_HOME } from '@/lib/subscription/access'
 
 interface RequireAuthProps {
   children: React.ReactNode
@@ -16,6 +18,11 @@ export function RequireAuth({ children }: RequireAuthProps) {
   }
 
   const session = getAuthSession()
+  const isAdminRoute = location.pathname.startsWith('/admin/')
+  if (isSuperAdminSession(session) !== isAdminRoute) {
+    return <Navigate to={isAdminRoute ? '/' : SUPER_ADMIN_HOME} replace />
+  }
+
   const isCab =
     !isAuditClientSession(session) &&
     (Boolean(session?.cab) || session?.organization?.type === 'CERTIFICATION_BODY')
@@ -57,5 +64,5 @@ export function RequireAuth({ children }: RequireAuthProps) {
     return <Navigate to={ROUTES.workspace} replace />
   }
 
-  return children
+  return session?.cab ? <CabAccessGate>{children}</CabAccessGate> : children
 }

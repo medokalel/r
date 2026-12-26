@@ -30,6 +30,8 @@ import {
 } from '@/components/icons'
 import { clearAuthSession, getAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
+import { canOpenPage } from '@/lib/subscription/access'
+import { useCabAccess } from '@/lib/subscription/store'
 import { cn } from '@/lib/utils'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useOptionalTour } from '@/context/TourContext'
@@ -334,6 +336,11 @@ export function CabSidebar() {
   const navigate = useNavigate()
   const location = useLocation()
   const session = getAuthSession()
+  const { access } = useCabAccess()
+  // only what the plan includes; a group left empty goes too
+  const shownGroups = navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !access || !item.href || canOpenPage(access, item.href)) }))
+    .filter((group) => group.items.length)
   const { expanded, setExpanded } = useCabSidebar()
   const tour = useOptionalTour()
 
@@ -570,7 +577,7 @@ export function CabSidebar() {
       >
         {renderItem(homeItem)}
 
-        {navGroups.map((group, groupIndex) => {
+        {shownGroups.map((group, groupIndex) => {
           const isOpen = openGroups[group.id] ?? true
 
           if (!isExpanded) {

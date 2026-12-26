@@ -33,6 +33,7 @@ import { useFitScale } from '@/lib/useFitScale'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useApplicationTechnicalFeasibilityTourSteps } from '@/config/applicationTechnicalFeasibilityTourSteps'
+import { useHasModule } from '@/lib/subscription/store'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 
@@ -760,6 +761,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
   const clientId = searchParams.get('clientId') ?? undefined
   const [data, setData] = useState<CabApplicationTechnicalFeasibility | null>(null)
   const [loading, setLoading] = useState(true)
+  const has = useHasModule()
   const [activeTab, setActiveTab] = useState<TabKey>('technicalFeasibility')
 
   useEffect(() => {
@@ -972,7 +974,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
 
                 <DashboardTourStep steps={tourSteps} stepId="tabs">
                   <div className="flex flex-wrap items-center gap-1 border-b border-[#ececec]">
-                    {TABS.map((tab) => {
+                    {TABS.filter((tab) => tab !== 'informationRequired' || has('APPLICATIONS_INFORMATION')).map((tab) => {
                       const active = activeTab === tab
                       const badge = tab === 'documents' ? data.documentCount : undefined
                       return (

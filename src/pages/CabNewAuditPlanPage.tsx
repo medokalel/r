@@ -23,6 +23,7 @@ import { ROUTES, cabBuildAuditPlanPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StandardChip } from '@/components/ui/StandardChip'
+import { useHasModule } from '@/lib/subscription/store'
 
 const DATE_ERROR_DEFAULTS: Record<AuditDateError, string> = {
   startRequired: 'Choose the start date.',
@@ -137,8 +138,9 @@ export function CabNewAuditPlanPage() {
     : null
   const startError = dateError && auditDateErrorField(dateError) === 'start' ? dateErrorMessage : null
   const endError = dateError && auditDateErrorField(dateError) === 'end' ? dateErrorMessage : null
+  const recommends = useHasModule()('AUDIT_PLANNING_RECOMMENDATIONS')
   const leaders = useTeamRecommendations(
-    selectedOption?.applicationId,
+    recommends ? selectedOption?.applicationId : null,
     dateError ? undefined : startDate,
     dateError ? undefined : endDate,
   )
@@ -457,7 +459,7 @@ export function CabNewAuditPlanPage() {
                 />
               </div>
 
-              {selectedOption.applicationId && (
+              {recommends && selectedOption.applicationId && (
                 <RecommendedTeamLeaders
                   items={leaders}
                   dated={!dateError}

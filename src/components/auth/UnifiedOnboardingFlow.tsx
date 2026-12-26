@@ -71,7 +71,9 @@ import { completePendingRegistration, completePendingCabRegistration } from '@/l
 import { clearPendingRegistration, hasPendingRegistration, loadPendingRegistration } from '@/lib/pendingRegistrationStorage'
 import type { OrgScopeCategory } from '@/lib/api/onboardingOrgScopeApi'
 import type { OrganizationType } from '@/lib/api/authApi'
-import { getAuthSession, getAuthToken, getPostLoginRedirect, patchAuthOrganizationType, patchCabSetupCompleted } from '@/lib/authStorage'
+import { PLAN_PAGE } from '@/lib/subscription/access'
+import { refreshCabAccess } from '@/lib/subscription/store'
+import { clearAuthSession, getAuthSession, getAuthToken, patchAuthOrganizationType, patchCabSetupCompleted } from '@/lib/authStorage'
 import { mergeCabProfileIntoForm, mapFormToCabSetupDraft } from '@/lib/cabSetupMapper'
 import { markCabWorkflowTourPending } from '@/config/cabTourSequence'
 import { getCabId, isCabAdminSession, markCabOnboardingComplete } from '@/lib/cabOnboardingStatus'
@@ -391,7 +393,8 @@ function createInitialState(): { form: UnifiedOnboardingForm; step: number } {
 
   return {
     form: initialForm,
-    step: savedStep,
+    // a registered CAB has already chosen what it is
+    step: isCabAdminSession() ? Math.max(savedStep, 2) : savedStep,
   }
 }
 
@@ -589,6 +592,7 @@ export function UnifiedOnboardingFlow() {
         await persistCabSetupDraft()
         await completeCabSetup()
         patchCabSetupCompleted(true)
+        await refreshCabAccess()
         markCabWorkflowTourPending()
         finishOnboarding(deck)
         return
@@ -644,6 +648,9 @@ export function UnifiedOnboardingFlow() {
             ...prev,
             cabSetup: withRegistrationCabContactDefaults(prev.cabSetup),
           }))
+          // the rest of the onboarding opens once a plan is approved
+          navigate(PLAN_PAGE, { replace: true })
+          return
         } else {
           const entityType = mapOrgScopeToBackendType(form.scopeCategory)
           await completePendingRegistration(entityType)
@@ -874,8 +881,9 @@ export function UnifiedOnboardingFlow() {
       setIsSaving(true)
       try {
         await persistCabSetupDraft()
-        const session = getAuthSession()
-        navigate(session ? getPostLoginRedirect(session) : ROUTES.login)
+        // nothing else is open before the onboarding is finished, so "later" means signing out
+        clearAuthSession()
+        navigate(ROUTES.login)
       } catch (error) {
         toast.error(getUserErrorMessage(error, t))
       } finally {

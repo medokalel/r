@@ -8,6 +8,7 @@ import { findPersonById } from '@/lib/teamSelection/personnelRegister'
 import type { TeamIssue } from '@/lib/teamSelection/types'
 import { TeamExceptionsList } from './teamSelector/TeamExceptionsList'
 import { TeamSelector } from './teamSelector/TeamSelector'
+import { InPlan } from '@/components/auth/InPlan'
 
 const HISTORY_DEFAULTS: Record<string, string> = {
   TEAM_CONFIRMED: 'Team confirmed',
@@ -108,12 +109,14 @@ export function BuildPlanTeamStep({
               'Recommended from the competence register; checked for competence, availability and impartiality. The plan is sent and started only with a confirmed team.',
             )}
           </p>
-          <Link
-            to={`${ROUTES.cabTeamAvailability}${startDate ? `?month=${startDate.slice(0, 7)}` : ''}`}
-            className="mt-1 inline-block text-[13px] font-semibold text-primary hover:underline"
-          >
-            {t('cab.auditPlanning.team.panel.availabilityLink', 'View team availability calendar')}
-          </Link>
+          <InPlan need="COMPETENCE_AVAILABILITY">
+            <Link
+              to={`${ROUTES.cabTeamAvailability}${startDate ? `?month=${startDate.slice(0, 7)}` : ''}`}
+              className="mt-1 inline-block text-[13px] font-semibold text-primary hover:underline"
+            >
+              {t('cab.auditPlanning.team.panel.availabilityLink', 'View team availability calendar')}
+            </Link>
+          </InPlan>
         </div>
         <span
           className={`rounded-[4px] px-2 py-1 text-[12px] font-semibold ${

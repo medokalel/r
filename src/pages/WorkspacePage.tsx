@@ -27,6 +27,8 @@ import {
 } from '@/components/icons'
 import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
+import { canOpenPage } from '@/lib/subscription/access'
+import { useCabAccess } from '@/lib/subscription/store'
 
 interface WorkspaceApp {
   key: string
@@ -84,6 +86,7 @@ function AppTile({ app, number }: { app: WorkspaceApp; number: number }) {
 export function WorkspacePage() {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
+  const { access } = useCabAccess()
   const session = getAuthSession()
   const isCab =
     !isAuditClientSession(session) &&
@@ -341,7 +344,7 @@ export function WorkspacePage() {
   const appsByKey = new Map([...cabApps, ...upcomingApps].map((app) => [app.key, app]))
   const allApps = groups.flatMap((group) => group.apps.flatMap((key) => {
     const app = appsByKey.get(key)
-    return app ? [app] : []
+    return app && (!app.route || !access || canOpenPage(access, app.route)) ? [app] : []
   }))
   const normalizedQuery = query.trim().toLowerCase()
   const visibleApps = normalizedQuery

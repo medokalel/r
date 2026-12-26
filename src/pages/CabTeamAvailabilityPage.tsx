@@ -17,6 +17,7 @@ import {
 } from '@/lib/teamAvailabilityView'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { InPlan } from '@/components/auth/InPlan'
 
 function Chevron() {
   return (
@@ -190,9 +191,11 @@ export function CabTeamAvailabilityPage() {
               )}
             </p>
           </div>
-          <Link to={ROUTES.cabImpartiality} className="text-[13px] font-semibold text-primary hover:underline">
-            {t('cab.teamAvailability.impartialityLink', 'Impartiality register')}
-          </Link>
+          <InPlan need="COMPETENCE_IMPARTIALITY">
+            <Link to={ROUTES.cabImpartiality} className="text-[13px] font-semibold text-primary hover:underline">
+              {t('cab.teamAvailability.impartialityLink', 'Impartiality register')}
+            </Link>
+          </InPlan>
         </div>
 
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

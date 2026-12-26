@@ -20,6 +20,8 @@ import {
   type NotificationKind,
 } from '@/lib/api/notificationsApi'
 import { cn } from '@/lib/utils'
+import { canOpenPage } from '@/lib/subscription/access'
+import { currentCabAccess } from '@/lib/subscription/store'
 
 // The API allows 100 requests per 15 minutes per address, so the bell asks once a minute, and not while the tab is hidden.
 
@@ -41,7 +43,7 @@ export function NotificationsBell() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [all, setNotifications] = useState<AppNotification[]>([])
   // "Now" for the relative times, taken when the list is loaded (not during render).
   const [now, setNow] = useState(() => Date.now())
 
@@ -68,6 +70,9 @@ export function NotificationsBell() {
     }
   }, [refresh])
 
+  // nothing about modules the CAB's plan does not have
+  const access = currentCabAccess()
+  const notifications = access ? all.filter((n) => canOpenPage(access, n.targetPath)) : all
   const unreadCount = notifications.filter((n) => !n.readAt).length
 
   const relative = (iso: string) => {

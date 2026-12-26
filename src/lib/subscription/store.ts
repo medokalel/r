@@ -1,0 +1,92 @@
+/**
+ * The signed-in CAB's access, shared by every page and re-read from the server while a page is open:
+ * every few seconds, on returning to the tab, and at once when a request is refused.
+ */
+import { useSyncExternalStore } from 'react'
+import { getCabAccess, type CabAccess } from '@/lib/api/subscriptionApi'
+import { ACCESS_DENIED_EVENT, ApiError } from '@/lib/api/client'
+import { getAuthSession, getAuthToken } from '@/lib/authStorage'
+
+const POLL_MS = 5000
+
+interface Snapshot {
+  token: string | null
+  access: CabAccess | null
+  /** HTTP status of a failed first load (0 = no connection), so the page can say so. */
+  failed: number | null
+}
+const EMPTY: Snapshot = { token: null, access: null, failed: null }
+
+let snapshot = EMPTY
+let asked = 0
+let answered = 0
+let lastRefresh = 0
+let timer: number | undefined
+const listeners = new Set<() => void>()
+
+function publish(next: Snapshot) {
+  if (JSON.stringify(next) === JSON.stringify(snapshot)) return
+  snapshot = next
+  listeners.forEach((listener) => listener())
+}
+
+/** Use the access an API call just returned. */
+export function setCabAccess(access: CabAccess) {
+  answered = ++asked
+  publish({ token: getAuthToken(), access, failed: null })
+}
+
+export async function refreshCabAccess(): Promise<void> {
+  const token = getAuthToken()
+  if (!token || !getAuthSession()?.cab) return // the CAB sidebar is also drawn in the client portal preview
+  const mine = ++asked
+  lastRefresh = Date.now()
+  const current = () => token === getAuthToken() && mine > answered
+  try {
+    const access = await getCabAccess()
+    if (!current()) return // an older answer, or someone else signed in meanwhile
+    answered = mine
+    publish({ token, access, failed: null })
+  } catch (error) {
+    if (!current()) return
+    const status = error instanceof ApiError ? error.status : 0
+    // a short outage keeps the page; an expired session does not
+    if (status === 401 || snapshot.token !== token || !snapshot.access) publish({ token, access: null, failed: status })
+  }
+}
+
+const refreshIfDue = () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastRefresh >= POLL_MS - 500) void refreshCabAccess()
+}
+const refreshNow = () => void refreshCabAccess()
+
+function subscribe(listener: () => void) {
+  if (!listeners.size) {
+    timer = window.setInterval(refreshIfDue, POLL_MS)
+    document.addEventListener('visibilitychange', refreshIfDue)
+    window.addEventListener(ACCESS_DENIED_EVENT, refreshNow)
+  }
+  listeners.add(listener)
+  if (snapshot.token !== getAuthToken()) refreshNow()
+  else refreshIfDue()
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size) return
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', refreshIfDue)
+    window.removeEventListener(ACCESS_DENIED_EVENT, refreshNow)
+  }
+}
+
+const getSnapshot = () => (snapshot.token === getAuthToken() ? snapshot : EMPTY)
+
+/** The access last read, without asking the server: null for anyone who is not a CAB. */
+export const currentCabAccess = () => getSnapshot().access
+
+export const useCabAccess = () => useSyncExternalStore(subscribe, getSnapshot)
+
+/** Whether the plan has a module or feature, for parts inside a page. */
+export function useHasModule(): (code: string) => boolean {
+  const { access } = useCabAccess()
+  return (code) => Boolean(access?.modules.includes(code))
+}

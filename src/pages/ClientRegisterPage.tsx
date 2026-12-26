@@ -25,6 +25,7 @@ import { downloadExcelCsv, downloadPdfFromTable, matchesSearch, type TableColumn
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { getUserErrorMessage } from '@/lib/errorMessages'
+import { InPlan } from '@/components/auth/InPlan'
 
 const PAGE_SIZE = 10
 
@@ -187,20 +188,22 @@ export function ClientRegisterPage() {
             <p className="mt-1 text-[14px] text-neutral-500">{t('cab.clientRegister.subtitle')}</p>
           </div>
           <div className="register-actions flex shrink-0 flex-wrap items-center justify-end gap-3">
-            <Button
-              variant="outline"
-              icon={<AppIcon icon={DownloadIcon} size={20} />}
-              onClick={() => downloadAuditClientImportTemplate()}
-            >
-              {t('cab.clientRegister.import.downloadTemplate')}
-            </Button>
-            <Button
-              variant="outline"
-              icon={<AppIcon icon={UploadOutlineIcon} size={20} />}
-              onClick={() => setImportOpen(true)}
-            >
-              {t('cab.clientRegister.import.action')}
-            </Button>
+            <InPlan need="CLIENTS_IMPORT">
+              <Button
+                variant="outline"
+                icon={<AppIcon icon={DownloadIcon} size={20} />}
+                onClick={() => downloadAuditClientImportTemplate()}
+              >
+                {t('cab.clientRegister.import.downloadTemplate')}
+              </Button>
+              <Button
+                variant="outline"
+                icon={<AppIcon icon={UploadOutlineIcon} size={20} />}
+                onClick={() => setImportOpen(true)}
+              >
+                {t('cab.clientRegister.import.action')}
+              </Button>
+            </InPlan>
             <CabTourStep steps={tourSteps} stepId="audit-clients-new-btn" className="w-auto shrink-0">
               <Button
                 variant="primary"

@@ -35,6 +35,7 @@ import { EvaluationGeneralDetailsSection } from '@/components/dashboard/cab/eval
 import { EvaluationQualificationsSection } from '@/components/dashboard/cab/evaluation/EvaluationQualificationsSection'
 import { EvaluationImpartialitySection } from '@/components/dashboard/cab/evaluation/EvaluationImpartialitySection'
 import { EvaluationAvailabilitySection } from '@/components/dashboard/cab/evaluation/EvaluationAvailabilitySection'
+import { InPlan } from '@/components/auth/InPlan'
 
 function Chevron() {
   return (
@@ -385,13 +386,17 @@ export function CabCompetenceEvaluationPage() {
         </CabTourStep>
 
         {/* 4. Read-only Impartiality Declarations & Client Relationships Section */}
-        <EvaluationImpartialitySection
-          declarations={declarations}
-          relationships={relationships}
-        />
+        <InPlan need="COMPETENCE_IMPARTIALITY">
+          <EvaluationImpartialitySection
+            declarations={declarations}
+            relationships={relationships}
+          />
+        </InPlan>
 
         {/* 5. Read-only Availability & Leave Periods Section */}
-        <EvaluationAvailabilitySection availabilityPeriods={availabilityPeriods} />
+        <InPlan need="COMPETENCE_AVAILABILITY">
+          <EvaluationAvailabilitySection availabilityPeriods={availabilityPeriods} />
+        </InPlan>
       </main>
     </CabLayout>
   )

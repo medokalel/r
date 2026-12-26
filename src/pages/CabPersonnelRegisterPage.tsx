@@ -43,6 +43,10 @@ import { formatIafCodesToSectorNames } from '@/lib/iafCodes'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { InPlan } from '@/components/auth/InPlan'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { refreshCabAccess, useCabAccess } from '@/lib/subscription/store'
+import { toast } from '@/lib/toast'
 
 function Chevron() {
   return (
@@ -61,6 +65,10 @@ export function CabPersonnelRegisterPage() {
   const tourSteps = usePersonnelTourSteps()
   const [personnel, setPersonnel] = useState<CompetencePerson[]>(getStoredPersonnel)
   const [page, setPage] = useState(1)
+  const { access } = useCabAccess()
+  const teamLimit = access?.limits.teamMembers ?? null
+  const teamUsed = access?.usage.teamMembers ?? 0
+  const teamFull = teamLimit !== null && teamUsed >= teamLimit
   const [activeTab, setActiveTab] = useState<'personnel' | 'impartiality'>('personnel')
   const [impartialityRegister, setImpartialityRegister] = useState<CabImpartialityRegisterEntry[]>([])
   const [loadingImpartiality, setLoadingImpartiality] = useState(false)
@@ -325,8 +333,13 @@ export function CabPersonnelRegisterPage() {
     })
 
     if (person.id && !person.id.startsWith('per-')) {
-      updateCabEmployeeStatus(person.id, currentlyActive ? 'INACTIVE' : 'ACTIVE').catch((err) => {
-        console.warn('Backend updateCabEmployeeStatus error (proceeding with local state):', err)
+      updateCabEmployeeStatus(person.id, currentlyActive ? 'INACTIVE' : 'ACTIVE').then(refreshCabAccess, (error) => {
+        setPersonnel((prev) => {
+          const restored = prev.map((item) => (item.id === person.id ? person : item))
+          savePersonnelList(restored)
+          return restored
+        })
+        toast.error(getUserErrorMessage(error, t))
       })
     }
   }
@@ -390,6 +403,12 @@ export function CabPersonnelRegisterPage() {
                       'Monitor annual impartiality declarations and declared client conflict-of-interest relationships.'
                     )}
               </p>
+              {teamLimit !== null && (
+                <p role="status" className="mt-1 text-[13px] font-medium text-neutral-700">
+                  {t('subscription.usage', { used: teamUsed, limit: teamLimit })}
+                  {teamFull && <span className="block font-normal text-[#92400e]">{t('subscription.teamFull')}</span>}
+                </p>
+              )}
             </div>
           </CabTourStep>
 
@@ -398,6 +417,7 @@ export function CabPersonnelRegisterPage() {
               <Button
                 variant="primary"
                 icon={<AppIcon icon={AddCircleIcon} size={20} />}
+                disabled={teamFull}
                 onClick={() => navigate(ROUTES.cabPersonnelNew)}
                 className="w-full sm:w-auto whitespace-nowrap"
               >
@@ -433,18 +453,20 @@ export function CabPersonnelRegisterPage() {
           >
             {t('cab.competence.personnelRegister', 'Personnel register')}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('impartiality')}
-            className={cn(
-              'cursor-pointer border-b-2 px-5 py-3 text-[14px] font-semibold transition-colors',
-              activeTab === 'impartiality'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-neutral-500 hover:text-neutral-800'
-            )}
-          >
-            {t('cab.competence.impartiality.registerTitle', 'Impartiality register')}
-          </button>
+          <InPlan need="COMPETENCE_IMPARTIALITY">
+            <button
+              type="button"
+              onClick={() => setActiveTab('impartiality')}
+              className={cn(
+                'cursor-pointer border-b-2 px-5 py-3 text-[14px] font-semibold transition-colors',
+                activeTab === 'impartiality'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-neutral-500 hover:text-neutral-800'
+              )}
+            >
+              {t('cab.competence.impartiality.registerTitle', 'Impartiality register')}
+            </button>
+          </InPlan>
         </div>
 
         {activeTab === 'impartiality' ? (

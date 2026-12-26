@@ -1,0 +1,72 @@
+// Run: node --test tests/subscription-access.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import ts from 'typescript'
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const load = async (path) =>
+  import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText)}`)
+const { cabRedirect, moduleOfPage, toggleModule, PLAN_PAGE, TEAM_PAGE } = await load('../src/lib/subscription/access.ts')
+const { ROUTES } = await load('../src/lib/routes.ts')
+const words = JSON.parse(read('../src/i18n/locales/en.json')).subscription
+
+const access = (over = {}) => ({ status: 'ACTIVE', modules: [], overLimit: false, ...over })
+/** Every CAB page of the app, with sample ids. */
+const pages = [...read('../src/App.tsx').matchAll(/path=(?:"([^"]+)"|\{ROUTES\.(\w+)\})/g)]
+  .map((m) => m[1] ?? ROUTES[m[2]])
+  .filter((p) => p.startsWith('/cab/'))
+  .map((p) => p.replace(/:\w+/g, 'x1'))
+
+test('every CAB page belongs to a known module or is open to all', () => {
+  assert.ok(pages.length > 50)
+  for (const page of pages) {
+    const need = moduleOfPage(page)
+    assert.ok(need === '' || need in words.modules, `${page} -> ${need}`)
+  }
+  assert.equal(moduleOfPage('/cab/something-new'), 'UNLISTED', 'a page nobody listed is closed')
+})
+
+test('without an active plan every page leads to the plan page', () => {
+  for (const status of ['PENDING_PLAN', 'PENDING_REVIEW', 'REJECTED', 'ENDED']) {
+    for (const page of [...pages, '/workspace', '/onboarding', TEAM_PAGE]) assert.deepEqual(cabRedirect(access({ status, modules: Object.keys(words.modules) }), page), { to: PLAN_PAGE }, `${status} ${page}`)
+    assert.equal(cabRedirect(access({ status }), PLAN_PAGE), null)
+  }
+})
+
+test('onboarding and the team choice come before everything else', () => {
+  for (const page of [...pages, '/workspace', PLAN_PAGE]) {
+    assert.deepEqual(cabRedirect(access({ status: 'ACTIVE_ONBOARDING' }), page), { to: '/onboarding' })
+    assert.deepEqual(cabRedirect(access({ overLimit: true }), page), { to: TEAM_PAGE })
+  }
+})
+
+test('an active CAB sees exactly the pages of its modules', () => {
+  for (const module of [null, ...Object.keys(words.modules)]) {
+    for (const page of pages) {
+      const need = moduleOfPage(page)
+      const move = cabRedirect(access({ modules: module ? [module] : [] }), page)
+      assert.deepEqual(move, !need || need === module ? null : { to: '/workspace', notInPlan: true }, `${module} ${page}`)
+    }
+  }
+  assert.equal(cabRedirect(access(), '/workspace'), null)
+  assert.deepEqual(cabRedirect(access(), PLAN_PAGE), { to: '/workspace' })
+})
+
+test('the plan form keeps modules and what they need together', () => {
+  const catalogue = [
+    { code: 'CLIENTS', needs: [], features: ['CLIENTS_IMPORT'] },
+    { code: 'APPLICATIONS', needs: ['CLIENTS'], features: [] },
+    { code: 'QUOTATIONS', needs: ['APPLICATIONS'], features: ['QUOTATIONS_TRAVEL'] },
+  ]
+  const on = toggleModule(catalogue, [], 'QUOTATIONS_TRAVEL')
+  assert.deepEqual(on, ['CLIENTS', 'APPLICATIONS', 'QUOTATIONS', 'QUOTATIONS_TRAVEL'])
+  assert.deepEqual(toggleModule(catalogue, on, 'APPLICATIONS'), ['CLIENTS'])
+  assert.deepEqual(toggleModule(catalogue, on, 'QUOTATIONS_TRAVEL'), ['CLIENTS', 'APPLICATIONS', 'QUOTATIONS'])
+})
+
+test('both languages have the same subscription texts', () => {
+  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : [p + k]))
+  const [en, ar] = ['en', 'ar'].map((l) => JSON.parse(read(`../src/i18n/locales/${l}.json`)))
+  for (const block of ['subscription', 'superAdmin']) assert.deepEqual(keys(ar[block]), keys(en[block]))
+})

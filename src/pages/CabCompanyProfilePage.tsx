@@ -56,6 +56,7 @@ import {
 import { getAuthSession } from '@/lib/authStorage'
 import { emptyUnifiedOnboardingForm, type UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 import type { CabSetupFieldIssue, CabSetupForm } from '@/lib/cabSetupForm'
+import { useHasModule } from '@/lib/subscription/store'
 
 /** Scrolls a field into view (switching inner tabs if needed), focuses its interactive control, and highlights it. */
 function focusField(fieldId: string) {
@@ -124,9 +125,11 @@ export function CabCompanyProfilePage() {
   const [pendingFocus, setPendingFocus] = useState<{ page: CabProfilePage; fieldId: string } | null>(null)
 
   const pageParam = searchParams.get('page')
-  const pageIndex = isCabProfilePage(pageParam) ? CAB_PROFILE_PAGES.indexOf(pageParam) : 0
-  const page = CAB_PROFILE_PAGES[pageIndex]
-  const isLastPage = pageIndex === CAB_PROFILE_PAGES.length - 1
+  const quotes = useHasModule()('QUOTATIONS')
+  const pages = useMemo(() => CAB_PROFILE_PAGES.filter((key) => key !== 'pricing' || quotes), [quotes])
+  const pageIndex = isCabProfilePage(pageParam) ? Math.max(pages.indexOf(pageParam), 0) : 0
+  const page = pages[pageIndex]
+  const isLastPage = pageIndex === pages.length - 1
   const currentPageRef = useRef<CabProfilePage>(page)
   currentPageRef.current = page
 
@@ -204,23 +207,23 @@ export function CabCompanyProfilePage() {
     () => (form ? getCabProfileCompletion(form, pricingConfigured) : null),
     [form, pricingConfigured],
   )
-  const completedCount = completion ? CAB_PROFILE_PAGES.filter((key) => completion[key]).length : 0
-  const progressPercent = Math.round((completedCount / CAB_PROFILE_PAGES.length) * 100)
+  const completedCount = completion ? pages.filter((key) => completion[key]).length : 0
+  const progressPercent = Math.round((completedCount / pages.length) * 100)
 
   const goToPage = useCallback(
     (index: number) => {
-      if (index < 0 || index >= CAB_PROFILE_PAGES.length) return
+      if (index < 0 || index >= pages.length) return
       setDirection(index > pageIndex ? 'forward' : 'back')
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev)
-          next.set('page', CAB_PROFILE_PAGES[index])
+          next.set('page', pages[index])
           return next
         },
         { replace: true },
       )
     },
-    [pageIndex, setSearchParams],
+    [pageIndex, pages, setSearchParams],
   )
 
   /**
@@ -290,7 +293,7 @@ export function CabCompanyProfilePage() {
 
     const jumpTo = (fieldId: string) => {
       if (target !== currentPageRef.current) {
-        goToPage(CAB_PROFILE_PAGES.indexOf(target))
+        goToPage(pages.indexOf(target))
         setPendingFocus({ page: target, fieldId })
       } else {
         focusField(fieldId)
@@ -324,7 +327,7 @@ export function CabCompanyProfilePage() {
     if (isLastPage) {
       // Finishing checks every page, since any of them can be reached without filling the one before.
       const allIssues = getCabProfilePageIssues(form)
-      const blockedPage = CAB_PROFILE_PAGES.find((key) => allIssues[key].length > 0)
+      const blockedPage = pages.find((key) => allIssues[key].length > 0)
       if (blockedPage) {
         raiseIssues(blockedPage, allIssues[blockedPage])
         return
@@ -340,7 +343,7 @@ export function CabCompanyProfilePage() {
 
   const setupProps = form ? { form, onPatch, onPatchSetup } : null
 
-  const navItems = CAB_PROFILE_PAGES.map((key) => ({
+  const navItems = pages.map((key) => ({
     key,
     label: t(`cab.companyProfile.pages.${key}.title`),
     done: completion?.[key] ?? false,
@@ -406,7 +409,7 @@ export function CabCompanyProfilePage() {
                       <p className="text-[12px] font-bold uppercase tracking-[0.04em] text-primary">
                         {t('cab.companyProfile.pageOf', {
                           current: pageIndex + 1,
-                          total: CAB_PROFILE_PAGES.length,
+                          total: pages.length,
                         })}
                       </p>
                       <h2 className="mt-1 text-[20px] font-bold text-[var(--cab-ink)]">
@@ -487,7 +490,7 @@ export function CabCompanyProfilePage() {
                     {isLastPage
                       ? t('cab.companyProfile.lastPageHint')
                       : t('cab.companyProfile.nextHint', {
-                          page: t(`cab.companyProfile.pages.${CAB_PROFILE_PAGES[pageIndex + 1]}.title`),
+                          page: t(`cab.companyProfile.pages.${pages[pageIndex + 1]}.title`),
                         })}
                   </span>
 

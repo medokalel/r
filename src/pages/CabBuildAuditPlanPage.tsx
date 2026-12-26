@@ -55,6 +55,7 @@ import {
 } from '@/components/cab/auditPlanning/AuditPlanModals'
 import { ROUTES, cabAuditExecutionPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { InPlan } from '@/components/auth/InPlan'
 
 type BuildStep = 1 | 2 | 3 | 4
 
@@ -1029,22 +1030,24 @@ export function CabBuildAuditPlanPage() {
                   className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] disabled:bg-[#f9fafc] disabled:text-neutral-600 focus:border-[#1236a3] focus:outline-none"
                 />
               </div>
-                <AuditTravelCostsPanel
-                  siteName={siteName}
-                  siteAddress={siteAddress}
-                  country={plan.country}
-                  teamNames={teamMembers.map((member) => member.name)}
-                  firstDay={proposedStartDate}
-                  lastDay={proposedEndDate}
-                  remoteEnabled={remoteEnabled}
-                  saved={plan.travelEstimate}
-                  onSave={async (travelEstimate) => {
-                    // The notes carry the policy-based costs; hand-written notes stay below them.
-                    const details = travelNotesFromEstimate(travelEstimate, travelNotes, t, i18n.language)
-                    setPlan(await saveAuditPlan({ id: plan.id, travelEstimate, travelNotes: { details } }))
-                    setTravelNotes(details)
-                  }}
-                />
+                <InPlan need="QUOTATIONS_TRAVEL">
+                  <AuditTravelCostsPanel
+                    siteName={siteName}
+                    siteAddress={siteAddress}
+                    country={plan.country}
+                    teamNames={teamMembers.map((member) => member.name)}
+                    firstDay={proposedStartDate}
+                    lastDay={proposedEndDate}
+                    remoteEnabled={remoteEnabled}
+                    saved={plan.travelEstimate}
+                    onSave={async (travelEstimate) => {
+                      // The notes carry the policy-based costs; hand-written notes stay below them.
+                      const details = travelNotesFromEstimate(travelEstimate, travelNotes, t, i18n.language)
+                      setPlan(await saveAuditPlan({ id: plan.id, travelEstimate, travelNotes: { details } }))
+                      setTravelNotes(details)
+                    }}
+                  />
+                </InPlan>
             </section>
 
             <div className="flex justify-end lg:col-span-3">

@@ -46,6 +46,17 @@ const KNOWN_MESSAGES: ReadonlyArray<{ pattern: RegExp; key: string }> = [
   { pattern: /passwords? (do(es)? )?not match/i, key: 'errors.passwordMismatch' },
   { pattern: /no (document |image )?file provided/i, key: 'errors.noFile' },
   { pattern: /required meeting attendees are missing/i, key: 'errors.meetingAttendeesMissing' },
+  { pattern: /last request is still being reviewed/i, key: 'subscription.errors.waiting' },
+  { pattern: /next plan is already approved/i, key: 'subscription.errors.scheduled' },
+  { pattern: /this plan is not available/i, key: 'subscription.errors.planGone' },
+  { pattern: /plan allows \d+ active team members/i, key: 'subscription.errors.teamFull' },
+  { pattern: /plan allows \d+ certificates/i, key: 'subscription.errors.certificatesFull' },
+  { pattern: /deactivated team member cannot/i, key: 'subscription.errors.inactiveMember' },
+  { pattern: /your plan does not include this/i, key: 'subscription.errors.notInPlan' },
+  { pattern: /receipt has already been reviewed/i, key: 'subscription.errors.reviewed' },
+  { pattern: /cabs have used this plan/i, key: 'subscription.errors.planUsed' },
+  { pattern: /receipt must be a pdf/i, key: 'subscription.errors.receiptType' },
+  { pattern: /the email could not be sent/i, key: 'subscription.errors.emailFailed' },
 ]
 
 const CANNOT_MODIFY_PATTERN = /cannot be modified.*?current status:\s*([A-Z_]+)/i

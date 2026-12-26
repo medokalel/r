@@ -66,6 +66,8 @@ import {
   type PersonnelFormState,
   type QualificationCategoryItem,
 } from '@/components/dashboard/cab/personnelFormHelpers'
+import { InPlan } from '@/components/auth/InPlan'
+import { useHasModule } from '@/lib/subscription/store'
 
 export function PersonnelProfileForm({
   person,
@@ -238,6 +240,7 @@ export function PersonnelProfileForm({
     Boolean(person?.id && !person.id.startsWith('per-')),
   )
 
+  const has = useHasModule()
   const initialStagedImpartiality = person?.id
     ? { declarations: [], relationships: [] }
     : loadStagedImpartialityFromStorage()
@@ -509,7 +512,7 @@ export function PersonnelProfileForm({
         // Ignore storage errors
       }
 
-      for (const stagedDecl of declarations.filter((d) => d.isStaged)) {
+      for (const stagedDecl of declarations.filter((d) => d.isStaged && has('COMPETENCE_IMPARTIALITY'))) {
         await createCabEmployeeImpartialityDeclaration(employeeId, {
           declarationType: stagedDecl.declarationType,
           answer: stagedDecl.answer,
@@ -522,7 +525,7 @@ export function PersonnelProfileForm({
         })
       }
 
-      for (const stagedRel of relationships.filter((r) => r.isStaged)) {
+      for (const stagedRel of relationships.filter((r) => r.isStaged && has('COMPETENCE_IMPARTIALITY'))) {
         await createCabEmployeeImpartialityRelationship(employeeId, {
           clientId: stagedRel.clientId,
           relationshipType: stagedRel.relationshipType,
@@ -538,7 +541,7 @@ export function PersonnelProfileForm({
         // Ignore storage errors
       }
 
-      for (const stagedPeriod of availabilityPeriods.filter((p) => p.isStaged)) {
+      for (const stagedPeriod of availabilityPeriods.filter((p) => p.isStaged && has('COMPETENCE_AVAILABILITY'))) {
         await createCabEmployeeAvailabilityPeriod(employeeId, {
           startDate: stagedPeriod.startDate.split('T')[0],
           endDate: stagedPeriod.endDate.split('T')[0],
@@ -629,24 +632,28 @@ export function PersonnelProfileForm({
         />
       </CabTourStep>
 
-      <PersonnelImpartialitySection
-        savedEmployeeId={savedEmployeeId}
-        defaultSignedBy={form.name}
-        declarations={declarations}
-        relationships={relationships}
-        onChangeDeclarations={setDeclarations}
-        onChangeRelationships={setRelationships}
-        onError={handleSectionError}
-        disabled={isBusy}
-      />
+      <InPlan need="COMPETENCE_IMPARTIALITY">
+        <PersonnelImpartialitySection
+          savedEmployeeId={savedEmployeeId}
+          defaultSignedBy={form.name}
+          declarations={declarations}
+          relationships={relationships}
+          onChangeDeclarations={setDeclarations}
+          onChangeRelationships={setRelationships}
+          onError={handleSectionError}
+          disabled={isBusy}
+        />
+      </InPlan>
 
-      <PersonnelAvailabilitySection
-        savedEmployeeId={savedEmployeeId}
-        periods={availabilityPeriods}
-        onChangePeriods={setAvailabilityPeriods}
-        onError={handleSectionError}
-        disabled={isBusy}
-      />
+      <InPlan need="COMPETENCE_AVAILABILITY">
+        <PersonnelAvailabilitySection
+          savedEmployeeId={savedEmployeeId}
+          periods={availabilityPeriods}
+          onChangePeriods={setAvailabilityPeriods}
+          onError={handleSectionError}
+          disabled={isBusy}
+        />
+      </InPlan>
 
       {(error || errorDetails.length > 0) && (
         <div

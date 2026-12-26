@@ -25,6 +25,8 @@ import {
 } from '@/components/icons'
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
+import { canOpenPage } from '@/lib/subscription/access'
+import { useCabAccess } from '@/lib/subscription/store'
 import { cn } from '@/lib/utils'
 import { useScrollLock } from '@/components/ui/ScrollLock'
 
@@ -78,6 +80,8 @@ export function CabMobileBottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  const { access } = useCabAccess()
+  const inPlan = ({ href }: { href: string }) => !access || canOpenPage(access, href)
   useScrollLock(moreOpen)
 
   const handleLogout = () => {
@@ -91,7 +95,7 @@ export function CabMobileBottomNav() {
         className="fixed inset-x-0 bottom-0 z-30 flex h-[64px] items-center justify-around border-t border-neutral-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label={t('nav.dashboard')}
       >
-        {primaryItems.map(({ icon, labelKey, href }) => {
+        {primaryItems.filter(inPlan).map(({ icon, labelKey, href }) => {
           const isActive =
             location.pathname === href ||
             (href !== ROUTES.cabWorkspace && location.pathname.startsWith(`${href}/`))
@@ -132,7 +136,7 @@ export function CabMobileBottomNav() {
           <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-[20px] bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-200" />
             <div className="flex flex-col gap-1">
-              {moreItems.map(({ icon, labelKey, href }) => (
+              {moreItems.filter(inPlan).map(({ icon, labelKey, href }) => (
                 <button
                   key={labelKey}
                   type="button"

@@ -41,6 +41,7 @@ import {
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
+import { InPlan } from '@/components/auth/InPlan'
 
 function Chevron() {
   return (
@@ -365,9 +366,11 @@ export function CabImpartialityRegisterPage() {
               })}
             </p>
           </div>
-          <Link to={ROUTES.cabTeamAvailability} className="text-[13px] font-semibold text-primary hover:underline">
-            {t('cab.impartialityRegister.availabilityLink', 'Team availability calendar')}
-          </Link>
+          <InPlan need="COMPETENCE_AVAILABILITY">
+            <Link to={ROUTES.cabTeamAvailability} className="text-[13px] font-semibold text-primary hover:underline">
+              {t('cab.impartialityRegister.availabilityLink', 'Team availability calendar')}
+            </Link>
+          </InPlan>
           <Button
             variant="primary"
             icon={<AppIcon icon={AddCircleIcon} size={20} />}

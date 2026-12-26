@@ -20,6 +20,8 @@ import { getAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { canOpenPage } from '@/lib/subscription/access'
+import { useCabAccess } from '@/lib/subscription/store'
 
 const PREFS_STORAGE_KEY = 'icasco_cab_notification_prefs_v1'
 
@@ -83,6 +85,7 @@ export function CabSettingsPage() {
     }
   }
 
+  const { access } = useCabAccess()
   const adminModules = [
     {
       key: 'companyProfile',
@@ -126,7 +129,7 @@ export function CabSettingsPage() {
       href: ROUTES.cabDataMigration,
       icon: SettingsIcon,
     },
-  ]
+  ].filter((module) => access && canOpenPage(access, module.href))
 
   const notificationItems: { key: keyof CabNotificationPrefs; title: string; desc: string }[] = [
     {

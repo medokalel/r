@@ -46,6 +46,7 @@ import {
   cabApplicationReviewPath,
   cabApplicationSubmissionPath,
 } from "@/lib/routes";
+import { InPlan } from "@/components/auth/InPlan";
 
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -669,20 +670,22 @@ export function CabApplicationRegisterPage() {
                               >
                                 {t("cab.applicationRegister.rowActions.openReview")}
                               </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(
-                                    cabApplicationInformationRequiredPath(
-                                      app.id,
-                                      app.clientId || undefined,
-                                    ),
-                                  )
-                                }
-                                className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] hover:bg-[#f2f6fe]"
-                              >
-                                {t("cab.applicationRegister.rowActions.requestClarification")}
-                              </button>
+                              <InPlan need="APPLICATIONS_INFORMATION">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(
+                                      cabApplicationInformationRequiredPath(
+                                        app.id,
+                                        app.clientId || undefined,
+                                      ),
+                                    )
+                                  }
+                                  className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] hover:bg-[#f2f6fe]"
+                                >
+                                  {t("cab.applicationRegister.rowActions.requestClarification")}
+                                </button>
+                              </InPlan>
                             </>
                           )}
                           <DropdownMenu.Root>
@@ -738,21 +741,23 @@ export function CabApplicationRegisterPage() {
                                         "cab.applicationRegister.rowActions.review",
                                       )}
                                     </DropdownMenu.Item>
-                                    <DropdownMenu.Item
-                                      onSelect={() =>
-                                        navigate(
-                                          cabApplicationInformationRequiredPath(
-                                            app.id,
-                                            app.clientId || undefined,
-                                          ),
-                                        )
-                                      }
-                                      className="cursor-pointer select-none rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
-                                    >
-                                      {t(
-                                        "cab.applicationRegister.rowActions.requestClarification",
-                                      )}
-                                    </DropdownMenu.Item>
+                                    <InPlan need="APPLICATIONS_INFORMATION">
+                                      <DropdownMenu.Item
+                                        onSelect={() =>
+                                          navigate(
+                                            cabApplicationInformationRequiredPath(
+                                              app.id,
+                                              app.clientId || undefined,
+                                            ),
+                                          )
+                                        }
+                                        className="cursor-pointer select-none rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                                      >
+                                        {t(
+                                          "cab.applicationRegister.rowActions.requestClarification",
+                                        )}
+                                      </DropdownMenu.Item>
+                                    </InPlan>
                                     <DropdownMenu.Item
                                       onSelect={() =>
                                         navigate(

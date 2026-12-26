@@ -13,6 +13,7 @@ import {
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
 import { ROUTES, cabApplicationInformationRequiredPath, cabApplicationReviewPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { InPlan } from '@/components/auth/InPlan'
 
 export function CabApplicationReviewQueuePage() {
   const { t } = useTranslation()
@@ -387,15 +388,17 @@ export function CabApplicationReviewQueuePage() {
                               >
                                 {t('cab.applications.reviewQueue.actions.openReview', 'Open review')}
                               </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(cabApplicationInformationRequiredPath(item.id, item.clientId))
-                                }
-                                className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] transition-all hover:bg-[#f2f6fe]"
-                              >
-                                {t('cab.applications.reviewQueue.actions.requestClarification', 'Request clarification')}
-                              </button>
+                              <InPlan need="APPLICATIONS_INFORMATION">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(cabApplicationInformationRequiredPath(item.id, item.clientId))
+                                  }
+                                  className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] transition-all hover:bg-[#f2f6fe]"
+                                >
+                                  {t('cab.applications.reviewQueue.actions.requestClarification', 'Request clarification')}
+                                </button>
+                              </InPlan>
                               <button
                                 type="button"
                                 className="flex size-7 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
@@ -415,15 +418,17 @@ export function CabApplicationReviewQueuePage() {
                             >
                               {t('cab.applications.reviewQueue.actions.openReview', 'Open review')}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate(cabApplicationInformationRequiredPath(item.id, item.clientId))
-                              }
-                              className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] transition-all hover:bg-[#f2f6fe]"
-                            >
-                              {t('cab.applications.reviewQueue.actions.requestClarification', 'Request clarification')}
-                            </button>
+                            <InPlan need="APPLICATIONS_INFORMATION">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(cabApplicationInformationRequiredPath(item.id, item.clientId))
+                                }
+                                className="rounded-[8px] border border-[#d6e2fb] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] transition-all hover:bg-[#f2f6fe]"
+                              >
+                                {t('cab.applications.reviewQueue.actions.requestClarification', 'Request clarification')}
+                              </button>
+                            </InPlan>
                             <button
                               type="button"
                               className="flex size-7 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"

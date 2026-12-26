@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom'
-import { getAuthToken } from '@/lib/authStorage'
+import { CabAccessGate } from '@/components/auth/CabAccessGate'
+import { getAuthSession, getAuthToken } from '@/lib/authStorage'
 import { hasPendingRegistration } from '@/lib/pendingRegistrationStorage'
 import { ROUTES } from '@/lib/routes'
 
@@ -12,5 +13,6 @@ export function RequireAuthOrPendingRegistration({ children }: RequireAuthOrPend
     return <Navigate to={ROUTES.login} replace />
   }
 
-  return children
+  // a CAB gets here only once its plan is approved
+  return getAuthToken() && getAuthSession()?.cab ? <CabAccessGate>{children}</CabAccessGate> : children
 }
