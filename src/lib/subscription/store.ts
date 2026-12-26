@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { getCabAccess, type CabAccess } from '@/lib/api/subscriptionApi'
-import { ACCESS_DENIED_EVENT, ApiError } from '@/lib/api/client'
+import { ACCESS_DENIED_EVENT, ACCOUNT_DEACTIVATED, ApiError } from '@/lib/api/client'
 import { getAuthSession, getAuthToken } from '@/lib/authStorage'
 
 const POLL_MS = 5000
@@ -14,6 +14,7 @@ interface Snapshot {
   access: CabAccess | null
   /** HTTP status of a failed first load (0 = no connection), so the page can say so. */
   failed: number | null
+  deactivated?: boolean
 }
 const EMPTY: Snapshot = { token: null, access: null, failed: null }
 
@@ -51,7 +52,7 @@ export async function refreshCabAccess(): Promise<void> {
     if (!current()) return
     const status = error instanceof ApiError ? error.status : 0
     // a short outage keeps the page; an expired session does not
-    if (status === 401 || snapshot.token !== token || !snapshot.access) publish({ token, access: null, failed: status })
+    if (status === 401 || snapshot.token !== token || !snapshot.access) publish({ token, access: null, failed: status, deactivated: error instanceof ApiError && error.code === ACCOUNT_DEACTIVATED })
   }
 }
 

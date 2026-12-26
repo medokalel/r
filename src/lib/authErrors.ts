@@ -36,7 +36,6 @@ export const VERIFY_CODE_STATUS_MESSAGES: Partial<Record<number, string>> = {
 /** /auth/login */
 export const LOGIN_STATUS_MESSAGES: Partial<Record<number, string>> = {
   401: 'auth.errors.invalidCredentials',
-  403: 'auth.errors.accountInactive',
 }
 
 /** /auth/forgot-password/send-code and resend-code */

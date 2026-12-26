@@ -1,17 +1,24 @@
 import { API_BASE_URL } from '@/lib/api/config'
 
+/** The Super Admin switched this account off. */
+export const ACCOUNT_DEACTIVATED = 'ACCOUNT_DEACTIVATED'
 /** Fired when the server refuses a CAB request because of its plan or account status. */
 export const ACCESS_DENIED_EVENT = 'icasco:access-denied'
+/** Fired when the server refuses a team member because the plan's limit is reached. */
+export const TEAM_LIMIT_EVENT = 'icasco:team-limit'
+export const showTeamLimit = () => window.dispatchEvent(new Event(TEAM_LIMIT_EVENT))
 
 export class ApiError extends Error {
   readonly status: number
   readonly errors?: string[]
+  readonly code?: string
 
-  constructor(message: string, status: number, errors?: string[]) {
+  constructor(message: string, status: number, errors?: string[], code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.errors = errors
+    this.code = code
   }
 }
 
@@ -50,8 +57,10 @@ async function parseResponse<T>(response: Response): Promise<T> {
         ? body.message
         : response.statusText || 'Request failed'
     const errors = (body && 'errors' in body ? body.errors : undefined) ?? validationLines(body)
-    if ((body as { details?: { code?: string } } | null)?.details?.code === 'CAB_ACCESS') window.dispatchEvent(new Event(ACCESS_DENIED_EVENT))
-    throw new ApiError(message, response.status, errors)
+    const code = (body as { details?: { code?: string } } | null)?.details?.code
+    if (code === 'CAB_ACCESS' || code === ACCOUNT_DEACTIVATED) window.dispatchEvent(new Event(ACCESS_DENIED_EVENT))
+    if (code === 'TEAM_LIMIT') showTeamLimit()
+    throw new ApiError(message, response.status, errors, code)
   }
 
   if (body && 'success' in body && body.success === false) {

@@ -69,10 +69,12 @@ export interface CatalogueModule {
   features: string[]
 }
 
+export const allModules = (catalogue: CatalogueModule[]): string[] => catalogue.flatMap((m) => [m.code, ...m.features])
+
 /** Ticks or unticks a module in the plan form, together with what it needs or what cannot work without it. */
 export function toggleModule(catalogue: CatalogueModule[], selected: string[], code: string): string[] {
   const needsOf = (c: string) => catalogue.find((m) => m.code === c)?.needs ?? catalogue.filter((m) => m.features.includes(c)).map((m) => m.code)
-  const all = catalogue.flatMap((m) => [m.code, ...m.features])
+  const all = allModules(catalogue)
   const next = new Set(selected)
   const add = (c: string) => {
     next.add(c)

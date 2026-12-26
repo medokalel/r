@@ -11,6 +11,8 @@ interface ToggleProps {
   width?: number
   /** 'sm' is a compact, icon-only switch (no room/need for a text label) — e.g. a mobile card. */
   size?: 'default' | 'sm'
+  /** Knob on the right when checked, instead of on the left. */
+  checkedRight?: boolean
   disabled?: boolean
 }
 
@@ -27,6 +29,7 @@ export function Toggle({
   label,
   width,
   size = 'default',
+  checkedRight = false,
   disabled,
   ...rest
 }: ToggleProps) {
@@ -36,6 +39,7 @@ export function Toggle({
   const knobSize = isSmall ? 14 : 20
   const inset = isSmall ? 3 : 4
   const travel = pillWidth - knobSize - inset * 2
+  const knobRight = checked === checkedRight
 
   return (
     <button
@@ -59,15 +63,15 @@ export function Toggle({
           width: knobSize,
           height: knobSize,
           backgroundColor: checked ? '#fff' : 'var(--color-neutral-400, #a3a3a3)',
-          transform: `translateY(-50%) translateX(${checked ? 0 : travel}px)`,
+          transform: `translateY(-50%) translateX(${knobRight ? travel : 0}px)`,
           transition: 'transform 200ms ease, background-color 200ms ease',
         }}
       />
       {label && (
         <span
           style={{
-            paddingLeft: checked ? knobSize : 0,
-            paddingRight: checked ? 0 : knobSize,
+            paddingLeft: knobRight ? 0 : knobSize,
+            paddingRight: knobRight ? knobSize : 0,
           }}
         >
           {label}

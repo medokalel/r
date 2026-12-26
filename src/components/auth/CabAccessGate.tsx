@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageLoadingSkeleton } from '@/components/routing/PageLoadingSkeleton'
+import { TeamLimitDialog } from '@/components/subscription/TeamLimit'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
@@ -13,7 +14,7 @@ import { toast } from '@/lib/toast'
 export function CabAccessGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const { pathname, search } = useLocation()
-  const { access, failed } = useCabAccess()
+  const { access, failed, deactivated } = useCabAccess()
   const move = access && cabRedirect(access, pathname)
   const notInPlan = Boolean(move?.notInPlan)
   const expired = failed === 401
@@ -25,8 +26,14 @@ export function CabAccessGate({ children }: { children: React.ReactNode }) {
     if (expired) clearAuthSession()
   }, [expired])
 
-  if (expired) return <Navigate to={`${ROUTES.login}?next=${encodeURIComponent(pathname + search)}`} replace />
+  if (expired) return <Navigate to={`${ROUTES.login}?${deactivated ? 'inactive=1' : `next=${encodeURIComponent(pathname + search)}`}`} replace />
   if (failed !== null) return <ErrorState onRetry={() => void refreshCabAccess()} />
   if (!access) return <PageLoadingSkeleton />
-  return move ? <Navigate to={move.to} replace /> : children
+  if (move) return <Navigate to={move.to} replace />
+  return (
+    <>
+      {children}
+      <TeamLimitDialog />
+    </>
+  )
 }

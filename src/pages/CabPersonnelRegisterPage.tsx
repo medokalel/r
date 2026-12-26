@@ -44,6 +44,8 @@ import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { InPlan } from '@/components/auth/InPlan'
+import { TeamUsage } from '@/components/subscription/TeamLimit'
+import { showTeamLimit } from '@/lib/api/client'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { refreshCabAccess, useCabAccess } from '@/lib/subscription/store'
 import { toast } from '@/lib/toast'
@@ -67,8 +69,7 @@ export function CabPersonnelRegisterPage() {
   const [page, setPage] = useState(1)
   const { access } = useCabAccess()
   const teamLimit = access?.limits.teamMembers ?? null
-  const teamUsed = access?.usage.teamMembers ?? 0
-  const teamFull = teamLimit !== null && teamUsed >= teamLimit
+  const teamFull = teamLimit !== null && access!.usage.teamMembers >= teamLimit
   const [activeTab, setActiveTab] = useState<'personnel' | 'impartiality'>('personnel')
   const [impartialityRegister, setImpartialityRegister] = useState<CabImpartialityRegisterEntry[]>([])
   const [loadingImpartiality, setLoadingImpartiality] = useState(false)
@@ -319,6 +320,7 @@ export function CabPersonnelRegisterPage() {
   const handleToggleStatus = (person: CompetencePerson, e?: React.MouseEvent) => {
     e?.stopPropagation()
     const currentlyActive = person.statusDot !== 'Inactive'
+    if (!currentlyActive && teamFull) return showTeamLimit()
     const nextStatusDot: CompetencePerson['statusDot'] = currentlyActive ? 'Inactive' : 'Active'
     const nextStatus: CompetencePerson['status'] = currentlyActive ? 'Suspended' : 'Authorized'
 
@@ -403,12 +405,7 @@ export function CabPersonnelRegisterPage() {
                       'Monitor annual impartiality declarations and declared client conflict-of-interest relationships.'
                     )}
               </p>
-              {teamLimit !== null && (
-                <p role="status" className="mt-1 text-[13px] font-medium text-neutral-700">
-                  {t('subscription.usage', { used: teamUsed, limit: teamLimit })}
-                  {teamFull && <span className="block font-normal text-[#92400e]">{t('subscription.teamFull')}</span>}
-                </p>
-              )}
+              <TeamUsage />
             </div>
           </CabTourStep>
 
@@ -417,8 +414,7 @@ export function CabPersonnelRegisterPage() {
               <Button
                 variant="primary"
                 icon={<AppIcon icon={AddCircleIcon} size={20} />}
-                disabled={teamFull}
-                onClick={() => navigate(ROUTES.cabPersonnelNew)}
+                onClick={() => (teamFull ? showTeamLimit() : navigate(ROUTES.cabPersonnelNew))}
                 className="w-full sm:w-auto whitespace-nowrap"
               >
                 {t('cab.competence.addPerson', 'Add person')}

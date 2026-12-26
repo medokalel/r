@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * My subscription — the CAB account's plan, usage, modules, the plans it can
  * move to, and the plan configurator.
@@ -37,9 +38,28 @@ import { PlanCards } from '@/components/dashboard/cab/subscription/PlanCards'
 import { PlanChangeDialog } from '@/components/dashboard/cab/subscription/PlanChangeDialog'
 import { PlanBuilder } from '@/components/dashboard/cab/subscription/PlanBuilder'
 import { useSubscriptionData } from '@/lib/subscription/useSubscriptionData'
+=======
+/** My subscription: usage, the current plan and its modules, and the plans to renew or change it. */
+import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
+import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { CabLayout } from '@/components/layout/CabLayout'
+import { PlanRequest } from '@/components/subscription/PlanRequest'
+import { Card, Facts, ModuleList, SelectionSummary, StatusPill, UsageMeter } from '@/components/subscription/SubscriptionParts'
+import { Alert } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
+import { openReceipt } from '@/lib/api/subscriptionApi'
+import { useSubscriptionFormat } from '@/lib/subscription/format'
+import { useCabAccess } from '@/lib/subscription/store'
+import { toast } from '@/lib/toast'
+>>>>>>> origin/main
+
+const isClose = (used: number, limit: number | null) => limit !== null && used >= limit * 0.8
 
 export function CabSubscriptionPage() {
   const { t } = useTranslation()
+<<<<<<< HEAD
   const { subscription, plans, catalog, loading, reload } = useSubscriptionData()
   // A change confirmed in the dialog is applied on top of the loaded subscription.
   const [applied, setApplied] = useState<Subscription | null>(null)
@@ -303,11 +323,55 @@ export function CabSubscriptionPage() {
                 <button type="button" className={btnOutlineSm('mt-4')} onClick={() => scrollTo('subscription-plans')}>
                   {t('subscription.plans.seePlans')}
                 </button>
+=======
+  const format = useSubscriptionFormat()
+  const { access } = useCabAccess()
+  const location = useLocation()
+  const plansRef = useRef<HTMLDivElement>(null)
+  if (!access?.current) return null
+  const { current, request, limits, usage, modules, missing } = access
+  const open = request && request.state !== 'REJECTED'
+  const plan = format.planName(current)
+
+  return (
+    <CabLayout>
+      <CabHeader title={t('subscription.title')} subtitle={t('subscription.subtitle')} />
+      <div className="flex min-w-0 flex-1 flex-col gap-5 p-5">
+        {request && (
+          <Card title={t('subscription.requestedPlan')}>
+            <div className="flex flex-col items-start gap-4">
+              <StatusPill status={request.state} />
+              <Facts
+                items={[
+                  [t('subscription.plan'), format.planName(request)],
+                  [t('subscription.price'), format.price(request)],
+                  [t('subscription.startsOn'), request.effectiveDate ? format.date(request.effectiveDate) : t('subscription.onApproval')],
+                ]}
+              />
+              {request.state === 'REJECTED' && (
+                <Alert tone="error" title={t('subscription.rejectedTitle', { plan: format.planName(request) })}>
+                  {request.rejectionReason}
+                </Alert>
+              )}
+              {request.state === 'PENDING' && request.effectiveDate && <p className="text-body-3 text-neutral-600">{t('subscription.pendingChange', { plan, date: format.date(request.effectiveDate) })}</p>}
+              {request.state === 'SCHEDULED' && <p className="text-body-3 text-neutral-600">{t('subscription.scheduled', { plan: format.planName(request), date: format.date(request.effectiveDate) })}</p>}
+              {request.selection && (
+                <details className="w-full max-w-[640px] text-body-3 text-neutral-800">
+                  <summary className="cursor-pointer font-medium text-primary">{t('subscription.showDetails')}</summary>
+                  <div className="pt-4"><SelectionSummary selection={request.selection} /></div>
+                </details>
+              )}
+              {request.paymentId && (
+                <Button variant="secondary" size="sm" onClick={() => void openReceipt(request.paymentId!, 'cab').catch(() => toast.error(t('errors.generic')))}>
+                  {t('subscription.viewReceipt')}
+                </Button>
+>>>>>>> origin/main
               )}
             </div>
           </div>
         </SectionCard>
 
+<<<<<<< HEAD
         <section id="subscription-plans" className="scroll-mt-24">
           <SectionCard title={t('subscription.plans.title')}>
             <p className="-mt-2 mb-4 text-body-sm text-neutral-600">{t('subscription.plans.subtitle')}</p>
@@ -343,6 +407,65 @@ export function CabSubscriptionPage() {
             />
           </SectionCard>
         </section>
+=======
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <Card title={t('subscription.usageTitle')}>
+            <div className="flex flex-col gap-5">
+              <div>
+                <UsageMeter label={t('subscription.teamMembers')} used={usage.teamMembers} limit={limits.teamMembers} />
+                {isClose(usage.teamMembers, limits.teamMembers) && (
+                  <p className="mt-2 text-caption font-medium text-[#92400e]">{t(usage.teamMembers >= limits.teamMembers! ? 'subscription.teamFull' : 'subscription.teamClose')}</p>
+                )}
+              </div>
+              <div>
+                <UsageMeter label={t('subscription.certificates')} used={usage.certificates} limit={limits.certificates} />
+                {isClose(usage.certificates, limits.certificates) && (
+                  <p className="mt-2 rounded-[var(--radius-sm)] bg-warning-50 px-3 py-2 text-caption font-medium text-[#92400e]">{t('subscription.certificatesClose')}</p>
+                )}
+              </div>
+            </div>
+          </Card>
+          <Card title={t('subscription.planDetails')}>
+            <Facts
+              items={[
+                [t('subscription.plan'), plan],
+                [t('subscription.billingCycle'), t(`subscription.cycle.${current.billingPeriod}`)],
+                [t('subscription.includedMembers'), format.limit(limits.teamMembers)],
+                [t('subscription.certificateCap'), format.limit(limits.certificates)],
+                [t('subscription.price'), Number(current.price) ? format.price(current) : '—'],
+                [t('subscription.period'), `${format.date(current.startDate)} – ${current.endDate ? format.date(current.endDate) : t('subscription.noEnd')}`],
+              ]}
+            />
+          </Card>
+        </div>
+
+        <Card title={t('subscription.modulesTitle')}>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <p className="mb-2 text-body-sm font-semibold text-neutral-800">{t('subscription.includedCount', { n: modules.length })}</p>
+              <ModuleList codes={modules} />
+            </div>
+            <div>
+              <p className="mb-2 text-body-sm font-semibold text-neutral-800">{t('subscription.notIncludedCount', { n: missing.length })}</p>
+              {missing.length ? <ModuleList codes={missing} included={[]} /> : <p className="text-body-sm text-neutral-600">{t('subscription.allIncluded')}</p>}
+              {missing.length > 0 && !open && (
+                <Button variant="secondary" size="sm" className="mt-4" onClick={() => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                  {t('subscription.seePlans')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {!open && (
+          <div ref={plansRef} className="flex scroll-mt-5 flex-col gap-5">
+            <PlanRequest
+              reveal={Boolean((location.state as { choosePlan?: boolean } | null)?.choosePlan)}
+              intro={current.endDate ? t('subscription.changeBody', { date: format.date(current.endDate) }) : t('subscription.changeNow')}
+            />
+          </div>
+        )}
+>>>>>>> origin/main
       </div>
 
       <PlanChangeDialog sub={sub} plans={plans} choice={choice} onClose={() => setChoice(null)} onDone={applyChoice} />

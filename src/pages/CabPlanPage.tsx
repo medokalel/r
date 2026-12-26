@@ -1,7 +1,7 @@
 /** The only page of a CAB without access: choose a plan, wait for the review, send a new receipt, or resubscribe. */
 import { useTranslation } from 'react-i18next'
 import { PlanRequest } from '@/components/subscription/PlanRequest'
-import { Card, Facts, PlainShell, StatusPill } from '@/components/subscription/SubscriptionParts'
+import { Card, Facts, PlainShell, SelectionSummary, StatusPill } from '@/components/subscription/SubscriptionParts'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { openReceipt } from '@/lib/api/subscriptionApi'
@@ -30,14 +30,14 @@ export function CabPlanPage() {
         <Card>
           <Facts
             items={[
-              [t('subscription.lastPlan'), ended.planName],
+              [t('subscription.lastPlan'), format.planName(ended)],
               [t('subscription.endedOn'), format.date(ended.endDate)],
             ]}
           />
         </Card>
       )}
       {request?.state === 'REJECTED' && (
-        <Alert tone="error" title={t('subscription.rejectedTitle', { plan: request.planName })}>
+        <Alert tone="error" title={t('subscription.rejectedTitle', { plan: format.planName(request) })}>
           {request.rejectionReason}
         </Alert>
       )}
@@ -47,11 +47,12 @@ export function CabPlanPage() {
             <StatusPill status="PENDING_REVIEW" />
             <Facts
               items={[
-                [t('subscription.plan'), request.planName],
+                [t('subscription.plan'), format.planName(request)],
                 [t('subscription.price'), format.price(request)],
                 [t('subscription.sentOn'), format.date(request.submittedAt)],
               ]}
             />
+            {request.selection && <SelectionSummary selection={request.selection} />}
             {request.paymentId && (
               <Button variant="secondary" size="sm" onClick={() => void openReceipt(request.paymentId!, 'cab').catch(() => toast.error(t('errors.generic')))}>
                 {t('subscription.viewReceipt')}
@@ -60,7 +61,7 @@ export function CabPlanPage() {
           </div>
         </Card>
       ) : (
-        <PlanRequest preselected={request?.planId ?? ended?.planId} />
+        <PlanRequest />
       )}
     </PlainShell>
   )

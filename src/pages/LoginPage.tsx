@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { login } from '@/lib/api/authApi'
+import { ApiError } from '@/lib/api/client'
 import { LOGIN_STATUS_MESSAGES, AUTH_FIELD_LABELS } from '@/lib/authErrors'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
@@ -10,6 +11,7 @@ import { clearPendingRegistration } from '@/lib/pendingRegistrationStorage'
 import * as Checkbox from '@radix-ui/react-checkbox'
 import { CheckIcon } from '@radix-ui/react-icons'
 import { TextField } from '@/components/ui'
+import { Alert } from '@/components/ui/Alert'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import {
   isValidLoginIdentifier,
@@ -31,6 +33,8 @@ export function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // stays on screen: signed out by the Super Admin just now, or refused here
+  const [inactive, setInactive] = useState(params.has('inactive'))
 
   useEffect(() => {
     const session = getAuthSession()
@@ -54,6 +58,7 @@ export function LoginPage() {
     if (!canSubmit) return
 
     setIsSubmitting(true)
+    setInactive(false)
 
     try {
       const data = await login(normalizeLoginIdentifier(form.email), form.password)
@@ -61,7 +66,8 @@ export function LoginPage() {
       saveAuthSession(data, rememberMe)
       navigate(nextPath ?? getPostLoginRedirect(data), { replace: true })
     } catch (error) {
-      toast.error(
+      if (error instanceof ApiError && error.status === 403) setInactive(true)
+      else toast.error(
         getUserErrorMessage(error, t, {
           statusMessages: LOGIN_STATUS_MESSAGES,
           fieldLabels: AUTH_FIELD_LABELS,
@@ -79,6 +85,7 @@ export function LoginPage() {
       <h1 className="text-h1 text-neutral-900 mb-2">{t('auth.loginTitle')}</h1>
       <p className="text-body-1 text-neutral-500 mb-6 sm:mb-10">{t('auth.loginSubtitle')}</p>
 
+      {inactive && <Alert tone="error" title={t('auth.errors.accountInactive')} className="mb-6" />}
       <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
         <TextField
           id="email"

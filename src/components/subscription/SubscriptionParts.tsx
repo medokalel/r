@@ -6,15 +6,17 @@ import { Button } from '@/components/ui/Button'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/StatusBadge'
 import { useDirection } from '@/context/DirectionContext'
-import type { Plan } from '@/lib/api/subscriptionApi'
+import { LockIcon, SuccessCircleIcon } from '@/components/icons'
+import { priceFor, type BillingPeriod, type Plan, type Selection } from '@/lib/api/subscriptionApi'
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
+import { allModules, type CatalogueModule } from '@/lib/subscription/access'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
 import { cn } from '@/lib/utils'
 
 const TONES: Record<string, StatusBadgeTone> = {
   PENDING_PLAN: 'neutral', PENDING_REVIEW: 'warning', PENDING: 'warning', REJECTED: 'error',
-  ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error',
+  ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error',
 }
 export function StatusPill({ status }: { status: string }) {
   const { t } = useTranslation()
@@ -43,23 +45,73 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
   )
 }
 
-/** The modules of a plan; a module's features are named beside it. */
-export function ModuleList({ modules }: { modules: string[] }) {
-  const { t } = useTranslation()
-  // a feature is named after its module (CLIENTS_IMPORT), and the module is always in the list with it
-  const main = modules.filter((code) => !modules.some((other) => code.startsWith(`${other}_`)))
+/** One choice of a few, as pills. `joined` puts them in one frame, like the monthly/yearly switch. */
+export function Pills<T extends string>({ label, name, options, value, onChange, joined }: { label: string; name: string; options: { value: T; label: string }[]; value: T | null; onChange: (value: T) => void; joined?: boolean }) {
   return (
-    <ul className="flex flex-col gap-2">
-      {main.map((code) => {
-        const features = modules.filter((f) => !main.includes(f) && f.startsWith(`${code}_`))
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex max-w-full flex-wrap', joined ? 'rounded-full border border-neutral-200 bg-neutral-25 p-1' : 'gap-2')}>
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className={cn(
+            'relative cursor-pointer rounded-full px-4 py-1.5 text-body-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2',
+            !joined && 'border',
+            value === option.value ? 'border-primary bg-primary text-white' : 'border-neutral-200 text-neutral-700 hover:border-primary hover:text-primary',
+          )}
+        >
+          <input type="radio" name={name} className="absolute inset-0 size-full cursor-pointer opacity-0" checked={value === option.value} onChange={() => onChange(option.value)} />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+export function PeriodSwitch({ name, value, onChange }: { name: string; value: BillingPeriod; onChange: (period: BillingPeriod) => void }) {
+  const { t } = useTranslation()
+  return (
+    <Pills
+      joined
+      name={name}
+      label={t('subscription.billingCycle')}
+      value={value}
+      onChange={onChange}
+      options={(['MONTHLY', 'YEARLY'] as const).map((period) => ({ value: period, label: t(`subscription.cycle.${period}`) }))}
+    />
+  )
+}
+
+/** How much of a limit is used: amber from 80 %. */
+export function UsageMeter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+  const { t } = useTranslation()
+  const ratio = limit === null ? 0 : limit ? Math.min(1, used / limit) : 1
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-2 text-body-sm">
+        <span className="font-medium text-neutral-800">{label}</span>
+        <span className="shrink-0 text-neutral-600">{limit === null ? `${used} (${t('subscription.unlimited')})` : <bdi dir="ltr">{`${used} / ${limit}`}</bdi>}</span>
+      </div>
+      {limit !== null && (
+        <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)} className="mt-1.5 h-2 overflow-hidden rounded-full bg-neutral-100">
+          <div className={cn('h-full rounded-full transition-[width]', ratio >= 0.8 ? 'bg-[#d97706]' : 'bg-primary')} style={{ width: `${ratio * 100}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Modules with a green check, or a lock for the ones that are not in `included`. */
+export function ModuleList({ codes, included = codes, strike }: { codes: string[]; included?: string[]; strike?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {codes.map((code) => {
+        const has = included.includes(code)
         return (
-          <li key={code} className="flex items-start gap-2 text-body-3 text-neutral-800">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-1 shrink-0 text-success-600" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="min-w-0">
+          <li key={code} className={cn('flex items-center gap-2 text-body-sm', has ? 'text-neutral-800' : 'text-neutral-500')}>
+            {has ? <SuccessCircleIcon size={16} className="shrink-0 text-success-600" aria-hidden /> : <LockIcon size={16} className="shrink-0 text-neutral-400" aria-hidden />}
+            <span className={cn(!has && strike && 'line-through decoration-neutral-300')}>
               {t(`subscription.modules.${code}`)}
-              {features.length > 0 && <span className="block text-[12px] text-neutral-500">{features.map((f) => t(`subscription.modules.${f}`)).join(' · ')}</span>}
+              {!has && <span className="sr-only"> ({t('subscription.notIncluded')})</span>}
             </span>
           </li>
         )
@@ -68,24 +120,129 @@ export function ModuleList({ modules }: { modules: string[] }) {
   )
 }
 
-export function PlanSummary({ plan }: { plan: Plan }) {
+/** A plan's name, price, limits and modules. Without a period, both prices are shown (Super Admin). */
+export function PlanSummary({ plan, currency, period, catalogue }: { plan: Plan; currency: string; period?: BillingPeriod; catalogue: CatalogueModule[] }) {
   const { t } = useTranslation()
   const format = useSubscriptionFormat()
+  const price = period && priceFor(plan, period)
   return (
-    <>
-      <h3 className="text-body-1-semibold text-neutral-900">{plan.name}</h3>
-      {plan.description && <p className="mt-1 text-body-3 text-neutral-500">{plan.description}</p>}
-      <p className="mt-3 text-[20px] font-bold text-neutral-900">{format.price(plan)}</p>
-      <p className="mb-4 mt-2 text-body-3 text-neutral-600">
-        {t('subscription.teamMembers')}: {format.limit(plan.teamLimit)} · {t('subscription.certificates')}: {format.limit(plan.certificateLimit)}
-      </p>
-      <ModuleList modules={plan.modules} />
-    </>
+    <div className="relative flex flex-col gap-4">
+      <div>
+        <h3 className="text-body-lg font-semibold text-neutral-900">{plan.name}</h3>
+        {plan.description && <p className="mt-1 text-body-sm text-neutral-600">{plan.description}</p>}
+      </div>
+      {period ? (
+        <div>
+          {price ? (
+            <p className="text-[28px] font-bold leading-tight text-neutral-900">
+              {format.money(price, currency)} <span className="text-body-sm font-medium text-neutral-600">/ {t(`subscription.per.${period}`)}</span>
+            </p>
+          ) : (
+            <p className="text-body-sm font-medium text-neutral-600">{t(`subscription.notSold.${period}`)}</p>
+          )}
+          {price && period === 'YEARLY' && <p className="text-caption text-neutral-600">{t('subscription.equalsMonthly', { price: format.money(Number(price) / 12, currency) })}</p>}
+        </div>
+      ) : (
+        <dl className="flex flex-col gap-1 text-body-sm">
+          {(['MONTHLY', 'YEARLY'] as const).map((each) => (
+            <div key={each} className="flex justify-between gap-3">
+              <dt className="text-neutral-600">{t(`subscription.cycle.${each}`)}</dt>
+              <dd className="font-semibold text-neutral-900">{priceFor(plan, each) ? format.money(priceFor(plan, each)!, currency) : t('superAdmin.notSold')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-sm)] bg-neutral-50 p-3 text-body-sm">
+        {([[t('subscription.teamMembers'), plan.teamLimit], [t('subscription.certificates'), plan.certificateLimit]] as const).map(([label, limit]) => (
+          <div key={label}>
+            <dt className="text-caption text-neutral-600">{label}</dt>
+            <dd className="font-semibold text-neutral-900">{format.limit(limit)}</dd>
+          </div>
+        ))}
+      </dl>
+      <ModuleList codes={allModules(catalogue)} included={plan.modules} strike />
+    </div>
   )
 }
 
-/** Page frame without the CAB menu: for a CAB that has no access yet, and for the Super Admin. */
-export function PlainShell({ children, nav }: { children: ReactNode; nav?: ReactNode }) {
+/** Every price of a selection, and what is paid for one period. */
+export function PriceBox({ selection }: { selection: Selection }) {
+  const { t } = useTranslation()
+  const format = useSubscriptionFormat()
+  const money = (amount: string) => <span className="shrink-0">{format.money(amount, selection.currency)}</span>
+  const { billingPeriod: period, total } = selection
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-1.5 text-body-sm text-neutral-800">
+        {selection.items.map((item) => (
+          <li key={item.kind === 'MODULE' ? item.code : item.kind} className="flex justify-between gap-3">
+            <span className="min-w-0">
+              {item.kind === 'PLAN' && item.name}
+              {item.kind === 'MODULE' && t(`subscription.modules.${item.code}`)}
+              {item.kind === 'MEMBERS' && t('subscription.extraMembersLine', { quantity: item.quantity, price: format.money(item.unitPrice, selection.currency) })}
+            </span>
+            {money(item.amount)}
+          </li>
+        ))}
+        <li className="mt-1 flex justify-between gap-3 border-t border-neutral-100 pt-2 font-semibold text-neutral-900">
+          <span>{t(`subscription.totalPer.${period}`)}</span>
+          {money(selection.subtotal)}
+        </li>
+      </ul>
+      <div className="rounded-[var(--radius-sm)] bg-primary-50 p-4">
+        <p className="text-caption text-neutral-600">{t(`subscription.youPay.${period}`)}</p>
+        <p className="text-[28px] font-bold leading-tight text-neutral-900">{money(total)}</p>
+        {Number(selection.vatRate) > 0 && (
+          <p className="text-caption text-neutral-600">
+            {t('subscription.vatLine', { amount: format.money(selection.subtotal, selection.currency), vat: format.money(selection.vatAmount, selection.currency), rate: Number(selection.vatRate) })}
+          </p>
+        )}
+        {period === 'YEARLY' && <p className="text-caption text-neutral-600">{t('subscription.equalsMonthly', { price: format.money(Number(total) / 12, selection.currency) })}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Everything a CAB asked for: shown before it uploads the receipt, and to the Super Admin who checks it. */
+export function SelectionSummary({ selection }: { selection: Selection }) {
+  const { t } = useTranslation()
+  const format = useSubscriptionFormat()
+  return (
+    <div className="flex flex-col gap-5">
+      <Facts
+        items={[
+          [t('subscription.plan'), format.planName(selection)],
+          ...(selection.basePlanName ? [[t('subscription.startedFrom'), selection.basePlanName] as [string, string]] : []),
+          [t('subscription.billingCycle'), t(`subscription.cycle.${selection.billingPeriod}`)],
+          [t('subscription.teamMembers'), format.limit(selection.teamLimit)],
+          [t('subscription.certificates'), format.limit(selection.certificateLimit)],
+        ]}
+      />
+      <div>
+        <p className="mb-1.5 text-[12px] text-neutral-500">{t('subscription.modulesCount', { n: selection.modules.length })}</p>
+        <ModuleChips codes={selection.modules} />
+      </div>
+      <PriceBox selection={selection} />
+    </div>
+  )
+}
+
+export function ModuleChips({ codes }: { codes: string[] }) {
+  const { t } = useTranslation()
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {codes.map((code) => (
+        <li key={code} className="inline-flex items-center gap-1 rounded-full bg-neutral-50 px-2.5 py-1 text-caption text-neutral-700">
+          <SuccessCircleIcon size={14} className="shrink-0 text-success-600" aria-hidden />
+          {t(`subscription.modules.${code}`)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Page frame without the CAB menu, for a CAB that has no access yet. */
+export function PlainShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const { dir } = useDirection()
   const navigate = useNavigate()
@@ -93,7 +250,6 @@ export function PlainShell({ children, nav }: { children: ReactNode; nav?: React
     <div dir={dir} className="flex min-h-screen flex-col bg-[#f9fafc]">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-neutral-100 bg-white px-5 py-3">
         <img src="/casco-logo.svg" alt={t('common.appName')} className="h-12 w-auto object-contain" />
-        {nav}
         <div className="ms-auto flex items-center gap-3">
           <LanguageToggle variant="icon" />
           <Button

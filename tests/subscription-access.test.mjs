@@ -6,8 +6,9 @@ import ts from 'typescript'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const load = async (path) =>
-  import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText)}`)
+  import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read(path).replace(/^import .*'react-i18next'\r?$/m, ''), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText)}`)
 const { cabRedirect, moduleOfPage, toggleModule, PLAN_PAGE, TEAM_PAGE } = await load('../src/lib/subscription/access.ts')
+const { yearlyFor } = await load('../src/lib/subscription/format.ts')
 const { ROUTES } = await load('../src/lib/routes.ts')
 const words = JSON.parse(read('../src/i18n/locales/en.json')).subscription
 
@@ -69,4 +70,16 @@ test('both languages have the same subscription texts', () => {
   const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : [p + k]))
   const [en, ar] = ['en', 'ar'].map((l) => JSON.parse(read(`../src/i18n/locales/${l}.json`)))
   for (const block of ['subscription', 'superAdmin']) assert.deepEqual(keys(ar[block]), keys(en[block]))
+})
+
+test('the yearly price is 12 months until someone writes another amount', () => {
+  let [monthly, yearly] = ['', '']
+  for (const [typed, expected] of [['1', '12.00'], ['19', '228.00'], ['19.', '228.00'], ['19.9', '238.80'], ['19.99', '239.88'], ['', ''], ['0', '0.00']]) {
+    yearly = yearlyFor(monthly, typed, yearly)
+    monthly = typed
+    assert.equal(yearly, expected, `monthly ${typed}`)
+  }
+  assert.equal(yearlyFor('10', '20', '100'), '100', 'an amount written by hand stays')
+  assert.equal(yearlyFor('10', '20', ''), '240.00', 'an empty one is filled in again')
+  assert.equal(yearlyFor('10', '10x', '120.00'), '')
 })

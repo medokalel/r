@@ -166,7 +166,7 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
           ref={popoverRef}
           style={{
             position: 'fixed',
-            left: triggerRect.left,
+            left: Math.max(8, Math.min(triggerRect.left, window.innerWidth - 348)), // 340 wide, kept on screen
             ...(openUp
               ? { bottom: window.innerHeight - triggerRect.top + 8 }
               : { top: triggerRect.bottom + 8 }),

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -331,14 +331,14 @@ function CollapsedNavSubmenu({
   )
 }
 
-export function CabSidebar() {
+export function CabSidebar({ items }: { items?: CabNavItem[] }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const session = getAuthSession()
   const { access } = useCabAccess()
   // only what the plan includes; a group left empty goes too
-  const shownGroups = navGroups
+  const shownGroups = (items ? [] : navGroups)
     .map((group) => ({ ...group, items: group.items.filter((item) => !access || !item.href || canOpenPage(access, item.href)) }))
     .filter((group) => group.items.length)
   const { expanded, setExpanded } = useCabSidebar()
@@ -506,6 +506,16 @@ export function CabSidebar() {
     )
   }
 
+  // the Super Admin has no company profile to open
+  const renderProfile = (className: string, content: ReactNode) =>
+    items ? (
+      <div className={className}>{content}</div>
+    ) : (
+      <Link to={ROUTES.cabCompanyProfile} title={t('companyProfile.title', 'Company Profile')} className={cn(className, isExpanded ? 'transition-colors hover:bg-[#f3f6fd]' : 'transition-opacity hover:opacity-85')}>
+        {content}
+      </Link>
+    )
+
   const renderNavEntry = (item: CabNavItem) =>
     item.children?.length ? renderSubmenu(item) : renderItem(item)
 
@@ -575,7 +585,7 @@ export function CabSidebar() {
         )}
         aria-label={t('nav.home')}
       >
-        {renderItem(homeItem)}
+        {(items ?? [homeItem]).map((item) => renderItem(item))}
 
         {shownGroups.map((group, groupIndex) => {
           const isOpen = openGroups[group.id] ?? true
@@ -620,11 +630,7 @@ export function CabSidebar() {
       >
         {isExpanded ? (
           <>
-            <Link
-              to={ROUTES.cabCompanyProfile}
-              title={t('companyProfile.title', 'Company Profile')}
-              className="mb-3 flex items-center gap-3 rounded-[10px] p-1 transition-colors hover:bg-[#f3f6fd]"
-            >
+            {renderProfile('mb-3 flex items-center gap-3 rounded-[10px] p-1', <>
               <UserAvatar alt={userName} className="size-11 shrink-0 border-2" />
               <div className="min-w-0">
                 <p className="truncate text-body-3-medium text-neutral-900">
@@ -636,7 +642,7 @@ export function CabSidebar() {
                   </p>
                 )}
               </div>
-            </Link>
+            </>)}
             <button
               type="button"
               onClick={handleLogout}
@@ -657,14 +663,7 @@ export function CabSidebar() {
             >
               <AppIcon icon={LogoutIcon} size={22} className="shrink-0" />
             </button>
-            <Link
-              to={ROUTES.cabCompanyProfile}
-              title={t('companyProfile.title', 'Company Profile')}
-              aria-label={t('companyProfile.title', 'Company Profile')}
-              className="rounded-full transition-opacity hover:opacity-85"
-            >
-              <UserAvatar alt={userName} className="size-[46px] border-2" />
-            </Link>
+            {renderProfile('rounded-full', <UserAvatar alt={userName} className="size-[46px] border-2" />)}
           </div>
         )}
       </div>

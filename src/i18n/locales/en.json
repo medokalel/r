@@ -470,7 +470,7 @@
     "login": "Log In",
     "errors": {
       "invalidCredentials": "The email or password is incorrect.",
-      "accountInactive": "Your account isn't active right now. Please contact support.",
+      "accountInactive": "Your account isn't active right now. Please contact admin support to resolve your issue.",
       "emailNotFound": "No account is registered with this email address."
     },
     "loginTitle": "Log In",
@@ -12404,10 +12404,16 @@
     "certificates": "Active certificates",
     "usage": "{{used}} of {{limit}} team members",
     "teamFull": "You have used all the team members in your plan. Deactivate someone or change your plan to add more.",
+    "limitTitle": "You reached your limit",
+    "limitUpgrade": "All the team members in your plan are used ({{used}} of {{limit}}). Do you want to upgrade your plan to allow more users?",
+    "limitUsed": "All the team members in your plan are used ({{used}} of {{limit}}).",
+    "limitWhen": "The new plan starts on {{date}}, when your current period ends. To add someone now, deactivate a person first.",
+    "limitWaiting": "You already asked for the {{plan}} plan. Your receipt is being reviewed.",
+    "upgrade": "Upgrade plan",
+    "notNow": "Not now",
     "plan": "Plan",
     "price": "Price",
     "period": "Period",
-    "currentPlan": "Current plan",
     "requestedPlan": "Requested plan",
     "startsOn": "Starts on",
     "onApproval": "As soon as it is approved",
@@ -12418,11 +12424,9 @@
     "choosePlan": "Choose your plan",
     "chooseBody": "Choose a plan and upload your payment receipt. We review it, then you can finish your onboarding.",
     "noPlans": "There are no plans to choose from yet. Please try again later.",
-    "receiptTitle": "Payment receipt",
     "receipt": "Upload your payment receipt",
     "receiptHint": "PDF, JPG or PNG, up to 10 MB",
     "paymentReference": "Payment reference (optional)",
-    "sendFor": "Send for review: {{plan}}",
     "sent": "Your receipt was sent for review.",
     "pendingTitle": "Pending review",
     "pendingBody": "We received your payment receipt and are reviewing it. We will email you as soon as it is decided, and this page updates by itself.",
@@ -12431,11 +12435,8 @@
     "endedBody": "Choose a plan and upload a new payment receipt to continue. All your data is kept.",
     "lastPlan": "Last plan",
     "endedOn": "Ended on",
-    "changeTitle": "Renew or change your plan",
     "changeBody": "The new period starts on {{date}}, when your current one ends. You keep your current plan until then.",
     "changeNow": "Your current plan has no end date. A new plan starts as soon as it is approved.",
-    "change": "Renew or change plan",
-    "sendAgain": "Send a new request",
     "pendingChange": "You keep {{plan}} until {{date}}. If the receipt is not approved by then, your account waits until it is.",
     "scheduled": "Approved. {{plan}} starts by itself on {{date}}.",
     "teamTitle": "Choose who stays active",
@@ -12451,7 +12452,8 @@
       "SCHEDULED": "Scheduled",
       "ACTIVE": "Active",
       "APPROVED": "Approved",
-      "ENDED": "Ended"
+      "ENDED": "Ended",
+      "DEACTIVATED": "Deactivated"
     },
     "modules": {
       "CLIENTS": "Clients",
@@ -12491,6 +12493,7 @@
       "planUsed": "CABs have used this plan, so it cannot be deleted. Deactivate it instead.",
       "receiptType": "The receipt must be a PDF, JPG or PNG file.",
       "emailFailed": "The email could not be sent. Try again later.",
+<<<<<<< HEAD
       "FEATURE_NOT_IN_PLAN": "This feature is not included in your plan. Open My subscription to upgrade.",
       "SUBSCRIPTION_READ_ONLY": "Your subscription is read-only, so changes cannot be saved. Open My subscription for details.",
       "USER_LIMIT_REACHED": "You have reached the number of users in your plan. Open My subscription to add users or upgrade.",
@@ -12724,6 +12727,93 @@
       "doneNow": "Your plan is updated. The new modules and users are available now.",
       "doneScheduled": "Done. Your plan changes on {{date}}."
     }
+=======
+      "periodGone": "This plan is not sold for this billing cycle any more. Choose another one.",
+      "moduleGone": "Some of these modules are not sold any more. Check your selection.",
+      "membersGone": "Extra team members are not sold for this billing cycle.",
+      "customGone": "Custom plans are not available right now. Choose one of the plans.",
+      "priceChanged": "The price has changed. Check the new total and send your receipt again.",
+      "noCustomPlan": "This CAB has no running custom plan."
+    },
+    "fsmsNotInPlan": "Food safety audit duration is not in your plan, so a food safety quotation cannot be made. Change your plan to add it.",
+    "customPlan": "Custom plan",
+    "billingCycle": "Billing cycle",
+    "cycle": {
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly"
+    },
+    "usageTitle": "Usage",
+    "teamClose": "You are close to your team member limit.",
+    "certificatesClose": "You have used 80 % or more of your active certificate cap. Above the cap an upgrade is required to issue new certificates.",
+    "planDetails": "Plan details",
+    "includedMembers": "Included team members",
+    "certificateCap": "Active certificate cap",
+    "includedCount": "Included ({{n}})",
+    "notIncludedCount": "Not included ({{n}})",
+    "notIncluded": "not included",
+    "allIncluded": "Every module is included in your plan.",
+    "seePlans": "See plans",
+    "showDetails": "Show the full selection",
+    "plansTitle": "Plans",
+    "beforeVat": "Prices are before {{rate}}% VAT.",
+    "yourPlan": "Your plan · {{cycle}}",
+    "equalsMonthly": "Equals {{price}} / month",
+    "notSold": {
+      "MONTHLY": "Not available with monthly billing",
+      "YEARLY": "Not available with yearly billing"
+    },
+    "action": {
+      "choose": "Choose {{plan}}",
+      "renew": "Renew {{plan}}",
+      "cycle": "Switch to {{cycle}} billing",
+      "upgrade": "Upgrade to {{plan}}",
+      "switch": "Switch to {{plan}}"
+    },
+    "customizeFrom": "Customize from {{plan}}",
+    "builderTitle": "Build your plan",
+    "startFrom": "1. Start from",
+    "startFromHint": "This ticks the modules of a plan and includes its team members. You can change the modules and add team members below.",
+    "startedFrom": "Started from",
+    "chooseModules": "2. Choose your modules",
+    "chooseModulesHint": "Tick what you need and untick what you do not use. The price updates as you go.",
+    "selectAll": "Select all",
+    "partOf": "Part of {{plan}}",
+    "addedWith": "{{module}} needs these, so they were added too: {{others}}.",
+    "removedWith": "These need {{module}}, so they were removed too: {{others}}.",
+    "inEveryPlan": "Included in every plan",
+    "chooseMembers": "3. Team members",
+    "membersIncluded": "Team members included with {{plan}}: {{included}}. You have {{used}} active today.",
+    "extraMemberPrice": {
+      "MONTHLY": "Each extra one costs {{price}} a month.",
+      "YEARLY": "Each extra one costs {{price}} a year."
+    },
+    "noExtraMembers": {
+      "MONTHLY": "Extra team members are not available with monthly billing.",
+      "YEARLY": "Extra team members are not available with yearly billing."
+    },
+    "extraMembers": "Extra team members",
+    "fewerMembers": "One team member less",
+    "moreMembers": "One team member more",
+    "membersTotal": "Total team members: {{total}}",
+    "membersOver": "You have {{used}} active team members and chose {{total}}. When this plan starts you choose who stays active. Nobody is deleted.",
+    "yourPrice": "Your price",
+    "pickOne": "Choose at least one module to see the price.",
+    "continue": "Continue to payment",
+    "extraMembersLine": "Extra team members: {{quantity}} × {{price}}",
+    "totalPer": {
+      "MONTHLY": "Per month",
+      "YEARLY": "Per year"
+    },
+    "youPay": {
+      "MONTHLY": "You pay per month",
+      "YEARLY": "You pay per year"
+    },
+    "vatLine": "{{amount}} + {{vat}} VAT ({{rate}}%)",
+    "modulesCount": "Modules ({{n}})",
+    "confirmTitle": "Check your plan and pay",
+    "startsOnApproval": "Your plan starts as soon as we approve your receipt.",
+    "send": "Send for review"
+>>>>>>> origin/main
   },
   "superAdmin": {
     "title": "Super Admin",
@@ -12739,7 +12829,8 @@
       "request": "Request",
       "start": "Start",
       "end": "End",
-      "registered": "Registered"
+      "registered": "Registered",
+      "account": "Account"
     },
     "open": "Open",
     "review": "Review",
@@ -12776,16 +12867,12 @@
     "name": "Name",
     "description": "Description",
     "currency": "Currency",
-    "billingPeriod": "Billing period",
-    "period": {
-      "MONTHLY": "Monthly",
-      "YEARLY": "Yearly"
-    },
     "teamLimit": "Team members limit",
     "certificateLimit": "Active certificates limit",
     "badNumber": "Enter a valid number",
     "offered": "CABs can choose this plan",
     "offeredHint": "Turn it off to hide the plan. CABs already on it keep it until their end date.",
+<<<<<<< HEAD
     "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it."
   },
   "platform": {
@@ -12851,5 +12938,37 @@
     "plans": {
       "selectAll": "Select all"
     }
+=======
+    "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it.",
+    "notSold": "Not sold",
+    "monthlyPrice": "Monthly price",
+    "yearlyPrice": "Yearly price",
+    "emptyPriceHint": "The yearly price is filled in as 12 months. You can change it. Leave a price empty to not offer the plan for that period. Without any price, CABs do not see the plan.",
+    "allPrices": "Currency and VAT",
+    "allPricesHint": "Used for every plan and module. Changing the currency does not convert the prices you entered. Subscriptions and requests already sent keep their prices.",
+    "vat": "VAT %",
+    "customPlans": "Custom plans",
+    "customEnabled": "CABs can build their own plan",
+    "customEnabledHint": "They start from one of the plans above and get its team members. Turn it off to offer only the plans above. CABs that already paid keep their custom plan until its end date.",
+    "extraMemberMonthly": "Extra member, per month",
+    "extraMemberYearly": "Extra member, per year",
+    "modulePricesHint": "The yearly price is filled in as 12 months. You can change it. Tick the modules CABs can put in a custom plan and set their prices. An empty price means not sold for that period. A price of 0 puts the module in every custom plan.",
+    "sellModule": "Sell {{module}} in custom plans",
+    "needsPrice": "Not offered yet: enter a price.",
+    "needsModules": "Not offered yet: it needs {{modules}}.",
+    "savePrices": "Save prices",
+    "pricesSaved": "Prices saved.",
+    "expected": "Check the receipt shows {{total}}",
+    "editCustom": "Edit custom plan",
+    "editCustomHint": "Changes apply at once and to this CAB only. The price it paid stays the same.",
+    "allPlans": "All plans",
+    "startDate": "Start date",
+    "registeredOn": "Registered on",
+    "accountOn": "Account activated.",
+    "accountOff": "Account deactivated.",
+    "switchOffTitle": "Deactivate {{cab}}?",
+    "switchOffBody": "Everyone in this account is signed out at once and cannot sign in until you activate it again. Nothing is deleted, and the subscription dates keep running.",
+    "total": "CABs: {{total}}"
+>>>>>>> origin/main
   }
 }

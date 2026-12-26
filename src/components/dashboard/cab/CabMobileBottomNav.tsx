@@ -75,7 +75,13 @@ const moreItems = [
   { icon: SettingsIcon, labelKey: 'cab.sidebar.settings', href: ROUTES.cabSettings },
 ]
 
-export function CabMobileBottomNav() {
+export interface ShellNavItem {
+  icon: typeof DashboardIcon
+  labelKey: string
+  href: string
+}
+
+export function CabMobileBottomNav({ items }: { items?: ShellNavItem[] }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
@@ -95,7 +101,7 @@ export function CabMobileBottomNav() {
         className="fixed inset-x-0 bottom-0 z-30 flex h-[64px] items-center justify-around border-t border-neutral-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label={t('nav.dashboard')}
       >
-        {primaryItems.filter(inPlan).map(({ icon, labelKey, href }) => {
+        {(items ?? primaryItems.filter(inPlan)).map(({ icon, labelKey, href }) => {
           const isActive =
             location.pathname === href ||
             (href !== ROUTES.cabWorkspace && location.pathname.startsWith(`${href}/`))
@@ -118,11 +124,11 @@ export function CabMobileBottomNav() {
 
         <button
           type="button"
-          onClick={() => setMoreOpen(true)}
-          aria-label={t('nav.more')}
-          className="flex size-11 items-center justify-center rounded-[12px] text-neutral-500"
+          onClick={() => (items ? handleLogout() : setMoreOpen(true))}
+          aria-label={t(items ? 'nav.logout' : 'nav.more')}
+          className={cn('flex size-11 items-center justify-center rounded-[12px]', items ? 'text-error-500' : 'text-neutral-500')}
         >
-          <AppIcon icon={MoreIcon} size={24} />
+          <AppIcon icon={items ? LogoutIcon : MoreIcon} size={24} />
         </button>
       </nav>
 

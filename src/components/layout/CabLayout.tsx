@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { useDirection } from '@/context/DirectionContext'
 import { CabSidebarProvider } from '@/context/CabSidebarContext'
 import { CabSidebar } from '@/components/dashboard/cab/CabSidebar'
-import { CabMobileBottomNav } from '@/components/dashboard/cab/CabMobileBottomNav'
+import { CabMobileBottomNav, type ShellNavItem } from '@/components/dashboard/cab/CabMobileBottomNav'
 import { TourProvider, type TourStepConfig } from '@/context/TourContext'
 import { useCabDashboardTourSteps } from '@/config/cabTourSteps'
 import {
@@ -27,16 +27,17 @@ interface CabLayoutProps {
   tourSessionKey?: number
 }
 
-function CabShell({ children, className }: { children: React.ReactNode; className?: string }) {
+/** `items` replaces the CAB's menu (the Super Admin has its own). */
+export function CabShell({ children, className, items }: { children: React.ReactNode; className?: string; items?: ShellNavItem[] }) {
   const { dir } = useDirection()
   return (
     <CabSidebarProvider>
       <div dir={dir} className={cn('flex min-h-screen bg-[#f9fafc]', className)}>
-        <CabSidebar />
-        <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-hidden pb-16 md:pb-0">
+        <CabSidebar items={items} />
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-x-clip pb-16 md:pb-0">
           {children}
         </div>
-        <CabMobileBottomNav />
+        <CabMobileBottomNav items={items} />
       </div>
     </CabSidebarProvider>
   )
