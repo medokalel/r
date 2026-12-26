@@ -12784,7 +12784,8 @@
     "teamLimit": "Team members limit",
     "certificateLimit": "Active certificates limit",
     "badNumber": "Enter a valid number",
-    "offered": "Offered to CABs",
+    "offered": "CABs can choose this plan",
+    "offeredHint": "Turn it off to hide the plan. CABs already on it keep it until their end date.",
     "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it."
   },
   "platform": {

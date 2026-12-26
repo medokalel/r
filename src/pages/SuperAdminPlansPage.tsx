@@ -12,6 +12,7 @@ import { SelectField } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextField, Textarea } from '@/components/ui/TextField'
 import { useDirection } from '@/context/DirectionContext'
+import { QUOTATION_CURRENCIES } from '@/lib/api/cabQuotationApi'
 import { deletePlan, listPlans, savePlan, type AdminPlan, type BillingPeriod } from '@/lib/api/subscriptionApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toggleModule, type CatalogueModule } from '@/lib/subscription/access'
@@ -87,9 +88,12 @@ export function SuperAdminPlansPage() {
   )
 }
 
-const text = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n))
-const limit = (value: string) => (value.trim() === '' ? null : Number(value))
-const isWhole = (value: string) => /^\d{0,6}$/.test(value.trim())
+const UNLIMITED = 'unlimited'
+const LIMITS = [1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 100, 250, 500, 1000]
+const limitValue = (n: number | null | undefined) => (n == null ? UNLIMITED : String(n))
+const toLimit = (value: string) => (value === UNLIMITED ? null : Number(value))
+/** The usual choices, plus the plan's own value when it is not one of them, so editing never changes it by itself. */
+const withOwn = <T extends string | number>(choices: readonly T[], own: T | null | undefined) => (own == null || choices.includes(own) ? [...choices] : [...choices, own])
 
 function PlanDialog({ plan, catalogue, onClose, onSaved }: { plan: AdminPlan | null; catalogue: CatalogueModule[]; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation()
@@ -97,19 +101,22 @@ function PlanDialog({ plan, catalogue, onClose, onSaved }: { plan: AdminPlan | n
   const [form, setForm] = useState({
     name: plan?.name ?? '',
     description: plan?.description ?? '',
-    price: text(plan?.price),
+    price: String(plan?.price ?? ''),
     currency: plan?.currency ?? 'USD',
     billingPeriod: plan?.billingPeriod ?? ('MONTHLY' as BillingPeriod),
-    teamLimit: text(plan?.teamLimit),
-    certificateLimit: text(plan?.certificateLimit),
+    teamLimit: limitValue(plan?.teamLimit),
+    certificateLimit: limitValue(plan?.certificateLimit),
     isActive: plan?.isActive ?? true,
     modules: plan?.modules ?? [],
   })
   const [busy, setBusy] = useState(false)
   const patch = (fields: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...fields }))
   const priceOk = /^\d{1,9}(\.\d{1,2})?$/.test(form.price.trim())
-  const currencyOk = /^[A-Za-z]{3}$/.test(form.currency.trim())
-  const valid = form.name.trim() && priceOk && currencyOk && isWhole(form.teamLimit) && isWhole(form.certificateLimit)
+  const valid = form.name.trim() && priceOk
+  const limitOptions = (own: number | null | undefined) => [
+    { value: UNLIMITED, label: t('subscription.unlimited') },
+    ...withOwn(LIMITS, own).sort((a, b) => a - b).map(String),
+  ]
 
   const save = async () => {
     setBusy(true)
@@ -119,9 +126,8 @@ function PlanDialog({ plan, catalogue, onClose, onSaved }: { plan: AdminPlan | n
         name: form.name.trim(),
         description: form.description.trim(),
         price: Number(form.price),
-        currency: form.currency.trim().toUpperCase(),
-        teamLimit: limit(form.teamLimit),
-        certificateLimit: limit(form.certificateLimit),
+        teamLimit: toLimit(form.teamLimit),
+        certificateLimit: toLimit(form.certificateLimit),
       })
       toast.success(t('superAdmin.planSaved'))
       onSaved()
@@ -157,7 +163,7 @@ function PlanDialog({ plan, catalogue, onClose, onSaved }: { plan: AdminPlan | n
               <Textarea aria-label={t('superAdmin.description')} placeholder={t('superAdmin.description')} rows={2} maxLength={2000} value={form.description} onChange={(event) => patch({ description: event.target.value })} />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <TextField id="plan-price" label={t('subscription.price')} required inputMode="decimal" value={form.price} error={form.price && !priceOk ? t('superAdmin.badNumber') : undefined} onChange={(event) => patch({ price: event.target.value })} />
-                <TextField id="plan-currency" label={t('superAdmin.currency')} required maxLength={3} value={form.currency} onChange={(event) => patch({ currency: event.target.value })} />
+                <SelectField id="plan-currency" label={t('superAdmin.currency')} required value={form.currency} onChange={(currency) => patch({ currency })} options={withOwn<string>(QUOTATION_CURRENCIES, plan?.currency)} />
                 <SelectField
                   id="plan-period"
                   label={t('superAdmin.billingPeriod')}
@@ -166,12 +172,15 @@ function PlanDialog({ plan, catalogue, onClose, onSaved }: { plan: AdminPlan | n
                   onChange={(value) => patch({ billingPeriod: value as BillingPeriod })}
                   options={(['MONTHLY', 'YEARLY'] as const).map((value) => ({ value, label: t(`superAdmin.period.${value}`) }))}
                 />
-                <TextField id="plan-teamLimit" label={t('superAdmin.teamLimit')} inputMode="numeric" placeholder={t('subscription.unlimited')} value={form.teamLimit} error={isWhole(form.teamLimit) ? undefined : t('superAdmin.badNumber')} onChange={(event) => patch({ teamLimit: event.target.value })} />
-                <TextField id="plan-certificateLimit" label={t('superAdmin.certificateLimit')} inputMode="numeric" placeholder={t('subscription.unlimited')} value={form.certificateLimit} error={isWhole(form.certificateLimit) ? undefined : t('superAdmin.badNumber')} onChange={(event) => patch({ certificateLimit: event.target.value })} />
+                <SelectField id="plan-teamLimit" label={t('superAdmin.teamLimit')} value={form.teamLimit} onChange={(teamLimit) => patch({ teamLimit })} options={limitOptions(plan?.teamLimit)} />
+                <SelectField id="plan-certificateLimit" label={t('superAdmin.certificateLimit')} value={form.certificateLimit} onChange={(certificateLimit) => patch({ certificateLimit })} options={limitOptions(plan?.certificateLimit)} />
               </div>
               <label className="flex cursor-pointer items-center gap-2 text-body-3 text-neutral-800">
                 <Checkbox aria-label={t('superAdmin.offered')} checked={form.isActive} onChange={() => patch({ isActive: !form.isActive })} />
-                {t('superAdmin.offered')}
+                <span>
+                  {t('superAdmin.offered')}
+                  <span className="block text-neutral-500">{t('superAdmin.offeredHint')}</span>
+                </span>
               </label>
               <fieldset>
                 <legend className="mb-1 text-body-2-semibold text-neutral-900">{t('subscription.modulesTitle')}</legend>
