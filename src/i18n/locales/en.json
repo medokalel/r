@@ -12409,7 +12409,23 @@
     "limitUsed": "All the team members in your plan are used ({{used}} of {{limit}}).",
     "limitWhen": "The new plan starts on {{date}}, when your current period ends. To add someone now, deactivate a person first.",
     "limitWaiting": "You already asked for the {{plan}} plan. Your receipt is being reviewed.",
-    "upgrade": "Upgrade plan",
+    "upgrade": {
+      "title": "Request an upgrade",
+      "description": "Tell us what you need. The iCASCO team is notified and will get back to you.",
+      "whatYouNeed": "What do you need?",
+      "options": {
+        "PROFESSIONAL": "Professional plan",
+        "ENTERPRISE": "Enterprise plan",
+        "BASIC": "Basic plan",
+        "EXTRA_USERS": "More users on my plan",
+        "OTHER": "Something else"
+      },
+      "message": "Message",
+      "messagePlaceholder": "e.g. We need certification cycles and 5 more users from next month.",
+      "prefill": "We would like to use {{feature}}.",
+      "submit": "Send request",
+      "sent": "Request sent. The iCASCO team will contact you."
+    },
     "notNow": "Not now",
     "plan": "Plan",
     "price": "Price",
@@ -12456,30 +12472,37 @@
       "DEACTIVATED": "Deactivated"
     },
     "modules": {
-      "CLIENTS": "Clients",
-      "CLIENTS_IMPORT": "Excel import",
-      "APPLICATIONS": "Applications",
-      "APPLICATIONS_INFORMATION": "Information required",
-      "QUOTATIONS": "Quotations",
-      "QUOTATIONS_TRAVEL": "Travel policy",
-      "QUOTATIONS_FSMS": "Food safety audit duration",
       "AGREEMENTS": "Certification agreements",
       "AGREEMENTS_TERMS": "Agreement terms",
-      "COMPETENCE": "Competence",
-      "COMPETENCE_IMPARTIALITY": "Impartiality register",
-      "COMPETENCE_AVAILABILITY": "Team availability",
-      "AUDIT_PLANNING": "Audit planning",
-      "AUDIT_PLANNING_RECOMMENDATIONS": "Lead auditor recommendations",
-      "AUDIT_PLANNING_CHECKLISTS": "Audit checklists",
+      "ANALYTICS": "Reports and analytics",
+      "APPLICATIONS": "Applications",
+      "APPLICATIONS_INFORMATION": "Information required",
+      "ASSISTANT": "AI assistant",
       "AUDIT_EXECUTION": "Audit execution",
+      "AUDIT_PLANNING": "Audit planning",
+      "AUDIT_PLANNING_CHECKLISTS": "Audit checklists",
+      "AUDIT_PLANNING_RECOMMENDATIONS": "Lead auditor recommendations",
       "AUDIT_REPORTING": "Audit reporting",
-      "NONCONFORMITIES": "Nonconformities",
-      "DECISIONS": "Certification decisions",
       "CERTIFICATES": "Certificates",
       "CERTIFICATES_CHANGES": "Scope and site changes",
       "CERTIFICATES_TRANSFERS": "Certificate transfers",
       "CERTIFICATION_CYCLES": "Certification cycles",
-      "ANALYTICS": "Reports and analytics"
+      "CLIENTS": "Clients",
+      "CLIENTS_IMPORT": "Excel import",
+      "CLIENT_PORTAL": "Client portal",
+      "COMPETENCE": "Competence",
+      "COMPETENCE_AVAILABILITY": "Team availability",
+      "COMPETENCE_IMPARTIALITY": "Impartiality register",
+      "DASHBOARD_ANALYTICS": "Reports & analytics",
+      "DECISIONS": "Certification decisions",
+      "EXCEL_IMPORT": "Excel import",
+      "IAF_API": "IAF CertSearch API",
+      "NONCONFORMITIES": "Nonconformities",
+      "QUOTATIONS": "Quotations",
+      "QUOTATIONS_FSMS": "Food safety audit duration",
+      "QUOTATIONS_TRAVEL": "Travel policy",
+      "SSO": "Single sign-on (SSO)",
+      "WALLET": "Digital wallet"
     },
     "errors": {
       "waiting": "Your last request is still being reviewed.",
@@ -12493,7 +12516,6 @@
       "planUsed": "CABs have used this plan, so it cannot be deleted. Deactivate it instead.",
       "receiptType": "The receipt must be a PDF, JPG or PNG file.",
       "emailFailed": "The email could not be sent. Try again later.",
-<<<<<<< HEAD
       "FEATURE_NOT_IN_PLAN": "This feature is not included in your plan. Open My subscription to upgrade.",
       "SUBSCRIPTION_READ_ONLY": "Your subscription is read-only, so changes cannot be saved. Open My subscription for details.",
       "USER_LIMIT_REACHED": "You have reached the number of users in your plan. Open My subscription to add users or upgrade.",
@@ -12507,7 +12529,13 @@
       "DOWNGRADE_CERTIFICATES_OVER_LIMIT": "You have more active certificates than this plan allows.",
       "SAME_PLAN": "This is already your plan.",
       "PLAN_NOT_AVAILABLE": "This plan is no longer available.",
-      "SUBSCRIPTION_NOT_CHANGEABLE": "Your subscription cannot be changed in its current status. Contact iCASCO."
+      "SUBSCRIPTION_NOT_CHANGEABLE": "Your subscription cannot be changed in its current status. Contact iCASCO.",
+      "periodGone": "This plan is not sold for this billing cycle any more. Choose another one.",
+      "moduleGone": "Some of these modules are not sold any more. Check your selection.",
+      "membersGone": "Extra team members are not sold for this billing cycle.",
+      "customGone": "Custom plans are not available right now. Choose one of the plans.",
+      "priceChanged": "The price has changed. Check the new total and send your receipt again.",
+      "noCustomPlan": "This CAB has no running custom plan."
     },
     "fsmsNotInPlan": "Food safety audit duration is not in your plan, so a food safety quotation cannot be made. Change your plan to add it.",
     "menuItem": "My subscription",
@@ -12537,23 +12565,6 @@
       "title": "{{feature}} is not included in your plan",
       "body": "Your {{plan}} plan does not include {{feature}}. Request an upgrade and the iCASCO team will contact you.",
       "backToHub": "Back to the application hub"
-    },
-    "upgrade": {
-      "title": "Request an upgrade",
-      "description": "Tell us what you need. The iCASCO team is notified and will get back to you.",
-      "whatYouNeed": "What do you need?",
-      "options": {
-        "PROFESSIONAL": "Professional plan",
-        "ENTERPRISE": "Enterprise plan",
-        "BASIC": "Basic plan",
-        "EXTRA_USERS": "More users on my plan",
-        "OTHER": "Something else"
-      },
-      "message": "Message",
-      "messagePlaceholder": "e.g. We need certification cycles and 5 more users from next month.",
-      "prefill": "We would like to use {{feature}}.",
-      "submit": "Send request",
-      "sent": "Request sent. The iCASCO team will contact you."
     },
     "page": {
       "title": "My subscription",
@@ -12726,16 +12737,7 @@
       "proratedNote": "You pay only the difference for the days left until {{date}}, on a separate invoice from iCASCO.",
       "doneNow": "Your plan is updated. The new modules and users are available now.",
       "doneScheduled": "Done. Your plan changes on {{date}}."
-    }
-=======
-      "periodGone": "This plan is not sold for this billing cycle any more. Choose another one.",
-      "moduleGone": "Some of these modules are not sold any more. Check your selection.",
-      "membersGone": "Extra team members are not sold for this billing cycle.",
-      "customGone": "Custom plans are not available right now. Choose one of the plans.",
-      "priceChanged": "The price has changed. Check the new total and send your receipt again.",
-      "noCustomPlan": "This CAB has no running custom plan."
     },
-    "fsmsNotInPlan": "Food safety audit duration is not in your plan, so a food safety quotation cannot be made. Change your plan to add it.",
     "customPlan": "Custom plan",
     "billingCycle": "Billing cycle",
     "cycle": {
@@ -12812,8 +12814,8 @@
     "modulesCount": "Modules ({{n}})",
     "confirmTitle": "Check your plan and pay",
     "startsOnApproval": "Your plan starts as soon as we approve your receipt.",
-    "send": "Send for review"
->>>>>>> origin/main
+    "send": "Send for review",
+    "upgradePlan": "Upgrade plan"
   },
   "superAdmin": {
     "title": "Super Admin",
@@ -12872,8 +12874,36 @@
     "badNumber": "Enter a valid number",
     "offered": "CABs can choose this plan",
     "offeredHint": "Turn it off to hide the plan. CABs already on it keep it until their end date.",
-<<<<<<< HEAD
-    "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it."
+    "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it.",
+    "notSold": "Not sold",
+    "monthlyPrice": "Monthly price",
+    "yearlyPrice": "Yearly price",
+    "emptyPriceHint": "The yearly price is filled in as 12 months. You can change it. Leave a price empty to not offer the plan for that period. Without any price, CABs do not see the plan.",
+    "allPrices": "Currency and VAT",
+    "allPricesHint": "Used for every plan and module. Changing the currency does not convert the prices you entered. Subscriptions and requests already sent keep their prices.",
+    "vat": "VAT %",
+    "customPlans": "Custom plans",
+    "customEnabled": "CABs can build their own plan",
+    "customEnabledHint": "They start from one of the plans above and get its team members. Turn it off to offer only the plans above. CABs that already paid keep their custom plan until its end date.",
+    "extraMemberMonthly": "Extra member, per month",
+    "extraMemberYearly": "Extra member, per year",
+    "modulePricesHint": "The yearly price is filled in as 12 months. You can change it. Tick the modules CABs can put in a custom plan and set their prices. An empty price means not sold for that period. A price of 0 puts the module in every custom plan.",
+    "sellModule": "Sell {{module}} in custom plans",
+    "needsPrice": "Not offered yet: enter a price.",
+    "needsModules": "Not offered yet: it needs {{modules}}.",
+    "savePrices": "Save prices",
+    "pricesSaved": "Prices saved.",
+    "expected": "Check the receipt shows {{total}}",
+    "editCustom": "Edit custom plan",
+    "editCustomHint": "Changes apply at once and to this CAB only. The price it paid stays the same.",
+    "allPlans": "All plans",
+    "startDate": "Start date",
+    "registeredOn": "Registered on",
+    "accountOn": "Account activated.",
+    "accountOff": "Account deactivated.",
+    "switchOffTitle": "Deactivate {{cab}}?",
+    "switchOffBody": "Everyone in this account is signed out at once and cannot sign in until you activate it again. Nothing is deleted, and the subscription dates keep running.",
+    "total": "CABs: {{total}}"
   },
   "platform": {
     "features": {
@@ -12938,37 +12968,5 @@
     "plans": {
       "selectAll": "Select all"
     }
-=======
-    "modulesHint": "A module brings the ones it needs. Taking one away takes away what depends on it.",
-    "notSold": "Not sold",
-    "monthlyPrice": "Monthly price",
-    "yearlyPrice": "Yearly price",
-    "emptyPriceHint": "The yearly price is filled in as 12 months. You can change it. Leave a price empty to not offer the plan for that period. Without any price, CABs do not see the plan.",
-    "allPrices": "Currency and VAT",
-    "allPricesHint": "Used for every plan and module. Changing the currency does not convert the prices you entered. Subscriptions and requests already sent keep their prices.",
-    "vat": "VAT %",
-    "customPlans": "Custom plans",
-    "customEnabled": "CABs can build their own plan",
-    "customEnabledHint": "They start from one of the plans above and get its team members. Turn it off to offer only the plans above. CABs that already paid keep their custom plan until its end date.",
-    "extraMemberMonthly": "Extra member, per month",
-    "extraMemberYearly": "Extra member, per year",
-    "modulePricesHint": "The yearly price is filled in as 12 months. You can change it. Tick the modules CABs can put in a custom plan and set their prices. An empty price means not sold for that period. A price of 0 puts the module in every custom plan.",
-    "sellModule": "Sell {{module}} in custom plans",
-    "needsPrice": "Not offered yet: enter a price.",
-    "needsModules": "Not offered yet: it needs {{modules}}.",
-    "savePrices": "Save prices",
-    "pricesSaved": "Prices saved.",
-    "expected": "Check the receipt shows {{total}}",
-    "editCustom": "Edit custom plan",
-    "editCustomHint": "Changes apply at once and to this CAB only. The price it paid stays the same.",
-    "allPlans": "All plans",
-    "startDate": "Start date",
-    "registeredOn": "Registered on",
-    "accountOn": "Account activated.",
-    "accountOff": "Account deactivated.",
-    "switchOffTitle": "Deactivate {{cab}}?",
-    "switchOffBody": "Everyone in this account is signed out at once and cannot sign in until you activate it again. Nothing is deleted, and the subscription dates keep running.",
-    "total": "CABs: {{total}}"
->>>>>>> origin/main
   }
 }
