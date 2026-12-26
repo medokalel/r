@@ -52,7 +52,7 @@ export function TeamLimitDialog() {
       open={open}
       title={t('subscription.limitTitle')}
       description={t(waiting ? 'subscription.limitUsed' : 'subscription.limitUpgrade', { used: usage.teamMembers, limit: limits.teamMembers })}
-      confirmLabel={t(waiting ? 'subscription.title' : 'subscription.upgradePlan')}
+      confirmLabel={t(waiting ? 'subscription.title' : 'subscription.upgrade')}
       cancelLabel={t('subscription.notNow')}
       onConfirm={() => {
         setOpen(false)
