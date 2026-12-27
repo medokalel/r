@@ -7,14 +7,14 @@ import {
 } from '@/components/dashboard/EntityDataNav'
 import {
   SPEC_QUESTIONS,
+  isSpecQuestionVisible,
   type ApplicationFormValues,
 } from '@/components/dashboard/entityData/applicationTypes'
+import { isSpecAnswerComplete } from '@/components/dashboard/entityData/specQuestionOptions'
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import {
   sectorsForStandard,
 } from '@/components/dashboard/entityData/fieldTypes'
-
-const filled = (value: string) => value.trim().length > 0
 
 export const FIELD_LABELS: Record<string, string> = {
   'legalInfo.organizationName': 'accreditation.form.organizationName',
@@ -43,6 +43,13 @@ export const FIELD_LABELS: Record<string, string> = {
   'consultantInfo.consultantName': 'accreditation.entityData.fields.consulting.consultantName',
   'consultantInfo.consultantCvAttached': 'accreditation.entityData.fields.consulting.cvAttached',
   'consultantInfo.consultancyMonths': 'accreditation.entityData.fields.consulting.consultationPeriod',
+  'consultantInfo.qualificationRating': 'accreditation.entityData.fields.consulting.consultantRating',
+  'consultantInfo.qualificationRate': 'accreditation.entityData.fields.consulting.consultantRating',
+  'consultantInfo.recommendationRating': 'accreditation.entityData.fields.consulting.recommendationRating',
+  'consultantInfo.recommendationRate': 'accreditation.entityData.fields.consulting.recommendationRating',
+  'consultantInfo.previousGrants': 'accreditation.entityData.fields.readiness.previousGrants',
+  'consultantInfo.previousCertificates': 'accreditation.entityData.fields.readiness.otherManagementSystems',
+  'consultantInfo.currentSystems': 'accreditation.entityData.fields.readiness.otherManagementSystems',
   'consultantInfo.systemLanguage': 'accreditation.entityData.fields.readiness.systemLanguage',
   'consultantInfo.systemLanguages': 'accreditation.entityData.fields.readiness.systemLanguage',
   'consultantInfo.easyAccess': 'accreditation.entityData.fields.readiness.easySiteAccess',
@@ -51,6 +58,8 @@ export const FIELD_LABELS: Record<string, string> = {
   'consultantInfo.designActivity': 'accreditation.entityData.fields.readiness.designActivity',
   'consultantInfo.designException':
     'accreditation.entityData.fields.readiness.designExceptionReason',
+  'declarationInfo.signatoryName': 'accreditation.entityData.fields.declarations.signatoryName',
+  'declarationInfo.declarationDate': 'accreditation.entityData.fields.declarations.date',
   'declarationInfo.certificateNameEn': 'accreditation.entityData.fields.declarations.certificateNameEn',
   'declarationInfo.certificateNameAr': 'accreditation.entityData.fields.declarations.certificateNameAr',
   'declarationInfo.certificateAddressEn':
@@ -73,6 +82,7 @@ export const FIELD_LABELS: Record<string, string> = {
   technicalCommunication: 'accreditation.entityData.fields.scope.technicalCommunication',
   phase1ExpectedDate: 'accreditation.entityData.fields.scope.firstPhaseDate',
   workingHours: 'accreditation.entityData.fields.scope.openingHours',
+  weeklyHoliday: 'accreditation.entityData.fields.scope.weeklyHoliday',
   branches: 'cab.applicationSubmission.fieldErrors.branches',
   certificates: 'cab.applicationSubmission.fieldErrors.certificates',
   documents: 'cab.applicationSubmission.fieldErrors.documents',
@@ -110,7 +120,11 @@ function labelForPath(path: string, t: TFunction): string {
   if (FIELD_LABELS[path]) return t(FIELD_LABELS[path])
   const leaf = path.split('.').pop() ?? path
   if (FIELD_LABELS[leaf]) return t(FIELD_LABELS[leaf])
-  return path.replace(/"/g, '')
+  if (path.startsWith('consultantInfo.')) return t(SECTION_LABELS.consultingReadiness)
+  if (path.startsWith('legalInfo.')) return t(SECTION_LABELS.legalIdentity)
+  if (path.startsWith('operationalInfo.')) return t(SECTION_LABELS.scopeOfActivity)
+  if (path.startsWith('declarationInfo.')) return t(SECTION_LABELS.legalDeclarations)
+  return leaf.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/"/g, '')
 }
 
 function reasonForRule(rule: string, t: TFunction): string {
@@ -173,7 +187,8 @@ export function listMissingApplicationFields(
   const unansweredSpecs = SPEC_QUESTIONS.some(
     (question) =>
       selectedCodesUpper.has(question.certificateCode) &&
-      !filled(form.specAnswers[question.questionKey] ?? ''),
+      isSpecQuestionVisible(question, form.specAnswers) &&
+      !isSpecAnswerComplete(question.questionKey, question.widget, form.specAnswers),
   )
   if (unansweredSpecs && !missing.includes(t(SECTION_LABELS.specificationQuestions))) {
     missing.push(t(SECTION_LABELS.specificationQuestions))

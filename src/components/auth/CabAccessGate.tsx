@@ -29,7 +29,7 @@ export function CabAccessGate({ children }: { children: React.ReactNode }) {
   if (expired) return <Navigate to={`${ROUTES.login}?${deactivated ? 'inactive=1' : `next=${encodeURIComponent(pathname + search)}`}`} replace />
   if (failed !== null) return <ErrorState onRetry={() => void refreshCabAccess()} />
   if (!access) return <PageLoadingSkeleton />
-  if (move) return <Navigate to={move.to} replace />
+  if (move) return <Navigate to={move.sameApplication ? move.to + search : move.to} replace />
   return (
     <>
       {children}

@@ -40,6 +40,7 @@ import { toast } from '@/lib/toast'
 import { ROUTES, cabAuditExecutionPath, cabAuditReportingPath } from '@/lib/routes'
 import { isSignedInEmployee } from '@/lib/signedInEmployee'
 import { cn } from '@/lib/utils'
+import { isoToday } from '@/lib/timeZone'
 
 const CLASS_KEYS: Record<string, string> = {
   critical: 'classCritical',
@@ -268,7 +269,7 @@ export function CabStageReportPage() {
   }
 
   const register = getRegister()
-  const reviewers = technicalReviewers(register.people, register.relationships, plan, new Date().toISOString().slice(0, 10))
+  const reviewers = technicalReviewers(register.people, register.relationships, plan, isoToday())
   // A reviewer chosen before who cannot review it has to be replaced before the report is sent.
   const reviewer = !editable || reviewers.some((person) => person.name === state.reviewer) ? state.reviewer : ''
   const blockers = getSubmitBlockers(plan, execution, { ...state, reviewer }, draftFindings)

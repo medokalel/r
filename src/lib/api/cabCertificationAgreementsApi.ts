@@ -105,6 +105,8 @@ export interface CertificationAgreementValues {
   offerRef: string
   // Added later: agreements created before these existed don't have them.
   cabName?: string
+  /** Name printed on the agreement (the CAB's own name); absent on agreements made before it existed. */
+  cabDisplayName?: string
   cabRegistrationNumber?: string
   cabAddress?: string
   accreditationBody?: string
@@ -120,6 +122,7 @@ export interface CertificationAgreementValues {
 export interface CertificationAgreement {
   id: string
   clientId?: string
+  applicationId?: string
   reference: string
   version: number
   /** SHA-256 of the exact text and values a signature covers. */
@@ -326,11 +329,11 @@ export function getCertificationAgreementById(id: string): Promise<Certification
 }
 
 /**
- * Drafts an agreement for a registered audit client. The backend numbers it, fills the client's
+ * Drafts an agreement for one certification application. The backend numbers it, fills the client's
  * details from its own records and snapshots the CAB's saved terms (or these default sections).
  */
-export function generateCertificationAgreement(clientId: string): Promise<CertificationAgreement> {
-  return request('/cab/certification-agreements', post({ clientId, sections: DEFAULT_AGREEMENT_SECTIONS }))
+export function generateCertificationAgreement(applicationId: string): Promise<CertificationAgreement> {
+  return request('/cab/certification-agreements', post({ applicationId, sections: DEFAULT_AGREEMENT_SECTIONS }))
 }
 
 /** Draft only: edits the client, offer and scope values. */
@@ -407,10 +410,10 @@ export const countersignCertificationAgreement = (id: string, payload: Signature
 export const terminateCertificationAgreement = (id: string, reason: string) =>
   request(`${agreementPath(id)}/terminate`, post({ reason }))
 
-/** What a new agreement for this client would contain (nothing is saved): the backend's own values. */
-export function fetchAgreementPreviewValues(clientId: string): Promise<CertificationAgreementValues> {
+/** What a new agreement for this application would contain (nothing is saved): the backend's own values. */
+export function fetchAgreementPreviewValues(applicationId: string): Promise<CertificationAgreementValues> {
   return authorizedRequest<CertificationAgreementValues>(
-    `/cab/certification-agreements/preview?clientId=${encodeURIComponent(clientId)}`,
+    `/cab/certification-agreements/preview?applicationId=${encodeURIComponent(applicationId)}`,
   )
 }
 

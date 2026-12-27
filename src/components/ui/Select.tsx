@@ -63,10 +63,11 @@ export function SelectField({
           fieldHeightClassName,
           'flex w-full items-center justify-between gap-2 font-light text-start',
           'disabled:cursor-not-allowed disabled:opacity-60',
+          '[&>span:first-child]:min-w-0 [&>span:first-child]:truncate', // Select.Value takes no className
           className
         )}
       >
-        <Select.Value placeholder={placeholder} className="min-w-0 flex-1 truncate" />
+        <Select.Value placeholder={placeholder} />
         <Select.Icon asChild>
           <SelectDropdownIcon className="shrink-0 text-neutral-900" />
         </Select.Icon>
@@ -102,7 +103,7 @@ export function SelectField({
   if (!label) return select
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5">
       <FormLabel htmlFor={id} required={required} variant={labelVariant}>
         {label}
       </FormLabel>

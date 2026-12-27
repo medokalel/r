@@ -18,6 +18,7 @@ import {
   useMonthNavigation,
 } from '@/components/dashboard/cab/auditCalendarShared'
 import { cn } from '@/lib/utils'
+import { currentZone, isoToday, today } from '@/lib/timeZone'
 
 interface AuditCalendarModalProps {
   open: boolean
@@ -27,10 +28,10 @@ interface AuditCalendarModalProps {
 export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalProps) {
   const { t, i18n } = useTranslation()
   const entries = useAuditCalendarEntries(open)
-  const [selectedDate, setSelectedDate] = useState('2025-01-18')
+  const [selectedDate, setSelectedDate] = useState(isoToday)
   const [isFullCalendarOpen, setIsFullCalendarOpen] = useState(false)
 
-  const { viewYear, viewMonth, goToPrevMonth, goToNextMonth } = useMonthNavigation(2025, 0)
+  const { viewYear, viewMonth, goToPrevMonth, goToNextMonth } = useMonthNavigation(today().getFullYear(), today().getMonth())
   const filters = useAuditCalendarFilters(entries)
   const { filteredEntries } = filters
 
@@ -220,7 +221,7 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
                   <path d="M12 11v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                   <circle cx="12" cy="8" r="1" fill="currentColor" />
                 </svg>
-                {t('cab.dashboard.auditCalendar.timezoneNote')}
+                {t('cab.dashboard.auditCalendar.timezoneNote', { zone: currentZone() })}
               </div>
 
               <div className="mt-5 flex items-center justify-end gap-3">

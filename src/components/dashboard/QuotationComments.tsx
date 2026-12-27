@@ -9,7 +9,6 @@ import {
   listQuotationComments,
   type QuotationComment,
 } from '@/lib/api/clientQuotationsApi'
-import { getAuthSession } from '@/lib/authStorage'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -49,12 +48,10 @@ export function QuotationComments({
     }
     let cancelled = false
     if (scope === 'cab') {
-      const sessionOrg = getAuthSession()?.organization?.name?.trim() || ''
-      if (sessionOrg) setResolvedCabName(sessionOrg)
       getCabProfile()
         .then(({ cab }) => {
           if (cancelled) return
-          const name = cab?.tradingBrandName?.trim() || cab?.legalEntityName?.trim() || sessionOrg
+          const name = cab?.tradingBrandName?.trim() || cab?.legalEntityName?.trim()
           if (name) setResolvedCabName(name)
         })
         .catch(() => undefined)

@@ -37,6 +37,7 @@ import {
 } from '@/lib/certificateStatus'
 import { getCountryOptions } from '@/lib/countries'
 import { downloadExcelCsv, downloadPdfFromTable, matchesSearch, type TableColumn } from '@/lib/tableTools'
+import { isoDay } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 import { ROUTES, cabPrepareCertificatePath } from '@/lib/routes'
 
@@ -92,9 +93,9 @@ export function CabCertificateRegisterPage() {
       )
       const matchesCountry = countryFilter === 'all' || cert.countryCode === countryFilter
       const matchesStatus = statusFilter === 'all' || cert.status === statusFilter
-      const issuedAt = new Date(cert.issuedAt)
-      const matchesFrom = !period.from || issuedAt >= period.from
-      const matchesTo = !period.to || issuedAt <= period.to
+      const day = isoDay(cert.issuedAt)
+      const matchesFrom = !period.from || day >= isoDay(period.from)
+      const matchesTo = !period.to || day <= isoDay(period.to)
       return matchesQuery && matchesCountry && matchesStatus && matchesFrom && matchesTo
     })
   }, [certificates, query, countryFilter, statusFilter, period])

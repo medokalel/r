@@ -31,6 +31,7 @@ import { listQuotations, type PaymentReceiptStatus, type Quotation, type Quotati
 import { cabApplicationQuotationPath, ROUTES } from '@/lib/routes'
 import { downloadExcelCsv } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
+import { isoToday } from '@/lib/timeZone'
 
 const STATUSES: QuotationStatus[] = ['CREATED', 'DRAFT', 'ISSUED', 'ACCEPTED', 'REJECTED', 'CANCELLED']
 const PAGE_SIZE = 10
@@ -57,8 +58,7 @@ function getQuotationRef(item: Quotation): string {
 
 function isOfferExpired(item: Quotation): boolean {
   if (item.status !== 'ISSUED' || !item.offerEndDate) return false
-  const end = new Date(`${item.offerEndDate.slice(0, 10)}T23:59:59`)
-  return end.getTime() < Date.now()
+  return item.offerEndDate.slice(0, 10) < isoToday()
 }
 
 /** Every quotation of this CAB (GET /cab/quotations) styled to iCASCO CAB register standards. */
@@ -157,7 +157,7 @@ export function CabQuotationsPage() {
     new Intl.NumberFormat(i18n.language, { style: 'currency', currency }).format(Number(value))
 
   const formatDate = (iso: string | null) =>
-    iso ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language) : '—'
+    iso ? new Date(iso).toLocaleDateString(i18n.language) : '—'
 
   const exportCsv = () => {
     downloadExcelCsv(
@@ -175,7 +175,7 @@ export function CabQuotationsPage() {
         },
         { header: t('cab.quotationFlow.list.total'), value: (row: Quotation) => `${row.totalAmount} ${row.currency}` },
         { header: t('cab.quotationFlow.list.offerEnd'), value: (row: Quotation) => row.offerEndDate?.slice(0, 10) || '—' },
-        { header: t('cab.quotationFlow.list.created'), value: (row: Quotation) => row.createdAt.slice(0, 10) },
+        { header: t('cab.quotationFlow.list.created'), value: (row: Quotation) => new Date(row.createdAt).toLocaleDateString('sv-SE') },
       ],
       filteredItems,
       { title: t('cab.quotationFlow.allQuotations') },

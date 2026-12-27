@@ -7,6 +7,7 @@ import {
   type FileUploadRejection,
 } from '@/lib/fileUpload'
 import { DOCUMENT_SLOTS } from '@/lib/documentSlots'
+import type { SpecQuestionWidget } from '@/components/dashboard/entityData/specQuestionOptions'
 
 /** Tri-state radio value: empty string means "not answered yet". */
 export type YesNo = '' | 'yes' | 'no'
@@ -248,12 +249,14 @@ export interface SpecQuestionDef {
   /** i18n key under accreditation.entityData.fields.spec. */
   labelKey: string
   questionType: QuestionType
-  /** Key of the yes/no question this one follows up on; hidden while that answer is "no". */
+  /** Optional rich UI widget rendered on the form; serializes cleanly into `questionType` on the API wire. */
+  widget?: SpecQuestionWidget
+  /** Key of the yes/no question this one follows up on; shown and required ONLY when that answer is "yes". */
   dependsOn?: string
 }
 
 export const SPEC_QUESTIONS: SpecQuestionDef[] = [
-  // ISO 9001:2015 — Quality Management Systems
+  // ISO 9001:2015 — Quality Management Systems (11 questions: 1 new, 1 change)
   { questionKey: 'iso9001.qmsSystemInPlace', certificateCode: 'ISO9001', labelKey: 'iso9001.qmsSystemInPlace', questionType: 'BOOLEAN' },
   { questionKey: 'iso9001.qmsStartDate', certificateCode: 'ISO9001', labelKey: 'iso9001.qmsStartDate', questionType: 'DATE', dependsOn: 'iso9001.qmsSystemInPlace' },
   { questionKey: 'iso9001.sitesCount', certificateCode: 'ISO9001', labelKey: 'iso9001.sitesCount', questionType: 'NUMBER' },
@@ -264,21 +267,21 @@ export const SPEC_QUESTIONS: SpecQuestionDef[] = [
   { questionKey: 'iso9001.notApplicableDetails', certificateCode: 'ISO9001', labelKey: 'iso9001.notApplicableDetails', questionType: 'TEXT', dependsOn: 'iso9001.requirementsNotApplicable' },
   { questionKey: 'iso9001.priorCertification', certificateCode: 'ISO9001', labelKey: 'iso9001.priorCertification', questionType: 'BOOLEAN' },
   { questionKey: 'iso9001.certifyingBody', certificateCode: 'ISO9001', labelKey: 'iso9001.certifyingBody', questionType: 'TEXT', dependsOn: 'iso9001.priorCertification' },
+  { questionKey: 'iso9001.mainIafSectorCode', certificateCode: 'ISO9001', labelKey: 'iso9001.mainIafSectorCode', questionType: 'TEXT', widget: 'IAF_SELECT' },
 
-  // ISO 14001:2026 — Environmental Management Systems
+  // ISO 14001:2015 — Environmental Management Systems (10 questions: 4 new)
   { questionKey: 'iso14001.permitsCount', certificateCode: 'ISO14001', labelKey: 'iso14001.permitsCount', questionType: 'NUMBER' },
   { questionKey: 'iso14001.hazardousMaterials', certificateCode: 'ISO14001', labelKey: 'iso14001.hazardousMaterials', questionType: 'BOOLEAN' },
   { questionKey: 'iso14001.emissionsMonitoring', certificateCode: 'ISO14001', labelKey: 'iso14001.emissionsMonitoring', questionType: 'BOOLEAN' },
   { questionKey: 'iso14001.environmentalViolations', certificateCode: 'ISO14001', labelKey: 'iso14001.environmentalViolations', questionType: 'BOOLEAN' },
   { questionKey: 'iso14001.outsourcedEnvironmentalActivities', certificateCode: 'ISO14001', labelKey: 'iso14001.outsourcedEnvironmentalActivities', questionType: 'BOOLEAN' },
   { questionKey: 'iso14001.sensitiveAreasNearby', certificateCode: 'ISO14001', labelKey: 'iso14001.sensitiveAreasNearby', questionType: 'BOOLEAN' },
-  { questionKey: 'iso50001.energyConsumers', certificateCode: 'ISO50001', labelKey: 'iso50001.energyConsumers', questionType: 'TEXT' },
-  { questionKey: 'iso50001.enpi', certificateCode: 'ISO50001', labelKey: 'iso50001.enpi', questionType: 'TEXT' },
-  { questionKey: 'iso50001.energyBaseline', certificateCode: 'ISO50001', labelKey: 'iso50001.energyBaseline', questionType: 'BOOLEAN' },
-  { questionKey: 'iso50001.baselineUpdated', certificateCode: 'ISO50001', labelKey: 'iso50001.baselineUpdated', questionType: 'DATE', dependsOn: 'iso50001.energyBaseline' },
-  { questionKey: 'iso50001.monitoringTools', certificateCode: 'ISO50001', labelKey: 'iso50001.monitoringTools', questionType: 'TEXT' },
-  { questionKey: 'iso50001.seuCount', certificateCode: 'ISO50001', labelKey: 'iso50001.seuCount', questionType: 'NUMBER' },
-  { questionKey: 'iso50001.monitoringAutomated', certificateCode: 'ISO50001', labelKey: 'iso50001.monitoringAutomated', questionType: 'BOOLEAN' },
+  { questionKey: 'iso14001.mainProcessesActivities', certificateCode: 'ISO14001', labelKey: 'iso14001.mainProcessesActivities', questionType: 'TEXT' },
+  { questionKey: 'iso14001.significantAspectsCount', certificateCode: 'ISO14001', labelKey: 'iso14001.significantAspectsCount', questionType: 'NUMBER' },
+  { questionKey: 'iso14001.priorCertification', certificateCode: 'ISO14001', labelKey: 'iso14001.priorCertification', questionType: 'BOOLEAN' },
+  { questionKey: 'iso14001.certifyingBody', certificateCode: 'ISO14001', labelKey: 'iso14001.certifyingBody', questionType: 'TEXT', dependsOn: 'iso14001.priorCertification' },
+
+  // ISO 45001:2018 — Occupational Health & Safety (13 questions: 4 new, 1 change)
   { questionKey: 'iso45001.ohsSystemInPlace', certificateCode: 'ISO45001', labelKey: 'iso45001.ohsSystemInPlace', questionType: 'BOOLEAN' },
   { questionKey: 'iso45001.ohsStartDate', certificateCode: 'ISO45001', labelKey: 'iso45001.ohsStartDate', questionType: 'DATE', dependsOn: 'iso45001.ohsSystemInPlace' },
   { questionKey: 'iso45001.risksIdentified', certificateCode: 'ISO45001', labelKey: 'iso45001.risksIdentified', questionType: 'BOOLEAN' },
@@ -288,19 +291,36 @@ export const SPEC_QUESTIONS: SpecQuestionDef[] = [
   { questionKey: 'iso45001.ohsCertification', certificateCode: 'ISO45001', labelKey: 'iso45001.ohsCertification', questionType: 'BOOLEAN' },
   { questionKey: 'iso45001.certifyingBody', certificateCode: 'ISO45001', labelKey: 'iso45001.certifyingBody', questionType: 'TEXT', dependsOn: 'iso45001.ohsCertification' },
   { questionKey: 'iso45001.internalAudits', certificateCode: 'ISO45001', labelKey: 'iso45001.internalAudits', questionType: 'BOOLEAN' },
+  { questionKey: 'iso45001.highRiskWorkersCount', certificateCode: 'ISO45001', labelKey: 'iso45001.highRiskWorkersCount', questionType: 'NUMBER' },
+  { questionKey: 'iso45001.contractorsCount', certificateCode: 'ISO45001', labelKey: 'iso45001.contractorsCount', questionType: 'NUMBER' },
+  { questionKey: 'iso45001.seriousAccidentsPast3Years', certificateCode: 'ISO45001', labelKey: 'iso45001.seriousAccidentsPast3Years', questionType: 'BOOLEAN' },
+  { questionKey: 'iso45001.seriousAccidentsDetails', certificateCode: 'ISO45001', labelKey: 'iso45001.seriousAccidentsDetails', questionType: 'TEXT', dependsOn: 'iso45001.seriousAccidentsPast3Years' },
 
-  // ISO 22000:2022 — Food Safety Management
+  // ISO 50001:2018 — Energy Management Systems (11 questions: 2 new)
+  { questionKey: 'iso50001.energyConsumers', certificateCode: 'ISO50001', labelKey: 'iso50001.energyConsumers', questionType: 'TEXT' },
+  { questionKey: 'iso50001.enpi', certificateCode: 'ISO50001', labelKey: 'iso50001.enpi', questionType: 'TEXT' },
+  { questionKey: 'iso50001.energyBaseline', certificateCode: 'ISO50001', labelKey: 'iso50001.energyBaseline', questionType: 'BOOLEAN' },
+  { questionKey: 'iso50001.baselineUpdated', certificateCode: 'ISO50001', labelKey: 'iso50001.baselineUpdated', questionType: 'DATE', dependsOn: 'iso50001.energyBaseline' },
+  { questionKey: 'iso50001.monitoringTools', certificateCode: 'ISO50001', labelKey: 'iso50001.monitoringTools', questionType: 'TEXT' },
+  { questionKey: 'iso50001.energyConsumptionTj', certificateCode: 'ISO50001', labelKey: 'iso50001.energyConsumptionTj', questionType: 'NUMBER' },
+  { questionKey: 'iso50001.energySourcesCount', certificateCode: 'ISO50001', labelKey: 'iso50001.energySourcesCount', questionType: 'NUMBER' },
+  { questionKey: 'iso50001.seuCount', certificateCode: 'ISO50001', labelKey: 'iso50001.seuCount', questionType: 'NUMBER' },
+  { questionKey: 'iso50001.monitoringAutomated', certificateCode: 'ISO50001', labelKey: 'iso50001.monitoringAutomated', questionType: 'BOOLEAN' },
+  { questionKey: 'iso50001.enmsEffectivePersonnel', certificateCode: 'ISO50001', labelKey: 'iso50001.enmsEffectivePersonnel', questionType: 'NUMBER' },
+  { questionKey: 'iso50001.enmsBoundariesSites', certificateCode: 'ISO50001', labelKey: 'iso50001.enmsBoundariesSites', questionType: 'TEXT' },
+
+  // ISO 22000:2018 — Food Safety Management (9 questions: 2 change)
+  { questionKey: 'iso22000.fteEmployees', certificateCode: 'ISO22000', labelKey: 'iso22000.fteEmployees', questionType: 'NUMBER' },
   { questionKey: 'iso22000.haccpPlansCount', certificateCode: 'ISO22000', labelKey: 'iso22000.haccpPlansCount', questionType: 'NUMBER' },
   { questionKey: 'iso22000.ccpCount', certificateCode: 'ISO22000', labelKey: 'iso22000.ccpCount', questionType: 'NUMBER' },
-  { questionKey: 'iso22000.foodCategoriesScope', certificateCode: 'ISO22000', labelKey: 'iso22000.foodCategoriesScope', questionType: 'TEXT' },
+  { questionKey: 'iso22000.foodCategoriesScope', certificateCode: 'ISO22000', labelKey: 'iso22000.foodCategoriesScope', questionType: 'TEXT', widget: 'FSMS_CATEGORY_SUBCATEGORY' },
   { questionKey: 'iso22000.allergensHandled', certificateCode: 'ISO22000', labelKey: 'iso22000.allergensHandled', questionType: 'BOOLEAN' },
   { questionKey: 'iso22000.allergensList', certificateCode: 'ISO22000', labelKey: 'iso22000.allergensList', questionType: 'TEXT', dependsOn: 'iso22000.allergensHandled' },
   { questionKey: 'iso22000.outsourcedFoodSafety', certificateCode: 'ISO22000', labelKey: 'iso22000.outsourcedFoodSafety', questionType: 'BOOLEAN' },
   { questionKey: 'iso22000.foodSafetyIncidents', certificateCode: 'ISO22000', labelKey: 'iso22000.foodSafetyIncidents', questionType: 'BOOLEAN' },
-  // TEMPORARY: Single Select in the source doc, rendered as free text until the option list is provided
-  { questionKey: 'iso22000.productionSeasonality', certificateCode: 'ISO22000', labelKey: 'iso22000.productionSeasonality', questionType: 'TEXT' },
+  { questionKey: 'iso22000.productionSeasonality', certificateCode: 'ISO22000', labelKey: 'iso22000.productionSeasonality', questionType: 'TEXT', widget: 'SELECT' },
 
-  // ISO 22301:2019 — Business Continuity Management
+  // ISO 22301:2019 — Business Continuity Management (8 questions: 1 new)
   { questionKey: 'iso22301.criticalActivitiesCount', certificateCode: 'ISO22301', labelKey: 'iso22301.criticalActivitiesCount', questionType: 'NUMBER' },
   { questionKey: 'iso22301.mtpd', certificateCode: 'ISO22301', labelKey: 'iso22301.mtpd', questionType: 'TEXT' },
   { questionKey: 'iso22301.biaCompleted', certificateCode: 'ISO22301', labelKey: 'iso22301.biaCompleted', questionType: 'BOOLEAN' },
@@ -308,31 +328,37 @@ export const SPEC_QUESTIONS: SpecQuestionDef[] = [
   { questionKey: 'iso22301.planTested', certificateCode: 'ISO22301', labelKey: 'iso22301.planTested', questionType: 'BOOLEAN' },
   { questionKey: 'iso22301.singleCriticalSupplier', certificateCode: 'ISO22301', labelKey: 'iso22301.singleCriticalSupplier', questionType: 'BOOLEAN' },
   { questionKey: 'iso22301.majorDisruptions', certificateCode: 'ISO22301', labelKey: 'iso22301.majorDisruptions', questionType: 'BOOLEAN' },
+  { questionKey: 'iso22301.criticalSitesCount', certificateCode: 'ISO22301', labelKey: 'iso22301.criticalSitesCount', questionType: 'NUMBER' },
 
-  // ISO/IEC 27001:2022 — Information Security Management
+  // ISO/IEC 27001:2022 — Information Security Management (11 questions: 5 new)
   { questionKey: 'iso27001.criticalAssetsCount', certificateCode: 'ISO27001', labelKey: 'iso27001.criticalAssetsCount', questionType: 'NUMBER' },
   { questionKey: 'iso27001.annexAControlsCount', certificateCode: 'ISO27001', labelKey: 'iso27001.annexAControlsCount', questionType: 'NUMBER' },
   { questionKey: 'iso27001.processesRegulatedData', certificateCode: 'ISO27001', labelKey: 'iso27001.processesRegulatedData', questionType: 'BOOLEAN' },
   { questionKey: 'iso27001.securityIncidents', certificateCode: 'ISO27001', labelKey: 'iso27001.securityIncidents', questionType: 'BOOLEAN' },
   { questionKey: 'iso27001.outsourcedIT', certificateCode: 'ISO27001', labelKey: 'iso27001.outsourcedIT', questionType: 'BOOLEAN' },
   { questionKey: 'iso27001.locationsCount', certificateCode: 'ISO27001', labelKey: 'iso27001.locationsCount', questionType: 'NUMBER' },
+  { questionKey: 'iso27001.personsUnderControlCount', certificateCode: 'ISO27001', labelKey: 'iso27001.personsUnderControlCount', questionType: 'NUMBER' },
+  { questionKey: 'iso27001.inHouseSoftwareDev', certificateCode: 'ISO27001', labelKey: 'iso27001.inHouseSoftwareDev', questionType: 'BOOLEAN' },
+  { questionKey: 'iso27001.usesCloudServices', certificateCode: 'ISO27001', labelKey: 'iso27001.usesCloudServices', questionType: 'BOOLEAN' },
+  { questionKey: 'iso27001.mainCloudServicesList', certificateCode: 'ISO27001', labelKey: 'iso27001.mainCloudServicesList', questionType: 'TEXT', dependsOn: 'iso27001.usesCloudServices' },
+  { questionKey: 'iso27001.soaVersionAndDate', certificateCode: 'ISO27001', labelKey: 'iso27001.soaVersionAndDate', questionType: 'TEXT', widget: 'TEXT_AND_DATE' },
 
-  // ISO 13485:2016 — Medical Devices Quality Management
+  // ISO 13485:2016 — Medical Devices Quality Management (9 questions: 3 new, 2 change)
   { questionKey: 'iso13485.deviceFamiliesCount', certificateCode: 'ISO13485', labelKey: 'iso13485.deviceFamiliesCount', questionType: 'NUMBER' },
-  // TEMPORARY: Multi Select in the source doc, rendered as free text until the option list is provided
   { questionKey: 'iso13485.deviceClasses', certificateCode: 'ISO13485', labelKey: 'iso13485.deviceClasses', questionType: 'TEXT' },
-  { questionKey: 'iso13485.designOrManufacture', certificateCode: 'ISO13485', labelKey: 'iso13485.designOrManufacture', questionType: 'BOOLEAN' },
-  { questionKey: 'iso13485.sterilizationInHouse', certificateCode: 'ISO13485', labelKey: 'iso13485.sterilizationInHouse', questionType: 'BOOLEAN' },
+  { questionKey: 'iso13485.designOrManufacture', certificateCode: 'ISO13485', labelKey: 'iso13485.designOrManufacture', questionType: 'TEXT', widget: 'SELECT' },
+  { questionKey: 'iso13485.sterilizationInHouse', certificateCode: 'ISO13485', labelKey: 'iso13485.sterilizationInHouse', questionType: 'TEXT', widget: 'SELECT' },
   { questionKey: 'iso13485.recallsOrEvents', certificateCode: 'ISO13485', labelKey: 'iso13485.recallsOrEvents', questionType: 'BOOLEAN' },
-  // TEMPORARY: Multi Select in the source doc, rendered as free text until the option list is provided
   { questionKey: 'iso13485.regulatoryMarkets', certificateCode: 'ISO13485', labelKey: 'iso13485.regulatoryMarkets', questionType: 'TEXT' },
+  { questionKey: 'iso13485.effectiveQmsEmployeesCount', certificateCode: 'ISO13485', labelKey: 'iso13485.effectiveQmsEmployeesCount', questionType: 'NUMBER' },
+  { questionKey: 'iso13485.deviceFamilyTechnicalAreas', certificateCode: 'ISO13485', labelKey: 'iso13485.deviceFamilyTechnicalAreas', questionType: 'TEXT', widget: 'MD9_FAMILY_TECHNICAL_AREAS' },
+  { questionKey: 'iso13485.deviceTypes', certificateCode: 'ISO13485', labelKey: 'iso13485.deviceTypes', questionType: 'TEXT', widget: 'MULTI_SELECT' },
 ]
 
-/** A follow-up ("If yes, …") is shown unless its yes/no parent was answered "no". */
 /**
- * The answers after one question is answered. A question the new answer hides
- * keeps no answer behind it, so a "no" cannot leave the dependent answer to be
- * submitted with it.
+ * Rule for all standards: every "If yes…" follow-up field shows and becomes required
+ * ONLY when its parent yes/no question is answered "yes". When "no" or unanswered,
+ * hide it, clear any stale value, and do not require it.
  */
 export function withSpecAnswer(
   answers: Record<string, string>,
@@ -349,7 +375,7 @@ export function withSpecAnswer(
 }
 
 export function isSpecQuestionVisible(question: SpecQuestionDef, answers: Record<string, string>): boolean {
-  return !question.dependsOn || answers[question.dependsOn] !== 'no'
+  return !question.dependsOn || answers[question.dependsOn] === 'yes'
 }
 
 /**

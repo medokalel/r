@@ -51,7 +51,6 @@ export type NotificationKind =
   | 'auditPlanAcknowledged'
   | 'auditPlanObjected'
   | 'nonconformityResponded'
-  | 'decisionReturned'
   | 'decisionReadyToReopen'
   // both
   | 'feedbackMessage'
@@ -110,7 +109,6 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
       return cabApplicationInformationRequiredPath(n.applicationId)
     case 'nonconformityResponded':
       return ROUTES.cabNonconformities
-    case 'decisionReturned':
     case 'decisionReadyToReopen':
       return cabDecisionPath(n.entityId)
     case 'auditPlanAcknowledged':

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { SelectField } from '@/components/ui/Select'
 import type { AuditExecutionData, AuditPlan } from '@/lib/api/cabAuditPlanningApi'
-import { getStepBlockers } from '@/lib/api/auditExecutionGates'
+import { Textarea } from '@/components/ui'
+import { getStepBlockers, hasDifferenceReason, timeDifference } from '@/lib/api/auditExecutionGates'
 import {
   ExecutionGateFooter,
   IsoDateField,
@@ -23,6 +24,7 @@ interface ExecutionTimeSpentStepProps {
     activity: string
     remote: boolean
   }) => void
+  onDifferenceReason: (reason: string) => void
   onComplete: () => void
 }
 
@@ -36,10 +38,11 @@ export function ExecutionTimeSpentStep({
   execution,
   daysSpent,
   onAddTimeEntry,
+  onDifferenceReason,
   onComplete,
 }: ExecutionTimeSpentStepProps) {
   const { t } = useTranslation()
-  const blockers = getStepBlockers(execution, 4)
+  const blockers = getStepBlockers(execution, 4, plan.reviewedDurationDays)
 
   const [timeAuditor, setTimeAuditor] = useState(plan.leadAuditor)
   const [timeDate, setTimeDate] = useState(plan.proposedStartDate)
@@ -63,6 +66,9 @@ export function ExecutionTimeSpentStep({
 
   const planned = plan.reviewedDurationDays
   const remaining = Number((planned - daysSpent).toFixed(2))
+  const differs = timeDifference(execution, planned) !== 0
+  // Below the plan the team may still be adding days, so the box only turns red once over it (or the reason is too short).
+  const reasonMissing = differs && !hasDifferenceReason(execution) && (remaining < 0 || Boolean(execution.timeDifferenceReason))
 
   return (
     <div className="space-y-5">
@@ -110,6 +116,32 @@ export function ExecutionTimeSpentStep({
             </p>
           </div>
         </div>
+
+        {differs && (
+          <div className={cn('rounded-[10px] border p-4', reasonMissing ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#ececec] bg-[#f9fafc]')}>
+            <label htmlFor="time-difference-reason" className="text-[13px] font-semibold text-neutral-900">
+              {t('execution.time.differenceLabel')} <span className="text-[#dc2626]">*</span>
+            </label>
+            <p id="time-difference-hint" className="mt-0.5 text-[12px] text-neutral-500">
+              {t('execution.time.differenceHint', { recorded: daysSpent, planned })}
+            </p>
+            <Textarea
+              id="time-difference-reason"
+              rows={2}
+              maxLength={500}
+              className={cn('mt-2 min-h-[72px]', reasonMissing && 'border-[#dc2626] focus:border-[#dc2626]')}
+              aria-required
+              aria-invalid={reasonMissing}
+              aria-describedby="time-difference-hint"
+              placeholder={t('execution.time.differencePlaceholder')}
+              value={execution.timeDifferenceReason ?? ''}
+              onChange={(e) => onDifferenceReason(e.target.value)}
+            />
+            {reasonMissing && (
+              <p role="alert" className="mt-1 text-[12px] font-medium text-[#b91c1c]">{t('execution.time.differenceRequired')}</p>
+            )}
+          </div>
+        )}
 
         <div>
           <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-neutral-400">

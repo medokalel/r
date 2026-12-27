@@ -30,6 +30,8 @@ export interface LoginResponseData {
     legalCapacity?: string | null
     onboardingStatus?: 'DRAFT' | 'COMPLETED' | null
     onboardingCompleted?: boolean
+    /** The time zone its CAB chose. */
+    timeZone?: string | null
   } | null
   cab?: {
     id: string

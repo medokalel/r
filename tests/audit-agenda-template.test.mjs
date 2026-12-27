@@ -36,3 +36,28 @@ test('an agenda is 8 hours, in order, and closes last', () => {
     }
   }
 })
+
+test('activities run at the same time only while each has its own auditor', () => {
+  const { agendaClash } = exports
+  const slot = (id, startTime, endTime, auditor, date = '2026-12-31') => ({ id, date, startTime, endTime, auditors: auditor ? [auditor] : [] })
+  const reason = (item, agenda, size) => agendaClash(item, agenda, size)?.reason ?? null
+  const a = slot('a', '09:00', '10:00', 'Omar')
+  const b = slot('b', '09:00', '10:00', 'Sara')
+  // one member: one after the other
+  assert.equal(reason(slot('x', '09:00', '10:00', 'Omar'), [a], 1), 'team')
+  assert.equal(reason(slot('x', '09:59', '11:00', 'Omar'), [a], 1), 'team')
+  assert.equal(reason(slot('x', '08:00', '12:00', 'Omar'), [a], 1), 'team')
+  assert.equal(reason(slot('x', '10:00', '11:00', 'Omar'), [a], 1), null)
+  assert.equal(reason(slot('x', '09:00', '10:00', 'Omar', '2027-01-01'), [a], 1), null)
+  // two members: two at once, not three, and not the same person twice
+  assert.equal(reason(b, [a], 2), null)
+  assert.equal(reason(slot('x', '09:30', '10:30', 'Omar'), [a], 2), 'auditor')
+  assert.equal(reason(slot('x', '09:30', '10:30', 'Ali'), [a, b], 2), 'team')
+  // a long activity beside two short ones that follow each other is two at once, not three
+  assert.equal(reason(slot('x', '09:00', '11:00', 'Sara'), [a, slot('c', '10:00', '11:00', 'Omar')], 2), null)
+  // three members: three at once
+  assert.equal(reason(slot('x', '09:00', '10:00', 'Ali'), [a, b], 3), null)
+  // an activity being edited does not clash with itself, and one without an auditor still needs somebody
+  assert.equal(reason(a, [a], 1), null)
+  assert.equal(reason(slot('x', '09:00', '10:00'), [slot('c', '09:00', '10:00')], 1), 'team')
+})

@@ -18,7 +18,7 @@ import { ScrollLock } from '@/components/ui/ScrollLock'
 
 function toIsoDate(date: Date | null): string | undefined {
   if (!date) return undefined
-  return date.toISOString().slice(0, 10)
+  return date.toLocaleDateString('sv-SE')
 }
 
 export function CabDecisionQueuePage() {
@@ -79,7 +79,7 @@ export function CabDecisionQueuePage() {
         { header: t('cab.decisions.country', 'Country'), value: (row) => countryLabel(row.country) },
         { header: t('cab.decisions.table.scheme', 'Scheme'), value: (row) => row.scheme },
         {
-          header: t('cab.decisions.table.status', 'Review status'),
+          header: t('cab.decisions.status', 'Status'),
           value: (row) => statusLabel(row.reviewStatus, row.reviewStatusLabel),
           badge: true,
         },
@@ -118,7 +118,7 @@ export function CabDecisionQueuePage() {
     t(`cab.decisions.statuses.${reviewStatus}`, fallback)
   const countryLabel = (value: string) => t(`cab.decisions.countries.${value}`, value)
   const formatDate = (raw: string | undefined, fallback: string) =>
-    raw ? new Date(`${raw.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+    raw ? new Date(raw).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
 
   const getStatusBadge = (reviewStatus: string, label: string) => {
     const text = statusLabel(reviewStatus, label)
@@ -232,7 +232,6 @@ export function CabDecisionQueuePage() {
                       onChange={setStatus}
                       options={[
                         { value: 'all', label: t('common.all', 'All') },
-                        { value: 'awaiting_technical_review', label: t('cab.decisions.statuses.awaiting_technical_review', 'Awaiting technical review') },
                         { value: 'ready_for_decision', label: t('cab.decisions.statuses.ready_for_decision', 'Ready for decision') },
                         { value: 'decided_granted', label: t('cab.decisions.statuses.decided_granted', 'Granted') },
                         { value: 'decided_deferred', label: t('cab.decisions.statuses.decided_deferred', 'Deferred') },
@@ -317,7 +316,7 @@ export function CabDecisionQueuePage() {
                         <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.file', 'File')}</th>
                         <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.client', 'Client')}</th>
                         <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.scheme', 'Scheme')}</th>
-                        <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.status', 'Review status')}</th>
+                        <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.status', 'Status')}</th>
                         <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.decisionMaker', 'Decision maker')}</th>
                         <th className="p-[18px] text-center text-[14px] font-medium">{t('cab.decisions.table.due', 'Due')}</th>
                       </tr>
@@ -470,15 +469,6 @@ export function CabDecisionQueuePage() {
 
               {/* Action Button at bottom */}
               <div className="flex flex-col gap-2 pt-6 border-t border-neutral-100">
-                {selected.reviewStatus === 'awaiting_technical_review' && (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/cab/decisions/${selected.id}/review`)}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-[8px] border border-primary bg-white px-4 text-[15px] font-semibold text-primary hover:bg-[#e8edfc] transition-all active:scale-[0.99]"
-                  >
-                    <span>{t('cab.decisions.startTechnicalReview', 'Start technical review')}</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => navigate(`/cab/decisions/${selected.id}`)}

@@ -14,8 +14,12 @@ interface AgendaActivityModalProps {
   date: string
   startTime: string
   endTime: string
+  /** The time zone of the audit, as shown beside its times. */
+  zone: string
   auditor: string
   duration: number
+  /** Why the activity cannot be at this time; empty when it can. */
+  timeError: string
   teamMembers: AuditTeamMember[]
   onChangeTitle: (val: string) => void
   onChangeDate: (val: string) => void
@@ -36,8 +40,10 @@ export function AgendaActivityModal({
   date,
   startTime,
   endTime,
+  zone,
   auditor,
   duration,
+  timeError,
   teamMembers,
   onChangeTitle,
   onChangeDate,
@@ -95,26 +101,28 @@ export function AgendaActivityModal({
           </div>
           <div>
             <label className="mb-1 block text-[13px] font-medium text-neutral-800">
-              {t('cab.auditPlanning.modals.startAst', 'Start (AST)')} <span className="text-error-500">*</span>
+              {t('cab.auditPlanning.modals.start', { zone })} <span className="text-error-500">*</span>
             </label>
             <input
               type="time"
               value={startTime}
               onChange={(e) => onChangeTimes(e.target.value, endTime)}
               required
-              className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none"
+              aria-invalid={Boolean(timeError)}
+              className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none aria-invalid:border-error-500"
             />
           </div>
           <div>
             <label className="mb-1 block text-[13px] font-medium text-neutral-800">
-              {t('cab.auditPlanning.modals.endAst', 'End (AST)')} <span className="text-error-500">*</span>
+              {t('cab.auditPlanning.modals.end', { zone })} <span className="text-error-500">*</span>
             </label>
             <input
               type="time"
               value={endTime}
               onChange={(e) => onChangeTimes(startTime, e.target.value)}
               required
-              className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none"
+              aria-invalid={Boolean(timeError)}
+              className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none aria-invalid:border-error-500"
             />
           </div>
         </div>
@@ -147,6 +155,12 @@ export function AgendaActivityModal({
             <span className="mt-1 block text-[11px] text-neutral-400">{t('cab.auditPlanning.modals.durationHint', 'Set from start and end')}</span>
           </div>
         </div>
+
+        {timeError && (
+          <p role="alert" className="rounded-[8px] border border-error-100 bg-error-50 px-3.5 py-2.5 text-[13px] font-medium text-error-700">
+            {timeError}
+          </p>
+        )}
 
         <div className="flex items-center justify-between pt-2">
           {isEditing && onDelete ? (

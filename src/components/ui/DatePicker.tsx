@@ -5,6 +5,7 @@ import { CalendarIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { fieldInputClassName, fieldHeightClassName } from '@/components/ui/fieldStyles'
 import { CalendarGrid } from '@/components/ui/CalendarGrid'
+import { today as cabToday } from '@/lib/timeZone'
 
 function pad2(n: number) {
   return String(n).padStart(2, '0')
@@ -58,7 +59,7 @@ export function DatePicker({ value, onChange, placeholder, className, disabled, 
   const isRTL = i18n.dir() === 'rtl'
   const displayPlaceholder = placeholder ?? (isRTL ? 'يوم/شهر/سنة' : 'DD/MM/YYYY')
 
-  const today = new Date()
+  const today = cabToday()
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
   const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null)

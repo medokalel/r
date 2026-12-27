@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BankTransferFacts, PaymentReceiptFile } from '@/components/dashboard/PaymentReceipt'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
-import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
-import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { FormField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { ApiError } from '@/lib/api/client'
+import { formatHalfDayTrace } from '@/lib/api/workbookEngineApi'
 import {
   getQuotation,
   overrideEventDays,
@@ -75,6 +75,60 @@ export function QuotationPaymentBadge({ quotation }: { quotation: Pick<Quotation
   )
 }
 
+const moneyIn = (language: string, currency: string) => (value: string | number) =>
+  new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(value))
+
+/** The price of a quotation: fees, discount, taxes and the total. */
+export function QuotationTotals({ quotation, className }: { quotation: Quotation; className?: string }) {
+  const { t, i18n } = useTranslation()
+  const money = moneyIn(i18n.language, quotation.currency)
+  const hasDiscount = Number(quotation.discountPercent ?? 0) > 0
+  return (
+    <section className={cn(card, className)}>
+      <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationEditor.summary')}</h2>
+      <dl className="mt-3 space-y-2 text-[13px]">
+        <div className="flex justify-between gap-3">
+          <dt>{t('cab.quotationEditor.auditFee')} ({Number(quotation.totalAuditDays)} {t('cab.quotationEditor.auditDays')})</dt>
+          <dd className="shrink-0 font-semibold">{money(quotation.totalAuditFee)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>{t('cab.quotationEditor.travelExpenses')}</dt><dd className="shrink-0 font-semibold">{money(quotation.travelExpenses)}</dd>
+        </div>
+        {quotation.additionalItems.map((item, index) => (
+          <div key={index} className="flex justify-between gap-3">
+            <dt>{item.name}</dt><dd className="shrink-0 font-semibold">{money(item.cost)}</dd>
+          </div>
+        ))}
+        {hasDiscount && (
+          <>
+            <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3">
+              <dt>{t('cab.quotationDiscount.subtotalBefore')}</dt>
+              <dd className="shrink-0 font-semibold">{money(quotation.subtotalBeforeDiscount ?? 0)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 text-[#e74c3c]">
+              <dt>{t('cab.quotationDiscount.discount')} ({Number(quotation.discountPercent)}%)</dt>
+              <dd className="shrink-0 font-semibold">- {money(quotation.discountAmount ?? 0)}</dd>
+            </div>
+          </>
+        )}
+        <div className="flex justify-between gap-3">
+          <dt>{t('cab.quotationEditor.taxes')} ({Math.round(Number(quotation.taxRate) * 10000) / 100}%)</dt>
+          <dd className="shrink-0 font-semibold">{money(quotation.taxAmount)}</dd>
+        </div>
+        {hasDiscount && (
+          <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-neutral-500">
+            <dt>{t('cab.quotationDiscount.totalBefore')}</dt>
+            <dd className="shrink-0 font-semibold line-through">{money(quotation.totalBeforeDiscount ?? 0)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-[16px] font-bold text-primary">
+          <dt>{hasDiscount ? t('cab.quotationDiscount.totalAfter') : t('cab.quotationEditor.total')}</dt><dd className="shrink-0">{money(quotation.totalAmount)}</dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
 export function QuotationView({
   quotation,
   onChange,
@@ -122,10 +176,9 @@ export function QuotationView({
         }
       : null
   const editable = quotation.status === 'CREATED' || quotation.status === 'DRAFT'
-  const money = (value: string | number) =>
-    new Intl.NumberFormat(i18n.language, { style: 'currency', currency: quotation.currency, currencyDisplay: 'code' }).format(Number(value))
+  const money = moneyIn(i18n.language, quotation.currency)
   const date = (value: string | null) =>
-    value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language) : '—'
+    value ? new Date(value).toLocaleDateString(i18n.language) : '—'
 
   const run = async (action: () => Promise<Quotation>) => {
     setBusy(true)
@@ -163,7 +216,6 @@ export function QuotationView({
   const discountInputValue = discountMode === 'total' ? (discountNumber > 0 ? String(discountNumber) : '') : discount
   const totalInputValue = discountMode === 'percent' ? (discount.trim() === '' ? '' : String(finalTotalNumber)) : finalTotal
   const formValid = travelValid && itemsValid && discountValid
-  const hasDiscount = Number(quotation.discountPercent ?? 0) > 0
   const editPayload = () => ({
     travelExpenses: Number(travel),
     discountPercent: discountNumber,
@@ -331,43 +383,13 @@ export function QuotationView({
             </p>
           ) : (
             <div className="mt-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#ececec] bg-[#fafbfd] px-4 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fd] text-primary">
-                    <AppIcon icon={DocumentTextOutlineIcon} size={20} />
-                  </span>
-                  <div className="min-w-0">
-                    <p dir="auto" className="truncate text-[13px] font-semibold text-neutral-900">
-                      {receiptName ?? t('cab.quotationFlow.receipt.defaultFileName')}
-                    </p>
-                    {receiptUploadedAt && (
-                      <p className="text-[12px] text-neutral-500">
-                        {t('cab.quotationFlow.receipt.uploadedAt')}:{' '}
-                        <bdi>{new Date(receiptUploadedAt).toLocaleString(i18n.language)}</bdi>
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={sameOriginUploadUrl(receiptUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[12px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
-                  >
-                    <AppIcon icon={EyeIcon} size={15} />
-                    <span>{t('cab.quotationFlow.receipt.previewFile', 'Preview')}</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void downloadRemoteFile(receiptUrl, receiptName ?? 'payment-receipt')}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#f3f6fd] px-3.5 text-[12px] font-semibold text-primary transition-colors hover:bg-[#e8edfc]"
-                  >
-                    <AppIcon icon={DownloadTrayIcon} size={15} />
-                    <span>{t('cab.quotationFlow.receipt.downloadFile', 'Download')}</span>
-                  </button>
-                </div>
-              </div>
+              <PaymentReceiptFile
+                url={receiptUrl}
+                name={receiptName}
+                uploadedAt={receiptUploadedAt && new Date(receiptUploadedAt).toLocaleString(i18n.language)}
+              />
+
+              <BankTransferFacts details={quotation.paymentReceipt?.bankDetails} />
 
               {receiptStatus === 'APPROVED' && (
                 <div className="rounded-[8px] border border-[#bbe5c8] bg-[#eafaf1] px-3.5 py-2.5 text-[13px] text-[#16a34a]">
@@ -463,51 +485,32 @@ export function QuotationView({
               ) : null
             }
           />
+          {(() => {
+            const trace = quotation.auditEngineTrace?.initial ?? quotation.auditEngineTrace?.primaryCalculation
+            if (!trace) return null
+            const split = formatHalfDayTrace(trace.output.S22_totalAuditDays, trace.output.S23_minOnsiteDays)
+            return (
+              <div className="rounded-[12px] border border-[#dbe6ff] bg-[#f4f7ff] px-4 py-3 text-[12px] text-neutral-800">
+                <p className="font-bold text-primary">{t('cab.quotationFlow.workbook.traceBannerTitle')}</p>
+                <div className="mt-1.5 flex flex-wrap gap-x-6 gap-y-1">
+                  <span>{t('cab.quotationFlow.workbook.totalDays')}: <strong>{split.total}</strong></span>
+                  <span>{t('cab.quotationFlow.workbook.minOnsiteDays')}: <strong>{split.minOnsite}</strong></span>
+                  <span>{t('cab.quotationFlow.workbook.maxRemoteDays')}: <strong>{split.maxRemote}</strong></span>
+                  {trace.multiSite.sitesCount > 1 && (
+                    <span>{t('cab.quotationFlow.workbook.sampledSites')}: <strong>{trace.multiSite.S17_sitesToSample}</strong></span>
+                  )}
+                </div>
+                {trace.output.S25_warnings.length > 0 && (
+                  <p className="mt-1.5 text-[#92400e]">{trace.output.S25_warningText}</p>
+                )}
+              </div>
+            )
+          })()}
         </div>
       </section>
 
-      <section className={card}>
-        <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationEditor.summary')}</h2>
-        <dl className="mt-4 space-y-3 text-[14px]">
-          <div className="flex justify-between gap-3">
-            <dt>{t('cab.quotationEditor.auditFee')} ({Number(quotation.totalAuditDays)} {t('cab.quotationEditor.auditDays')})</dt>
-            <dd className="font-semibold">{money(quotation.totalAuditFee)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt>{t('cab.quotationEditor.travelExpenses')}</dt><dd className="font-semibold">{money(quotation.travelExpenses)}</dd>
-          </div>
-          {quotation.additionalItems.map((item, index) => (
-            <div key={index} className="flex justify-between gap-3">
-              <dt>{item.name}</dt><dd className="font-semibold">{money(item.cost)}</dd>
-            </div>
-          ))}
-          {hasDiscount && (
-            <>
-              <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3">
-                <dt>{t('cab.quotationDiscount.subtotalBefore')}</dt>
-                <dd className="font-semibold">{money(quotation.subtotalBeforeDiscount ?? 0)}</dd>
-              </div>
-              <div className="flex justify-between gap-3 text-[#e74c3c]">
-                <dt>{t('cab.quotationDiscount.discount')} ({Number(quotation.discountPercent)}%)</dt>
-                <dd className="font-semibold">- {money(quotation.discountAmount ?? 0)}</dd>
-              </div>
-            </>
-          )}
-          <div className="flex justify-between gap-3">
-            <dt>{t('cab.quotationEditor.taxes')} ({Math.round(Number(quotation.taxRate) * 10000) / 100}%)</dt>
-            <dd className="font-semibold">{money(quotation.taxAmount)}</dd>
-          </div>
-          {hasDiscount && (
-            <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-neutral-500">
-              <dt>{t('cab.quotationDiscount.totalBefore')}</dt>
-              <dd className="font-semibold line-through">{money(quotation.totalBeforeDiscount ?? 0)}</dd>
-            </div>
-          )}
-          <div className="flex justify-between gap-3 border-t border-[#ececec] pt-3 text-[18px] font-bold text-primary">
-            <dt>{hasDiscount ? t('cab.quotationDiscount.totalAfter') : t('cab.quotationEditor.total')}</dt><dd>{money(quotation.totalAmount)}</dd>
-          </div>
-        </dl>
-      </section>
+      {/* On wide screens the page shows it beside this view, under the workflow. */}
+      <QuotationTotals quotation={quotation} className="xl:hidden" />
 
       {editable && (
         <section className={card}>
@@ -593,9 +596,21 @@ export function QuotationView({
             <label htmlFor="transition-note" className="text-[14px] font-medium">{t('cab.quotationFlow.note')}</label>
             <Textarea id="transition-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          {/* #13: Keep primary Issue action and destructive Cancel action in separate fixed zones so Cancel never jumps under the cursor after clicking Issue. */}
+          {/* #13: Destructive Cancel pinned at start, primary Issue / Issued badge pinned at end (matching Next/Create buttons) so Cancel never jumps under the cursor. */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div>
+              {actions.includes('cancel') && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => setCancelDialogOpen(true)}
+                >
+                  {t('cab.quotationFlow.action.cancel')}
+                </Button>
+              )}
+            </div>
+            <div className="ms-auto flex flex-wrap items-center gap-3">
               {actions.includes('issue') ? (
                 <Button
                   type="button"
@@ -614,16 +629,6 @@ export function QuotationView({
                 </span>
               )}
             </div>
-            {actions.includes('cancel') && (
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={busy}
-                onClick={() => setCancelDialogOpen(true)}
-              >
-                {t('cab.quotationFlow.action.cancel')}
-              </Button>
-            )}
           </div>
         </section>
       )}

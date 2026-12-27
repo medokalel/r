@@ -1,14 +1,37 @@
 import QRCode from 'qrcode'
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CertificateLanguage } from '@/lib/api/cabCertificatesApi'
-import { formatCertificateLongDate } from '@/lib/certificatePreparationForm'
+import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { cn } from '@/lib/utils'
+import {
+  CERT_PALETTE,
+  CascoCertifiedSeal,
+  CertificateTemplateDecoration,
+  TintedCertificateImage,
+  cqw,
+} from './CertificateDecorations'
+import {
+  CERTIFICATE_COPY,
+  formatDotDate,
+  getAnnualValidityDate,
+  getCertificationCycleYears,
+  resolveCertificateTemplateStyle,
+} from './certificateTemplates'
 
 export interface CertificatePreviewData {
   /** Language the certificate itself is printed in — independent of the UI language. */
   language: CertificateLanguage
+  /** Selected visual template ID (maps legacy IDs seamlessly to the 6 official styles). */
+  templateId?: string
+  /** True only while previewing an unissued DRAFT certificate; hidden on all issued certificates. */
+  isSample?: boolean
+  /** 1-based revision number from the database (1 -> prints 00, 2 -> prints 01). */
+  revisionNumber?: number
+  /** Optional secondary site office address line when multi-site. */
+  siteOfficeLine?: string
+  /** Optional IAF sector code line when recorded on the application. */
+  iafCodeLine?: string
   issuer: {
     shortName: string
     name: string
@@ -35,11 +58,14 @@ export interface CertificatePreviewData {
   systemName: string
   scope: string
   certificateNumber: string
+  /** Date this certificate revision was issued (defaults to initialCertificationDate when omitted). */
+  issueDate?: Date
+  /** Initial certification / cycle start date. */
   initialCertificationDate: Date
   validUntil: Date
   surveillanceDates: [Date, Date]
   includeQrCode: boolean
-  /** Controls whether the CAB header logo and background watermark render on the certificate (defaults to true). */
+  /** Controls whether the CAB header logo, seal, and watermark render on the certificate (defaults to true). */
   showCabLogo?: boolean
   signatory: { name: string; title: string; signatureUrl: string | null; signatureText?: string }
   marks: { id: string; name: string; imageUrl: string }[]
@@ -50,288 +76,85 @@ interface CertificatePreviewProps {
   className?: string
 }
 
-/* ── Layout ─────────────────────────────────────────────────────────────
- * The certificate is laid out in the pixels of the design file (1749 px
- * wide) and converted to container-query units, so the same markup scales
- * from the side panel to the enlarged dialog. `LAYOUT` holds the top of each
- * block's first line of ink, per language, as measured on the two designs.
- */
-const DESIGN_WIDTH = 1749
-const d = (px: number) => `${(px / DESIGN_WIDTH) * 100}cqw`
-/** Top of a text box whose first line's ink starts at `ink` (design px). */
-const textTop = (ink: number, size: number, lineHeight: number) => d(ink - (lineHeight / 2 - 0.36 * size))
-
-const COLOR = {
-  text: '#1a1a1a',
-  muted: '#666666',
-  blue: '#1236a3',
-  teal: '#10678f',
-  accent: '#13908f',
-} as const
-
-interface Layout {
-  logo: number
-  tagline: number
-  taglineRule: number
-  title: number
-  rule1: number
-  certify: number
-  nameCenter: number
-  address: number
-  approved: number
-  rule2: number
-  standard: number
-  rule3: number
-  applicable: number
-  scope: number
-  ruleA: number
-  meta: number
-  metaColumns: string
-  /** Where the two vertical separators sit, in % from the start edge. */
-  metaSeparators: [number, number]
-  surveillance: number
-  verify: number
-  qr: number
-  signature: number
-  signatureRule: number
-  manager: number
-  ruleB: number
-  accredited: number
-  legal: number
-  condition: number
-  footerName: number
-  pageLine: number
-}
-
-const LAYOUT: Record<CertificateLanguage, Layout> = {
-  en: {
-    logo: 118,
-    tagline: 289,
-    taglineRule: 338,
-    title: 388,
-    rule1: 500,
-    certify: 552,
-    nameCenter: 633,
-    address: 710,
-    approved: 774,
-    rule2: 874,
-    standard: 940,
-    rule3: 1074,
-    applicable: 1126,
-    scope: 1181,
-    ruleA: 1301,
-    meta: 1343,
-    metaColumns: '31.2fr 37.4fr 31.4fr',
-    metaSeparators: [31.2, 68.6],
-    surveillance: 1451,
-    verify: 1509,
-    qr: 1558,
-    signature: 1503,
-    signatureRule: 1612,
-    manager: 1630,
-    ruleB: 1718,
-    accredited: 1759,
-    legal: 1882,
-    condition: 1972,
-    footerName: 2065,
-    pageLine: 2312,
-  },
-  ar: {
-    logo: 122,
-    tagline: 294,
-    taglineRule: 342,
-    title: 387,
-    rule1: 505,
-    certify: 553,
-    nameCenter: 668,
-    address: 752,
-    approved: 816,
-    rule2: 886,
-    standard: 972,
-    rule3: 1127,
-    applicable: 1179,
-    scope: 1231,
-    ruleA: 1323,
-    meta: 1361,
-    metaColumns: '35fr 30.3fr 34.7fr',
-    metaSeparators: [35, 65.3],
-    surveillance: 1471,
-    verify: 1530,
-    qr: 1580,
-    signature: 1530,
-    signatureRule: 1634,
-    manager: 1652,
-    ruleB: 1739,
-    accredited: 1781,
-    legal: 1901,
-    condition: 1965,
-    footerName: 2060,
-    pageLine: 2307,
-  },
-}
-
-/* ── Decoration ─────────────────────────────────────────────────────────── */
-
-const fadeBothEnds = (color: string, axis: 'x' | 'y') =>
-  `linear-gradient(${axis === 'x' ? '90deg' : '180deg'}, transparent, ${color} 30%, ${color} 70%, transparent)`
-
-/** Frame, corner accents and the faint mark behind the text. */
-function PaperDecoration({ watermarkUrl }: { watermarkUrl: string }) {
-  const horizontal = (position: CSSProperties) => (
-    <span
-      className="absolute"
-      style={{ width: d(201), height: d(2), background: fadeBothEnds(COLOR.accent, 'x'), ...position }}
-    />
-  )
-  const vertical = (position: CSSProperties) => (
-    <span
-      className="absolute"
-      style={{ width: d(2), height: d(199), background: fadeBothEnds(COLOR.accent, 'y'), ...position }}
-    />
-  )
-
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      {watermarkUrl && (
-        <img
-          src={sameOriginUploadUrl(watermarkUrl)}
-          alt=""
-          className="absolute opacity-[0.05]"
-          style={{ height: d(880), left: '50%', top: d(800), transform: 'translateX(-50%)' }}
-        />
-      )}
-      <span className="absolute" style={{ inset: d(30), border: `${d(2)} solid #1a5c93` }} />
-      {horizontal({ top: d(19), insetInlineStart: d(32) })}
-      {horizontal({ top: d(19), insetInlineEnd: d(32) })}
-      {horizontal({ bottom: d(19), insetInlineStart: d(32) })}
-      {horizontal({ bottom: d(19), insetInlineEnd: d(32) })}
-      {vertical({ top: d(48), insetInlineStart: d(46) })}
-      {vertical({ top: d(48), insetInlineEnd: d(46) })}
-      {vertical({ bottom: d(48), insetInlineStart: d(46) })}
-      {vertical({ bottom: d(48), insetInlineEnd: d(46) })}
-    </div>
-  )
-}
-
-/** Thin horizontal rule (design px). `strong` is the darker rule above the footer. */
-function Rule({ y, from, to, strong }: { y: number; from: number; to: number; strong?: boolean }) {
-  return (
-    <span
-      className="absolute"
-      aria-hidden
-      style={{
-        top: d(y),
-        left: d(from),
-        width: d(to - from),
-        height: d(2),
-        background: strong
-          ? `linear-gradient(90deg, rgba(18,54,163,0.35), ${COLOR.blue} 12%, ${COLOR.blue} 88%, rgba(18,54,163,0.35))`
-          : `linear-gradient(90deg, transparent, ${COLOR.teal} 25%, ${COLOR.teal} 75%, transparent)`,
-      }}
-    />
-  )
-}
-
-/** Rule with a small diamond in the middle. */
-function DiamondDivider({ y, width }: { y: number; width: number }) {
-  const line = (angle: number) => (
-    <span
-      className="block flex-1"
-      style={{ height: d(2), background: `linear-gradient(${angle}deg, rgba(16,103,144,0.3), ${COLOR.teal})` }}
-    />
-  )
-  return (
-    <div
-      className="absolute flex items-center"
-      aria-hidden
-      dir="ltr"
-      style={{ top: d(y - 12), left: d((DESIGN_WIDTH - width) / 2), width: d(width), height: d(24), gap: d(24) }}
-    >
-      {line(90)}
-      <span
-        className="block shrink-0 rotate-45"
-        style={{ width: d(15), height: d(15), border: `${d(1.6)} solid ${COLOR.teal}` }}
-      />
-      {line(270)}
-    </div>
-  )
-}
-
 /** Scannable QR that opens the public verification page for this certificate number. */
 function QrCode({ certificateNumber }: { certificateNumber: string }) {
   const { size, path } = useMemo(() => {
-    const { size, data } = QRCode.create(`${window.location.origin}/verify/${encodeURIComponent(certificateNumber)}`, { errorCorrectionLevel: 'L' }).modules
-    let path = ''
-    for (let i = 0; i < data.length; i += 1) if (data[i]) path += `M${i % size} ${Math.floor(i / size)}h1v1h-1z`
-    return { size, path }
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://icasco.co'
+    const { size: moduleSize, data } = QRCode.create(
+      `${origin}/verify/${encodeURIComponent(certificateNumber)}`,
+      { errorCorrectionLevel: 'M' },
+    ).modules
+    let dPath = ''
+    for (let i = 0; i < data.length; i += 1) {
+      if (data[i]) dPath += `M${i % moduleSize} ${Math.floor(i / moduleSize)}h1v1h-1z`
+    }
+    return { size: moduleSize, path: dPath }
   }, [certificateNumber])
 
   return (
-    <svg viewBox={`-4 -4 ${size + 8} ${size + 8}`} shapeRendering="crispEdges" className="size-full" aria-hidden>
-      <path d={path} fill="currentColor" />
+    <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} shapeRendering="crispEdges" className="size-full" aria-hidden>
+      <path d={path} fill="#111827" />
     </svg>
   )
 }
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/* ── Text helpers ───────────────────────────────────────────────────────── */
-
-interface TextBlockProps {
-  /** Design px of the top of the first line of ink. */
-  ink: number
-  size: number
-  lineHeight: number
-  children: ReactNode
-  className?: string
-  style?: CSSProperties
-}
-
-/** Full-width, centred block whose first line of ink sits at `ink`. */
-function CenteredText({ ink, size, lineHeight, children, className, style }: TextBlockProps) {
-  return (
-    <div
-      className={cn('absolute inset-x-0 text-center', className)}
-      style={{ top: textTop(ink, size, lineHeight), fontSize: d(size), lineHeight: d(lineHeight), ...style }}
-    >
-      {children}
-    </div>
-  )
-}
-
-/** Narrower centred block, so paragraphs wrap exactly like the design. */
-function Paragraph({ width, style, ...props }: TextBlockProps & { width: number }) {
-  const margin = d((DESIGN_WIDTH - width) / 2)
-  return <CenteredText {...props} style={{ left: margin, right: margin, ...style }} />
-}
-
 /**
- * A4-portrait CASCO certificate. Content follows the certificate language
- * (English / Arabic, mirrored), independent of the app's UI language.
+ * Official A4-portrait CASCO Certificate of Registration supporting all 6 branded template styles
+ * in both English (LTR) and Arabic (RTL). Scales smoothly via container-query units (`cqw`).
  */
 export function CertificatePreview({ data, className }: CertificatePreviewProps) {
   const { t } = useTranslation()
   const lng = data.language
-  const layout = LAYOUT[lng]
+  const copy = CERTIFICATE_COPY[lng]
+  const styleId = resolveCertificateTemplateStyle(data.templateId)
+  const showCabLogo = data.showCabLogo ?? true
   const { issuer, client } = data
 
-  const label = (key: string, values?: Record<string, string | number>) =>
-    t(`cab.certificatePrepare.preview.${key}`, { lng, ...values })
-  const date = (value: Date) => formatCertificateLongDate(value, lng)
+  const isNavyHeader = styleId === 'tpl-navy-header'
+  const isSideRibbon = styleId === 'tpl-side-ribbon'
+  const isParchment = styleId === 'tpl-parchment-gold'
+  const paperBg = isParchment ? CERT_PALETTE.parchmentBg : '#ffffff'
 
-  // Name, role and certifying body under the signature. Older certificates stored the role as the name.
-  const { name: signer, title: role } = data.signatory
-  const signatureLines = [
-    { key: 'name', text: sameText(signer, role) ? '' : signer },
-    { key: 'role', text: role },
-    { key: 'issuer', text: issuer.name },
-  ].filter((line) => line.text.trim())
+  const issueDate = data.issueDate ?? data.initialCertificationDate
+  const initialDate = data.initialCertificationDate
+  const annualValidityDate = getAnnualValidityDate(initialDate, data.validUntil)
+  const cycleYears = getCertificationCycleYears(initialDate, data.validUntil)
+  const revisionCode = String(Math.max(0, (data.revisionNumber ?? 1) - 1)).padStart(2, '0')
 
-  const certificationDetails = [
-    { key: 'certificationNo', value: <span dir="ltr">{data.certificateNumber}</span> },
-    { key: 'initialCertificationDate', value: date(data.initialCertificationDate) },
-    { key: 'validUntil', value: date(data.validUntil) },
-  ]
+  const defaultIssuerFull =
+    lng === 'ar' ? 'كاسكو لخدمات التقييم' : 'CASCO FOR ASSESSMENT SERVICES'
+  const rawIssuerName = issuer.name.trim()
+  const issuerFullDisplay =
+    !rawIssuerName || (lng === 'ar' && rawIssuerName.toUpperCase() === 'CASCO')
+      ? defaultIssuerFull
+      : rawIssuerName
+  const issuerBrand = issuer.shortName.trim() || 'CASCO'
+
+  const logoSrc = issuer.logoUrl || '/certificate/casco-logo.png'
+  const isDefaultCascoLogo = logoSrc.includes('casco-logo')
+
+  const showSecondaryTradeName =
+    Boolean(client.tradeName.trim()) && !sameText(client.tradeName, client.name)
+  const showSecondarySite =
+    Boolean(data.siteOfficeLine?.trim()) && !sameText(data.siteOfficeLine ?? '', client.address)
+
+  const footerMetaParts = [
+    ...issuer.addressLines.map((line) => line.trim()).filter(Boolean),
+    issuer.website.trim().replace(/^https?:\/\//i, ''),
+  ].filter(Boolean)
+
+  const formCode = issuer.formCode.trim() || 'CAS-FR-CERT-01'
+  const rawVersion = issuer.version.trim()
+  const versionLabel = !rawVersion
+    ? 'Rev.00'
+    : /^rev/i.test(rawVersion)
+      ? rawVersion
+      : `Rev.${rawVersion}`
+
+  const standardFontSize =
+    data.standardCode.length > 26 ? cqw(52) : data.standardCode.length > 18 ? cqw(68) : cqw(88)
 
   return (
     <div
@@ -342,277 +165,483 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
       className={cn('@container w-full', className)}
     >
       <div
-        className="relative w-full overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 bg-white shadow-sm"
-        style={{ aspectRatio: '1749 / 2459', color: COLOR.text }}
+        data-certificate-paper
+        data-template-style={styleId}
+        className="relative w-full overflow-hidden rounded-[var(--radius-sm)] border border-neutral-200 shadow-sm"
+        style={{
+          aspectRatio: '1749 / 2459',
+          backgroundColor: paperBg,
+          color: CERT_PALETTE.textBody,
+        }}
       >
-        <PaperDecoration watermarkUrl={(data.showCabLogo ?? true) ? issuer.watermarkUrl : ''} />
+        <CertificateTemplateDecoration
+          styleId={styleId}
+          language={lng}
+          showCabLogo={showCabLogo}
+          watermarkUrl={issuer.watermarkUrl}
+          issuerRibbonText={issuerFullDisplay}
+        />
 
-        {/* Header */}
-        {(data.showCabLogo ?? true) && issuer.logoUrl && (
-          <img
-            src={sameOriginUploadUrl(issuer.logoUrl)}
-            alt={issuer.name}
-            className="absolute"
-            style={{ top: d(layout.logo), left: '50%', width: d(166), transform: 'translateX(-50%)' }}
-          />
-        )}
-        <CenteredText
-          ink={layout.tagline}
-          size={16}
-          lineHeight={22}
-          className="font-medium uppercase"
-          style={{ color: COLOR.blue }}
-        >
-          <span dir="ltr">{issuer.tagline}</span>
-        </CenteredText>
-        <Rule y={layout.taglineRule} from={650} to={1098} />
-
-        <CenteredText ink={layout.title} size={57.4} lineHeight={68} className="font-semibold">
-          {label('certificateTitle')}
-        </CenteredText>
-        <DiamondDivider y={layout.rule1} width={651} />
-
-        {/* Client */}
-        <CenteredText ink={layout.certify} size={20} lineHeight={28} style={{ color: COLOR.muted }}>
-          {/* The legal name is printed large below: the trade name only adds something when it is different. */}
-          {client.tradeName.trim() && !sameText(client.tradeName, client.name)
-            ? label('certifyThat', { name: client.tradeName })
-            : label('certify')}
-        </CenteredText>
-
-        <div
-          className="absolute inset-x-0 flex items-center justify-center"
-          style={{ top: d(layout.nameCenter - 45), height: d(90), gap: d(99) }}
-        >
-          <p
-            className="line-clamp-2 text-center font-semibold"
-            style={{ fontSize: d(32), lineHeight: d(40), width: client.logoUrl ? d(236) : d(760) }}
+        {/* Sample / Draft banner (hidden once certificate is ISSUED) */}
+        {data.isSample && (
+          <div
+            className="pointer-events-none absolute z-10 flex justify-center text-center font-bold uppercase"
+            style={{
+              top:
+                styleId === 'tpl-guilloche-wave'
+                  ? cqw(24)
+                  : isNavyHeader
+                    ? cqw(34)
+                    : cqw(66),
+              left: isSideRibbon ? cqw(250) : 0,
+              right: 0,
+              fontSize: lng === 'ar' ? cqw(21) : cqw(17),
+              letterSpacing: lng === 'ar' ? '0' : cqw(5.5),
+              color: isNavyHeader ? 'rgba(255,255,255,0.92)' : CERT_PALETTE.sampleRed,
+            }}
           >
-            {client.name}
-          </p>
-          {client.logoUrl && <img src={sameOriginUploadUrl(client.logoUrl)} alt="" style={{ height: d(62), width: 'auto' }} />}
-        </div>
-
-        <Paragraph ink={layout.address} size={20} lineHeight={28} width={1100} style={{ color: COLOR.muted }}>
-          {client.address}
-        </Paragraph>
-        <Paragraph ink={layout.approved} size={20} lineHeight={32} width={1060} className="font-semibold">
-          {label('approvedBy', { system: data.systemName, issuer: issuer.name })}
-        </Paragraph>
-        <DiamondDivider y={layout.rule2} width={657} />
-
-        {/* Standard */}
-        <CenteredText
-          ink={layout.standard}
-          size={96}
-          lineHeight={102}
-          className="font-bold"
-          style={{ color: COLOR.blue }}
-        >
-          <span dir="ltr">{data.standardCode}</span>
-        </CenteredText>
-        <DiamondDivider y={layout.rule3} width={657} />
-
-        <CenteredText
-          ink={layout.applicable}
-          size={20}
-          lineHeight={28}
-          className="font-medium uppercase"
-          style={{ color: COLOR.blue }}
-        >
-          {label('applicableTo', { system: data.systemName })}
-        </CenteredText>
-        <Paragraph ink={layout.scope} size={20} lineHeight={32} width={1160}>
-          <span className="line-clamp-4">{data.scope}</span>
-        </Paragraph>
-
-        <Rule y={layout.ruleA} from={393} to={1357} />
-
-        {/* Certification details */}
-        <div
-          className="absolute inset-x-0 grid text-center"
-          style={{ top: textTop(layout.meta, 20, 28), gridTemplateColumns: layout.metaColumns }}
-        >
-          {certificationDetails.map((column) => (
-            <div key={column.key}>
-              <p className="font-semibold uppercase" style={{ fontSize: d(20), lineHeight: d(28), color: COLOR.blue }}>
-                {label(column.key)}
-              </p>
-              <p style={{ fontSize: d(20), lineHeight: d(28), marginTop: d(14) }}>{column.value}</p>
-            </div>
-          ))}
-        </div>
-        {layout.metaSeparators.map((percent) => (
-          <span
-            key={percent}
-            aria-hidden
-            className="absolute"
-            style={{
-              top: d(layout.meta + 3),
-              insetInlineStart: `${percent}%`,
-              width: d(2),
-              height: d(54),
-              background: `linear-gradient(180deg, transparent, ${COLOR.blue}, transparent)`,
-            }}
-          />
-        ))}
-
-        <CenteredText ink={layout.surveillance} size={16} lineHeight={24}>
-          <span className="inline-flex items-baseline justify-center" style={{ gap: d(42) }}>
-            {[label('firstSurveillance'), label('secondSurveillance')].map((text, index) => (
-              <span key={text}>
-                <span style={{ color: COLOR.muted }}>{text} </span>
-                <span className="font-medium">{date(data.surveillanceDates[index])}</span>
-              </span>
-            ))}
-          </span>
-        </CenteredText>
-
-        {/* Signature */}
-        <div className="absolute top-0" style={{ insetInlineStart: d(135), width: d(290) }}>
-          {data.signatory.signatureText ? (
             <span
-              className="absolute flex items-end whitespace-nowrap"
               style={{
-                top: d(layout.signature),
-                left: '50%',
-                height: d(101),
-                transform: 'translateX(-50%)',
-                fontFamily: '"Segoe Script", "Brush Script MT", "Snell Roundhand", cursive',
-                fontSize: d(44),
-                lineHeight: 1,
-                color: '#1b2a5a',
+                backgroundColor: styleId === 'tpl-guilloche-wave' ? paperBg : 'transparent',
+                paddingInline: cqw(18),
               }}
             >
-              {data.signatory.signatureText}
+              {copy.sampleNotice}
             </span>
-          ) : data.signatory.signatureUrl && (
-            <img
-              src={sameOriginUploadUrl(data.signatory.signatureUrl)}
-              alt=""
-              className="absolute"
-              style={{ top: d(layout.signature), left: '50%', height: d(101), transform: 'translateX(-50%)' }}
-            />
-          )}
-          <span
-            aria-hidden
-            className="absolute inset-x-0"
-            style={{
-              top: d(layout.signatureRule),
-              height: d(2),
-              background: `linear-gradient(90deg, transparent, ${COLOR.teal} 20%, ${COLOR.teal} 80%, transparent)`,
-            }}
-          />
-          {signatureLines.map((line, index) => (
-            <p
-              key={line.key}
-              className={cn('absolute inset-x-0 whitespace-nowrap text-center', index === 0 && 'font-semibold')}
-              style={{ top: textTop(layout.manager + index * 25, 16, 22), fontSize: d(16), lineHeight: d(22), ...(line.key === 'issuer' ? { color: COLOR.muted } : {}) }}
-            >
-              {line.text}
-            </p>
-          ))}
-        </div>
-
-        {/* Verification */}
-        {data.includeQrCode && (
-          <div className="absolute top-0 text-center" style={{ insetInlineEnd: d(125), width: d(270) }}>
-            <p
-              className="absolute inset-x-0 font-semibold uppercase"
-              style={{ top: textTop(layout.verify, 20, 28), fontSize: d(20), lineHeight: d(28), color: COLOR.blue }}
-            >
-              {label('verifyValidity')}
-            </p>
-            <div
-              className="absolute bg-white"
-              style={{
-                top: d(layout.qr),
-                left: '50%',
-                width: d(128),
-                height: d(127),
-                padding: d(6),
-                transform: 'translateX(-50%)',
-                border: `${d(2)} solid ${COLOR.text}`,
-                color: COLOR.text,
-              }}
-            >
-              <QrCode certificateNumber={data.certificateNumber} />
-            </div>
           </div>
         )}
 
-        <Rule y={layout.ruleB} from={386} to={1362} />
-
-        {/* Accreditation */}
-        <CenteredText ink={layout.accredited} size={20} lineHeight={40}>
-          {label('accreditedBy')}
-          <span className="block font-semibold">{issuer.accreditationName}</span>
-          <span className="block">{issuer.accreditationAddress}</span>
-        </CenteredText>
-
-        <Paragraph ink={layout.legal} size={16} lineHeight={26} width={1140} style={{ color: COLOR.muted }}>
-          {label('validityNotice', { issuer: issuer.shortName })}
-        </Paragraph>
-        <Paragraph ink={layout.condition} size={16} lineHeight={26} width={1140} style={{ color: COLOR.blue }}>
-          {label('conditionNotice')}
-        </Paragraph>
-
-        {/* Footer */}
-        <Rule y={2019} from={133} to={1616} strong />
-        <div
-          className="absolute"
-          style={{ insetInlineStart: d(133), top: textTop(layout.footerName, 20, 32), width: d(1000) }}
-        >
-          <p className="font-semibold" style={{ fontSize: d(20), lineHeight: d(32) }}>
-            {issuer.name}
-          </p>
-          <div style={{ fontSize: d(20), lineHeight: d(32), color: COLOR.muted, marginTop: d(8) }}>
-            {issuer.addressLines.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-            <p style={{ marginTop: d(8) }}>
-              <span style={{ color: COLOR.text }}>{label('visitUs')} </span>
-              <span className="underline" dir="ltr">
-                {issuer.website}
-              </span>
-              {' | '}
-              <span className="underline" dir="ltr">
-                {issuer.email}
-              </span>
-            </p>
-            <p style={{ marginTop: d(8) }}>
-              <span style={{ color: COLOR.text }}>{label('callUs')} </span>
-              <span dir="ltr">{issuer.phone}</span>
-              {' | '}
-              {issuer.workingHours}
-            </p>
-          </div>
-        </div>
-
-        {data.marks.length > 0 && (
-          <div className="absolute" style={{ insetInlineEnd: d(133), top: d(2100) }}>
-            {/* Marks read left-to-right in both languages, like the design. */}
-            <div className="flex items-center" dir="ltr" style={{ gap: d(4), height: d(100) }}>
-              {data.marks.map((mark) => (
-                <img key={mark.id} src={sameOriginUploadUrl(mark.imageUrl)} alt="" style={{ height: d(100), width: 'auto' }} />
-              ))}
-            </div>
+        {/* Style 3 Navy Banner centered white CASCO logo */}
+        {isNavyHeader && showCabLogo && logoSrc && (
+          <div
+            className="pointer-events-none absolute inset-x-0 flex items-center justify-center"
+            style={{ top: cqw(96), height: cqw(310) }}
+          >
+            {isDefaultCascoLogo ? (
+              <TintedCertificateImage
+                src={logoSrc}
+                alt={issuerFullDisplay}
+                tint="white"
+                style={{ width: cqw(265), height: cqw(265) }}
+              />
+            ) : (
+              <div
+                className="flex items-center justify-center rounded-xl bg-white/95 shadow-sm"
+                style={{ padding: cqw(18) }}
+              >
+                <img
+                  src={sameOriginUploadUrl(logoSrc)}
+                  alt={issuerFullDisplay}
+                  style={{ maxHeight: cqw(210), maxWidth: cqw(360), objectFit: 'contain' }}
+                />
+              </div>
+            )}
           </div>
         )}
 
+        {/* Main certificate body column (shifted right of the left navy ribbon on Style 4) */}
         <div
-          className="absolute flex justify-between"
+          className="absolute bottom-0 flex flex-col justify-between"
           style={{
-            top: textTop(layout.pageLine, 16, 24),
-            insetInline: d(179),
-            fontSize: d(16),
-            lineHeight: d(24),
-            color: COLOR.muted,
+            top: isNavyHeader ? cqw(474) : cqw(126),
+            left: isSideRibbon ? cqw(330) : cqw(140),
+            right: isSideRibbon ? cqw(110) : cqw(140),
+            paddingBottom: styleId === 'tpl-guilloche-wave' ? cqw(98) : cqw(84),
           }}
         >
-          <span>{label('page', { current: 1, total: 1 })}</span>
-          <span dir="ltr">{issuer.formCode}</span>
-          <span>{label('version', { version: issuer.version })}</span>
+          {/* Top header + title + optional client logo */}
+          <div className="flex flex-col items-center text-center" style={{ gap: cqw(22) }}>
+            {!isNavyHeader && showCabLogo && logoSrc && (
+              <img
+                src={sameOriginUploadUrl(logoSrc)}
+                alt={issuerFullDisplay}
+                style={{ height: cqw(244), width: 'auto', objectFit: 'contain' }}
+              />
+            )}
+
+            <p
+              className="font-bold uppercase"
+              style={{
+                color: CERT_PALETTE.gold,
+                fontSize: lng === 'ar' ? cqw(36) : cqw(26),
+                lineHeight: 1.25,
+                letterSpacing: lng === 'ar' ? '0' : cqw(9),
+              }}
+            >
+              {copy.registrationTitle}
+            </p>
+
+            {client.logoUrl ? (
+              <div
+                className="flex items-center justify-center"
+                style={{ height: cqw(116), marginTop: cqw(4) }}
+              >
+                <img
+                  src={sameOriginUploadUrl(client.logoUrl)}
+                  alt=""
+                  style={{ maxHeight: cqw(112), maxWidth: cqw(410), objectFit: 'contain' }}
+                />
+              </div>
+            ) : data.isSample ? (
+              <div
+                className="flex flex-col items-center justify-center"
+                style={{
+                  width: cqw(418),
+                  height: cqw(114),
+                  marginTop: cqw(4),
+                  border: `${cqw(2)} dashed #b4bcc8`,
+                  color: '#7c8594',
+                }}
+              >
+                <span
+                  className="font-semibold uppercase"
+                  style={{
+                    fontSize: lng === 'ar' ? cqw(20) : cqw(18),
+                    letterSpacing: lng === 'ar' ? '0' : cqw(3.5),
+                  }}
+                >
+                  {copy.clientLogoTitle}
+                </span>
+                <span style={{ fontSize: cqw(16), marginTop: cqw(3) }}>
+                  {copy.clientLogoOptional}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Client identity, certificate number & attestation */}
+          <div className="flex flex-col items-center text-center" style={{ gap: cqw(14) }}>
+            <h2
+              className="line-clamp-2 font-extrabold"
+              style={{
+                color: CERT_PALETTE.navyDeep,
+                fontSize: cqw(46),
+                lineHeight: 1.2,
+                maxWidth: '94%',
+              }}
+            >
+              {client.name}
+            </h2>
+
+            {showSecondaryTradeName && (
+              <p
+                className="font-medium"
+                style={{ color: '#334155', fontSize: cqw(23), lineHeight: 1.3 }}
+              >
+                {client.tradeName}
+              </p>
+            )}
+
+            {client.address.trim() && (
+              <div
+                className="flex flex-col items-center"
+                style={{
+                  color: '#374151',
+                  fontSize: cqw(23),
+                  lineHeight: 1.42,
+                  maxWidth: '88%',
+                  gap: cqw(4),
+                }}
+              >
+                <p className="line-clamp-2">{client.address}</p>
+                {showSecondarySite && (
+                  <p style={{ fontSize: cqw(20), color: CERT_PALETTE.textMuted }}>
+                    {copy.siteOfficePrefix} {data.siteOfficeLine}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p
+              className="font-bold"
+              style={{
+                color: CERT_PALETTE.navyRoyal,
+                fontSize: cqw(28),
+                lineHeight: 1.35,
+                marginTop: cqw(8),
+              }}
+            >
+              {copy.certificateNoPrefix}{' '}
+              <bdi dir="ltr">{data.certificateNumber}</bdi>
+            </p>
+
+            <p
+              style={{
+                color: CERT_PALETTE.textBody,
+                fontSize: cqw(25),
+                lineHeight: 1.58,
+                maxWidth: '90%',
+                marginTop: cqw(4),
+              }}
+            >
+              {copy.attestation(data.systemName, issuerBrand)}
+            </p>
+          </div>
+
+          {/* Standard code, gold accent bar & certified scope */}
+          <div className="flex flex-col items-center text-center" style={{ gap: cqw(22) }}>
+            <p
+              className="font-extrabold tracking-tight"
+              style={{
+                color: CERT_PALETTE.blueStandard,
+                fontSize: standardFontSize,
+                lineHeight: 1.06,
+              }}
+            >
+              <span dir="ltr">{data.standardCode}</span>
+            </p>
+
+            <span
+              aria-hidden
+              style={{
+                width: cqw(132),
+                height: cqw(6.5),
+                backgroundColor: CERT_PALETTE.gold,
+                borderRadius: cqw(2),
+              }}
+            />
+
+            <p
+              className="line-clamp-3 font-bold"
+              style={{
+                color: CERT_PALETTE.navyDeep,
+                fontSize: cqw(30),
+                lineHeight: 1.42,
+                maxWidth: '90%',
+              }}
+            >
+              {data.scope}
+            </p>
+
+            {data.iafCodeLine?.trim() && (
+              <p
+                className="font-semibold"
+                style={{ color: CERT_PALETTE.navyRoyal, fontSize: cqw(22), lineHeight: 1.35 }}
+              >
+                {copy.iafCodePrefix} {data.iafCodeLine}
+              </p>
+            )}
+          </div>
+
+          {/* Validity condition, 2x2 dates grid & signatory */}
+          <div className="flex flex-col items-center" style={{ gap: cqw(22) }}>
+            <p
+              className="text-center"
+              style={{
+                color: CERT_PALETTE.textMuted,
+                fontSize: cqw(19.5),
+                lineHeight: 1.45,
+                maxWidth: '94%',
+              }}
+            >
+              {copy.validityCondition(data.standardCode, issuerBrand)}
+            </p>
+
+            <div
+              className="grid w-full"
+              style={{
+                maxWidth: isSideRibbon ? '98%' : '88%',
+                gridTemplateColumns: '1fr 1.15fr',
+                columnGap: cqw(44),
+                rowGap: cqw(14),
+                fontSize: cqw(23),
+                lineHeight: 1.3,
+              }}
+            >
+              <div className="flex items-baseline justify-between" style={{ gap: cqw(14) }}>
+                <span style={{ color: CERT_PALETTE.textBody }}>{copy.issueDateLabel}</span>
+                <strong dir="ltr" style={{ color: CERT_PALETTE.navyDeep }}>
+                  {formatDotDate(issueDate)}
+                </strong>
+              </div>
+
+              <div className="flex items-baseline justify-between" style={{ gap: cqw(14) }}>
+                <span style={{ color: CERT_PALETTE.textBody }}>{copy.validityDateLabel}</span>
+                <strong dir="ltr" style={{ color: CERT_PALETTE.navyDeep }}>
+                  {formatDotDate(annualValidityDate)}
+                </strong>
+              </div>
+
+              <div className="flex items-baseline justify-between" style={{ gap: cqw(14) }}>
+                <span style={{ color: CERT_PALETTE.textBody }}>{copy.initialIssueDateLabel}</span>
+                <strong dir="ltr" style={{ color: CERT_PALETTE.navyDeep }}>
+                  {formatDotDate(initialDate)}
+                </strong>
+              </div>
+
+              <div className="flex items-baseline justify-between" style={{ gap: cqw(14) }}>
+                <span style={{ color: CERT_PALETTE.textBody }}>{copy.cycleEndDateLabel}</span>
+                <strong style={{ color: CERT_PALETTE.navyDeep }}>
+                  {copy.cycleYearsUnit(cycleYears)} /{' '}
+                  <bdi dir="ltr">{formatDotDate(data.validUntil)}</bdi>
+                </strong>
+              </div>
+            </div>
+
+            <p className="text-center" style={{ fontSize: cqw(21), color: CERT_PALETTE.textMuted }}>
+              {copy.revisionAndDatePrefix}{' '}
+              <strong dir="ltr" style={{ color: CERT_PALETTE.navyDeep }}>
+                {revisionCode}/{formatDotDate(issueDate)}
+              </strong>
+            </p>
+
+            {/* Centered Signatory */}
+            <div className="flex flex-col items-center text-center" style={{ marginTop: cqw(4) }}>
+              <div
+                className="flex items-end justify-center"
+                style={{ height: cqw(78) }}
+              >
+                {data.signatory.signatureText ? (
+                  <span
+                    className="whitespace-nowrap"
+                    style={{
+                      fontFamily: '"Segoe Script", "Brush Script MT", "Snell Roundhand", cursive',
+                      fontSize: cqw(46),
+                      lineHeight: 1,
+                      color: '#2c3545',
+                    }}
+                  >
+                    {data.signatory.signatureText}
+                  </span>
+                ) : data.signatory.signatureUrl ? (
+                  <img
+                    src={sameOriginUploadUrl(data.signatory.signatureUrl)}
+                    alt=""
+                    style={{ maxHeight: cqw(76), width: 'auto', objectFit: 'contain' }}
+                  />
+                ) : null}
+              </div>
+
+              {data.signatory.name.trim() && (
+                <p
+                  className="font-bold"
+                  style={{
+                    color: CERT_PALETTE.navyDeep,
+                    fontSize: cqw(24),
+                    lineHeight: 1.28,
+                  }}
+                >
+                  {data.signatory.name}
+                </p>
+              )}
+
+              {data.signatory.title.trim() && (
+                <p
+                  style={{
+                    color: CERT_PALETTE.textMuted,
+                    fontSize: cqw(20),
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {data.signatory.title}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Gold divider + 3-column verification / seal / accreditation marks + metadata footer */}
+          <div className="flex flex-col" style={{ gap: cqw(18) }}>
+            <div
+              aria-hidden
+              style={{
+                width: '100%',
+                height: cqw(3.2),
+                backgroundColor: CERT_PALETTE.gold,
+              }}
+            />
+
+            <div
+              className="grid items-center"
+              style={{
+                gridTemplateColumns: '1fr auto 1fr',
+                minHeight: cqw(238),
+                paddingInline: cqw(18),
+              }}
+            >
+              {/* Start: QR Code (Left in EN, Right in AR) */}
+              <div className="flex flex-col items-center justify-self-start">
+                {data.includeQrCode && (
+                  <>
+                    <div
+                      className="bg-white"
+                      style={{
+                        width: cqw(150),
+                        height: cqw(150),
+                        padding: cqw(4),
+                      }}
+                    >
+                      <QrCode certificateNumber={data.certificateNumber} />
+                    </div>
+                    <span
+                      style={{
+                        fontSize: cqw(18),
+                        color: CERT_PALETTE.textMuted,
+                        marginTop: cqw(6),
+                      }}
+                    >
+                      {copy.scanToVerify}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* Center: Circular CASCO Certified Seal */}
+              <div className="flex items-center justify-center justify-self-center">
+                {showCabLogo && (
+                  <CascoCertifiedSeal
+                    standardCode={data.standardCode}
+                    issuerTitle={
+                      issuer.name.trim() && !/[\u0600-\u06FF]/.test(issuer.name)
+                        ? issuer.name
+                        : 'CASCO FOR ASSESSMENT SERVICES'
+                    }
+                    watermarkUrl={issuer.watermarkUrl}
+                    style={{ width: cqw(244), height: cqw(244) }}
+                  />
+                )}
+              </div>
+
+              {/* End: Accreditation & Scheme Marks (Right in EN, Left in AR) */}
+              <div className="flex items-center justify-self-end" dir="ltr" style={{ gap: cqw(18) }}>
+                {data.marks.map((mark) => (
+                  <img
+                    key={mark.id}
+                    src={sameOriginUploadUrl(mark.imageUrl)}
+                    alt={mark.name}
+                    style={{ maxHeight: cqw(112), maxWidth: cqw(165), objectFit: 'contain' }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Bottom 2-line issuer metadata footer */}
+            <div
+              className="flex flex-col items-center text-center"
+              style={{
+                fontSize: cqw(17.5),
+                lineHeight: 1.45,
+                color: CERT_PALETTE.textMuted,
+                gap: cqw(3),
+              }}
+            >
+              <p className="line-clamp-2">
+                <strong style={{ color: CERT_PALETTE.navyDeep }}>{issuerFullDisplay}</strong>
+                {footerMetaParts.map((part) => (
+                  <span key={part}>
+                    {' · '}
+                    <bdi>{part}</bdi>
+                  </span>
+                ))}
+              </p>
+              <p>
+                <bdi dir="ltr">{formCode}</bdi>
+                {' · '}
+                <bdi dir="ltr">{versionLabel}</bdi>
+                {' · '}
+                <span>{copy.pageOneOfOne}</span>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

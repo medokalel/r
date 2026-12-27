@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { WesternDigits } from '@/components/WesternDigits'
-import { Checkbox, FormLabel, MultiSelect, TextField, Textarea } from '@/components/ui'
+import { FormLabel, MultiSelect, SelectField, TextField, Textarea } from '@/components/ui'
 import type {
   ApplicationBranch,
   ApplicationCertificate,
@@ -9,14 +8,13 @@ import type {
 import {
   FSMS_CATEGORIES_LIST,
   type FsmsDurationPayload,
-  type FsmsSiteInput,
 } from '@/lib/api/fsmsDurationApi'
-import { cn } from '@/lib/utils'
 
 interface FsmsDurationFormProps {
   branches?: ApplicationBranch[]
   certificates?: ApplicationCertificate[]
   hasOtherStandards?: boolean
+  isFssc?: boolean
   onChange: (state: {
     payload: FsmsDurationPayload | null
     valid: boolean
@@ -27,6 +25,7 @@ export function FsmsDurationForm({
   branches = [],
   certificates = [],
   hasOtherStandards = false,
+  isFssc = false,
   onChange,
 }: FsmsDurationFormProps) {
   const { t, i18n } = useTranslation()
@@ -47,30 +46,46 @@ export function FsmsDurationForm({
     return '1'
   }, [certificates])
 
+  const defaultCategories = useMemo(() => {
+    const validCodes = new Set(FSMS_CATEGORIES_LIST.map((c) => c.code))
+    for (const cert of certificates) {
+      const match = (cert.answers ?? []).find(
+        (ans) => ans.questionKey === 'iso22000.foodCategoriesScope',
+      )
+      if (match?.answer) {
+        const codes = String(match.answer)
+          .split(/[,\s;/]+/)
+          .map((s) => s.trim().toUpperCase())
+          .filter((code) => validCodes.has(code))
+        if (codes.length > 0) return codes
+      }
+    }
+    return []
+  }, [certificates])
+
   const defaultMainShift = useMemo(() => {
+    for (const cert of certificates) {
+      const match = (cert.answers ?? []).find(
+        (ans) => ans.questionKey === 'iso22000.fteEmployees',
+      )
+      const parsed = Number(match?.answer)
+      if (Number.isFinite(parsed) && parsed >= 1) return String(Math.round(parsed))
+    }
     const sum = branches.reduce(
       (acc, b) => acc + (Number(b.employeesInScope ?? b.employees ?? 0) || 0),
       0,
     )
     return sum > 0 ? String(sum) : ''
-  }, [branches])
+  }, [branches, certificates])
 
-  const [foodCategories, setFoodCategories] = useState<string[]>([])
+  const [foodCategories, setFoodCategories] = useState<string[]>(defaultCategories)
+  const [fsscVersion, setFsscVersion] = useState<'' | 'V6' | 'V7'>('')
   const [studies, setStudies] = useState(defaultStudies)
   const [mainShift, setMainShift] = useState(defaultMainShift)
   const [seasonal, setSeasonal] = useState('0')
   const [nonProduction, setNonProduction] = useState('0')
   const [reductionPct, setReductionPct] = useState('0')
   const [reductionJustification, setReductionJustification] = useState('')
-  const [useMultiSite, setUseMultiSite] = useState(branches.length > 1)
-  const [sites, setSites] = useState<FsmsSiteInput[]>(() =>
-    branches.map((b, idx) => ({
-      branchId: b.sourceBranchId ?? String(idx),
-      name: b.branchName || `Site ${idx + 1}`,
-      isCentral: idx === 0 || Boolean(b.centralManagement),
-      fte: Math.max(1, Number(b.employeesInScope ?? b.employees ?? 1) || 1),
-    })),
-  )
 
   const categoryOptions = useMemo(
     () =>
@@ -89,8 +104,6 @@ export function FsmsDurationForm({
     nonProd: string
     redPct: string
     redReason: string
-    multi: boolean
-    siteRows: FsmsSiteInput[]
   }) => {
     const mainNum = Number(next.main || 0)
     const seasonalNum = Number(next.seas || 0)
@@ -100,6 +113,7 @@ export function FsmsDurationForm({
     const rNum = Number(next.redPct || 0)
 
     const valid =
+      (!isFssc || Boolean(fsscVersion)) &&
       next.cats.length >= 1 &&
       Number.isInteger(studiesNum) &&
       studiesNum >= 1 &&
@@ -108,8 +122,7 @@ export function FsmsDurationForm({
       Number.isFinite(rNum) &&
       rNum >= 0 &&
       rNum <= 20 &&
-      (rNum === 0 || next.redReason.trim().length >= 3) &&
-      (!next.multi || next.siteRows.length <= 1 || next.siteRows.every((s) => Number.isInteger(s.fte) && s.fte >= 1))
+      (rNum === 0 || next.redReason.trim().length >= 3)
 
     if (!valid) {
       onChange({ payload: null, valid: false })
@@ -121,6 +134,7 @@ export function FsmsDurationForm({
       payload: {
         foodCategories: next.cats,
         studies: studiesNum,
+        ...(isFssc && fsscVersion ? { fsscVersion } : {}),
         fte: {
           mainShift: Math.round(mainNum),
           seasonal: Math.round(seasonalNum),
@@ -129,7 +143,6 @@ export function FsmsDurationForm({
         fteEmployees: totalFte,
         integrationReductionPct: rNum,
         integrationReductionJustification: rNum > 0 ? next.redReason.trim() : null,
-        ...(next.multi && next.siteRows.length > 1 ? { sites: next.siteRows } : {}),
       },
     })
   }
@@ -138,9 +151,40 @@ export function FsmsDurationForm({
     Number(mainShift || 0) + Number(seasonal || 0) + Number(nonProduction || 0),
   )
   const rNum = Number(reductionPct || 0)
+  const lastFsscVersionRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (foodCategories.length > 0 && lastFsscVersionRef.current !== fsscVersion) {
+      lastFsscVersionRef.current = fsscVersion
+      emit({
+        cats: foodCategories,
+        st: studies,
+        main: mainShift,
+        seas: seasonal,
+        nonProd: nonProduction,
+        redPct: reductionPct,
+        redReason: reductionJustification,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fsscVersion])
 
   return (
     <div className="space-y-5">
+      {isFssc && (
+        <SelectField
+          id="fssc-scheme-version"
+          label={t('cab.quotationFlow.workbook.fsscVersion')}
+          required
+          value={fsscVersion}
+          placeholder={t('cab.quotationFlow.workbook.fsscVersionPlaceholder')}
+          options={[
+            { value: 'V6', label: 'FSSC 22000 Version 6 (allowed until 30 Apr 2027)' },
+            { value: 'V7', label: 'FSSC 22000 Version 7' },
+          ]}
+          onChange={(v) => setFsscVersion(v as 'V6' | 'V7')}
+        />
+      )}
       {/* Scope Categories + HACCP Studies */}
       <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-2">
@@ -160,8 +204,6 @@ export function FsmsDurationForm({
                 nonProd: nonProduction,
                 redPct: reductionPct,
                 redReason: reductionJustification,
-                multi: useMultiSite,
-                siteRows: sites,
               })
             }}
             searchable
@@ -188,8 +230,6 @@ export function FsmsDurationForm({
               nonProd: nonProduction,
               redPct: reductionPct,
               redReason: reductionJustification,
-              multi: useMultiSite,
-              siteRows: sites,
             })
           }}
         />
@@ -221,8 +261,6 @@ export function FsmsDurationForm({
               nonProd: nonProduction,
               redPct: reductionPct,
               redReason: reductionJustification,
-              multi: useMultiSite,
-              siteRows: sites,
             })
           }}
         />
@@ -244,8 +282,6 @@ export function FsmsDurationForm({
               nonProd: nonProduction,
               redPct: reductionPct,
               redReason: reductionJustification,
-              multi: useMultiSite,
-              siteRows: sites,
             })
           }}
         />
@@ -267,8 +303,6 @@ export function FsmsDurationForm({
               nonProd,
               redPct: reductionPct,
               redReason: reductionJustification,
-              multi: useMultiSite,
-              siteRows: sites,
             })
           }}
         />
@@ -296,8 +330,6 @@ export function FsmsDurationForm({
                 nonProd: nonProduction,
                 redPct,
                 redReason: reductionJustification,
-                multi: useMultiSite,
-                siteRows: sites,
               })
             }}
           />
@@ -333,8 +365,6 @@ export function FsmsDurationForm({
                   nonProd: nonProduction,
                   redPct: reductionPct,
                   redReason,
-                  multi: useMultiSite,
-                  siteRows: sites,
                 })
               }}
             />
@@ -342,118 +372,6 @@ export function FsmsDurationForm({
         )}
       </div>
 
-      {/* Multi-Site Table when application has > 1 branch */}
-      {branches.length > 1 && (
-        <div className="space-y-4 rounded-[12px] border border-[#dbe6ff] bg-[#f8faff] p-4">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-[14px] font-semibold text-neutral-900">
-            <Checkbox
-              checked={useMultiSite}
-              onChange={() => {
-                const multi = !useMultiSite
-                setUseMultiSite(multi)
-                emit({
-                  cats: foodCategories,
-                  st: studies,
-                  main: mainShift,
-                  seas: seasonal,
-                  nonProd: nonProduction,
-                  redPct: reductionPct,
-                  redReason: reductionJustification,
-                  multi,
-                  siteRows: sites,
-                })
-              }}
-            />
-            <span>
-              {t('cab.quotationFlow.fsms.enableMultiSite', 'Apply ISO 22003-1 multi-site sampling & per-site duration')}{' '}
-              (<WesternDigits>{String(branches.length)}</WesternDigits>)
-            </span>
-          </label>
-
-          {useMultiSite && (
-            <div className="overflow-x-auto rounded-[10px] border border-[#ececec] bg-white">
-              <table className="w-full min-w-[480px] border-collapse text-[13px]">
-                <thead>
-                  <tr className="bg-[#1236a3] text-white">
-                    <th className="px-3.5 py-2.5 text-start font-medium">#</th>
-                    <th className="px-3.5 py-2.5 text-start font-medium">{t('common.name', 'Site')}</th>
-                    <th className="px-3.5 py-2.5 text-center font-medium">
-                      {t('cab.quotationFlow.fsms.centralFunction', 'Central function')}
-                    </th>
-                    <th className="px-3.5 py-2.5 text-end font-medium">FTE</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#ececec]">
-                  {sites.map((site, index) => (
-                    <tr key={site.branchId ?? index} className={cn(site.isCentral && 'bg-[#f4f7ff]')}>
-                      <td className="px-3.5 py-2.5 text-neutral-500">
-                        <WesternDigits>{String(index + 1)}</WesternDigits>
-                      </td>
-                      <td className="px-3.5 py-2.5 font-medium text-neutral-900">{site.name}</td>
-                      <td className="px-3.5 py-2.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextSites = sites.map((s, i) => ({ ...s, isCentral: i === index }))
-                            setSites(nextSites)
-                            emit({
-                              cats: foodCategories,
-                              st: studies,
-                              main: mainShift,
-                              seas: seasonal,
-                              nonProd: nonProduction,
-                              redPct: reductionPct,
-                              redReason: reductionJustification,
-                              multi: useMultiSite,
-                              siteRows: nextSites,
-                            })
-                          }}
-                          className={cn(
-                            'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors',
-                            site.isCentral
-                              ? 'bg-[#e8edfc] text-primary'
-                              : 'bg-[#f3f4f6] text-neutral-600 hover:bg-[#e8edfc] hover:text-primary',
-                          )}
-                        >
-                          {t('cab.quotationFlow.fsms.centralFunction', 'Central function')}
-                        </button>
-                      </td>
-                      <td className="px-3.5 py-2 text-end">
-                        <div className="ms-auto w-24">
-                          <TextField
-                            id={`fsms-site-fte-${index}`}
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={String(site.fte)}
-                            onChange={(e) => {
-                              const val = Math.max(1, Number(e.target.value) || 1)
-                              const nextSites = sites.map((s, i) => (i === index ? { ...s, fte: val } : s))
-                              setSites(nextSites)
-                              emit({
-                                cats: foodCategories,
-                                st: studies,
-                                main: mainShift,
-                                seas: seasonal,
-                                nonProd: nonProduction,
-                                redPct: reductionPct,
-                                redReason: reductionJustification,
-                                multi: useMultiSite,
-                                siteRows: nextSites,
-                              })
-                            }}
-                            className="h-9 text-end"
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   )
 }

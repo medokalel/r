@@ -40,16 +40,25 @@ export function QuotationProgrammeCards({
         { title: t('cab.quotationFlow.event.SURVEILLANCE_2'), hint: t('cab.quotationFlow.surveillance2Hint'), events: events.filter((event) => event.auditEventType === 'SURVEILLANCE_2') },
         { title: t('cab.quotationFlow.event.RECERTIFICATION'), hint: t('cab.quotationFlow.recertificationHint'), events: events.filter((event) => event.auditEventType === 'RECERTIFICATION') },
       ]
+      const visiblePhases = phases.filter((phase) => phase.events.length > 0)
+      const gridCols =
+        visiblePhases.length <= 1
+          ? 'xl:grid-cols-1'
+          : visiblePhases.length === 2
+            ? 'md:grid-cols-2 xl:grid-cols-2'
+            : visiblePhases.length === 3
+              ? 'md:grid-cols-3 xl:grid-cols-3'
+              : 'md:grid-cols-2 xl:grid-cols-4'
       return (
         <div key={code} className="overflow-hidden rounded-[16px] border border-[#cbd5ff]">
           <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-3 bg-[#1636aa] px-4 py-2 text-[14px] leading-5 text-white">
             <h3 className="rounded-[8px] border border-[#cbd5ff] bg-[#f5f7ff] px-2.5 py-1 text-[12px] font-medium leading-4 text-black">{code.replaceAll('_', ' ')}</h3>
             {breakdown && <span>{Number(breakdown.totalAuditDays)} {t('cab.quotationFlow.dayUnit', { count: Number(breakdown.totalAuditDays) })} · <strong>{money(breakdown.totalAuditFee)}</strong></span>}
           </div>
-          <div className="grid grid-cols-1 divide-y divide-[#ececec] md:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
-            {phases.map((phase, index) => (
+          <div className={`grid grid-cols-1 divide-y divide-[#ececec] ${gridCols} xl:divide-x xl:divide-y-0`}>
+            {visiblePhases.map((phase, index) => (
               <div key={phase.title} className="flex min-w-0 flex-col px-4 py-4 text-[14px] leading-5">
-                {phase.events.length > 0 && <>
+                <>
                 <div className="mb-3 flex items-start gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e8edfc] font-bold text-primary">{index + 1}</span>
                   <div><h4 className="text-[14px] font-semibold leading-5">{phase.title}</h4><p className="text-[12px] font-normal leading-4 text-neutral-600">{phase.hint}</p></div>
@@ -80,7 +89,7 @@ export function QuotationProgrammeCards({
                   <p className="text-[16px] font-bold leading-6">{phase.events.length ? money(index === 0 && initialFee != null ? initialFee : phase.events.reduce((sum, event) => sum + Number(event.auditFee), 0)) : '—'}</p>
                   {phase.events.length > 0 && <p className="text-[12px] font-normal leading-4 text-neutral-600">{money(phase.events[0].dailyRate)} / {t('cab.quotationFlow.singleDay')}</p>}
                 </div>
-                </>}
+                </>
               </div>
             ))}
           </div>

@@ -216,7 +216,7 @@ export function CabAuditExecutionPage() {
   const completeStep = (step: ExecutionStep, nextStep?: ExecutionStep) => {
     const current = executionRef.current || execution
     if (!current) return
-    const result = applyStepCompletion(current, step, nextStep)
+    const result = applyStepCompletion(current, step, nextStep, plan?.reviewedDurationDays)
     if (!result.ok || !result.next) {
       showToast(blockerMessage(result.blockers[0]), 'warning')
       return
@@ -604,6 +604,7 @@ export function CabAuditExecutionPage() {
                   })
                   showToast(t('execution.time.added'))
                 }}
+                onDifferenceReason={(timeDifferenceReason) => void persistExecution({ ...execution, timeDifferenceReason })}
                 onComplete={() => completeStep(4, 5)}
               />
             )}

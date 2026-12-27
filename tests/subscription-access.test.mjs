@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const load = async (path) =>
   import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read(path).replace(/^import .*'react-i18next'\r?$/m, ''), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText)}`)
 const { cabRedirect, moduleOfPage, toggleModule, PLAN_PAGE, TEAM_PAGE } = await load('../src/lib/subscription/access.ts')
-const { yearlyFor } = await load('../src/lib/subscription/format.ts')
+const { yearlyFor, yearlySaving } = await load('../src/lib/subscription/format.ts')
 const { ROUTES } = await load('../src/lib/routes.ts')
 const words = JSON.parse(read('../src/i18n/locales/en.json')).subscription
 
@@ -47,7 +47,8 @@ test('an active CAB sees exactly the pages of its modules', () => {
     for (const page of pages) {
       const need = moduleOfPage(page)
       const move = cabRedirect(access({ modules: module ? [module] : [] }), page)
-      assert.deepEqual(move, !need || need === module ? null : { to: '/workspace', notInPlan: true }, `${module} ${page}`)
+      const skipped = module === 'QUOTATIONS' && page.endsWith('/technical-feasibility') && { to: page.replace('technical-feasibility', 'quotation'), sameApplication: true }
+      assert.deepEqual(move, !need || need === module ? null : skipped || { to: '/workspace', notInPlan: true }, `${module} ${page}`)
     }
   }
   assert.equal(cabRedirect(access(), '/workspace'), null)
@@ -82,4 +83,10 @@ test('the yearly price is 12 months until someone writes another amount', () => 
   assert.equal(yearlyFor('10', '20', '100'), '100', 'an amount written by hand stays')
   assert.equal(yearlyFor('10', '20', ''), '240.00', 'an empty one is filled in again')
   assert.equal(yearlyFor('10', '10x', '120.00'), '')
+})
+
+test('the yearly saving is what 12 months would cost more, and never negative', () => {
+  assert.equal(yearlySaving('100.00', '1000.00'), 200)
+  assert.equal(yearlySaving('0.10', '1.00'), 0.2)
+  for (const [monthly, yearly] of [['100.00', '1200.00'], ['100.00', '1500.00'], [null, '1000.00'], ['100.00', null]]) assert.equal(yearlySaving(monthly, yearly), 0)
 })

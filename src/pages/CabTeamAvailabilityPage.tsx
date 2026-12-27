@@ -18,6 +18,7 @@ import {
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { InPlan } from '@/components/auth/InPlan'
+import { isoToday } from '@/lib/timeZone'
 
 function Chevron() {
   return (
@@ -40,12 +41,6 @@ function MonthArrow({ direction }: { direction: 'left' | 'right' }) {
       />
     </svg>
   )
-}
-
-function todayString(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
 const CELL_STYLES: Record<AvailabilityCellState, string> = {
@@ -76,7 +71,7 @@ const ROLE_LABEL_KEYS: Record<string, string> = {
 export function CabTeamAvailabilityPage() {
   const { t, i18n } = useTranslation()
   const [params] = useSearchParams()
-  const today = useMemo(() => todayString(), [])
+  const today = useMemo(() => isoToday(), [])
 
   const [data, setData] = useState<TeamAvailabilityData | null>(null)
   const [loading, setLoading] = useState(true)

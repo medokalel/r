@@ -37,6 +37,8 @@ interface WorkspaceApp {
   route?: string
   icon: AppIconComponent
   comingSoon?: boolean
+  /** The plan module of an app that has no page yet. */
+  module?: string
 }
 
 function AppTile({ app, number }: { app: WorkspaceApp; number: number }) {
@@ -122,6 +124,7 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.contacts'),
         icon: MailIcon,
         comingSoon: true,
+        module: 'CONTACTS',
       },
       {
         key: 'offers',
@@ -129,6 +132,7 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.offers'),
         icon: ExportIcon,
         comingSoon: true,
+        module: 'OFFERS',
       },
       {
         key: 'invoices',
@@ -136,6 +140,7 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.invoices'),
         icon: ReceiptIcon,
         comingSoon: true,
+        module: 'INVOICES',
       },
       {
         key: 'auditPlanning',
@@ -201,6 +206,7 @@ export function WorkspacePage() {
         title: t('cab.workspace.apps.clientPortal'),
         description: t('cab.workspace.appDesc.clientPortal'),
         comingSoon: true,
+        module: 'CLIENT_PORTAL',
         icon: UserIcon,
       },
       {
@@ -261,6 +267,7 @@ export function WorkspacePage() {
         ),
         icon: ShieldIcon,
         comingSoon: true,
+        module: 'SSO',
       },
       {
         key: 'travelPolicy',
@@ -339,12 +346,12 @@ export function WorkspacePage() {
     { key: 'finance', title: 'Finance & insight', description: 'Invoice the work and follow performance.', apps: ['invoices', 'reportsAnalytics'] },
   ]
   const upcomingApps: WorkspaceApp[] = [
-    { key: 'dataMigration', title: 'Data migration', description: 'Import your existing clients, people, certificates, audits and more.', icon: ExportIcon },
+    { key: 'dataMigration', title: 'Data migration', description: 'Import your existing clients, people, certificates, audits and more.', icon: ExportIcon, module: 'DATA_MIGRATION' },
   ].map((app) => ({ ...app, comingSoon: true, title: t(`cab.workspace.apps.${app.key}`, app.title), description: t(`cab.workspace.appDesc.${app.key}`, app.description) }))
   const appsByKey = new Map([...cabApps, ...upcomingApps].map((app) => [app.key, app]))
   const allApps = groups.flatMap((group) => group.apps.flatMap((key) => {
     const app = appsByKey.get(key)
-    return app && (!app.route || !access || canOpenPage(access, app.route)) ? [app] : []
+    return app && (!access || (app.route ? canOpenPage(access, app.route) : access.modules.includes(app.module ?? ''))) ? [app] : []
   }))
   const normalizedQuery = query.trim().toLowerCase()
   const visibleApps = normalizedQuery

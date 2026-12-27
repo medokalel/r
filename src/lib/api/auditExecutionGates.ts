@@ -29,6 +29,7 @@ export type ExecutionBlockerCode =
   | 'noClientPosition'
   | 'noClosingSignature'
   | 'noTimeRecorded'
+  | 'timeDifferenceReason'
   | 'reportNotOpen'
   | 'previousStepsIncomplete'
 
@@ -121,8 +122,18 @@ export function getStartBlockers(execution: AuditExecutionData): ExecutionBlocke
   return blockers
 }
 
+/** Days recorded so far (8 h = 1 day) minus the planned days: 0 when they match or nothing is recorded yet. */
+export function timeDifference(execution: AuditExecutionData, plannedDays = 0): number {
+  const recorded = Number((execution.timeSpent.reduce((sum, entry) => sum + entry.hours, 0) / 8).toFixed(2))
+  return recorded && plannedDays ? Number((recorded - plannedDays).toFixed(2)) : 0
+}
+
+/** The service applies the same rule when the step is saved as complete. */
+export const hasDifferenceReason = (execution: AuditExecutionData): boolean =>
+  (execution.timeDifferenceReason ?? '').trim().length >= 3
+
 /** Blockers shown in the "To complete this step" footer of each of the seven steps. */
-export function getStepBlockers(execution: AuditExecutionData, step: number): ExecutionBlocker[] {
+export function getStepBlockers(execution: AuditExecutionData, step: number, plannedDays?: number): ExecutionBlocker[] {
   const blockers: ExecutionBlocker[] = []
 
   if (step > 1) {
@@ -166,6 +177,10 @@ export function getStepBlockers(execution: AuditExecutionData, step: number): Ex
   if (step === 4) {
     // Time spent is its own step now: it is recorded here, so it is required here.
     if (execution.timeSpent.length === 0) blockers.push({ code: 'noTimeRecorded' })
+    // Any difference from the planned days, over or under, needs a reason.
+    if (timeDifference(execution, plannedDays) !== 0 && !hasDifferenceReason(execution)) {
+      blockers.push({ code: 'timeDifferenceReason' })
+    }
   }
 
   if (step === 5) {
@@ -219,8 +234,9 @@ export function applyStepCompletion(
   execution: AuditExecutionData,
   step: number,
   nextStep?: number,
+  plannedDays?: number,
 ): StepCompletionResult {
-  const blockers = getStepBlockers(execution, step)
+  const blockers = getStepBlockers(execution, step, plannedDays)
   if (blockers.length > 0) return { ok: false, blockers }
   const completedSteps = execution.completedSteps.includes(step)
     ? execution.completedSteps

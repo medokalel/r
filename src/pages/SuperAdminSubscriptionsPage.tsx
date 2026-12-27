@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import { TablePagination } from '@/components/dashboard/TablePagination'
-import { LimitSelect, ModulePicker } from '@/components/subscription/PlanFields'
+import { LimitFields, ModulePicker } from '@/components/subscription/PlanFields'
 import { Card, Facts, SelectionSummary, StatusPill } from '@/components/subscription/SubscriptionParts'
 import { SuperAdminShell } from '@/components/subscription/SuperAdminShell'
 import { Alert } from '@/components/ui/Alert'
@@ -185,6 +185,7 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
   const shown = current ?? ended
   const waiting = request?.state === 'PENDING' ? cab.payments.find((p) => p.id === request.paymentId) : undefined
   const fail = (error: unknown) => toast.error(getUserErrorMessage(error, t))
+  const loadCatalogue = () => getPricing().then((pricing) => setCatalogue(pricing.catalogue))
 
   const decide = async () => {
     if (!waiting) return
@@ -219,6 +220,7 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
               [t('superAdmin.contact'), [cab.contactName, cab.email].filter(Boolean).join(' · ') || '—'],
               [t('superAdmin.columns.registered'), format.date(cab.registeredAt)],
               [t('subscription.teamMembers'), current ? `${cab.usage.teamMembers} / ${format.limit(cab.limits.teamMembers)}` : cab.usage.teamMembers],
+              ...(current ? format.limits(current).slice(1).map(({ label, value }) => [label, value] as [string, string]) : []),
               [t('superAdmin.columns.currentPlan'), shown ? format.planName(shown) : '—'],
               [t('superAdmin.columns.start'), format.date(shown?.startDate)],
               [t('superAdmin.columns.end'), current && !current.endDate ? t('subscription.noEnd') : format.date(shown?.endDate)],
@@ -232,9 +234,9 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
             ]}
           />
           {current && !current.planId && !catalogue && (
-            <Button className="self-start" size="sm" variant="secondary" onClick={() => void getPricing().then((pricing) => setCatalogue(pricing.catalogue), fail)}>{t('superAdmin.editCustom')}</Button>
+            <Button className="self-start" size="sm" variant="secondary" onClick={() => void loadCatalogue().catch(fail)}>{t('superAdmin.editCustom')}</Button>
           )}
-          {current && !current.planId && catalogue && <CustomPlanForm cab={cab} catalogue={catalogue} onSaved={onChange} onClose={() => setCatalogue(null)} />}
+          {current && !current.planId && catalogue && <CustomPlanForm cab={cab} catalogue={catalogue} onAdded={loadCatalogue} onSaved={onChange} onClose={() => setCatalogue(null)} />}
           {waiting && (
             <div className="flex flex-col gap-5 rounded-[var(--radius-sm)] border border-warning-200 p-4">
               {waiting.selection && (
@@ -308,9 +310,10 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
 }
 
 /** Changes the modules and limits of one CAB's custom plan, at once and for that CAB only. */
-function CustomPlanForm({ cab, catalogue, onSaved, onClose }: { cab: CabDetails; catalogue: CatalogueModule[]; onSaved: (cab: CabDetails) => void; onClose: () => void }) {
+function CustomPlanForm({ cab, catalogue, onAdded, onSaved, onClose }: { cab: CabDetails; catalogue: CatalogueModule[]; onAdded: () => Promise<void>; onSaved: (cab: CabDetails) => void; onClose: () => void }) {
   const { t } = useTranslation()
-  const [form, setForm] = useState({ modules: cab.modules, teamLimit: cab.limits.teamMembers, certificateLimit: cab.limits.certificates })
+  const { teamMembers: teamLimit, certificates: certificateLimit, iafApiCalls, supportHours } = cab.limits
+  const [form, setForm] = useState({ modules: cab.modules, teamLimit, certificateLimit, iafApiCalls, supportHours })
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
@@ -327,10 +330,17 @@ function CustomPlanForm({ cab, catalogue, onSaved, onClose }: { cab: CabDetails;
     <section aria-label={t('superAdmin.editCustom')} className="flex flex-col gap-4 rounded-[var(--radius-sm)] border border-neutral-100 p-4">
       <p className="text-body-3 text-neutral-600">{t('superAdmin.editCustomHint')}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <LimitSelect id="custom-team" label={t('superAdmin.teamLimit')} value={form.teamLimit} onChange={(teamLimit) => setForm({ ...form, teamLimit })} />
-        <LimitSelect id="custom-certificates" label={t('superAdmin.certificateLimit')} value={form.certificateLimit} onChange={(certificateLimit) => setForm({ ...form, certificateLimit })} />
+        <LimitFields id="custom" value={form} onChange={(change) => setForm({ ...form, ...change })} />
       </div>
-      <ModulePicker catalogue={catalogue} value={form.modules} onChange={(modules) => setForm({ ...form, modules })} />
+      <ModulePicker
+        catalogue={catalogue}
+        value={form.modules}
+        onChange={(modules) => setForm({ ...form, modules })}
+        onAdded={async (code) => {
+          await onAdded()
+          setForm((prev) => ({ ...prev, modules: [...prev.modules, code] }))
+        }}
+      />
       <div className="flex gap-3">
         <Button size="sm" disabled={busy || !form.modules.length} onClick={() => void save()}>{busy ? t('common.saving') : t('common.save')}</Button>
         <Button size="sm" variant="secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>

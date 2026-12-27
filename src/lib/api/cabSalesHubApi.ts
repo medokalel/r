@@ -1,3 +1,5 @@
+import { isoNow, isoToday } from '@/lib/timeZone'
+
 export type LeadStageId =
   | 'new_lead'
   | 'qualified'
@@ -222,7 +224,7 @@ export function createSalesLead(input: CreateSalesLeadInput): SalesLead[] {
     .filter(Boolean)
 
   const nextNum = 200 + current.length + 1
-  const nowStamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const nowStamp = isoNow()
   const newLead: SalesLead = {
     id: `lead-${Date.now()}`,
     leadCode: `LD-0${nextNum}`,
@@ -253,7 +255,7 @@ export function createSalesLead(input: CreateSalesLeadInput): SalesLead[] {
       },
     ],
     overdue: false,
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: isoToday(),
   }
 
   const next = [newLead, ...current]

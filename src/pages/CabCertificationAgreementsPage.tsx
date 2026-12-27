@@ -35,7 +35,7 @@ import {
   getAgreementNextStepLabel,
   getAgreementStatusLabel,
 } from '@/lib/agreementStatus'
-import { listAllCabAuditClients, type CabAuditClientListItem } from '@/lib/api/clientRegistrationApi'
+import { listApplicationOptions } from '@/lib/api/cabApplicationRegisterApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
@@ -59,8 +59,8 @@ export function CabCertificationAgreementsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
-  const [clients, setClients] = useState<CabAuditClientListItem[]>([])
-  const [selectedClientId, setSelectedClientId] = useState('')
+  const [applications, setApplications] = useState<{ value: string; label: string }[]>([])
+  const [selectedId, setSelectedId] = useState('')
 
   useEffect(() => {
     let active = true
@@ -68,9 +68,9 @@ export function CabCertificationAgreementsPage() {
       .then((items) => active && setAgreements(items))
       .catch((error) => active && toast.error(getUserErrorMessage(error, t)))
       .finally(() => active && setLoading(false))
-    listAllCabAuditClients()
-      .then((items) => active && setClients(items))
-      .catch(() => undefined) // the generator then has no clients to choose from
+    listApplicationOptions()
+      .then((items) => active && setApplications(items))
+      .catch(() => undefined) // the generator then has nothing to choose from
     return () => {
       active = false
     }
@@ -113,10 +113,10 @@ export function CabCertificationAgreementsPage() {
   const getNextStepLabel = (status: CertificationAgreementStatus) => getAgreementNextStepLabel(status, isAr)
 
   const handleGenerate = async () => {
-    if (!selectedClientId) return
+    if (!selectedId) return
     setGenerating(true)
     try {
-      const created = await generateCertificationAgreement(selectedClientId)
+      const created = await generateCertificationAgreement(selectedId)
       setShowGenerator(false)
       navigate(cabCertificationAgreementDetailsPath(created.id))
     } catch (error) {
@@ -132,9 +132,10 @@ export function CabCertificationAgreementsPage() {
     setStatusFilter('all')
   }
 
-  const clientOptions = useMemo(
-    () => clients.map((c) => ({ value: c.id, label: `${c.name || c.tradeName || c.id}${c.city ? ` · ${c.city}` : ''}` })),
-    [clients],
+  // An application has one agreement.
+  const applicationOptions = useMemo(
+    () => applications.filter(({ value }) => !agreements.some((agreement) => agreement.applicationId === value)),
+    [applications, agreements],
   )
 
   const kpiCards = [
@@ -178,22 +179,22 @@ export function CabCertificationAgreementsPage() {
           <section className="rounded-[16px] border-2 border-primary bg-[#f8faff] p-5 shadow-sm">
             <div className="border-b border-[#dbe6ff] pb-3.5">
               <h2 className="text-[16px] font-bold text-neutral-900">{isAr ? 'إنشاء مسودة اتفاقية منح شهادة' : 'Generate certification agreement'}</h2>
-              <p className="mt-1 text-[13px] text-neutral-500">{isAr ? 'تُبنى المسودة من قالب شروط الاتفاقية وبيانات العميل المسجل (ملفه وآخر طلب وعرض سعر)، ويمكنك تعديلها قبل الإرسال.' : "The draft uses your agreement terms and the registered client's own records (profile, latest application and quotation). You can edit it before sending."}</p>
+              <p className="mt-1 text-[13px] text-neutral-500">{isAr ? 'تُبنى المسودة من قالب شروط الاتفاقية وملف العميل وطلبه وعرض السعر الخاص به، ويمكنك تعديلها قبل الإرسال.' : "The draft uses your agreement terms, the client's profile, and this application with its quotation. You can edit it before sending."}</p>
             </div>
             <div className="mt-4 grid grid-cols-1 items-end gap-4 lg:grid-cols-12">
               <div className="space-y-1.5 lg:col-span-10">
-                <label className="block text-[13px] font-semibold text-neutral-800">{isAr ? 'العميل' : 'Client'}</label>
+                <label className="block text-[13px] font-semibold text-neutral-800">{isAr ? 'الطلب' : 'Application'}</label>
                 <SearchableSelect
-                  value={selectedClientId}
-                  onChange={setSelectedClientId}
-                  options={clientOptions}
-                  placeholder={clientOptions.length ? (isAr ? 'اختر عميلاً مسجلاً' : 'Select a registered client') : isAr ? 'لا يوجد عملاء مسجلون بعد' : 'No registered clients yet'}
+                  value={selectedId}
+                  onChange={setSelectedId}
+                  options={applicationOptions}
+                  placeholder={applicationOptions.length ? (isAr ? 'اختر طلبًا' : 'Select an application') : isAr ? 'لا توجد طلبات بدون اتفاقية' : 'No applications without an agreement'}
                   searchPlaceholder={t('common.search')}
                 />
               </div>
               <div className="flex items-center justify-end gap-2.5 lg:col-span-2">
                 <Button type="button" variant="outline" onClick={() => setShowGenerator(false)} className="h-11 rounded-[10px] px-4 text-[13px]">{isAr ? 'إلغاء' : 'Cancel'}</Button>
-                <Button type="button" variant="primary" onClick={() => void handleGenerate()} disabled={generating || !selectedClientId} icon={<AppIcon icon={CheckIcon} size={17} />} className="h-11 rounded-[10px] px-5 text-[13px]">{isAr ? 'إنشاء' : 'Generate'}</Button>
+                <Button type="button" variant="primary" onClick={() => void handleGenerate()} disabled={generating || !selectedId} icon={<AppIcon icon={CheckIcon} size={17} />} className="h-11 rounded-[10px] px-5 text-[13px]">{isAr ? 'إنشاء' : 'Generate'}</Button>
               </div>
             </div>
           </section>

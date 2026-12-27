@@ -8,7 +8,7 @@
 
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { ApiError } from '@/lib/api/client'
-import type { Quotation } from '@/lib/api/cabQuotationApi'
+import type { BankTransferDetails, Quotation } from '@/lib/api/cabQuotationApi'
 
 export type ClientQuotationDecision = 'accepted' | 'rejected'
 export type ClientQuotationState = 'pending' | 'accepted' | 'rejected' | 'expired'
@@ -40,9 +40,7 @@ export const QUOTATION_REJECTION_REASON_MIN_LENGTH = 10
 
 /** True once the offer's last valid day has passed. */
 export function isQuotationExpired(quotation: Quotation, now: Date = new Date()): boolean {
-  if (!quotation.offerEndDate) return false
-  const end = new Date(`${quotation.offerEndDate.slice(0, 10)}T23:59:59`)
-  return !Number.isNaN(end.getTime()) && end < now
+  return Boolean(quotation.offerEndDate) && quotation.offerEndDate!.slice(0, 10) < now.toLocaleDateString('sv-SE')
 }
 
 /** The client's current state on an issued quotation. A recorded decision wins. */
@@ -81,9 +79,10 @@ export const acceptClientQuotation = (id: string) =>
 export const rejectClientQuotation = (id: string, reason: string) =>
   authorizedRequest<ClientQuotationRecord>(`${clientPath(id)}/reject`, post({ note: reason.trim() }))
 
-/** Upload or re-upload payment receipt (PDF or image) for an accepted quotation. */
-export const uploadClientPaymentReceipt = (id: string, file: File) => {
+/** Send or re-send the payment of an accepted quotation: its bank transfer details and receipt (PDF or image). */
+export const uploadClientPaymentReceipt = (id: string, file: File, details: BankTransferDetails) => {
   const formData = new FormData()
+  for (const [name, value] of Object.entries(details)) formData.append(name, value ?? '')
   formData.append('file', file)
   return authorizedRequest<ClientQuotationRecord>(`${clientPath(id)}/receipt`, {
     method: 'POST',

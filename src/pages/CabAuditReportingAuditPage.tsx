@@ -27,6 +27,7 @@ import { CARD, GHOST_BTN, INPUT, PRIMARY_BTN } from '@/components/cab/auditRepor
 import { ReportingStatusBadge, formatReportingDate } from '@/pages/CabAuditReportingPage'
 import { RESULT_LABEL_KEYS } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 
 type Tab = 'agenda' | 'evidence' | 'findings' | 'report'
@@ -213,7 +214,7 @@ function CabAuditReportingAuditContent() {
                   <thead>
                     <tr className="bg-[#1236a3] text-white">
                       {['date', 'time', 'activity', 'auditors', 'hours'].map((c) => (
-                        <th key={c} className="p-[18px] text-[14px] font-medium">{t(`cab.auditReporting.register.agendaColumns.${c}`)}</th>
+                        <th key={c} className="p-[18px] text-[14px] font-medium">{t(`cab.auditReporting.register.agendaColumns.${c}`, { zone: zoneLabel(plan.timezone, plan.proposedStartDate) })}</th>
                       ))}
                     </tr>
                   </thead>

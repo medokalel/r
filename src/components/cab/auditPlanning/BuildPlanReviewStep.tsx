@@ -19,6 +19,7 @@ import type { AuditPlan, AuditStageType, AuditTeamMember } from '@/lib/api/cabAu
 import { auditDateLocale, auditStageLabel, isolateDate } from '@/components/cab/auditPlanning/shared'
 import { localizeCountry } from '@/lib/auditSchedule'
 import { cn } from '@/lib/utils'
+import { timeZoneOptions } from '@/lib/timeZone'
 
 interface BuildPlanReviewStepProps {
   plan: AuditPlan
@@ -306,11 +307,9 @@ export function BuildPlanReviewStep({
                     disabled={readOnly}
                     className="mt-1 h-9 w-full max-w-xs rounded-[8px] border border-[#e2e2e2] bg-white px-2.5 text-[13px] text-neutral-900 focus:border-[#1236a3] focus:outline-none disabled:bg-[#f9fafc] disabled:text-neutral-500"
                   >
-                    {Array.from(
-                      new Set([plan.timezone, 'Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo'].filter(Boolean)),
-                    ).map((tz) => (
-                      <option key={tz} value={tz}>
-                        {tz}
+                    {timeZoneOptions('', plan.timezone).map((zone) => (
+                      <option key={zone.value} value={zone.value}>
+                        {zone.label}
                       </option>
                     ))}
                   </select>

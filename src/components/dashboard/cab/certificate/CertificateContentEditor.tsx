@@ -15,7 +15,7 @@ interface Props {
   disabled: boolean
 }
 
-function Input({ label, value, onChange, disabled, rows, ltr, locked, placeholder, script }: {
+function Input({ label, value, onChange, disabled, rows, ltr, locked, placeholder, script, required }: {
   label: string
   value: string
   onChange: (value: string) => void
@@ -27,12 +27,13 @@ function Input({ label, value, onChange, disabled, rows, ltr, locked, placeholde
   placeholder?: string
   /** Typed in script lettering, like a handwritten signature. */
   script?: boolean
+  required?: boolean
 }) {
   const className = cn(fieldInputClassName, 'w-full px-3', rows ? 'py-2.5' : 'h-11', locked && 'cursor-not-allowed bg-[#f3f4f6] text-neutral-500', script && 'text-[22px]')
   const id = `cert-edit-${label.replace(/\W+/g, '-')}`
   return (
     <div className="flex flex-col gap-1.5">
-      <FormLabel htmlFor={id} variant="compact">{label}</FormLabel>
+      <FormLabel htmlFor={id} variant="compact" required={required}>{label}</FormLabel>
       {rows ? (
         <textarea id={id} rows={rows} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={cn(className, 'resize-y')} />
       ) : (
@@ -107,8 +108,8 @@ export function CertificateContentEditor({ edits, onChange, language, disabled }
           />
           <p className="mt-1 text-[12px] text-neutral-500">{label('signatureHint')}</p>
         </div>
-        <Input label={label('signatoryName')} value={edits.signatoryName} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryName: v })} />
-        <Input label={label('signatoryTitle')} value={edits.signatoryTitle[language]} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryTitle: loc(edits.signatoryTitle, v) })} />
+        <Input required label={label('signatoryName')} value={edits.signatoryName} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryName: v })} />
+        <Input required label={label('signatoryTitle')} value={edits.signatoryTitle[language]} disabled={disabled} onChange={(v) => onChange({ ...edits, signatoryTitle: loc(edits.signatoryTitle, v) })} />
       </div>
     </SectionCard>
   )

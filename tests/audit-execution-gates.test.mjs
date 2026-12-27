@@ -158,7 +158,7 @@ test('a typed signature stays with its meeting and must be the attendee name; dr
 test('every step screen asks for the blockers of its own step number', () => {
   const dir = '../src/components/cab/auditPlanning/'
   const steps = (file) =>
-    [...readFileSync(new URL(dir + file, import.meta.url), 'utf8').matchAll(/getStepBlockers\(execution, (\d)\)/g)].map((m) => Number(m[1]))
+    [...readFileSync(new URL(dir + file, import.meta.url), 'utf8').matchAll(/getStepBlockers\(execution, (\d)[,)]/g)].map((m) => Number(m[1]))
   assert.deepEqual(steps('ExecutionTimeSpentStep.tsx'), [4])
   assert.deepEqual(steps('ExecutionMeetingReportSteps.tsx'), [2, 5, 6, 7]) // opening, team review, closing, report
 })
@@ -320,4 +320,19 @@ test('applyStepCompletion refuses an out-of-order middle step even when its own 
   const result = gates.applyStepCompletion(exec, 7)
   assert.equal(result.ok, false)
   assert.deepEqual(plain(result.blockers), [{ code: 'previousStepsIncomplete', count: 2 }])
+})
+
+test('step 4: any difference from the planned days needs a reason, over or under', () => {
+  const exec = (hours, reason) =>
+    execution({ completedSteps: [1, 2, 3], timeSpent: hours ? [{ id: 't', hours }] : [], timeDifferenceReason: reason })
+  const codes = (e, planned) => plain(gates.getStepBlockers(e, 4, planned)).map((b) => b.code)
+  assert.deepEqual(codes(exec(8), 1), []) // as planned
+  assert.deepEqual(codes(exec(0), 1), ['noTimeRecorded']) // nothing recorded: one message, not two
+  for (const hours of [16, 4]) {
+    assert.deepEqual(codes(exec(hours), 1), ['timeDifferenceReason'])
+    assert.deepEqual(codes(exec(hours, ' x '), 1), ['timeDifferenceReason'])
+    assert.deepEqual(codes(exec(hours, 'Extra process'), 1), [])
+  }
+  assert.equal(gates.applyStepCompletion(exec(16), 4, 5, 1).ok, false)
+  assert.equal(gates.applyStepCompletion(exec(16, 'Extra process'), 4, 5, 1).ok, true)
 })

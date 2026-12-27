@@ -83,6 +83,15 @@
     },
     "receipt": {
       "title": "Payment receipt",
+      "bank": {
+        "title": "Bank transfer details",
+        "bankName": "Bank name",
+        "accountHolder": "Account holder name",
+        "accountNumber": "Account number or IBAN",
+        "accountNumberInvalid": "Enter 5 to 34 letters and numbers, without symbols",
+        "transferDate": "Transfer date",
+        "transferReference": "Transfer reference number"
+      },
       "status": {
         "NONE": "Not uploaded yet",
         "PENDING_REVIEW": "Under CAB review",
@@ -90,7 +99,7 @@
         "REJECTED": "Rejected — re-upload required"
       },
       "banner": {
-        "NONE": "Please upload your bank transfer receipt (PDF or image) so the certification body can verify your payment.",
+        "NONE": "Please enter your bank transfer details and upload the receipt (PDF or image) so the certification body can verify your payment.",
         "PENDING_REVIEW": "Your payment receipt has been sent to the certification body and is currently under review.",
         "APPROVED": "Your payment receipt has been verified and approved by the certification body.",
         "REJECTED": "Your payment receipt was rejected by the certification body. Please check the reason below and upload a corrected receipt."
@@ -101,7 +110,6 @@
       "viewFile": "View / download receipt",
       "defaultFileName": "Payment receipt",
       "selectFile": "Choose receipt file (PDF, PNG, JPG, WEBP — max 10 MB)",
-      "selectedFile": "Selected file",
       "uploadButton": "Upload payment receipt",
       "reuploadButton": "Upload new receipt",
       "uploading": "Uploading...",
@@ -218,7 +226,8 @@
         "reasonPlaceholder": "Explain why you object to this team member...",
         "reasonTooShort": "Please write at least 10 characters.",
         "objectionSubmit": "Submit objection"
-      }
+      },
+      "scheduleZone": "Times are in the time zone {{zone}}"
     }
   },
   "clientUnavailable": {
@@ -828,8 +837,6 @@
     "orderNumber": "order number",
     "assignedOfficer": "Assigned certification officer",
     "timeAndDate": "Time and date",
-    "am": "AM",
-    "pm": "PM",
     "january": "January",
     "notifications": "Notifications",
     "takeTour": "Take a Tour",
@@ -2979,6 +2986,7 @@
       "noClientPosition": "Record whether the client agrees with the findings.",
       "noClosingSignature": "At least one client attendee must sign the closing meeting attendance.",
       "noTimeRecorded": "Record the time spent by the audit team.",
+      "timeDifferenceReason": "The recorded days differ from the planned days. Write the reason.",
       "reportNotOpen": "The audit report opens with the opening meeting.",
       "previousStepsIncomplete": "Complete the previous steps first: {{count}} not completed."
     },
@@ -3078,7 +3086,7 @@
       "markHandoffReady": "Mark hand-off ready",
       "handoffDoneLabel": "Hand-off ready",
       "goToDecision": "Go to certification decision",
-      "goToDecisionBody": "The stage report is issued. The next step is the certification decision: its technical review, then the decision.",
+      "goToDecisionBody": "The stage report is reviewed and issued. The next step is the certification decision.",
       "planStage2": "Plan the Stage 2 audit",
       "planStage2Body": "The Stage 1 report is issued. The certification decision comes after the Stage 2 audit, so the next step is to plan Stage 2.",
       "handoffDoneTitle": "This step is complete",
@@ -3111,7 +3119,7 @@
       "noAgenda": "The plan has no agenda yet.",
       "columns": {
         "date": "Date",
-        "time": "Time (AST)",
+        "time": "Time · {{zone}}",
         "activity": "Activity",
         "auditors": "Auditor(s)",
         "duration": "Duration"
@@ -3148,6 +3156,10 @@
       "remainingLabel": "Remaining",
       "remainingHint": "of the planned audit days",
       "overHint": "over the planned days",
+      "differenceLabel": "Reason for the difference",
+      "differenceHint": "Recorded {{recorded}} days, planned {{planned}}. The reason stays with the audit record.",
+      "differencePlaceholder": "For example: the client added a process during the audit",
+      "differenceRequired": "Write why the recorded days differ from the planned days (at least 3 characters).",
       "perAuditor": "Days per auditor",
       "daysUnit": "days",
       "hoursTotal": "{{hours}} hours recorded",
@@ -4462,12 +4474,12 @@
         "durationHint": "Set from start and end",
         "durationHours": "Duration (Hours)",
         "editActivity": "Edit Agenda Activity",
-        "endAst": "End (AST)",
+        "end": "End · {{zone}}",
         "reasonLabel": "Reason for change (audit trail) *",
         "reasonPlaceholder": "Record why dates or stage were changed...",
         "saveActivity": "Save Activity",
         "saveChanges": "Save changes",
-        "startAst": "Start (AST)"
+        "start": "Start · {{zone}}"
       },
       "newAuditPlan": "New audit plan",
       "review": {
@@ -4534,7 +4546,7 @@
       "endDate": "End date",
       "site": "site",
       "days": "days",
-      "timezone": "Timezone: Asia/Riyadh (AST)",
+      "timezone": "Time zone: {{zone}}",
       "actions": {
         "buildEdit": "Build / Edit Plan",
         "viewAgenda": "View Agenda",
@@ -4692,7 +4704,7 @@
           "auditors": "Auditor(s)",
           "date": "Date",
           "duration": "Duration",
-          "time": "Time (AST)"
+          "time": "Time · {{zone}}"
         },
         "continue": "Save & continue to Site & logistics →",
         "hoursShort": "h",
@@ -4801,6 +4813,13 @@
         "confirm": "Confirm reschedule",
         "close": "Close",
         "invalidDates": "The end date must be on or after the start date."
+      },
+      "clash": {
+        "order": "The end time must be after the start time.",
+        "one": "The audit team has one member, so activities must follow one another. “{{activity}}” is already at {{time}}.",
+        "team": "The audit team has {{members}} members, so at most {{members}} activities can be at the same time. “{{activity}}” is already at {{time}}.",
+        "auditor": "{{name}} already has “{{activity}}” at {{time}}. Choose another auditor or another time.",
+        "fix": "Fix the agenda first: the activities with a red time are at the same time, but the team is too small or the same auditor has both."
       }
     },
     "auditExecution": {
@@ -4940,7 +4959,6 @@
       "openingMeetingNotes": "Opening meeting notes",
       "agenda": "Agenda",
       "thePlanHasNoAgendaYet": "The plan has no agenda yet.",
-      "timeAst": "Time (AST)",
       "auditorS": "Auditor(s)",
       "duration": "Duration",
       "openingMeetingAttendance": "Opening meeting attendance",
@@ -5132,7 +5150,7 @@
         "agendaEmpty": "No agenda activities are planned for this audit.",
         "agendaColumns": {
           "date": "Date",
-          "time": "Time",
+          "time": "Time · {{zone}}",
           "activity": "Activity",
           "auditors": "Auditors",
           "hours": "Hours"
@@ -5957,7 +5975,7 @@
         "address": "Address",
         "addressPlaceholder": "Street, building, area",
         "timeZone": "Time zone",
-        "timeZonePlaceholder": "Select a country first",
+        "timeZonePlaceholder": "Select the time zone",
         "languages": "Operating languages",
         "languagesPlaceholder": "Select languages",
         "hasAdditional": "We have additional locations",
@@ -6516,7 +6534,8 @@
         "auditor": "Auditor",
         "technicalReviewer": "Technical Reviewer",
         "decisionMaker": "Decision Maker"
-      }
+      },
+      "cabProfile": "CAB Profile"
     },
     "tour": {
       "finish": "Finish Tour",
@@ -6727,7 +6746,7 @@
         "noAudits": "No audits scheduled on this date.",
         "auditTeam": "Audit Team",
         "time": "Time",
-        "timezoneNote": "All times are shown in your local time zone (Egypt / Cairo). Click on any audit to view audit plan, team, and details.",
+        "timezoneNote": "All times are shown in your time zone ({{zone}}). Click on any audit to view audit plan, team, and details.",
         "exportCalendar": "Export Calendar",
         "viewFullCalendar": "View Full Calendar",
         "full": {
@@ -7153,12 +7172,10 @@
         "file": "File",
         "client": "Client",
         "scheme": "Scheme",
-        "status": "Review status",
         "decisionMaker": "Decision maker",
         "due": "Due"
       },
       "statuses": {
-        "awaiting_technical_review": "Awaiting technical review",
         "ready_for_decision": "Ready for decision",
         "decided_granted": "Granted",
         "decided_refused": "Refused",
@@ -7179,14 +7196,13 @@
         },
         "status": {
           "title": "Review & Decision Status",
-          "description": "Monitor pending stages: Awaiting Technical Review, Ready for Decision, Granted, or Refused."
+          "description": "Monitor each file: Ready for Decision, Granted, Deferred, or Refused."
         },
         "summary": {
           "title": "Selected Decision Summary",
           "description": "Inspect client information, due dates, assigned decision maker, and click Open Decision to finalize the grant."
         }
       },
-      "startTechnicalReview": "Start technical review",
       "periodPlaceholder": "DD/MM/YYYY - DD/MM/YYYY",
       "countries": {
         "Saudi Arabia": "Saudi Arabia",
@@ -7288,17 +7304,14 @@
           "description": "Select an authorized independent decision maker and review application lifecycle details and technical recommendations."
         }
       },
-      "reviewPendingBanner": "The technical reviewer must check every item of the file before a decision can be recorded.",
-      "reviewReturnedBanner": "This file was returned to the audit team for correction. Re-open the technical review once corrections are submitted.",
-      "startTechnicalReview": "Start technical review",
       "recordedBy": "Recorded by",
       "nextStep": {
         "title": "Next step",
         "grant": "Certification granted. Prepare and issue the certificate.",
-        "defer": "Decision deferred. Close the open nonconformities, then take it back to Decisions for a new technical review.",
+        "defer": "Decision deferred. Close the open nonconformities, then take it back to Decisions to decide again.",
         "refuse": "Certification refused. The application is closed; a new attempt needs a new application.",
         "certificates": "Certificates",
-        "deferReady": "All nonconformities are closed. Take the decision back to Decisions for a new technical review."
+        "deferReady": "All nonconformities are closed. Take the decision back to Decisions to decide again."
       },
       "loadError": "Failed to load decision.",
       "saveFailed": "Save failed. Your values were preserved.",
@@ -7362,7 +7375,8 @@
         "certificateDraftCreated": "Certificate draft created",
         "decisionRecorded": "Decision recorded ({{outcome}}) — v{{version}}",
         "correctionOpened": "Controlled correction opened — v{{version}}",
-        "returnedCorrection": "Returned for correction ({{count}} item(s))"
+        "returnedCorrection": "Returned for correction ({{count}} item(s))",
+        "technicalReviewStage": "Technical review completed ({{stage}})"
       },
       "mockEvidence": {
         "ev-1": "Audit Report - APP-0024",
@@ -7384,8 +7398,8 @@
       "mockRecommendation": {
         "default": "Grant certification subject to closure of outstanding findings (F-0012, F-0015)."
       },
-      "reopen": "Back to Decisions for a new technical review",
-      "reopened": "Back in Decisions. Start a new technical review.",
+      "reopen": "Back to Decisions to decide again",
+      "reopened": "Back in Decisions, ready to be decided again.",
       "closeNonconformities": "Close {{count}} nonconformities this deferral waits on",
       "deferralFindings": "Nonconformities this deferral waits on",
       "deferralFindingsPlaceholder": "Search and pick the nonconformities…",
@@ -7408,7 +7422,12 @@
       "stepOf": "Step",
       "confirmQuestion": "Do you confirm this item is satisfied for this decision?",
       "allConfirmed": "All items confirmed.",
-      "startOver": "Start over"
+      "startOver": "Start over",
+      "auditStages": {
+        "Stage 1": "Stage 1",
+        "Stage 2": "Stage 2",
+        "Special audit": "Special audit"
+      }
     },
     "clientRegister": {
       "breadcrumbParent": "Workspace",
@@ -12132,86 +12151,16 @@
       "variables": {
         "title": "Variables",
         "subtitle": "Click a variable to insert it where your cursor is. Each agreement fills it with the client's value.",
-        "selectClient": "Select a client",
-        "noClients": "No registered clients yet",
         "fillWith": "Fill the variables with",
         "sampleValues": "Sample values",
         "showPreview": "Show preview",
         "hidePreview": "Hide preview",
         "previewTitle": "Live agreement preview",
-        "previewSubtitle": "Interpolated with the selected client preset"
-      }
-    },
-    "decisionReview": {
-      "title": "Technical review",
-      "statusCompleted": "Completed",
-      "statusReturned": "Returned for correction",
-      "statusInProgress": "In progress",
-      "backToDecision": "Decision file",
-      "step1": "Technical review checklist",
-      "step2": "Certification decision",
-      "completedInfo": "Technical review completed by",
-      "goToDecision": "Go to decision",
-      "manualInfo": "Nothing on this page is verified automatically. The reviewer must mark each item as Satisfactory or Needs correction. Items that need correction require a comment and send the file back to the audit team.",
-      "cat": {
-        "evidence": "Evidence documents",
-        "findings": "Findings (nonconformities)",
-        "audit": "Audit conduct",
-        "scope": "Scope",
-        "recommendation": "Audit team recommendation"
+        "previewSubtitle": "Interpolated with the selected client preset",
+        "selectApplication": "Select an application",
+        "noApplications": "No applications yet"
       },
-      "ok": "Satisfactory",
-      "needsCorrection": "Needs correction",
-      "pending": "Not reviewed",
-      "commentPlaceholder": "Describe what must be corrected…",
-      "reviewer": "Technical reviewer",
-      "selectReviewer": "Select reviewer…",
-      "reviewerNotIndependent": "On the audit team or has a declared relationship with this client. Cannot review this file.",
-      "progress": "Review progress",
-      "complete": "Complete review",
-      "completing": "Completing…",
-      "return": "Return for correction",
-      "returning": "Returning…",
-      "markRemaining": "Mark remaining OK",
-      "save": "Save progress",
-      "saved": "Review progress saved.",
-      "returned": "File returned to the audit team for correction.",
-      "rules": "Completing requires every item marked Satisfactory and an independent reviewer. Returning requires a comment on each item that needs correction.",
-      "itemGuidance": {
-        "evidence": "Confirm the document is complete, final and consistent with the audit records.",
-        "findingMajor": "Major nonconformity: correction and corrective action must be verified as effective before granting.",
-        "findingMinor": "Minor nonconformity: an accepted corrective action plan or verified closure is required."
-      },
-      "items": {
-        "au_stages": {
-          "title": "Stage 1 and Stage 2 audits conducted as planned",
-          "guidance": "Audit programme, dates and duration match the approved audit plan."
-        },
-        "au_team": {
-          "title": "Audit team competence",
-          "guidance": "Team members were competent for the scheme and technical area, and impartial."
-        },
-        "au_coverage": {
-          "title": "All requirements and sites covered",
-          "guidance": "The audit covered every clause and site in scope, with sufficient objective evidence."
-        },
-        "sc_scope": {
-          "title": "Proposed scope is accurate",
-          "guidance": "The scope wording reflects the activities and sites actually audited."
-        },
-        "rc_consistent": {
-          "title": "Audit team recommendation is supported by evidence",
-          "guidance": "The recommendation is consistent with the findings and the audit conclusions."
-        }
-      },
-      "noReviewer": "No Technical Manager is registered. Add an active employee with the Technical Manager role in the Competence register.",
-      "evidence": {
-        "viewReport": "View {{stage}} report",
-        "downloadReport": "Download {{stage}} report (PDF)",
-        "openNc": "Open nonconformity {{id}}",
-        "execution": "{{stage}} audit execution",
-        "plan": "{{stage}} plan and team"
-      }
+      "alreadyExists": "This application already has an agreement."
     },
     "quotationDiscount": {
       "label": "Discount (%) — optional",
@@ -12310,7 +12259,6 @@
       "receiptUploaded": "The client uploaded a payment receipt for quotation {{reference}}",
       "receiptApproved": "Your payment receipt for offer {{reference}} has been approved",
       "receiptRejected": "Your payment receipt for offer {{reference}} was rejected — please re-upload",
-      "decisionReturned": "Decision {{reference}} was returned for correction",
       "nonconformityClosed": "Nonconformity {{reference}} was closed",
       "decisionReadyToReopen": "All nonconformities of decision {{reference}} are closed: take it back to Decisions"
     }
@@ -12400,7 +12348,7 @@
     },
     "unlimited": "Unlimited",
     "noEnd": "No end date",
-    "teamMembers": "Team members",
+    "teamMembers": "Named users",
     "certificates": "Active certificates",
     "usage": "{{used}} of {{limit}} team members",
     "teamFull": "You have used all the team members in your plan. Deactivate someone or change your plan to add more.",
@@ -12479,7 +12427,16 @@
       "CERTIFICATES_CHANGES": "Scope and site changes",
       "CERTIFICATES_TRANSFERS": "Certificate transfers",
       "CERTIFICATION_CYCLES": "Certification cycles",
-      "ANALYTICS": "Reports and analytics"
+      "ANALYTICS": "Reports and analytics",
+      "SALES_HUB": "Sales hub",
+      "CONTACTS": "Contacts",
+      "APPLICATIONS_FEASIBILITY": "Technical feasibility",
+      "QUOTATIONS_APPROVAL": "Quotation approval",
+      "OFFERS": "Offers",
+      "INVOICES": "Invoices",
+      "CLIENT_PORTAL": "Client portal",
+      "SSO": "Single sign-on (SSO)",
+      "DATA_MIGRATION": "Data migration"
     },
     "errors": {
       "waiting": "Your last request is still being reviewed.",
@@ -12498,7 +12455,9 @@
       "membersGone": "Extra team members are not sold for this billing cycle.",
       "customGone": "Custom plans are not available right now. Choose one of the plans.",
       "priceChanged": "The price has changed. Check the new total and send your receipt again.",
-      "noCustomPlan": "This CAB has no running custom plan."
+      "noCustomPlan": "This CAB has no running custom plan.",
+      "moduleExists": "There is already a module with this name.",
+      "moduleUsed": "This module is in a plan, so it cannot be deleted. Take it out of the plans first."
     },
     "fsmsNotInPlan": "Food safety audit duration is not in your plan, so a food safety quotation cannot be made. Change your plan to add it.",
     "customPlan": "Custom plan",
@@ -12511,7 +12470,7 @@
     "teamClose": "You are close to your team member limit.",
     "certificatesClose": "You have used 80 % or more of your active certificate cap. Above the cap an upgrade is required to issue new certificates.",
     "planDetails": "Plan details",
-    "includedMembers": "Included team members",
+    "includedMembers": "Included named users",
     "certificateCap": "Active certificate cap",
     "includedCount": "Included ({{n}})",
     "notIncludedCount": "Not included ({{n}})",
@@ -12546,7 +12505,7 @@
     "addedWith": "{{module}} needs these, so they were added too: {{others}}.",
     "removedWith": "These need {{module}}, so they were removed too: {{others}}.",
     "inEveryPlan": "Included in every plan",
-    "chooseMembers": "3. Team members",
+    "chooseMembers": "3. Named users (your team members)",
     "membersIncluded": "Team members included with {{plan}}: {{included}}. You have {{used}} active today.",
     "extraMemberPrice": {
       "MONTHLY": "Each extra one costs {{price}} a month.",
@@ -12577,7 +12536,24 @@
     "modulesCount": "Modules ({{n}})",
     "confirmTitle": "Check your plan and pay",
     "startsOnApproval": "Your plan starts as soon as we approve your receipt.",
-    "send": "Send for review"
+    "send": "Send for review",
+    "iafApiCalls": "IAF API calls / month",
+    "support": "Support",
+    "hour": "{{n}} hour / month",
+    "hours": "{{n}} hours / month",
+    "none": "Not included",
+    "currentPlan": "Current plan",
+    "newPlan": "New plan",
+    "changePlan": "Change plan",
+    "endsOn": "Ends on",
+    "yearlySaving": "Pay yearly and save up to {{percent}}%",
+    "switchYearly": "Pay yearly and save {{amount}} a year.",
+    "higher": "Higher",
+    "lower": "Lower",
+    "gained": "Modules you get ({{n}})",
+    "lost": "Modules that will be locked ({{n}})",
+    "dataKept": "Your data in these modules is kept. You can see it again after you add them back.",
+    "soon": "Coming soon"
   },
   "superAdmin": {
     "title": "Super Admin",
@@ -12625,14 +12601,13 @@
     "deleteTitle": "Delete {{plan}}?",
     "active": "Active",
     "hidden": "Hidden",
-    "activate": "Activate",
     "deactivate": "Deactivate",
     "used": "Subscriptions: {{count}}",
     "name": "Name",
     "description": "Description",
     "currency": "Currency",
-    "teamLimit": "Team members limit",
-    "certificateLimit": "Active certificates limit",
+    "teamLimit": "Named users",
+    "certificateLimit": "Active certificates",
     "badNumber": "Enter a valid number",
     "offered": "CABs can choose this plan",
     "offeredHint": "Turn it off to hide the plan. CABs already on it keep it until their end date.",
@@ -12646,10 +12621,10 @@
     "vat": "VAT %",
     "customPlans": "Custom plans",
     "customEnabled": "CABs can build their own plan",
-    "customEnabledHint": "They start from one of the plans above and get its team members. Turn it off to offer only the plans above. CABs that already paid keep their custom plan until its end date.",
-    "extraMemberMonthly": "Extra member, per month",
-    "extraMemberYearly": "Extra member, per year",
-    "modulePricesHint": "The yearly price is filled in as 12 months. You can change it. Tick the modules CABs can put in a custom plan and set their prices. An empty price means not sold for that period. A price of 0 puts the module in every custom plan.",
+    "customEnabledHint": "They start from one of the plans above and get its named users. Turn it off to offer only the plans above. CABs that already paid keep their custom plan until its end date.",
+    "extraMemberMonthly": "Extra named user, per month",
+    "extraMemberYearly": "Extra named user, per year",
+    "modulePricesHint": "Switch on what CABs can put in a custom plan and set its price. The yearly price is filled in as 12 months and you can change it. An empty price means not sold for that period. A price of 0 puts the module in every custom plan.",
     "sellModule": "Sell {{module}} in custom plans",
     "needsPrice": "Not offered yet: enter a price.",
     "needsModules": "Not offered yet: it needs {{modules}}.",
@@ -12665,6 +12640,28 @@
     "accountOff": "Account deactivated.",
     "switchOffTitle": "Deactivate {{cab}}?",
     "switchOffBody": "Everyone in this account is signed out at once and cannot sign in until you activate it again. Nothing is deleted, and the subscription dates keep running.",
-    "total": "CABs: {{total}}"
+    "total": "CABs: {{total}}",
+    "plansTitle": "Subscription plans",
+    "plansHint": "What each plan costs, its limits and the modules it opens.",
+    "iafApiCalls": "IAF API calls / month",
+    "supportHours": "Support hours / month",
+    "limitsTitle": "Limits",
+    "limitsHint": "What every CAB on this plan gets.",
+    "customLimitsHint": "What every custom plan gets. Its named users come from the plan the CAB starts from.",
+    "priceTitle": "Price",
+    "detailsTitle": "Plan details",
+    "modulePrices": "Module prices",
+    "modulesOn": "{{n}} of {{total}} modules",
+    "soldOn": "{{n}} of {{total}} on sale",
+    "showModules": "Show modules",
+    "extraModules": "Added by you",
+    "module": "Module",
+    "addModule": "Add module",
+    "addModuleTitle": "Add your own module",
+    "addModuleHint": "For something that is not on the website yet. CABs see it marked “Coming soon”.",
+    "moduleName": "Module name",
+    "moduleAdded": "Module added.",
+    "moduleDeleted": "Module deleted.",
+    "deleteModule": "Delete {{module}}?"
   }
 }

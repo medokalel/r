@@ -25,6 +25,10 @@ export function certificatePreviewData(document: ClientCertificateDocument): Cer
 
   return {
     language,
+    templateId: document.templateId,
+    revisionNumber: document.revisionNumber,
+    iafCodeLine: document.iafCodeLine,
+    siteOfficeLine: document.siteOfficeLine,
     issuer: {
       shortName: document.issuer.shortName,
       name: inLanguage(document.issuer.name),
@@ -51,7 +55,8 @@ export function certificatePreviewData(document: ClientCertificateDocument): Cer
     systemName: inLanguage(document.standard.systemName),
     scope: inLanguage(document.content.scope),
     certificateNumber: document.certificateNumber,
-    initialCertificationDate: issueDate,
+    issueDate,
+    initialCertificationDate: effectiveDate,
     validUntil,
     surveillanceDates: getSurveillanceDates(effectiveDate),
     includeQrCode: document.includeQrCode,

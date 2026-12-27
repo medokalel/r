@@ -80,7 +80,7 @@ export function AgreementVariablesPanel({
               value={presetKey}
               onChange={onPresetChange}
               options={presetOptions}
-              placeholder={presetOptions.length ? t('cab.agreementTerms.variables.selectClient', 'Select a client') : t('cab.agreementTerms.variables.noClients', 'No registered clients yet')}
+              placeholder={presetOptions.length ? t('cab.agreementTerms.variables.selectApplication') : t('cab.agreementTerms.variables.noApplications')}
               searchPlaceholder={t('common.search')}
             />
           </div>

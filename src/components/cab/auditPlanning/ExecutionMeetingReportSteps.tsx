@@ -20,6 +20,7 @@ import {
 import { Checkbox } from '@/components/ui/Checkbox'
 import { cabAuditReportingPath, cabStageReportPath, ROUTES } from '@/lib/routes'
 import type { StageReportStatus } from '@/lib/api/stageReport'
+import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 
 /** Stored checklist result values stay English; labels map to locale keys. */
@@ -232,7 +233,7 @@ export function ExecutionOpeningStep({
               <thead>
                 <tr className="bg-[#1236a3] text-white">
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.date')}</th>
-                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.time')}</th>
+                  <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.time', { zone: zoneLabel(plan.timezone, plan.proposedStartDate) })}</th>
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.activity')}</th>
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.auditors')}</th>
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.opening.columns.duration')}</th>
@@ -637,6 +638,12 @@ export function ExecutionClosingStep({
             <span className="mt-1 block text-[18px] font-bold text-neutral-900">{diffPercent}%</span>
           </div>
         </div>
+        {diffPercent !== 0 && execution.timeDifferenceReason && (
+          <p className="text-[13px] text-neutral-700">
+            <span className="font-semibold">{t('execution.time.differenceLabel')}:</span>{' '}
+            <bdi>{execution.timeDifferenceReason}</bdi>
+          </p>
+        )}
       </section>
 
       {/* Closing meeting attendance */}

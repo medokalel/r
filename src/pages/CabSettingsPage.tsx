@@ -17,6 +17,7 @@ import {
   TaskSquareIcon,
 } from '@/components/icons'
 import { getAuthSession } from '@/lib/authStorage'
+import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -56,9 +57,7 @@ export function CabSettingsPage() {
   const isArabic = lang === 'ar'
   const [prefs, setPrefs] = useState<CabNotificationPrefs>(loadPrefs)
 
-  const cabName =
-    session?.organization?.name?.trim() ||
-    t('settingsPage.cabDefaultName')
+  const cabName = useCabDisplayName() || t('settingsPage.cabDefaultName')
   const email = session?.user?.email ?? ''
   const rawRole = session?.user?.role
   const roleLabel =

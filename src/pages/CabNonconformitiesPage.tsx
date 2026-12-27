@@ -25,6 +25,7 @@ import {
 } from '@/lib/api/cabNonconformitiesApi'
 import { downloadExcelCsv, downloadPdfFromTable, matchesSearch, type TableColumn } from '@/lib/tableTools'
 import { ROUTES, cabNonconformityPath } from '@/lib/routes'
+import { isoDay } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 
 function Chevron() {
@@ -96,9 +97,9 @@ export function CabNonconformitiesPage() {
       )
       const matchesCountry = countryFilter === 'all' || item.country === countryFilter
       const matchesStatus = statusFilter === 'all' || item.status === statusFilter
-      const raisedAt = new Date(item.raisedDateRaw)
-      const matchesFrom = !period.from || raisedAt >= period.from
-      const matchesTo = !period.to || raisedAt <= period.to
+      const day = isoDay(item.raisedDateRaw)
+      const matchesFrom = !period.from || day >= isoDay(period.from)
+      const matchesTo = !period.to || day <= isoDay(period.to)
       return matchesQuery && matchesCountry && matchesStatus && matchesFrom && matchesTo
     })
   }, [nonconformities, query, countryFilter, statusFilter, period])

@@ -23,19 +23,12 @@ import { downloadAuditClientImportTemplate } from '@/lib/api/cabClientImportApi'
 import { getCountryOptions } from '@/lib/countries'
 import { downloadExcelCsv, downloadPdfFromTable, matchesSearch, type TableColumn } from '@/lib/tableTools'
 import { ROUTES } from '@/lib/routes'
+import { isoDay } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { InPlan } from '@/components/auth/InPlan'
 
 const PAGE_SIZE = 10
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-}
-
-function endOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999).getTime()
-}
 
 function ChevronSeparator() {
   return (
@@ -79,14 +72,9 @@ export function ClientRegisterPage() {
   }, [loadClients])
 
   const filtered = useMemo(() => {
-    const periodStart = period.from ? startOfDay(period.from) : null
-    // A single selected date means that full day. A completed range includes
-    // every timestamp on its final day, rather than stopping at midnight.
-    const periodEnd = period.to
-      ? endOfDay(period.to)
-      : period.from
-        ? endOfDay(period.from)
-        : null
+    // A single selected date means that one day.
+    const first = period.from ? isoDay(period.from) : ''
+    const last = period.to ? isoDay(period.to) : first
 
     return clients.filter((client) => {
       const matchesQuery = matchesSearch(
@@ -95,10 +83,9 @@ export function ClientRegisterPage() {
       )
       const matchesCountry =
         countryFilter === 'all' || !client.countryCode || client.countryCode === countryFilter
-      const addedAt = new Date(client.updatedAt).getTime()
-      const hasValidDate = !Number.isNaN(addedAt)
-      const matchesFrom = periodStart === null || (hasValidDate && addedAt >= periodStart)
-      const matchesTo = periodEnd === null || (hasValidDate && addedAt <= periodEnd)
+      const day = isoDay(client.updatedAt)
+      const matchesFrom = !first || day >= first
+      const matchesTo = !last || (day !== '' && day <= last)
       return matchesQuery && matchesCountry && matchesFrom && matchesTo
     })
   }, [clients, query, countryFilter, period])

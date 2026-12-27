@@ -2,7 +2,7 @@ import { ApiError } from '@/lib/api/client'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { isSignedInEmployee } from '@/lib/signedInEmployee'
 
-export type DecisionReviewStatus = 'awaiting_technical_review' | 'ready_for_decision' | 'decided_granted' | 'decided_deferred' | 'decided_refused'
+export type DecisionReviewStatus = 'ready_for_decision' | 'decided_granted' | 'decided_deferred' | 'decided_refused'
 export type DecisionOutcome = 'grant' | 'defer' | 'refuse'
 export interface DecisionQueueItem {
   id: string; decisionId: string; applicationId: string
@@ -49,20 +49,6 @@ export interface DecisionRecord {
   version: number; recordedAt: string | null
   recordedBy: string | null; immutable: boolean
 }
-/** Manual technical-review checklist: every item is marked by the reviewer, never auto-verified. */
-export type ReviewItemStatus = 'pending' | 'ok' | 'needs_correction'
-export type ReviewItemCategory = 'evidence' | 'findings' | 'audit' | 'scope' | 'recommendation'
-export interface ReviewChecklistItem {
-  id: string; category: ReviewItemCategory
-  title: string; guidance: string
-  refLabel?: string
-  status: ReviewItemStatus; comment: string
-}
-export interface TechnicalReviewState {
-  reviewerId: string; items: ReviewChecklistItem[]
-  completedAt: string | null; completedBy: string | null
-  returnedForCorrection: boolean
-}
 export interface DecisionDetail extends DecisionQueueItem {
   clientCountry: string; primaryContactName: string
   primaryContactEmail: string; primaryContactPhone: string
@@ -71,7 +57,6 @@ export interface DecisionDetail extends DecisionQueueItem {
   auditPlans: Array<{ id: string; planNumber: string; stage: string }>
   recommendationBy: string; recommendationDate: string; recommendationText: string
   technicalReviewCompleted: boolean; record: DecisionRecord
-  technicalReview: TechnicalReviewState
   decisionMakers: DecisionMakerOption[]
   activity: Array<{ id: string; text: string; by: string; at: string }>
 }
@@ -124,7 +109,6 @@ interface DecisionDto {
   findings?: DecisionFinding[]
   decisionMakers?: DecisionMakerOption[]
   activity?: DecisionDetail['activity']
-  technicalReview?: TechnicalReviewState
 }
 
 const OUTCOME_FROM_DTO: Record<OutcomeDto, DecisionOutcome> = { GRANT: 'grant', DEFER: 'defer', REFUSE: 'refuse' }
@@ -134,16 +118,15 @@ const OUTCOME_STATUS = {
   defer: { status: 'decided_deferred', label: 'Deferred' },
   refuse: { status: 'decided_refused', label: 'Refused' },
 } as const
+const isoDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
 const longDate = (iso: string | null | undefined) =>
-  iso ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''
 
 function toQueueItem(d: DecisionDto): DecisionQueueItem {
   const outcome = d.status === 'RECORDED' && d.outcome ? OUTCOME_FROM_DTO[d.outcome] : null
   const meta = outcome
     ? OUTCOME_STATUS[outcome]
-    : d.readinessIndicators.technicalReviewCompleted
-      ? ({ status: 'ready_for_decision', label: 'Ready for decision' } as const)
-      : ({ status: 'awaiting_technical_review', label: 'Awaiting technical review' } as const)
+    : ({ status: 'ready_for_decision', label: 'Ready for decision' } as const) // its audit reports are already technically reviewed
   const a = d.application
   return {
     id: d.id,
@@ -200,7 +183,6 @@ function toDetail(d: DecisionDto): DecisionDetail {
     },
     decisionMakers: d.decisionMakers ?? [],
     activity: d.activity ?? [],
-    technicalReview: d.technicalReview ?? { reviewerId: '', items: [], completedAt: null, completedBy: null, returnedForCorrection: false },
   }
 }
 
@@ -237,7 +219,7 @@ export function blockingFindings(d: DecisionDetail, outcome: DecisionOutcome | n
   return d.findings.filter((f) => (f.severity === 'Minor' ? f.status === 'Open' : f.status !== 'Closed'))
 }
 export function localTodayIso(now = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  return now.toLocaleDateString('sv-SE')
 }
 
 /** Certification-decision gates — mirrors the server check, which stays the authority on record. */
@@ -299,8 +281,8 @@ export async function getDecisionQueue(p?: DecisionFilterParams): Promise<Decisi
   }
   if (p?.country && p.country !== 'all') list = list.filter((d) => d.country === p.country)
   if (p?.status && p.status !== 'all') list = list.filter((d) => d.reviewStatus === p.status)
-  if (p?.startDate) list = list.filter((d) => d.receivedDateRaw.slice(0, 10) >= p.startDate!)
-  if (p?.endDate) list = list.filter((d) => d.receivedDateRaw.slice(0, 10) <= p.endDate!)
+  if (p?.startDate) list = list.filter((d) => isoDay(d.receivedDateRaw) >= p.startDate!)
+  if (p?.endDate) list = list.filter((d) => isoDay(d.receivedDateRaw) <= p.endDate!)
   return list
 }
 
@@ -341,44 +323,12 @@ export async function recordDecision(id: string, draft: DraftInput & { outcome: 
   return toDetail(await authorizedRequest<DecisionDto>(`${BASE}/${id}/record`, { method: 'POST', body: '{}' }))
 }
 
-/** A refused decision goes back to draft for another technical review. */
+/** A deferred decision goes back to draft to be decided again. */
 export async function reopenDecision(id: string): Promise<DecisionDetail> {
   return toDetail(await authorizedRequest<DecisionDto>(`${BASE}/${encodeURIComponent(id)}/reopen`, { method: 'POST', body: '{}' }))
 }
 
 /** Exports apply current filters to ALL authorized matching records (not just page). */
-/** Every active Technical Manager; the page blocks one who is not independent. A completed review keeps its reviewer. */
-export function technicalReviewerOptions(d: DecisionDetail): DecisionMakerOption[] {
-  return d.decisionMakers.filter(
-    (m) =>
-      (m.authorized && m.roles.includes('TECHNICAL_MANAGER')) ||
-      (d.technicalReviewCompleted && m.id === d.technicalReview.reviewerId),
-  )
-}
-export interface ReviewSummary { total: number; ok: number; needsCorrection: number; pending: number; missingComments: number }
-export function summarizeReview(items: ReviewChecklistItem[]): ReviewSummary {
-  return {
-    total: items.length,
-    ok: items.filter((i) => i.status === 'ok').length,
-    needsCorrection: items.filter((i) => i.status === 'needs_correction').length,
-    pending: items.filter((i) => i.status === 'pending').length,
-    missingComments: items.filter((i) => i.status === 'needs_correction' && !i.comment.trim()).length,
-  }
-}
-const reviewCall = async (id: string, path: string, method: 'PATCH' | 'POST', reviewerId: string, items: ReviewChecklistItem[]) =>
-  toDetail(
-    await authorizedRequest<DecisionDto>(`${BASE}/${encodeURIComponent(id)}/technical-review${path}`, {
-      method,
-      body: JSON.stringify({ reviewerId, items: items.map((i) => ({ id: i.id, status: i.status, comment: i.comment })) }),
-    }),
-  )
-/** Saves reviewer marks without completing the review. */
-export const saveTechnicalReview = (id: string, reviewerId: string, items: ReviewChecklistItem[]) => reviewCall(id, '', 'PATCH', reviewerId, items)
-/** The server re-validates: every item OK and the reviewer independent. */
-export const completeTechnicalReview = (id: string, reviewerId: string, items: ReviewChecklistItem[]) => reviewCall(id, '/complete', 'POST', reviewerId, items)
-/** Sends the file back to the audit team; items marked "needs correction" need a comment. */
-export const returnForCorrection = (id: string, reviewerId: string, items: ReviewChecklistItem[]) => reviewCall(id, '/return', 'POST', reviewerId, items)
-
 export function decisionsToCsv(rows: DecisionQueueItem[]): string {
   const h = 'Decision ID,Application ID,Client,Client ID,Scheme,Country,Review status,Decision maker,Due date'
   const lines = rows.map((r) => [r.decisionId, r.applicationId, '"' + r.clientName + '"', r.clientId, r.scheme, r.country, '"' + r.reviewStatusLabel + '"', '"' + r.decisionMakerName + '"', r.dueDate].join(','))

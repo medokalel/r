@@ -62,12 +62,12 @@ import {
   STAGED_AVAILABILITY_STORAGE_KEY,
   STAGED_IMPARTIALITY_STORAGE_KEY,
   STAGED_QUALS_STORAGE_KEY,
-  toIsoDate,
   type PersonnelFormState,
   type QualificationCategoryItem,
 } from '@/components/dashboard/cab/personnelFormHelpers'
 import { InPlan } from '@/components/auth/InPlan'
 import { useHasModule } from '@/lib/subscription/store'
+import { isoToday } from '@/lib/timeZone'
 
 export function PersonnelProfileForm({
   person,
@@ -84,7 +84,7 @@ export function PersonnelProfileForm({
   const label = (key: string, fallback?: string) =>
     t(`cab.competence.memberProfile.${key}`, fallback ?? key)
 
-  const localDate = toIsoDate(new Date())
+  const localDate = isoToday()
   const initialPhone = parsePersonPhone(person?.phone)
   const ipLocation = useIpLocation()
   const ipPhoneAppliedRef = useRef(false)

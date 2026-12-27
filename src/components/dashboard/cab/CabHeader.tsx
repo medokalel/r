@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
-import { AppIcon, LogoutIcon, TourGuideIcon } from '@/components/icons'
+import { AppIcon, BuildingIcon, CrownIcon, TourGuideIcon } from '@/components/icons'
 import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
+import { ProfileMenu } from '@/components/dashboard/ProfileMenu'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
-import { UserAvatar } from '@/components/ui/UserAvatar'
-import { getAuthSession, getAuthToken, clearAuthSession } from '@/lib/authStorage'
-import { getCabProfile } from '@/lib/api/cabApi'
-import { clearPendingRegistration } from '@/lib/pendingRegistrationStorage'
-import { useScrollLock } from '@/components/ui/ScrollLock'
+import { getAuthSession } from '@/lib/authStorage'
+import { useCabAccess } from '@/lib/subscription/store'
+import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
 import { useOptionalTour } from '@/context/TourContext'
 import { cn } from '@/lib/utils'
@@ -27,9 +25,6 @@ const ROLE_LABEL_KEYS: Record<string, { key: string; fallback: string }> = {
   TECHNICAL_REVIEWER: { key: 'cab.header.roles.technicalReviewer', fallback: 'Technical Reviewer' },
   DECISION_MAKER: { key: 'cab.header.roles.decisionMaker', fallback: 'Decision Maker' },
 }
-
-let cachedCabDisplayName: { token: string; name: string } | null = null
-let inflightCabDisplayName: Promise<string> | null = null
 
 function humanizeIdentifier(raw: string): string {
   return raw
@@ -67,49 +62,8 @@ export function CabHeader({
   // hidden there instead of crashing.
   const tour = useOptionalTour()
   const [now, setNow] = useState(() => new Date())
-  const navigate = useNavigate()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const token = getAuthToken() ?? ''
-  const [cabDisplayName, setCabDisplayName] = useState<string>(() =>
-    cachedCabDisplayName && cachedCabDisplayName.token === token ? cachedCabDisplayName.name : '',
-  )
-  useScrollLock(mobileMenuOpen)
-
-  const handleLogout = () => {
-    cachedCabDisplayName = null
-    clearAuthSession()
-    clearPendingRegistration()
-    navigate('/login', { replace: true })
-  }
-
-  useEffect(() => {
-    if (!token || session?.user?.fullName?.trim()) return
-    if (cachedCabDisplayName && cachedCabDisplayName.token === token) {
-      setCabDisplayName(cachedCabDisplayName.name)
-      return
-    }
-    const isCabSession = Boolean(session?.cab) || session?.organization?.type === 'CERTIFICATION_BODY'
-    if (!isCabSession) return
-
-    let cancelled = false
-    const promise =
-      inflightCabDisplayName ??
-      (inflightCabDisplayName = getCabProfile()
-        .then(({ cab }) => (cab.tradingBrandName || cab.legalEntityName || '').trim())
-        .catch(() => '')
-        .finally(() => {
-          inflightCabDisplayName = null
-        }))
-
-    promise.then((name) => {
-      if (name) cachedCabDisplayName = { token, name }
-      if (!cancelled && name) setCabDisplayName(name)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [token, session?.cab, session?.organization?.type, session?.user?.fullName])
+  const cabDisplayName = useCabDisplayName()
+  useCabAccess() // the clock below follows the CAB's time zone
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60_000)
@@ -130,7 +84,6 @@ export function CabHeader({
   const userName =
     session?.user?.fullName?.trim() ||
     cabDisplayName ||
-    session?.organization?.name?.trim() ||
     fallbackNameFromEmail(session?.user?.email)
   const rawRoleName = (session?.user?.role?.name ?? session?.role?.name ?? '').trim()
   const mappedRole = rawRoleName ? ROLE_LABEL_KEYS[rawRoleName.toUpperCase()] : undefined
@@ -204,69 +157,15 @@ export function CabHeader({
           <LanguageToggle variant="icon" showChevron={false} />
         </div>
 
-        {/* Mobile: the avatar opens a small menu (name, company profile, logout) */}
-        <div className="relative min-[924px]:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={userName}
-            aria-expanded={mobileMenuOpen}
-          >
-            <UserAvatar alt={userName} className="size-12 border-2 sm:size-14" />
-          </button>
-
-          {mobileMenuOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setMobileMenuOpen(false)} aria-hidden />
-              <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-[#ececec] bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
-                <p className="truncate text-body-3-medium text-neutral-900">{userName}</p>
-                {roleName && (
-                  <p className="truncate text-body-3 text-neutral-600">{roleName}</p>
-                )}
-                <Link
-                  to={ROUTES.cabCompanyProfile}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="mt-3 flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2 text-neutral-900 hover:bg-[#f3f6fd]"
-                >
-                  <span className="text-body-3">{t('companyProfile.title', 'Company Profile')}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2 text-error-500 hover:bg-[#fef2f2]"
-                >
-                  <AppIcon icon={LogoutIcon} size={18} />
-                  <span className="text-body-3">{t('nav.logout')}</span>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="hidden min-[924px]:block">
-        <Tooltip label={t('companyProfile.title', 'Company Profile')}>
-          <Link
-            to={ROUTES.cabCompanyProfile}
-            aria-label={userName || t('companyProfile.title', 'Company Profile')}
-            className="group flex items-center gap-3 rounded-[12px] px-2 py-1 transition-colors hover:bg-[#f3f6fd]"
-          >
-            <div className="hidden text-end min-[924px]:block">
-              <p className="text-body-3-medium text-neutral-900 transition-colors group-hover:text-primary">
-                {userName}
-              </p>
-              {roleName && (
-                <p className="text-body-3 text-neutral-600">
-                  {roleName}
-                </p>
-              )}
-            </div>
-            <UserAvatar
-              alt={userName}
-              className="size-12 border-2 transition-transform group-hover:scale-[1.03] sm:size-14"
-            />
-          </Link>
-        </Tooltip>
-        </div>
+        <ProfileMenu
+          name={userName}
+          caption={roleName}
+          details={[session?.user?.email ?? '', cabDisplayName, roleName]}
+          links={[
+            { label: t('cab.header.cabProfile'), icon: BuildingIcon, to: ROUTES.cabCompanyProfile },
+            { label: t('subscription.title'), icon: CrownIcon, to: ROUTES.cabSubscription },
+          ]}
+        />
       </div>
     </header>
   )

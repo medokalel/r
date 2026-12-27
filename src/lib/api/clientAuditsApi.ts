@@ -17,6 +17,7 @@ import {
 import { getAuthSession } from '@/lib/authStorage'
 import { acknowledgeReport, type StageReportResult } from '@/lib/api/stageReport'
 import { getClientReportStatus } from '@/lib/clientAuditResults'
+import { isoToday } from '@/lib/timeZone'
 
 export type ClientPlanConfirmation = 'pending' | 'confirmed' | 'objected'
 export type ClientObjectionTarget = 'PLAN' | 'TEAM_MEMBER'
@@ -126,13 +127,8 @@ export async function getClientAuditPlan(idOrNumber: string): Promise<AuditPlan 
  */
 export async function getUpcomingClientAudit(): Promise<AuditPlan | null> {
   const plans = await listClientAudits()
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const upcoming = plans.filter((plan) => {
-    const end = new Date(plan.proposedEndDate)
-    return !Number.isNaN(end.getTime()) && end >= today
-  })
-  return upcoming[0] ?? null
+  const today = isoToday()
+  return plans.find((plan) => plan.proposedEndDate >= today) ?? null
 }
 
 /**

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -31,7 +31,7 @@ import {
   type AuditPlanGateMode,
 } from '@/lib/api/cabAgreementTermsApi'
 import { fetchAgreementPreviewValues, type CertificationAgreementValues } from '@/lib/api/cabCertificationAgreementsApi'
-import { listAllCabAuditClients, type CabAuditClientListItem } from '@/lib/api/clientRegistrationApi'
+import { listApplicationOptions } from '@/lib/api/cabApplicationRegisterApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
@@ -55,10 +55,10 @@ export function CabAgreementTermsPage() {
   const [isAddingNew, setIsAddingNew] = useState(false)
   const [newDraft, setNewDraft] = useState<Omit<AgreementSection, 'id'>>({ titleEn: '', titleAr: '', textEn: '', textAr: '' })
   const [presetKey, setPresetKey] = useState('')
-  const [clients, setClients] = useState<CabAuditClientListItem[]>([])
-  // What was fetched for one client; it only counts while that client is still selected.
-  const [preview, setPreview] = useState<{ clientId: string; values?: CertificationAgreementValues; failed?: boolean } | null>(null)
-  const currentPreview = preview?.clientId === presetKey ? preview : null
+  const [presetOptions, setPresetOptions] = useState<{ value: string; label: string }[]>([])
+  // What was fetched for one application; it only counts while that application is still selected.
+  const [preview, setPreview] = useState<{ applicationId: string; values?: CertificationAgreementValues; failed?: boolean } | null>(null)
+  const currentPreview = preview?.applicationId === presetKey ? preview : null
   const [showPreview, setShowPreview] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
@@ -85,33 +85,24 @@ export function CabAgreementTermsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   }, [])
 
-  // Every registered audit client of this CAB can fill the preview.
+  // Every application of this CAB can fill the preview.
   useEffect(() => {
     let active = true
-    listAllCabAuditClients()
-      .then((items) => active && setClients(items))
+    listApplicationOptions()
+      .then((items) => active && setPresetOptions(items))
       .catch(() => undefined) // the preview still works with the sample values
     return () => {
       active = false
     }
   }, [])
 
-  const presetOptions = useMemo(
-    () =>
-      clients.map((client) => ({
-        value: client.id,
-        label: `${client.name || client.tradeName || client.id}${client.city ? ` · ${client.city}` : ''}`,
-      })),
-    [clients]
-  )
-
-  // The preview shows what the backend would put into a new agreement for the selected client.
+  // The preview shows what the backend would put into a new agreement for the selected application.
   useEffect(() => {
     if (!showPreview || !presetKey) return
     let active = true
     fetchAgreementPreviewValues(presetKey)
-      .then((values) => active && setPreview({ clientId: presetKey, values }))
-      .catch(() => active && setPreview({ clientId: presetKey, failed: true }))
+      .then((values) => active && setPreview({ applicationId: presetKey, values }))
+      .catch(() => active && setPreview({ applicationId: presetKey, failed: true }))
     return () => {
       active = false
     }

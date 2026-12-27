@@ -76,6 +76,8 @@ export interface CertificateIssuer {
 export interface CertificatePreparation {
   certificateId: string
   certificateNumber: string
+  revisionNumber?: number
+  iafCodeLine?: string
   status: CertificateStatus
   standard: {
     /** Standard with its edition, e.g. "ISO 9001:2015". */

@@ -1,6 +1,6 @@
 import {
   buildUnifiedExportFileName,
-  cairoTimestamp,
+  exportTimestamp,
   resolveExportBranding,
 } from '@/lib/export/exportBranding'
 
@@ -175,7 +175,7 @@ export async function exportXlsx<T>(
   // Metadata Rows (Rows 2..6)
   const metaEntries: [string, string][] = [
     [L.owner, meta.owner ?? branding.owner],
-    [L.exportedAt, cairoTimestamp(lang)],
+    [L.exportedAt, exportTimestamp(lang)],
     [L.exportedBy, meta.exportedBy ?? branding.exportedBy],
     [L.filters, filtersText],
     [L.recordCount, countText],
@@ -311,7 +311,7 @@ export async function exportPdf<T>(
   </header>
 
   <section class="meta">
-    <div><b>${esc(L.exportedAt)}</b>${esc(cairoTimestamp(lang))}</div>
+    <div><b>${esc(L.exportedAt)}</b>${esc(exportTimestamp(lang))}</div>
     <div><b>${esc(L.exportedBy)}</b>${esc(meta.exportedBy ?? branding.exportedBy)}</div>
     <div><b>${esc(L.filters)}</b>${esc(filtersText)}</div>
     <div><b>${esc(L.recordCount)}</b>${esc(countText)}</div>

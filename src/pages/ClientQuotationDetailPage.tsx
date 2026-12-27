@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
@@ -7,12 +7,12 @@ import {
   type ClientQuotationDecisionMode,
 } from '@/components/dashboard/ClientQuotationDecisionDialog'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
-import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
-import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
+import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon } from '@/components/icons'
+import { BankTransferFacts, PaymentReceiptFile, PaymentReceiptForm } from '@/components/dashboard/PaymentReceipt'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { AppLayout } from '@/components/layout/AppLayout'
-import type { PaymentReceiptStatus } from '@/lib/api/cabQuotationApi'
+import type { BankTransferDetails, PaymentReceiptStatus } from '@/lib/api/cabQuotationApi'
 import {
   acceptClientQuotation,
   getClientQuotation,
@@ -61,9 +61,6 @@ export function ClientQuotationDetailPage() {
   const [record, setRecord] = useState<ClientQuotationRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [decisionMode, setDecisionMode] = useState<ClientQuotationDecisionMode | null>(null)
-  const [selectedReceipt, setSelectedReceipt] = useState<File | null>(null)
-  const [uploadingReceipt, setUploadingReceipt] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -109,19 +106,15 @@ export function ClientQuotationDetailPage() {
     }
   }
 
-  const handleReceiptUpload = async () => {
-    if (!record || !selectedReceipt) return
-    setUploadingReceipt(true)
+  const sendReceipt = async (file: File, details: BankTransferDetails) => {
+    if (!record) return false
     try {
-      const updated = await uploadClientPaymentReceipt(record.quotationId, selectedReceipt)
-      setRecord(updated)
-      setSelectedReceipt(null)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      setRecord(await uploadClientPaymentReceipt(record.quotationId, file, details))
       toast.success(t('clientQuotations.receipt.uploadSuccess'))
+      return true
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
-    } finally {
-      setUploadingReceipt(false)
+      return false
     }
   }
 
@@ -355,82 +348,13 @@ export function ClientQuotationDetailPage() {
                 )}
 
                 {receiptFileUrl && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#ececec] bg-[#fafbfd] px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#eef2fd] text-primary">
-                        <AppIcon icon={DocumentTextOutlineIcon} size={20} />
-                      </span>
-                      <div className="min-w-0">
-                        <p dir="auto" className="truncate text-[14px] font-semibold text-neutral-900">
-                          {receiptFileName ?? t('clientQuotations.receipt.defaultFileName')}
-                        </p>
-                        {receiptUploadedAt && (
-                          <p className="text-[12px] text-neutral-500">
-                            {t('clientQuotations.receipt.uploadedAt')}:{' '}
-                            <bdi>{dateTime(receiptUploadedAt)}</bdi>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={sameOriginUploadUrl(receiptFileUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[13px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
-                      >
-                        <AppIcon icon={EyeIcon} size={16} />
-                        <span>{t('cab.quotationFlow.receipt.previewFile', 'Preview')}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => void downloadRemoteFile(receiptFileUrl, receiptFileName ?? 'payment-receipt')}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#f3f6fd] px-3.5 text-[13px] font-semibold text-primary transition-colors hover:bg-[#e8edfc]"
-                      >
-                        <AppIcon icon={DownloadTrayIcon} size={16} />
-                        <span>{t('cab.quotationFlow.receipt.downloadFile', 'Download')}</span>
-                      </button>
-                    </div>
-                  </div>
+                  <PaymentReceiptFile url={receiptFileUrl} name={receiptFileName} uploadedAt={receiptUploadedAt && dateTime(receiptUploadedAt)} />
                 )}
 
-                {receiptStatus !== 'APPROVED' && (
-                  <div className="flex flex-col gap-3 rounded-[12px] border border-dashed border-[#c7d4f7] bg-[#f8faff] p-4">
-                    <label
-                      htmlFor="payment-receipt-input"
-                      className="text-[13px] font-medium text-neutral-800"
-                    >
-                      {t('clientQuotations.receipt.selectFile')}
-                    </label>
-                    <input
-                      ref={fileInputRef}
-                      id="payment-receipt-input"
-                      type="file"
-                      accept="application/pdf,image/png,image/jpeg,image/webp"
-                      disabled={uploadingReceipt}
-                      onChange={(e) => setSelectedReceipt(e.target.files?.[0] ?? null)}
-                      className="block w-full text-[13px] text-neutral-700 file:me-3 file:cursor-pointer file:rounded-[8px] file:border-0 file:bg-[#e8edfc] file:px-4 file:py-2 file:text-[13px] file:font-semibold file:text-primary hover:file:bg-[#dbe4fb]"
-                    />
-                    {selectedReceipt && (
-                      <p dir="auto" className="text-start text-[12px] text-neutral-600">
-                        {t('clientQuotations.receipt.selectedFile')}: <span className="font-semibold text-neutral-900">{selectedReceipt.name}</span>
-                      </p>
-                    )}
-                    <div>
-                      <button
-                        type="button"
-                        disabled={!selectedReceipt || uploadingReceipt}
-                        onClick={() => void handleReceiptUpload()}
-                        className="h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0f2d8a] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {uploadingReceipt
-                          ? t('clientQuotations.receipt.uploading')
-                          : receiptStatus === 'NONE'
-                            ? t('clientQuotations.receipt.uploadButton')
-                            : t('clientQuotations.receipt.reuploadButton')}
-                      </button>
-                    </div>
-                  </div>
+                {receiptStatus === 'APPROVED' ? (
+                  <BankTransferFacts details={quotation.paymentReceipt?.bankDetails} />
+                ) : (
+                  <PaymentReceiptForm previous={quotation.paymentReceipt?.bankDetails} again={receiptStatus !== 'NONE'} onSend={sendReceipt} />
                 )}
               </Section>
             )}

@@ -4,6 +4,8 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import { toEnglishDigits } from '@/lib/englishDigits'
 import en from './locales/en.json'
 import ar from './locales/ar.json'
+import { specUpdateAr, specUpdateEn } from './specQuestionsUpdateCopy'
+import { workbookAr, workbookEn } from './workbookEngineCopy'
 
 export function getBrowserLanguage(): 'en' | 'ar' {
   if (typeof navigator === 'undefined') return 'en'
@@ -46,5 +48,9 @@ i18n
 
 i18n.addResourceBundle('en', 'translation', en, true, true)
 i18n.addResourceBundle('ar', 'translation', ar, true, true)
+i18n.addResourceBundle('en', 'translation', specUpdateEn, true, true)
+i18n.addResourceBundle('ar', 'translation', specUpdateAr, true, true)
+i18n.addResourceBundle('en', 'translation', workbookEn, true, true)
+i18n.addResourceBundle('ar', 'translation', workbookAr, true, true)
 
 export default i18n

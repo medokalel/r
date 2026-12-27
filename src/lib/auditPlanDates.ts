@@ -5,12 +5,9 @@
 
 export type AuditDateError = 'startRequired' | 'endRequired' | 'startInPast' | 'endBeforeStart'
 
-/** Local calendar date as `YYYY-MM-DD` (not UTC, so it matches what the user sees). */
+/** Calendar date as `YYYY-MM-DD` (not UTC, so it matches what the user sees). */
 export function todayIsoDate(now: Date = new Date()): string {
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return now.toLocaleDateString('sv-SE')
 }
 
 /** First problem with the dates, or `null` when they are valid. ISO dates compare as strings. */

@@ -3,6 +3,7 @@ import { getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { isValidRequiredEmail } from '@/lib/authValidation'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
+import { zoneName } from '@/lib/timeZone'
 import { isValidFieldKind, isValidWebsite } from '@/lib/validators'
 
 /**
@@ -524,10 +525,10 @@ export function isLocationsStepComplete(
   address: string,
   languages: string[]
 ): boolean {
-  if (!country || !city.trim() || !address.trim() || !form.timeZone || languages.length === 0) {
+  if (!country || !city.trim() || !address.trim() || !zoneName(form.timeZone) || languages.length === 0) {
     return false
   }
-  if (!isValidFieldKind(address, 'mixed') || !isValidFieldKind(form.timeZone, 'mixed')) return false
+  if (!isValidFieldKind(address, 'mixed')) return false
 
   if (!form.hasAdditionalLocations) return true
 
@@ -702,8 +703,7 @@ export function getCabSetupReviewSections(
   if (!shared.city.trim()) locations.push({ fieldId: 'cab-setup-city', kind: 'required' })
   if (!shared.address.trim()) locations.push({ fieldId: 'cab-setup-address', kind: 'required' })
   else if (!isValidFieldKind(shared.address, 'mixed')) locations.push({ fieldId: 'cab-setup-address', kind: 'invalid' })
-  if (!setup.timeZone.trim()) locations.push({ fieldId: 'cab-setup-timezone', kind: 'required' })
-  else if (!isValidFieldKind(setup.timeZone, 'mixed')) locations.push({ fieldId: 'cab-setup-timezone', kind: 'invalid' })
+  if (!zoneName(setup.timeZone)) locations.push({ fieldId: 'cab-setup-timezone', kind: 'required' })
   if (shared.languages.length === 0) locations.push({ fieldId: 'cab-setup-languages', kind: 'required' })
   if (setup.hasAdditionalLocations) {
     const seen = new Set<string>()

@@ -2,6 +2,7 @@
 import { API_BASE_URL } from '@/lib/api/config'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { getAuthToken } from '@/lib/authStorage'
+import i18n from '@/i18n'
 import type { AccessState, CatalogueModule } from '@/lib/subscription/access'
 
 export type BillingPeriod = 'MONTHLY' | 'YEARLY'
@@ -13,6 +14,27 @@ export interface Prices {
 }
 export const priceFor = (item: Prices, period: BillingPeriod) => (period === 'YEARLY' ? item.yearlyPrice : item.monthlyPrice)
 
+/** null = unlimited, 0 = not included. The last two are per month. */
+export interface Limits {
+  teamLimit: number | null
+  certificateLimit: number | null
+  iafApiCalls?: number | null
+  supportHours?: number | null
+}
+
+/** Modules the Super Admin added are not in the language files: their names come with the data and join them here. */
+const learn = (names: Record<string, string> = {}) => {
+  for (const [code, name] of Object.entries(names)) for (const lng of ['en', 'ar']) i18n.addResource(lng, 'translation', `subscription.modules.${code}`, name)
+}
+const learnCatalogue = <T extends { catalogue: CatalogueModule[] }>(data: T): T => {
+  learn(Object.fromEntries(data.catalogue.flatMap((m) => (m.name ? [[m.code, m.name]] : []))))
+  return data
+}
+const learnAccess = <T extends CabAccess>(access: T): T => {
+  for (const plan of [access.current, access.ended, access.request, access.request?.selection]) learn(plan?.extraNames)
+  return access
+}
+
 /** What a CAB picks: a ready-made plan, or a custom one: the plan it starts from, its modules and its total team size. */
 export type PlanChoice = { billingPeriod: BillingPeriod } & ({ planId: string } | { basePlanId: string; modules: string[]; teamMembers: number })
 export type PriceLine =
@@ -20,15 +42,14 @@ export type PriceLine =
   | { kind: 'MODULE'; code: string; amount: string }
   | { kind: 'MEMBERS'; quantity: number; unitPrice: string; amount: string }
 /** A choice with every price, worked out by the server. */
-export interface Selection {
+export interface Selection extends Limits {
   planId: string | null
   planName: string
   /** The plan a custom one starts from: its team members are included. */
   basePlanId?: string
   basePlanName?: string
   modules: string[]
-  teamLimit: number | null
-  certificateLimit: number | null
+  extraNames?: Record<string, string>
   billingPeriod: BillingPeriod
   currency: string
   items: PriceLine[]
@@ -38,15 +59,14 @@ export interface Selection {
   total: string
 }
 
-export interface SubscriptionInfo {
+export interface SubscriptionInfo extends Limits {
   id: string
   /** null = a custom plan */
   planId: string | null
   planName: string
   basePlanId: string | null
   modules: string[]
-  teamLimit: number | null
-  certificateLimit: number | null
+  extraNames?: Record<string, string>
   price: string
   currency: string
   billingPeriod: BillingPeriod
@@ -66,21 +86,21 @@ export interface PlanRequestInfo extends SubscriptionInfo {
 
 export interface CabAccess extends AccessState {
   setupCompleted: boolean
+  /** The zone every date and time is shown in; null until the CAB has chosen one. */
+  timeZone: string | null
   /** The modules that are not in the plan. */
   missing: string[]
-  limits: { teamMembers: number | null; certificates: number | null }
+  limits: { teamMembers: number | null; certificates: number | null; iafApiCalls: number | null; supportHours: number | null }
   usage: { teamMembers: number; certificates: number }
   current: SubscriptionInfo | null
   ended: SubscriptionInfo | null
   request: PlanRequestInfo | null
 }
 
-export interface Plan extends Prices {
+export interface Plan extends Prices, Limits {
   id: string
   name: string
   description: string
-  teamLimit: number | null
-  certificateLimit: number | null
   isActive: boolean
   modules: string[]
 }
@@ -89,9 +109,9 @@ export interface AdminPlan extends Plan {
 }
 export type PlanInput = Omit<Plan, 'id'>
 
-export interface CustomRules {
+/** The named users of a custom plan are those of the plan it starts from. */
+export interface CustomRules extends Omit<Limits, 'teamLimit'> {
   enabled: boolean
-  certificateLimit: number | null
   extraMemberMonthlyPrice: string | null
   extraMemberYearlyPrice: string | null
 }
@@ -155,8 +175,8 @@ export interface CabDetails extends CabRow {
 
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
 
-export const getCabAccess = () => authorizedRequest<CabAccess>('/cab/access')
-export const getOffer = () => authorizedRequest<Offer>('/cab/subscriptions/plans')
+export const getCabAccess = () => authorizedRequest<CabAccess>('/cab/access').then(learnAccess)
+export const getOffer = () => authorizedRequest<Offer>('/cab/subscriptions/plans').then(learnCatalogue)
 export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection>('/cab/subscriptions/quote', json('POST', choice))
 /** `total` is the total on the screen: the server refuses the request when it is not the real one. */
 export const requestPlan = (choice: PlanChoice, total: string, receipt: File, paymentReference: string) => {
@@ -165,26 +185,33 @@ export const requestPlan = (choice: PlanChoice, total: string, receipt: File, pa
   body.append('expectedTotal', total)
   body.append('paymentReference', paymentReference)
   body.append('receipt', receipt)
-  return authorizedRequest<CabAccess>('/cab/subscriptions/request', { method: 'POST', body })
+  return authorizedRequest<CabAccess>('/cab/subscriptions/request', { method: 'POST', body }).then(learnAccess)
 }
 export const getTeam = () => authorizedRequest<TeamMember[]>('/cab/subscriptions/team')
 export const saveActiveTeam = (memberIds: string[]) => authorizedRequest<CabAccess>('/cab/subscriptions/team', json('PUT', { memberIds }))
 
 const ADMIN = '/super-admin'
-export const listPlans = () => authorizedRequest<{ plans: AdminPlan[]; catalogue: CatalogueModule[] }>(`${ADMIN}/plans`)
+export const listPlans = () => authorizedRequest<{ plans: AdminPlan[]; catalogue: CatalogueModule[] }>(`${ADMIN}/plans`).then(learnCatalogue)
 export const savePlan = (id: string | null, plan: Partial<PlanInput>) =>
   authorizedRequest<AdminPlan>(id ? `${ADMIN}/plans/${id}` : `${ADMIN}/plans`, json(id ? 'PATCH' : 'POST', plan))
-export const getPricing = () => authorizedRequest<Pricing & { catalogue: CatalogueModule[] }>(`${ADMIN}/pricing`)
+export const getPricing = () => authorizedRequest<Pricing & { catalogue: CatalogueModule[] }>(`${ADMIN}/pricing`).then(learnCatalogue)
 export const savePricing = (pricing: Pricing) => authorizedRequest<Pricing>(`${ADMIN}/pricing`, json('PUT', pricing))
+/** A module that is not on the website yet: it can be put in plans and priced like the others. */
+export const createModule = (name: string) => authorizedRequest<{ id: string; code: string; name: string }>(`${ADMIN}/modules`, json('POST', { name }))
+export const deleteModule = (id: string) => authorizedRequest<void>(`${ADMIN}/modules/${id}`, json('DELETE'))
 export const deletePlan = (id: string) => authorizedRequest<void>(`${ADMIN}/plans/${id}`, json('DELETE'))
 /** Empty values are ignored. `planId` is a plan's id or CUSTOM; a "to" is the first moment that no longer counts. */
 export const listCabs = (query: Record<'search' | 'status' | 'planId' | 'startFrom' | 'startTo' | 'registeredFrom' | 'registeredTo' | 'page', string>) =>
   authorizedRequest<{ items: CabRow[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
     `${ADMIN}/subscriptions?${new URLSearchParams(query)}`,
   )
-export const getCab = (id: string) => authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/${id}`)
+export const getCab = (id: string) =>
+  authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/${id}`).then((cab) => {
+    for (const payment of cab.payments) learn(payment.selection?.extraNames)
+    return learnAccess(cab)
+  })
 export const setCabActive = (id: string, isActive: boolean) => authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/${id}/active`, json('PUT', { isActive }))
-export const saveCustomPlan = (cabId: string, plan: { modules: string[]; teamLimit: number | null; certificateLimit: number | null }) =>
+export const saveCustomPlan = (cabId: string, plan: Limits & { modules: string[] }) =>
   authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/${cabId}/custom-plan`, json('PUT', plan))
 export const approveReceipt = (id: string) => authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/payments/${id}/approve`, json('POST'))
 export const rejectReceipt = (id: string, reason: string) => authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/payments/${id}/reject`, json('POST', { reason }))

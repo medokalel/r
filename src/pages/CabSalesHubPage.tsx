@@ -35,6 +35,7 @@ import {
 } from '@/lib/tableTools'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { isoNow } from '@/lib/timeZone'
 
 function Chevron() {
   return (
@@ -110,7 +111,7 @@ export function CabSalesHubPage() {
 
   const moveLeadToStage = (leadId: string, targetStage: LeadStageId) => {
     const stageConfig = LEAD_STAGES.find((s) => s.id === targetStage)
-    const nowStamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const nowStamp = isoNow()
     const next = leads.map((lead) => {
       if (lead.id !== leadId || lead.stage === targetStage) return lead
       return {
@@ -133,7 +134,7 @@ export function CabSalesHubPage() {
   }
 
   const toggleLeadChecklistItem = (leadId: string, item: string) => {
-    const nowStamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const nowStamp = isoNow()
     const next = leads.map((lead) => {
       if (lead.id !== leadId) return lead
       const exists = lead.checklistCompleted.includes(item)
@@ -163,7 +164,7 @@ export function CabSalesHubPage() {
     actionText: string,
     actionDate: string,
   ) => {
-    const nowStamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const nowStamp = isoNow()
     const next = leads.map((lead) => {
       if (lead.id !== leadId) return lead
       return {

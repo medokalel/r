@@ -14,6 +14,7 @@ import {
   type PlanContext,
 } from './auditPlanMapping'
 import type { StageReportState } from './stageReport'
+import { isoToday } from '@/lib/timeZone'
 
 export type AuditStageType =
   | 'Stage 1'
@@ -186,6 +187,8 @@ export interface AuditExecutionData {
   }
   checklists: AuditChecklistSection[]
   timeSpent: TimeSpentEntry[]
+  /** Why the recorded days differ from the planned ones; required to complete the step when they do. */
+  timeDifferenceReason?: string
   teamReview: {
     dailyWrapUps: DailyWrapUp[]
     gradingConsensus: boolean
@@ -620,7 +623,7 @@ export function exportAuditPlansToFormat(plans: AuditPlan[], format: 'csv' | 'js
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(plans, null, 2))
     const dlAnchorElem = document.createElement('a')
     dlAnchorElem.setAttribute('href', dataStr)
-    dlAnchorElem.setAttribute('download', `audit_plans_${new Date().toISOString().split('T')[0]}.json`)
+    dlAnchorElem.setAttribute('download', `audit_plans_${isoToday()}.json`)
     dlAnchorElem.click()
     return
   }
@@ -659,7 +662,7 @@ export function exportAuditPlansToFormat(plans: AuditPlan[], format: 'csv' | 'js
   const encodedUri = encodeURI(csvContent)
   const link = document.createElement('a')
   link.setAttribute('href', encodedUri)
-  link.setAttribute('download', `audit_plans_${new Date().toISOString().split('T')[0]}.csv`)
+  link.setAttribute('download', `audit_plans_${isoToday()}.csv`)
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

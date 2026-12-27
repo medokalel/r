@@ -1,13 +1,13 @@
 /** "Build your plan": modules, team size and billing cycle, with the server's price beside them. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ModuleChips, PeriodSwitch, Pills, PriceBox } from '@/components/subscription/SubscriptionParts'
+import { ModuleChips, ModuleName, PeriodSwitch, Pills, PriceBox } from '@/components/subscription/SubscriptionParts'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { getQuote, priceFor, type BillingPeriod, type Offer, type Plan, type PlanChoice, type Selection, type SubscriptionInfo } from '@/lib/api/subscriptionApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toggleModule } from '@/lib/subscription/access'
-import { useSubscriptionFormat } from '@/lib/subscription/format'
+import { useSubscriptionFormat, yearlySaving } from '@/lib/subscription/format'
 import { cn } from '@/lib/utils'
 
 const MAX_EXTRA = 9999
@@ -58,6 +58,13 @@ export function PlanBuilder({ offer, period, onPeriod, from, onFrom, last, activ
   const canAdd = extraPrice !== null && base.teamLimit !== null
   const extra = canAdd ? draft.extra : 0
   const members = base.teamLimit === null ? null : base.teamLimit + extra
+  /** The selection before VAT for a period, or null when a part of it is not sold for that period. */
+  const sum = (p: BillingPeriod) => {
+    const parts = modules.map((code) => priceFor(custom.modules.find((m) => m.code === code)!, p))
+    if (extra) parts.push(p === 'YEARLY' ? custom.extraMemberYearlyPrice : custom.extraMemberMonthlyPrice)
+    return parts.includes(null) ? null : parts.reduce((total, price, i) => total + Number(price) * (i === modules.length ? extra : 1), 0)
+  }
+  const saving = yearlySaving(sum('MONTHLY'), sum('YEARLY'))
   const names = (codes: string[]) => codes.map((code) => t(`subscription.modules.${code}`)).join(', ')
 
   const toggle = (code: string) => {
@@ -146,7 +153,7 @@ export function PlanBuilder({ offer, period, onPeriod, from, onFrom, last, activ
                   >
                     <Checkbox aria-label={t(`subscription.modules.${code}`)} checked={on} disabled={!price} onChange={() => toggle(code)} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-body-sm font-medium text-neutral-900">{t(`subscription.modules.${code}`)}</span>
+                      <span className="block text-body-sm font-medium text-neutral-900"><ModuleName code={code} /></span>
                       {base.modules.includes(code) && <span className="block text-caption text-neutral-600">{t('subscription.partOf', { plan: base.name })}</span>}
                     </span>
                     {price ? (
@@ -194,12 +201,13 @@ export function PlanBuilder({ offer, period, onPeriod, from, onFrom, last, activ
             </div>
           )}
           {members !== null && activeMembers > members && <p role="alert" className="mt-2 text-body-sm font-medium text-[#92400e]">{t('subscription.membersOver', { used: activeMembers, total: members })}</p>}
-          <p className="mt-2 text-body-sm text-neutral-600">{t('subscription.certificates')}: {format.limit(custom.certificateLimit)}</p>
+          <p className="mt-2 text-body-sm text-neutral-600">{format.limits({ ...custom, teamLimit: members }).slice(1).map(({ label, value }) => `${label}: ${value}`).join(' · ')}</p>
         </section>
 
         <section>
           <h3 className="mb-2 text-body font-semibold text-neutral-900">{t('subscription.billingCycle')}</h3>
           <PeriodSwitch name="builder-period" value={period} onChange={onPeriod} />
+          {period === 'MONTHLY' && saving > 0 && <p className="mt-2 text-body-sm font-medium text-success-700">{t('subscription.switchYearly', { amount: format.money(saving, currency) })}</p>}
         </section>
       </div>
 

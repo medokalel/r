@@ -38,6 +38,27 @@ export function getAuthSession(): LoginResponseData | null {
   }
 }
 
+const TIME_ZONE_EVENT = 'icasco-time-zone'
+
+/** The time zone the CAB of the signed-in audit client chose: the client sees the same times as its CAB. */
+export const getClientTimeZone = () => getAuthSession()?.organization?.timeZone ?? null
+
+/** Keeps it when the CAB has changed it since the client signed in. */
+export function saveClientTimeZone(timeZone: string | null = null): void {
+  const session = getAuthSession()
+  if (!session?.organization || timeZone === getClientTimeZone()) return
+  saveAuthSession(
+    { ...session, organization: { ...session.organization, timeZone } },
+    localStorage.getItem(TOKEN_KEY) !== null,
+  )
+  window.dispatchEvent(new Event(TIME_ZONE_EVENT))
+}
+
+export function onClientTimeZone(listener: () => void): () => void {
+  window.addEventListener(TIME_ZONE_EVENT, listener)
+  return () => window.removeEventListener(TIME_ZONE_EVENT, listener)
+}
+
 export function isAuditClientOrganization(
   organization?: { type?: string | null; legalCapacity?: string | null } | null,
 ): boolean {

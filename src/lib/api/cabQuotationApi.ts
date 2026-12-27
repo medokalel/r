@@ -1,10 +1,26 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import type { FsmsDurationPayload, FsmsDurationResult } from '@/lib/api/fsmsDurationApi'
+import type {
+  AuditEngineTrace,
+  EnmsInputsPayload,
+  WorkbookQuotationInputs,
+} from '@/lib/api/workbookEngineApi'
 
 export const QUOTATION_CURRENCIES = ['SAR', 'USD', 'EGP', 'EUR', 'GBP'] as const
 
 export type QuotationStatus = 'CREATED' | 'DRAFT' | 'ISSUED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
 export type PaymentReceiptStatus = 'NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+
+/** What the client enters about the bank transfer when paying. */
+export interface BankTransferDetails {
+  bankName: string
+  accountHolder: string
+  /** Account number or IBAN. */
+  accountNumber: string
+  /** YYYY-MM-DD */
+  transferDate: string
+  transferReference: string | null
+}
 
 export interface PaymentReceiptInfo {
   status: PaymentReceiptStatus
@@ -16,6 +32,7 @@ export interface PaymentReceiptInfo {
   uploadedAt: string | null
   reviewNote: string | null
   reviewedAt: string | null
+  bankDetails?: BankTransferDetails | null
 }
 
 export interface CabPricingConfig {
@@ -62,6 +79,8 @@ export interface Quotation {
   currency: string
   dailyRate: string
   initialAuditDays: string | null
+  /** Audit days of each stage, by event type; Stage 1 + Stage 2 add up to the initial audit days. */
+  stageDays?: Record<string, number>
   initialAuditFee: string | null
   totalAuditDays: string
   totalAuditFee: string
@@ -87,6 +106,7 @@ export interface Quotation {
   fsmsCalculation?: FsmsDurationResult | null
   integrationReductionPct?: string | null
   integrationReductionJustification?: string | null
+  auditEngineTrace?: AuditEngineTrace | null
   events: QuotationEvent[]
   createdAt: string
   updatedAt: string
@@ -118,7 +138,9 @@ export interface CreateQuotationPayload {
   travelExpenses: number
   additionalItems?: QuotationItem[]
   complexities?: Record<string, string>
-  fsmsInputs?: FsmsDurationPayload | { foodCategory: string; studies: number; fteEmployees?: number | null }
+  fsmsInputs?: FsmsDurationPayload | { foodCategory: string; studies: number; fteEmployees?: number | null; fsscVersion?: 'V6' | 'V7' }
+  enmsInputs?: EnmsInputsPayload
+  workbookInputs?: WorkbookQuotationInputs
   offerEndDate?: string | null
   notes?: string | null
   internalNotes?: string | null

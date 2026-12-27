@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button'
 import { getDaysInMonth, weekdayOf } from '@/components/ui/CalendarGrid'
 import { AuditCalendarFiltersBar } from '@/components/dashboard/cab/AuditCalendarFiltersBar'
 import {
-  MOCK_TODAY_ISO,
   STATUS_BORDER,
   STATUS_CELL_BG,
   STATUS_DOT,
@@ -18,6 +17,7 @@ import {
 } from '@/components/dashboard/cab/auditCalendarShared'
 import type { AuditCalendarEntry } from '@/lib/api/auditCalendarApi'
 import { cn } from '@/lib/utils'
+import { currentZone, isoToday } from '@/lib/timeZone'
 
 interface FullAuditCalendarModalProps {
   open: boolean
@@ -193,7 +193,7 @@ export function FullAuditCalendarModal({ open, onOpenChange, initialYear, initia
                   {week.map((cell) => {
                     const dayEntries = entriesByDate.get(cell.iso) ?? []
                     const [primaryEntry, ...restEntries] = dayEntries
-                    const isToday = cell.iso === MOCK_TODAY_ISO
+                    const isToday = cell.iso === isoToday()
 
                     return (
                       <div
@@ -255,7 +255,7 @@ export function FullAuditCalendarModal({ open, onOpenChange, initialYear, initia
                 <path d="M12 11v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 <circle cx="12" cy="8" r="1" fill="currentColor" />
               </svg>
-              {t('cab.dashboard.auditCalendar.timezoneNote')}
+              {t('cab.dashboard.auditCalendar.timezoneNote', { zone: currentZone() })}
             </div>
 
             <div className="mt-5 flex items-center justify-end gap-3">

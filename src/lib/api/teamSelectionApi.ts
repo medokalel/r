@@ -19,6 +19,7 @@ import {
   type ExtraBooking,
   type PlanAssignment,
 } from '@/lib/teamSelection/personnel'
+import { isoDay } from '@/lib/timeZone'
 import { rankCandidates, suggestRole, toIsoDate, validateTeam, isCriticalCode } from '@/lib/teamSelection/rules'
 import { getRegister } from '@/lib/teamSelection/personnelRegister'
 import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
@@ -692,7 +693,7 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
     .map((person) => ({ id: person.id, name: person.name, role: person.competenceRole }))
 
   const bookings: TeamAvailabilityData['bookings'] = []
-  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+  const yesterday = isoDay(Date.now() - 86_400_000)
   for (const plan of plans) {
     if (!plan.proposedStartDate || plan.status === 'Draft') continue // a draft books nobody
     // A finished audit stays in the past days, and frees its auditors from today on.

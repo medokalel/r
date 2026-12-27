@@ -38,6 +38,7 @@ import {
   matchesSearch,
   type TableColumn,
 } from "@/lib/tableTools";
+import { isoDay } from "@/lib/timeZone";
 import { cn } from "@/lib/utils";
 import {
   ROUTES,
@@ -47,14 +48,6 @@ import {
   cabApplicationSubmissionPath,
 } from "@/lib/routes";
 import { InPlan } from "@/components/auth/InPlan";
-
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function endOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
-}
 
 function Chevron() {
   return (
@@ -158,9 +151,9 @@ export function CabApplicationRegisterPage() {
         countryFilter === "all" || app.countryCode === countryFilter;
       const matchesStatus =
         statusFilter === "all" || app.status === statusFilter;
-      const createdAt = new Date(app.updatedAt);
-      const matchesFrom = !createdFrom || createdAt >= startOfDay(createdFrom);
-      const matchesTo = !createdTo || createdAt <= endOfDay(createdTo);
+      const day = isoDay(app.updatedAt);
+      const matchesFrom = !createdFrom || day >= isoDay(createdFrom);
+      const matchesTo = !createdTo || day <= isoDay(createdTo);
       return (
         matchesQuery &&
         matchesCountry &&

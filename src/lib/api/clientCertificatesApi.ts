@@ -25,6 +25,10 @@ import {
  */
 export interface ClientCertificateDocument {
   language: CertificateLanguage
+  templateId?: string
+  revisionNumber?: number
+  iafCodeLine?: string
+  siteOfficeLine?: string
   /** Printed on the certificate, e.g. "CERT-0023". */
   certificateNumber: string
   issuer: CertificateIssuer

@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import { SLOT_BY_DOCUMENT_TYPE, slotFromStampedOriginalName } from '@/lib/documentSlots'
+import { isoDay } from '@/lib/timeZone'
 import type {
   OrganizationProfileData,
   SaveProfileRequest,
@@ -37,6 +38,12 @@ import {
   type ApplicationFormValues,
   type BranchFormValues,
 } from '@/components/dashboard/entityData/applicationTypes'
+import {
+  normalizeLoadedSpecAnswer,
+  parseFamilyTechnicalAreas,
+  resolveDeviceFamilyCount,
+  serializeFamilyTechnicalAreas,
+} from '@/components/dashboard/entityData/specQuestionOptions'
 
 function text(value: string): string | undefined {
   const trimmed = value.trim()
@@ -173,7 +180,7 @@ function branchToApi(branch: BranchFormValues): ApplicationBranch | undefined {
     workingHours: text(branch.workingHours),
     productionLines: int(branch.productionLines) ?? 0,
     weeklyHoliday: text(branch.weeklyHoliday),
-    phase1ExpectedDate: branch.phase1ExpectedDate?.toISOString(),
+    phase1ExpectedDate: dayToApi(branch.phase1ExpectedDate),
     integratedSystem: boolFromYesNo(branch.integratedSystem),
     centralManagement: boolFromYesNo(branch.centralManagement),
     activities: text(branch.activities),
@@ -199,7 +206,13 @@ function specAnswersByCertificate(
     const raw = form.specAnswers[def.questionKey]
     if (raw == null || raw === '' || !isSpecQuestionVisible(def, form.specAnswers)) continue
     let answer: boolean | number | string = raw
-    if (def.questionType === 'BOOLEAN') answer = raw === 'yes'
+    if (def.questionType === 'BOOLEAN') {
+      answer = raw === 'yes'
+    } else if (def.widget === 'MD9_FAMILY_TECHNICAL_AREAS') {
+      const count = resolveDeviceFamilyCount(form.specAnswers)
+      answer = serializeFamilyTechnicalAreas(parseFamilyTechnicalAreas(raw, count))
+      if (!answer) continue
+    }
     ;(grouped[def.certificateCode] ??= []).push({
       questionKey: def.questionKey,
       questionLabel: t(`accreditation.entityData.fields.spec.${def.labelKey}`),
@@ -341,7 +354,7 @@ export function payloadFromForm(
     certificateScopeEn: text(form.certificateScopeEn),
     certificateScopeAr: text(form.certificateScopeAr),
     signatoryName: text(form.signatoryName),
-    declarationDate: form.declarationDate?.toISOString(),
+    declarationDate: dayToApi(form.declarationDate),
     agreed: form.agreed || undefined,
   })
 
@@ -461,10 +474,14 @@ export function profilePayloadFromForm(
   }
 }
 
+/** A picked day travels as midnight UTC, so it is the same day in every time zone. */
+function dayToApi(date?: Date): string | undefined {
+  return date && `${isoDay(date)}T00:00:00.000Z`
+}
+
 function dateFromApi(value?: string | null): Date | undefined {
-  if (!value) return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date
+  const day = value ? isoDay(value) : ''
+  return day ? new Date(`${day}T00:00:00`) : undefined
 }
 
 const SLOT_FROM_DOCUMENT_TYPE: Record<string, string> = SLOT_BY_DOCUMENT_TYPE
@@ -506,7 +523,7 @@ export function saveApplicationLocalExtras(
       otherStandard: form.otherStandard || undefined,
       signatoryName: form.signatoryName || undefined,
       signatorySignature: form.signatorySignature || undefined,
-      declarationDate: form.declarationDate?.toISOString(),
+      declarationDate: dayToApi(form.declarationDate),
     }
     if (options?.includeDraftSnapshot) {
       extras.draftForm = {
@@ -724,7 +741,8 @@ export function formValuesFromApplication(
         // An unanswered question stays unanswered; it used to be saved as a "no".
         if (stored) form.specAnswers[answer.questionKey] = stored
       } else if (answer.answer != null) {
-        form.specAnswers[answer.questionKey] = String(answer.answer)
+        const normalized = normalizeLoadedSpecAnswer(answer.questionKey, answer.answer)
+        if (normalized) form.specAnswers[answer.questionKey] = normalized
       }
     }
   }

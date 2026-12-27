@@ -17,7 +17,7 @@ import {
 import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { evaluateAgreementGate } from '@/lib/api/auditPlanGate'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
-import { agendaTemplate } from '@/lib/auditAgendaTemplates'
+import { agendaClash, agendaTemplate, slotsOverlap } from '@/lib/auditAgendaTemplates'
 import { travelNotesFromEstimate } from '@/lib/travelNotes'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
@@ -54,6 +54,7 @@ import {
   RescheduleAuditPlanModal,
 } from '@/components/cab/auditPlanning/AuditPlanModals'
 import { ROUTES, cabAuditExecutionPath } from '@/lib/routes'
+import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 import { InPlan } from '@/components/auth/InPlan'
 
@@ -286,18 +287,41 @@ export function CabBuildAuditPlanPage() {
     }
   }
 
+  // Observers only watch, so they take no activity.
+  const teamSize = Math.max(1, team.filter((member) => member.role !== 'OBSERVER').length)
+  const draftActivity: AgendaActivity = {
+    id: editingActivity?.id ?? '',
+    date: actDate,
+    startTime: actStartTime,
+    endTime: actEndTime,
+    activity: actTitle,
+    auditors: [actAuditor],
+    durationHours: actDuration,
+  }
+  // A whole-team activity at the same time goes on without the auditor who takes this one.
+  const otherActivities = agenda
+    .filter((a) => a.id !== draftActivity.id)
+    .map((a) => (a.auditors.length > 1 && slotsOverlap(a, draftActivity) ? { ...a, auditors: a.auditors.filter((name) => name !== actAuditor) } : a))
+  const timeError = (() => {
+    if (actEndTime <= actStartTime) return t('cab.buildAuditPlan.clash.order')
+    const clash = agendaClash(draftActivity, otherActivities, teamSize)
+    if (!clash) return ''
+    const reason = clash.reason === 'auditor' ? 'auditor' : teamSize === 1 ? 'one' : 'team'
+    return t(`cab.buildAuditPlan.clash.${reason}`, {
+      members: teamSize,
+      name: actAuditor,
+      activity: clash.other.activity,
+      time: `${clash.other.startTime} – ${clash.other.endTime}`,
+      interpolation: { escapeValue: false },
+    })
+  })()
+
   const handleSaveActivity = async (e: React.FormEvent) => {
     e.preventDefault()
-    const nextAgenda = editingActivity
-      ? agenda.map((a) =>
-          a.id === editingActivity.id
-            ? { ...a, date: actDate, startTime: actStartTime, endTime: actEndTime, activity: actTitle, auditors: [actAuditor], durationHours: actDuration }
-            : a,
-        )
-      : [
-          ...agenda,
-          { id: `act-${Date.now()}`, date: actDate, startTime: actStartTime, endTime: actEndTime, activity: actTitle, auditors: [actAuditor], durationHours: actDuration },
-        ]
+    if (timeError) return showToast(timeError, 'warning')
+    const nextAgenda = [...otherActivities, { ...draftActivity, id: draftActivity.id || `act-${Date.now()}` }].sort((a, b) =>
+      `${a.date.slice(0, 10)} ${a.startTime}`.localeCompare(`${b.date.slice(0, 10)} ${b.startTime}`),
+    )
     const previousAgenda = agenda
     setAgenda(nextAgenda)
     setIsActivityModalOpen(false)
@@ -351,7 +375,6 @@ export function CabBuildAuditPlanPage() {
     address: plan.siteAllocation?.siteAddress || plan.siteAddress || '',
     personnel: plan.siteAllocation?.onSitePersonnel ?? [],
   }
-  const savedAgendaReady = (plan.agendaActivities?.length ?? 0) > 0
   const savedSiteReady = Boolean(savedSite.code.trim() && savedSite.address.trim())
   const savedDeclarations = {
     availability: Boolean(plan.teamDeclarations?.availabilityConfirmed),
@@ -361,6 +384,9 @@ export function CabBuildAuditPlanPage() {
   const clientApproved = Boolean(plan.execution?.preparation?.planConfirmedByClient)
   /** The client approved the version that was sent: the service refuses plan edits from here on. */
   const locked = clientApproved
+  // Saved before the rule, or left behind by a team that became smaller.
+  const clashingIds = new Set(locked ? [] : agenda.filter((a) => agendaClash(a, agenda, teamSize)).map((a) => a.id))
+  const savedAgendaReady = (plan.agendaActivities?.length ?? 0) > 0 && clashingIds.size === 0
 
   // Order-independent signature of what the form holds, so the bar can say whether it was saved.
   const agendaSignature = (items: AgendaActivity[]) =>
@@ -406,6 +432,7 @@ export function CabBuildAuditPlanPage() {
     if (!teamConfirmed) {
       return t('cab.buildAuditPlan.blocked.notConfirmed', 'Sending and starting are blocked: the audit team is not confirmed.')
     }
+    if (clashingIds.size) return t('cab.buildAuditPlan.clash.fix')
     return null
   })()
   const agendaReady = agenda.length > 0
@@ -699,11 +726,13 @@ export function CabBuildAuditPlanPage() {
                     onClick={() => {
                       setEditingActivity(null)
                       setActTitle('')
-                      setActDate(proposedStartDate)
-                      setActStartTime('09:00')
-                      setActEndTime('10:00')
-                      setActAuditor(leadAuditor)
+                      // The next activity starts when the last one ends.
+                      const last = agenda.at(-1)
+                      const start = last?.endTime ?? '09:00'
+                      setActDate(last?.date ?? proposedStartDate)
                       setActDuration(1)
+                      updateTimesAndDuration(start, `${String(Math.min(23, Number(start.slice(0, 2)) + 1)).padStart(2, '0')}${start.slice(2)}`)
+                      setActAuditor(leadAuditor)
                       setIsActivityModalOpen(true)
                     }}
                     className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
@@ -732,8 +761,10 @@ export function CabBuildAuditPlanPage() {
                 date={actDate}
                 startTime={actStartTime}
                 endTime={actEndTime}
+                zone={zoneLabel(plan.timezone, plan.proposedStartDate)}
                 auditor={actAuditor}
                 duration={actDuration}
+                timeError={timeError}
                 teamMembers={teamMembers}
                 onChangeTitle={setActTitle}
                 onChangeDate={setActDate}
@@ -754,13 +785,18 @@ export function CabBuildAuditPlanPage() {
                 onSubmit={handleSaveActivity}
               />
 
+              {clashingIds.size > 0 && (
+                <p role="alert" className="mb-3 rounded-[8px] border border-error-100 bg-error-50 px-3.5 py-2.5 text-[13px] font-medium text-error-700">
+                  {t('cab.buildAuditPlan.clash.fix')}
+                </p>
+              )}
               <div className="overflow-x-auto rounded-[8px] border border-[#ececec]">
                 <table className="w-full border-collapse text-start text-[14px]">
                   <thead>
                     <tr className="bg-[#1236a3] text-white">
                       <th className="w-12 p-3.5 text-start text-[13px] font-medium">#</th>
                       <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.date', 'Date')}</th>
-                      <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.time', 'Time (AST)')}</th>
+                      <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.time', { zone: zoneLabel(plan.timezone, plan.proposedStartDate) })}</th>
                       <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.activity', 'Activity')}</th>
                       <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.auditors', 'Auditor(s)')}</th>
                       <th className="p-3.5 text-start text-[13px] font-medium">{t('cab.buildAuditPlan.agenda.columns.duration', 'Duration')}</th>
@@ -772,7 +808,7 @@ export function CabBuildAuditPlanPage() {
                       <tr key={item.id} className={cn('transition-colors hover:bg-[#e8edfc]/40', idx % 2 === 1 ? 'bg-[#f9fafc]' : 'bg-white')}>
                         <td className="px-3.5 py-3 text-[13px] text-neutral-400">{idx + 1}</td>
                         <td className="px-3.5 py-3 text-[14px] font-medium text-neutral-800"><bdi>{formatIcascoDate(item.date, auditDateLocale(i18n.language))}</bdi></td>
-                        <td className="px-3.5 py-3 text-[13px] text-neutral-600">{item.startTime} – {item.endTime}</td>
+                        <td className={cn('px-3.5 py-3 text-[13px]', clashingIds.has(item.id) ? 'font-semibold text-error-700' : 'text-neutral-600')}>{item.startTime} – {item.endTime}</td>
                         <td className="px-3.5 py-3 text-[14px] font-medium text-neutral-900">{item.activity}</td>
                         <td className="px-3.5 py-3 text-[13px] text-neutral-700">{item.auditors.join(', ')}</td>
                         <td className="px-3.5 py-3 text-[13px] font-semibold text-neutral-800">{item.durationHours.toFixed(1)} {t('cab.buildAuditPlan.agenda.hoursShort', 'h')}</td>
@@ -818,6 +854,7 @@ export function CabBuildAuditPlanPage() {
                       showToast(t('cab.buildAuditPlan.warn.addActivityBeforeContinue', 'Please add at least one agenda activity before continuing.'), 'warning')
                       return
                     }
+                    if (clashingIds.size) return showToast(t('cab.buildAuditPlan.clash.fix'), 'warning')
                     if (!(await persistPlan())) return
                     setActiveStep(3)
                     showToast(t('cab.buildAuditPlan.toast.agendaSaved', 'Agenda saved. Moving to Site & logistics.'))

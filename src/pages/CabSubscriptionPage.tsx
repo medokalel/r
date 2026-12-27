@@ -1,14 +1,16 @@
 /** My subscription: usage, the current plan and its modules, and the plans to renew or change it. */
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { ArrowRightIcon, CrownIcon } from '@/components/icons'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { PlanRequest } from '@/components/subscription/PlanRequest'
 import { Card, Facts, ModuleList, SelectionSummary, StatusPill, UsageMeter } from '@/components/subscription/SubscriptionParts'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { openReceipt } from '@/lib/api/subscriptionApi'
+import { ROUTES } from '@/lib/routes'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
 import { useCabAccess } from '@/lib/subscription/store'
 import { toast } from '@/lib/toast'
@@ -25,11 +27,55 @@ export function CabSubscriptionPage() {
   const { current, request, limits, usage, modules, missing } = access
   const open = request && request.state !== 'REJECTED'
   const plan = format.planName(current)
+  const showPlans = () => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const support = format.limits(current).find(({ key }) => key === 'supportHours')
 
   return (
     <CabLayout>
-      <CabHeader title={t('subscription.title')} subtitle={t('subscription.subtitle')} />
+      <CabHeader title={t('subscription.title')} />
       <div className="flex min-w-0 flex-1 flex-col gap-5 p-5">
+        <nav className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]" aria-label="breadcrumb">
+          <Link to={ROUTES.workspace} className="font-light text-neutral-500 hover:text-primary">{t('execution.breadcrumb.applicationHub')}</Link>
+          <ArrowRightIcon size={14} className="shrink-0 text-neutral-400 rtl:rotate-180" aria-hidden />
+          <span className="font-medium text-neutral-700">{t('subscription.title')}</span>
+        </nav>
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[28px] font-bold leading-tight text-neutral-900">{t('subscription.title')}</h1>
+            <p className="mt-1 text-[14px] text-neutral-500">{t('subscription.subtitle')}</p>
+          </div>
+          {!open && (
+            <Button className="max-sm:w-full" onClick={showPlans}>
+              <CrownIcon size={20} aria-hidden />
+              {t('subscription.changePlan')}
+            </Button>
+          )}
+        </div>
+
+        <section aria-label={t('subscription.currentPlan')} className="flex flex-col gap-5 rounded-[var(--radius-lg)] bg-[linear-gradient(120deg,#1236a5_0%,#005fae_60%,#007a78_100%)] p-5 text-white sm:p-7 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-warning-300 rtl:tracking-normal">{t('subscription.currentPlan')}</p>
+            <h2 className="mt-1 break-words text-[28px] font-bold leading-tight sm:text-[32px]">{plan}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]">
+              <span className="inline-flex rounded-xs bg-white"><StatusPill status={access.status} /></span>
+              <span>{t(`subscription.cycle.${current.billingPeriod}`)}</span>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 text-[14px] sm:flex sm:gap-8">
+            <div>
+              <dt>{t('subscription.endsOn')}</dt>
+              <dd className="mt-0.5 text-[16px] font-semibold">{current.endDate ? format.date(current.endDate) : t('subscription.noEnd')}</dd>
+              {current.endDate && <dd>{format.inDays(current.endDate)}</dd>}
+            </div>
+            {support && (
+              <div>
+                <dt>{support.label}</dt>
+                <dd className="mt-0.5 text-[16px] font-semibold">{support.value}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+
         {request && (
           <Card title={t('subscription.requestedPlan')}>
             <div className="flex flex-col items-start gap-4">
@@ -46,8 +92,8 @@ export function CabSubscriptionPage() {
                   {request.rejectionReason}
                 </Alert>
               )}
-              {request.state === 'PENDING' && request.effectiveDate && <p className="text-body-3 text-neutral-600">{t('subscription.pendingChange', { plan, date: format.date(request.effectiveDate) })}</p>}
-              {request.state === 'SCHEDULED' && <p className="text-body-3 text-neutral-600">{t('subscription.scheduled', { plan: format.planName(request), date: format.date(request.effectiveDate) })}</p>}
+              {request.state === 'PENDING' && request.effectiveDate && <Alert tone="warning" title={t('subscription.pendingChange', { plan, date: format.date(request.effectiveDate) })} />}
+              {request.state === 'SCHEDULED' && <Alert tone="success" title={t('subscription.scheduled', { plan: format.planName(request), date: format.date(request.effectiveDate) })} />}
               {request.selection && (
                 <details className="w-full max-w-[640px] text-body-3 text-neutral-800">
                   <summary className="cursor-pointer font-medium text-primary">{t('subscription.showDetails')}</summary>
@@ -87,6 +133,7 @@ export function CabSubscriptionPage() {
                 [t('subscription.billingCycle'), t(`subscription.cycle.${current.billingPeriod}`)],
                 [t('subscription.includedMembers'), format.limit(limits.teamMembers)],
                 [t('subscription.certificateCap'), format.limit(limits.certificates)],
+                ...format.limits(current).slice(2).map(({ label, value }) => [label, value] as [string, string]),
                 [t('subscription.price'), Number(current.price) ? format.price(current) : '—'],
                 [t('subscription.period'), `${format.date(current.startDate)} – ${current.endDate ? format.date(current.endDate) : t('subscription.noEnd')}`],
               ]}
@@ -104,7 +151,7 @@ export function CabSubscriptionPage() {
               <p className="mb-2 text-body-sm font-semibold text-neutral-800">{t('subscription.notIncludedCount', { n: missing.length })}</p>
               {missing.length ? <ModuleList codes={missing} included={[]} /> : <p className="text-body-sm text-neutral-600">{t('subscription.allIncluded')}</p>}
               {missing.length > 0 && !open && (
-                <Button variant="secondary" size="sm" className="mt-4" onClick={() => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                <Button variant="secondary" size="sm" className="mt-4" onClick={showPlans}>
                   {t('subscription.seePlans')}
                 </Button>
               )}

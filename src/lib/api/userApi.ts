@@ -5,6 +5,8 @@ export interface UserProfile {
   email: string
   phone: string | null
   status: 'ACTIVE' | 'PENDING' | 'SUSPENDED'
+  /** `timeZone`: the one its CAB chose */
+  organization?: { timeZone?: string | null } | null
 }
 
 export function updateUserPhone(phone: string): Promise<UserProfile> {

@@ -14,8 +14,9 @@ import {
   resolveGovernorateMatch,
   type GovernorateOption,
 } from '@/lib/governorates'
-import { getTimezoneForCountry, OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
+import { OPERATING_LANGUAGE_OPTIONS } from '@/lib/api/cabOnboardingApi'
 import { createLocationRecord, type CabLocationRecord } from '@/lib/cabSetupForm'
+import { timeZoneOptions, zoneName, zoneOfCountry } from '@/lib/timeZone'
 import { isValidFieldKind } from '@/lib/validators'
 import { useIpLocation } from '@/hooks/useIpLocation'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
@@ -210,17 +211,14 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, governorates, form.country, form.city])
 
-  // The head office time zone follows the selected country unless already set.
+  // Propose the country's time zone while none is chosen; a chosen one stays.
+  const timeZone = zoneName(form.cabSetup.timeZone)
+  const timeZones = useMemo(() => timeZoneOptions(form.country, timeZone), [form.country, timeZone])
   useEffect(() => {
-    if (!form.country) return
-    const derived = getTimezoneForCountry(form.country)
-    if (derived && form.cabSetup.timeZone !== derived) {
-      onPatchSetup({ timeZone: derived })
-    }
-    // Deliberately keyed on country only — re-deriving on every keystroke would
-    // fight a user who picked a different zone for the same country.
+    const proposed = form.country && !timeZone ? zoneOfCountry(form.country) : ''
+    if (proposed) onPatchSetup({ timeZone: proposed })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.country])
+  }, [form.country, timeZone])
 
   const updateLocation = (id: string, fields: Partial<CabLocationRecord>) => {
     onPatchSetup({
@@ -239,7 +237,10 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
           label={t('cab.setup.locations.headOfficeCountry')}
           required
           value={form.country}
-          onChange={(country) => onPatch({ country: country as CountryCode, city: '' })}
+          onChange={(country) => {
+            onPatch({ country: country as CountryCode, city: '' })
+            if (country !== form.country) onPatchSetup({ timeZone: zoneOfCountry(country) })
+          }}
           options={countries}
           placeholder={t('register.countryPlaceholder')}
           searchPlaceholder={t('common.search')}
@@ -273,15 +274,15 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
       />
 
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <TextField
+        <SearchableSelect
           id="cab-setup-timezone"
           label={t('cab.setup.locations.timeZone')}
           required
-          type="text"
-          value={form.cabSetup.timeZone}
+          value={timeZone}
+          onChange={(zone) => onPatchSetup({ timeZone: zone })}
+          options={timeZones}
           placeholder={t('cab.setup.locations.timeZonePlaceholder')}
-          valueKind="mixed"
-          onChange={(event) => onPatchSetup({ timeZone: event.target.value })}
+          searchPlaceholder={t('common.search')}
         />
 
         <div id="cab-setup-languages" className="space-y-2">

@@ -48,7 +48,7 @@ export function useDecisionsTourSteps(): TourStepConfig[] {
       title: t('cab.decisions.tour.status.title', 'Review & Decision Status'),
       description: t(
         'cab.decisions.tour.status.description',
-        'Monitor pending stages: Awaiting Technical Review, Ready for Decision, Granted, or Refused.'
+        'Monitor each file: Ready for Decision, Granted, Deferred, or Refused.'
       ),
       side: 'left',
       align: 'start',

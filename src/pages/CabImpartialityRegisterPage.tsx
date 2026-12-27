@@ -42,6 +42,7 @@ import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 import { InPlan } from '@/components/auth/InPlan'
+import { isoToday } from '@/lib/timeZone'
 
 function Chevron() {
   return (
@@ -129,7 +130,7 @@ export function CabImpartialityRegisterPage() {
     }
   }, [relErrors])
 
-  const today = useMemo(() => toIsoDate(new Date()), [])
+  const today = useMemo(() => isoToday(), [])
 
   const load = useCallback(async () => {
     setLoading(true)

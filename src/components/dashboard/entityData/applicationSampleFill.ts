@@ -1,6 +1,7 @@
 import {
   SPEC_QUESTIONS,
   createEmptyBranch,
+  isSpecQuestionVisible,
   type ApplicationFormValues,
   type BranchFormValues,
 } from '@/components/dashboard/entityData/applicationTypes'
@@ -12,33 +13,63 @@ import {
 
 const SAMPLE_SPEC_TEXT: Record<string, string> = {
   'iso9001.productsServicesScope': 'Packaged food products, processing, and distribution',
+  'iso9001.mainIafSectorCode': 'IAF 03 — Food products, beverages and tobacco',
   'iso9001.outsourcedProcessesList': 'Laboratory testing and waste collection',
   'iso9001.notApplicableDetails': 'Clause 8.3 Design and development is excluded; products are manufactured to customer specifications',
   'iso9001.certifyingBody': 'CASCO Certification Body',
+  'iso14001.mainProcessesActivities': 'Food processing, cold storage, packaging, and utility operations',
+  'iso14001.certifyingBody': 'CASCO Certification Body',
+  'iso50001.enmsBoundariesSites': 'Main manufacturing plant, cold storage warehouse, and central utility building',
   'iso50001.energyConsumers': 'Boilers, refrigeration, and compressed air systems',
   'iso50001.enpi': 'kWh per ton of finished product',
   'iso50001.monitoringTools': 'Utility meters and monthly energy dashboard',
   'iso45001.criticalRisks': 'Working at height, forklift traffic, and chemical handling',
   'iso45001.complianceLaws': 'Occupational Health and Safety Law and factory regulations',
+  'iso45001.seriousAccidentsDetails': 'Minor lost-time incident investigated with corrective actions closed',
   'iso45001.certifyingBody': 'CASCO Certification Body',
-  'iso22000.foodCategoriesScope': 'Ready-to-eat packaged foods and dry mixes',
+  'iso22000.foodCategoriesScope': 'CI, CIII',
   'iso22000.allergensList': 'Gluten, milk, and soy',
-  'iso22000.productionSeasonality': 'Year-round production',
+  'iso22000.productionSeasonality': 'Year-round',
   'iso22301.mtpd': '24 hours',
+  'iso27001.mainCloudServicesList': 'Microsoft Azure, Microsoft 365, and cloud backup vault',
+  'iso27001.soaVersionAndDate': 'v2.1 | 2026-01-15',
+  'iso13485.designOrManufacture': 'Both',
+  'iso13485.sterilizationInHouse': 'In-house',
   'iso13485.deviceClasses': 'Class I and Class IIa devices',
+  'iso13485.deviceFamilyTechnicalAreas':
+    'Family 1: Non-active medical devices; Family 2: Sterilization methods for medical devices',
+  'iso13485.deviceTypes': 'Sterile, Non-active',
   'iso13485.regulatoryMarkets': 'Saudi Arabia, UAE, and Egypt',
 }
 
+const SAMPLE_SPEC_NUMBER: Record<string, string> = {
+  'iso14001.significantAspectsCount': '6',
+  'iso45001.highRiskWorkersCount': '12',
+  'iso45001.contractorsCount': '5',
+  'iso50001.enmsEffectivePersonnel': '18',
+  'iso50001.annualEnergyConsumptionTj': '45',
+  'iso50001.energySourcesCount': '3',
+  'iso50001.seuCount': '4',
+  'iso22301.criticalSitesCount': '1',
+  'iso27001.personsUnderControlCount': '35',
+  'iso13485.effectiveQmsEmployeesCount': '28',
+  'iso13485.deviceFamiliesCount': '2',
+}
+
 export function sampleAnswerForQuestion(questionKey: string, questionType: string): string {
-  if (questionType === 'BOOLEAN') return 'yes'
+  if (questionType === 'BOOLEAN') {
+    if (questionKey === 'iso45001.seriousAccidentsPast3Years') return 'no'
+    return 'yes'
+  }
   if (questionType === 'DATE') return '2024-01-15'
-  if (questionType === 'NUMBER') return '2'
+  if (questionType === 'NUMBER') return SAMPLE_SPEC_NUMBER[questionKey] ?? '2'
   return SAMPLE_SPEC_TEXT[questionKey] ?? 'Documented and available for review'
 }
 
 export function displaySpecAnswer(questionKey: string | undefined, answer: unknown): unknown {
   if (typeof answer !== 'string') return answer
   const trimmed = answer.trim()
+  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(trimmed)) return new Date(trimmed).toLocaleDateString('en-GB')
   if (trimmed.toLowerCase() !== 'sample response') return answer
   return questionKey ? SAMPLE_SPEC_TEXT[questionKey] ?? 'Documented and available for review' : 'Documented and available for review'
 }
@@ -87,6 +118,7 @@ export function fillApplicationForm(form: ApplicationFormValues): ApplicationFor
   const selectedCodesUpper = new Set(selectedStandards.map((standard) => standard.toUpperCase()))
   for (const question of SPEC_QUESTIONS) {
     if (!selectedCodesUpper.has(question.certificateCode)) continue
+    if (!isSpecQuestionVisible(question, specAnswers)) continue
     const current = specAnswers[question.questionKey]
     if (current && current.trim().toLowerCase() !== 'sample response') continue
     specAnswers[question.questionKey] = sampleAnswerForQuestion(question.questionKey, question.questionType)

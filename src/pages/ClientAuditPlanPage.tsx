@@ -23,6 +23,7 @@ import {
   type ClientAttendee,
 } from '@/lib/clientAuditResults'
 import { clientAuditReportPath, ROUTES } from '@/lib/routes'
+import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 import { StandardChip } from '@/components/ui/StandardChip'
 
@@ -247,6 +248,9 @@ export function ClientAuditPlanPage() {
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
+                  <li className="text-[13px] text-neutral-500">
+                    {t('clientAudits.plan.scheduleZone', { zone: zoneLabel(plan.timezone, plan.proposedStartDate) })}
+                  </li>
                   {plan.agendaActivities.map((activity) => (
                     <li
                       key={activity.id}

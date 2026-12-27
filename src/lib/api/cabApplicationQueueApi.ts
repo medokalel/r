@@ -117,15 +117,9 @@ export async function getReviewQueueItems(
     )
   }
 
-  if (params?.startDate) {
-    const start = new Date(params.startDate).getTime()
-    list = list.filter((item) => new Date(item.receivedDateRaw).getTime() >= start)
-  }
-
-  if (params?.endDate) {
-    const end = new Date(params.endDate).getTime()
-    list = list.filter((item) => new Date(item.receivedDateRaw).getTime() <= end)
-  }
+  const receivedDay = (item: { receivedDateRaw: string }) => new Date(item.receivedDateRaw).toLocaleDateString('sv-SE')
+  if (params?.startDate) list = list.filter((item) => receivedDay(item) >= params.startDate!)
+  if (params?.endDate) list = list.filter((item) => receivedDay(item) <= params.endDate!)
 
   if (params?.country && params.country !== 'all') {
     list = list.filter((item) => item.country.toLowerCase() === params.country?.toLowerCase())

@@ -39,6 +39,7 @@ import { ROUTES } from '@/lib/routes'
 import { findSignedInOption, isSignedInEmployee } from '@/lib/signedInEmployee'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
+import { isoToday, today } from '@/lib/timeZone'
 
 const asDate = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null)
 
@@ -61,16 +62,10 @@ function StatusBadge({ label, tone = 'neutral' }: { label: string; tone?: 'amber
   )
 }
 
-function GateRow({ label, ok, onOpen }: { label: string; ok: boolean; onOpen?: () => void }) {
+function GateRow({ label, ok }: { label: string; ok: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      {onOpen ? (
-        <button type="button" onClick={onOpen} className="text-start text-[13px] font-medium text-primary underline-offset-2 hover:underline">
-          {label}
-        </button>
-      ) : (
-        <span className="text-[13px] text-neutral-700">{label}</span>
-      )}
+      <span className="text-[13px] text-neutral-700">{label}</span>
       {ok ? (
         <AppIcon icon={SuccessCircleIcon} size={16} className="text-[#22c55e]" />
       ) : (
@@ -136,7 +131,7 @@ export function CabDecisionDetailsPage() {
       const selfMaker = findSignedInOption(
         d.decisionMakers.filter((m) => m.authorized && m.independentFromAudit),
       )
-      const todayIso = toIsoDate(new Date())
+      const todayIso = isoToday()
       setDetail(d)
       setOutcome(d.record.outcome ?? '')
       setRationale(d.record.rationale || '')
@@ -169,7 +164,7 @@ export function CabDecisionDetailsPage() {
 
   const gateRows = gates
     ? [
-        { label: t('cab.decisionDetails.gates.technicalReview', 'Technical review completed'), ok: gates.technicalReviewCompleted, open: true },
+        { label: t('cab.decisionDetails.gates.technicalReview', 'Technical review completed'), ok: gates.technicalReviewCompleted },
         { label: t('cab.decisionDetails.gates.findingsClosed', 'Findings closed or accepted'), ok: gates.findingsClosed },
         { label: t('cab.decisionDetails.gates.makerAuthorized', 'Decision maker authorized'), ok: gates.makerAuthorized },
         { label: t('cab.decisionDetails.gates.makerIndependent', 'Decision maker independent from audit'), ok: gates.makerIndependent },
@@ -357,11 +352,13 @@ export function CabDecisionDetailsPage() {
   const translateCountry = (c: string) => t(`cab.decisions.countries.${c}`, c)
   const translateStage = (s: string) => t(`cab.decisionDetails.stages.${s}`, s)
   const formatSummaryDate = (raw: string | undefined, fallback: string) =>
-    raw ? new Date(`${raw.slice(0, 10)}T00:00:00`).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+    raw ? new Date(raw).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
   const translateActivity = (text: string) => {
     if (text === 'Audit completed') return t('cab.decisionDetails.activities.auditCompleted', text)
     if (text === 'Assigned to decision maker') return t('cab.decisionDetails.activities.assignedMaker', text)
     if (text === 'Technical review completed') return t('cab.decisionDetails.activities.technicalReviewCompleted', text)
+    const review = text.match(/^Technical review completed \((.+)\)$/)
+    if (review) return t('cab.decisionDetails.activities.technicalReviewStage', { stage: t(`cab.decisionDetails.auditStages.${review[1]}`, review[1]), defaultValue: text })
     if (text === 'Certificate draft created') return t('cab.decisionDetails.activities.certificateDraftCreated', text)
     const rec = text.match(/^Decision recorded \((.+)\) — v(\d+)$/)
     if (rec) {
@@ -401,7 +398,7 @@ export function CabDecisionDetailsPage() {
                     <h1 className="text-[20px] font-bold leading-tight text-neutral-900">{detail.decisionId}</h1>
                     <StatusBadge
                       label={immutable && record ? `${t('cab.decisionDetails.recordedTag', 'Recorded')} — v${record.version}` : statusLabel}
-                      tone={immutable ? 'green' : detail.reviewStatus === 'awaiting_technical_review' || detail.reviewStatus === 'decided_deferred' ? 'amber' : detail.reviewStatus === 'decided_refused' ? 'red' : 'blue'}
+                      tone={immutable ? 'green' : detail.reviewStatus === 'decided_deferred' ? 'amber' : detail.reviewStatus === 'decided_refused' ? 'red' : 'blue'}
                     />
                   </div>
                   <p className="mt-1 text-[13px] text-neutral-500">
@@ -444,27 +441,6 @@ export function CabDecisionDetailsPage() {
           </div>
         )}
 
-        {!detail.technicalReviewCompleted && !immutable && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#fde7b0] bg-[#fff7e6] px-4 py-3">
-            <div className="flex min-w-0 items-start gap-2 text-[13px] leading-relaxed text-[#92400e]">
-              <AppIcon icon={ShieldIcon} size={16} className="mt-0.5 shrink-0" />
-              <p>
-                {detail.technicalReview.returnedForCorrection
-                  ? t('cab.decisionDetails.reviewReturnedBanner', 'This file was returned to the audit team for correction. Re-open the technical review once corrections are submitted.')
-                  : t('cab.decisionDetails.reviewPendingBanner', 'The technical reviewer must check every item of the file before a decision can be recorded.')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate(`/cab/decisions/${detail.id}/review`)}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-primary px-4 text-[14px] font-medium text-white hover:bg-primary/90 transition-colors"
-            >
-              <AppIcon icon={ShieldIcon} size={16} />
-              {t('cab.decisionDetails.startTechnicalReview', 'Start technical review')}
-            </button>
-          </div>
-        )}
-
         <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* LEFT column */}
           <div className="flex min-w-0 flex-col gap-5">
@@ -487,7 +463,7 @@ export function CabDecisionDetailsPage() {
                         ? t('cab.decisionDetails.nextStep.grant', 'Certification granted. Prepare and issue the certificate.')
                         : record.outcome === 'defer'
                           ? (openFindings === 0 && record.deferralFindingIds.length > 0
-                            ? t('cab.decisionDetails.nextStep.deferReady', 'All nonconformities are closed. Take the decision back to Decisions for a new technical review.')
+                            ? t('cab.decisionDetails.nextStep.deferReady', 'All nonconformities are closed. Take the decision back to Decisions to decide again.')
                             : t('cab.decisionDetails.nextStep.defer', 'Decision deferred. Collect the missing evidence, then open a controlled correction to decide again.'))
                           : t('cab.decisionDetails.nextStep.refuse', 'Certification refused. Any linked certificate draft has been withdrawn.')}
                     </p>
@@ -510,7 +486,7 @@ export function CabDecisionDetailsPage() {
                       setSaving('reopen')
                       try {
                         setDetail(await reopenDecision(detail.id))
-                        showToast(t('cab.decisionDetails.reopened', 'Decision reopened. Start a new technical review.'))
+                        showToast(t('cab.decisionDetails.reopened', 'Back in Decisions, ready to be decided again.'))
                       } catch (e) {
                         setSaveError(e instanceof Error ? e.message : '')
                       } finally {
@@ -519,7 +495,7 @@ export function CabDecisionDetailsPage() {
                     }}
                     className="flex min-h-10 shrink-0 items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-center text-[14px] font-medium leading-tight text-white hover:bg-primary/90 transition-colors disabled:opacity-60"
                   >
-                    {t('cab.decisionDetails.reopen', 'Reopen for technical review')}
+                    {t('cab.decisionDetails.reopen', 'Back to Decisions to decide again')}
                   </button>
                 )}
                 {record.outcome === 'grant' && (
@@ -564,14 +540,14 @@ export function CabDecisionDetailsPage() {
                   {readinessView === 1 ? (
                     <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
                       {gateRows.map((g) => (
-                        <GateRow key={g.label} label={g.label} ok={g.ok} onOpen={'open' in g && detail ? () => navigate(`/cab/decisions/${detail.id}/review`) : undefined} />
+                        <GateRow key={g.label} label={g.label} ok={g.ok} />
                       ))}
                     </div>
                   ) : (
                     <div className="space-y-4">
                       {gateRows[0] && (
                         <div className="rounded-[10px] border border-[#ececec] px-4 py-1">
-                          <GateRow label={gateRows[0].label} ok={gateRows[0].ok} onOpen={detail ? () => navigate(`/cab/decisions/${detail.id}/review`) : undefined} />
+                          <GateRow label={gateRows[0].label} ok={gateRows[0].ok} />
                         </div>
                       )}
                       {nextToConfirm ? (
@@ -702,10 +678,10 @@ export function CabDecisionDetailsPage() {
                         <span>{t('cab.decisionDetails.decisionDate', 'Decision date')}</span>
                         <DatePicker
                           value={asDate(decisionDate)}
-                          maxDate={new Date()}
+                          maxDate={today()}
                           onChange={(d) => { setDecisionDate(toIsoDate(d)); setDirty(true); setSaveError('') }}
                         />
-                        {decisionDate && decisionDate.slice(0, 10) > toIsoDate(new Date()) && (
+                        {decisionDate && decisionDate.slice(0, 10) > isoToday() && (
                           <span className="text-[12px] font-medium text-[#e74c3c]">
                             {t('cab.decisionDetails.blockers.dateInFuture', 'Decision date cannot be in the future.')}
                           </span>

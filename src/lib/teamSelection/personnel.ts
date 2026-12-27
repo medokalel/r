@@ -86,7 +86,7 @@ export function buildPlanContext(
     city: null,
     languages: auditLanguagesFor(plan.country),
     settings,
-    today: toUtcDate(now.toISOString()),
+    today: toUtcDate(now.toLocaleDateString('sv-SE')),
   }
 }
 

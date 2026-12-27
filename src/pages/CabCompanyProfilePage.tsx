@@ -56,7 +56,7 @@ import {
 import { getAuthSession } from '@/lib/authStorage'
 import { emptyUnifiedOnboardingForm, type UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 import type { CabSetupFieldIssue, CabSetupForm } from '@/lib/cabSetupForm'
-import { useHasModule } from '@/lib/subscription/store'
+import { refreshCabAccess, useHasModule } from '@/lib/subscription/store'
 
 /** Scrolls a field into view (switching inner tabs if needed), focuses its interactive control, and highlights it. */
 function focusField(fieldId: string) {
@@ -267,6 +267,7 @@ export function CabCompanyProfilePage() {
       }
       const { cab: profile } = await getCabProfile()
       hydrate(profile)
+      void refreshCabAccess() // a new time zone counts at once
       return true
     } catch (saveError) {
       toast.error(getUserErrorMessage(saveError, t))

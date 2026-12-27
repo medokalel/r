@@ -24,7 +24,7 @@ const td = 'px-5 py-4'
 const human = (code: string | null) =>
   code ? i18n.t(`cab.manageCycle.values.${code}`, { defaultValue: code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) }) : '—'
 const date = (iso: string | null) =>
-  iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
+  iso ? new Date(iso).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
 const TONES = {
   green: 'bg-[#eafaf1] text-[#16a34a]',

@@ -30,6 +30,7 @@ import {
 import { listCabClients, type CabAuditClientListItem } from '@/lib/api/clientRegistrationApi'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
+import { today as cabToday } from '@/lib/timeZone'
 
 const inputClass = `mt-1 ${fieldInputClassName} ${fieldHeightClassName}`
 
@@ -72,7 +73,7 @@ export function PersonnelImpartialitySection({
 }: PersonnelImpartialitySectionProps) {
   const { t, i18n } = useTranslation()
 
-  const today = new Date()
+  const today = cabToday()
   const localDate = toIsoDate(today)
 
   const [cabClients, setCabClients] = useState<CabAuditClientListItem[]>([])

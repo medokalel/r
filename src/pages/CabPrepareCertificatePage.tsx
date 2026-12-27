@@ -7,6 +7,7 @@ import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { Badge, CalloutCard, ReadOnlyField, SectionCard } from '@/components/dashboard/cab/ReviewPrimitives'
 import { CertificatePreview, type CertificatePreviewData } from '@/components/dashboard/cab/certificate/CertificatePreview'
+import { getCertificateTemplateOptionLabel } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { CertificateContentEditor } from '@/components/dashboard/cab/certificate/CertificateContentEditor'
 import { ConfigureMarksModal } from '@/components/dashboard/cab/certificate/ConfigureMarksModal'
 import { WalletModalBody, WalletModalShell } from '@/components/dashboard/wallet/WalletModalShell'
@@ -56,6 +57,7 @@ import {
 import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
+import { isoToday } from '@/lib/timeZone'
 
 /** Printing shows only the certificate: everything else in the page is hidden, so the saved PDF is the document. */
 const PRINT_CSS = `
@@ -136,7 +138,7 @@ function applyCabProfileDisplayDefaults(
 
   const showAccreditationMark = settings?.showAccreditationMark ?? true
   const showQrCode = settings?.showQrCode ?? preparation.defaults.includeQrCode
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = isoToday()
   const isCabAccredited =
     (cab.accreditationStatus ?? '').toUpperCase() !== 'UNACCREDITED' &&
     (cab.accreditations.length === 0 ||
@@ -289,8 +291,19 @@ function PrepareCertificateWorkspace({
 
   const inCertificateLanguage = (text: LocalizedText) => text[form.language]
 
+  const secondarySite = decision.sites.find(
+    (site) =>
+      site.address.trim() &&
+      site.address.trim().toLowerCase() !== inCertificateLanguage(content.clientAddress).trim().toLowerCase(),
+  )
+
   const previewData: CertificatePreviewData = {
     language: form.language,
+    templateId: form.templateId,
+    isSample: isDraft && !issued,
+    revisionNumber: preparation.revisionNumber,
+    siteOfficeLine: secondarySite?.address,
+    iafCodeLine: preparation.iafCodeLine,
     issuer: {
       shortName: issuer.shortName,
       name: inCertificateLanguage(issuer.name),
@@ -317,6 +330,7 @@ function PrepareCertificateWorkspace({
     systemName: inCertificateLanguage(edits.standard.systemNames),
     scope: inCertificateLanguage(content.scope),
     certificateNumber: preparation.certificateNumber,
+    issueDate: form.issueDate,
     // The certification cycle starts on the effective date; surveillance follows from it.
     initialCertificationDate: form.effectiveDate,
     validUntil: form.expiryDate,
@@ -476,8 +490,12 @@ function PrepareCertificateWorkspace({
                     <tbody>
                       {decision.sites.map((site, index) => (
                         <tr key={site.id} className={cn('text-[13px] text-neutral-800', index % 2 && 'bg-[#f9fafc]')}>
-                          <td className="px-4 py-3" dir="ltr">
-                            <span className="block text-start">{site.id}</span>
+                          <td className="px-4 py-3 font-medium" dir="ltr">
+                            <span className="block text-start">
+                              {/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(site.id)
+                                ? `SITE-${String(index + 1).padStart(2, '0')}`
+                                : site.id}
+                            </span>
                           </td>
                           <td className="px-4 py-3">{site.name}</td>
                           <td className="px-4 py-3">{site.address}</td>
@@ -497,13 +515,13 @@ function PrepareCertificateWorkspace({
                 <ReadOnlyField label={t('cab.certificatePrepare.fields.certificateNumber')}>
                   <span dir="ltr">{preparation.certificateNumber}</span>
                 </ReadOnlyField>
-                <FormField variant="compact" label={t('cab.certificatePrepare.fields.issueDate')}>
+                <FormField variant="compact" required label={t('cab.certificatePrepare.fields.issueDate')}>
                   <DatePicker value={form.issueDate} onChange={(issueDate) => patch({ issueDate })} disabled={readOnly} />
                 </FormField>
-                <FormField variant="compact" label={t('cab.certificatePrepare.fields.effectiveDate')}>
+                <FormField variant="compact" required label={t('cab.certificatePrepare.fields.effectiveDate')}>
                   <DatePicker value={form.effectiveDate} onChange={handleEffectiveDateChange} disabled={readOnly} />
                 </FormField>
-                <FormField variant="compact" label={t('cab.certificatePrepare.fields.expiryDate')}>
+                <FormField variant="compact" required label={t('cab.certificatePrepare.fields.expiryDate')}>
                   <DatePicker value={form.expiryDate} onChange={handleExpiryDateChange} disabled={readOnly} />
                   {errors.expiryDate && (
                     <p role="alert" className={fieldErrorClassName}>
@@ -515,11 +533,15 @@ function PrepareCertificateWorkspace({
                   <SelectField
                     labelVariant="compact"
                     id="certificate-template"
+                    required
                     disabled={readOnly}
                     label={t('cab.certificatePrepare.fields.template')}
                     value={form.templateId}
                     onChange={(templateId) => patch({ templateId })}
-                    options={options.templates.map((template) => ({ value: template.id, label: template.name }))}
+                    options={options.templates.map((template) => ({
+                      value: template.id,
+                      label: getCertificateTemplateOptionLabel(template.id, template.name, uiLanguage),
+                    }))}
                   />
                 </div>
               </div>
@@ -544,24 +566,28 @@ function PrepareCertificateWorkspace({
                 </Button>
 
                 {moreDetailsOpen && (
-                  <div id="certificate-more-details" className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-                    <SelectField
-                      labelVariant="compact"
-                      id="certificate-language"
-                      disabled={readOnly}
-                      label={t('cab.certificatePrepare.fields.language')}
-                      value={form.language}
-                      onChange={(language) => patch({ language: language as CertificatePreparationForm['language'] })}
-                      options={CERTIFICATE_LANGUAGES.map((language) => ({
-                        value: language,
-                        label: t(`cab.certificatePrepare.languages.${language}`),
-                      }))}
-                    />
+                  <div id="certificate-more-details" className="mt-4 grid grid-cols-1 items-start gap-x-6 gap-y-5 sm:grid-cols-2 2xl:grid-cols-4">
+                    <div className="min-w-0">
+                      <SelectField
+                        labelVariant="compact"
+                        id="certificate-language"
+                        required
+                        disabled={readOnly}
+                        label={t('cab.certificatePrepare.fields.language')}
+                        value={form.language}
+                        onChange={(language) => patch({ language: language as CertificatePreparationForm['language'] })}
+                        options={CERTIFICATE_LANGUAGES.map((language) => ({
+                          value: language,
+                          label: t(`cab.certificatePrepare.languages.${language}`),
+                        }))}
+                      />
+                    </div>
 
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-2">
                       <SelectField
                         labelVariant="compact"
                         id="certificate-signatory"
+                        required
                         disabled={readOnly}
                         label={t('cab.certificatePrepare.fields.signatory')}
                         value={form.signatoryId}
@@ -575,7 +601,7 @@ function PrepareCertificateWorkspace({
                       {signatory && <p className={fieldHintClassName}>{signatory.title[uiLanguage]}</p>}
                     </div>
 
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-2">
                       <FormLabel variant="compact">{t('cab.certificatePrepare.fields.applicableMarks')}</FormLabel>
                       <p className={cn('text-[14px]', selectedMarks.length ? 'font-medium text-neutral-900' : 'text-neutral-500')}>
                         {selectedMarks.length
@@ -588,13 +614,13 @@ function PrepareCertificateWorkspace({
                         icon={<AppIcon icon={SettingsIcon} size={16} />}
                         onClick={() => setMarksOpen(true)}
                         disabled={readOnly}
-                        className="self-start"
+                        className="h-auto max-w-full self-start whitespace-normal py-2 text-start"
                       >
                         {t('cab.certificatePrepare.marks.configure')}
                       </Button>
                     </div>
 
-                    <div className="flex flex-col gap-2.5">
+                    <div className="flex min-w-0 flex-col gap-2.5">
                       <FormLabel variant="compact">{t('cab.setup.certificate.displayRules', 'Certificate display')}</FormLabel>
                       <label className="flex cursor-pointer items-center gap-3">
                         <Checkbox

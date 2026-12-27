@@ -3,9 +3,6 @@ import { useTranslation } from 'react-i18next'
 import type { DateRange } from '@/components/ui'
 import { getAuditCalendarEntries, type AuditCalendarEntry, type AuditCalendarStatus } from '@/lib/api/auditCalendarApi'
 
-/** Today, in local time. */
-export const MOCK_TODAY_ISO = new Date().toLocaleDateString('en-CA')
-
 export const STATUS_KEYS: AuditCalendarStatus[] = [
   'planned',
   'inProgress',

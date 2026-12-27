@@ -51,6 +51,7 @@ export interface FsmsDurationPayload {
   studies: number
   fte?: FsmsFteBreakdown
   fteEmployees?: number
+  fsscVersion?: 'V6' | 'V7'
   integrationReductionPct?: number
   integrationReductionJustification?: string | null
   reheatingOnly?: boolean

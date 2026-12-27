@@ -16,6 +16,7 @@ import {
 } from '@/lib/api/cabEmployeesApi'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
+import { today as cabToday } from '@/lib/timeZone'
 
 const inputClass = `mt-1 ${fieldInputClassName} ${fieldHeightClassName}`
 
@@ -58,7 +59,7 @@ export function PersonnelAvailabilitySection({
 }: PersonnelAvailabilitySectionProps) {
   const { t, i18n } = useTranslation()
 
-  const today = new Date()
+  const today = cabToday()
   const localDate = toIsoDate(today)
 
   const [startDate, setStartDate] = useState(localDate)

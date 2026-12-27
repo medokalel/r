@@ -128,7 +128,7 @@ export function nextNcCode(existing: string[]): string {
 }
 
 export function todayIso(now = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1, 2)}-${pad(now.getDate(), 2)}`
+  return now.toLocaleDateString('sv-SE')
 }
 
 const isIsoDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -185,7 +185,7 @@ function event(code: NcEventCode, ref: string, by: string, at: string, seed: str
   return { id: `ev-${seed}-${code}-${at}`, code, ref, by, at }
 }
 
-function blankRecord(): Omit<StoredNonconformity, 'id' | 'ncId' | 'cabId' | 'source' | 'events'> {
+export function blankRecord(): Omit<StoredNonconformity, 'id' | 'ncId' | 'cabId' | 'source' | 'events'> {
   return {
     findingRecordId: null,
     findingCode: '',
@@ -247,7 +247,7 @@ export function buildFromFinding(args: {
     classification: normalizeClassification(record.classification) ?? 'minor',
     clause: record.clauseRef || record.requirementRef || '',
     statement: record.statement,
-    raisedDate: (record.createdAt || now).slice(0, 10),
+    raisedDate: todayIso(new Date(record.createdAt || now)),
     dueDate: isIsoDate(record.dueDate) ? record.dueDate : '',
     ownerName: plan?.leadAuditor ?? '',
     contactName: plan?.primaryContactName ?? record.contact ?? '',
@@ -312,7 +312,7 @@ export function buildFromImport(args: {
     classification: normalizeClassification(str(values, 'grade')) ?? 'minor',
     clause: str(values, 'clause'),
     statement: str(values, 'description'),
-    raisedDate: isIsoDate(raised) ? raised : now.slice(0, 10),
+    raisedDate: isIsoDate(raised) ? raised : todayIso(new Date(now)),
     dueDate: str(values, 'dueDate'),
     ownerName: str(values, 'owner') || plan?.leadAuditor || '',
     status,

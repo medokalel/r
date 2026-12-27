@@ -25,8 +25,6 @@ const STAGES: [string, AuditStageType][] = [
 ]
 
 const shortCode = (id: string): string => id.replace(/-/g, '').slice(0, 8).toUpperCase()
-const daysOf = (quotation: Quotation, type: string): number =>
-  quotation.events.filter((event) => event.auditEventType === type).reduce((total, event) => total + Number(event.auditDays || 0), 0)
 
 export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]> {
   const [{ items: quotations }, plans, agreements] = await Promise.all([
@@ -83,9 +81,9 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
       clients.set(organizationId, client)
     }
 
-    const days = (label: string, total: number) => `${number} · ${label} — ${standardName || number}${total ? ` (${total} days)` : ''}`
+    const days = (label: string, total: number) => `${number} · ${label} — ${standardName || number}${total ? ` (${total} day${total === 1 ? '' : 's'})` : ''}`
     const options: ClientApplicationOption[] = ordered.map(([code, stage], index): ClientApplicationOption => {
-      const total = daysOf(quotation, code)
+      const total = quotation.stageDays?.[code] ?? 0
       return {
         id: `${application.id}:${code}`,
         applicationId: application.id,

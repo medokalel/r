@@ -345,7 +345,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     standards: certificates,
     iafCodes,
     reviewedDurationCode: special ? '' : `DUR-${plan.planNumber.replace(/\D/g, '')}`,
-    // Quotations price stages 1 and 2 together, so those plans carry no reviewed days: use the plan's own agenda
+    // The service carries each stage's days from the accepted quotation. Without one, use the plan's own agenda
     // (8 h = 1 day, as for the time spent), or its dates while the agenda is empty.
     reviewedDurationDays:
       Number(plan.reviewedDurationDays) || Number((totalEffortHours / 8).toFixed(2)) || daysBetween(start, end),

@@ -128,7 +128,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     )
 
   return (
-    <div className="space-y-1.5">
+    <div className="flex flex-col gap-1.5">
       {label && (
         <div className="flex items-center gap-1.5">
           <FormLabel htmlFor={id} required={required}>

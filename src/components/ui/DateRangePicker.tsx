@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { fieldInputClassName, fieldHeightClassName } from '@/components/ui/fieldStyles'
 import { formatDisplayDate } from '@/components/ui/DatePicker'
 import { CalendarGrid } from '@/components/ui/CalendarGrid'
+import { today as cabToday } from '@/lib/timeZone'
 
 export interface DateRange {
   from: Date | null
@@ -41,7 +42,7 @@ export function DateRangePicker({ value, onChange, placeholder, className, disab
   const displayPlaceholder =
     placeholder ?? (isRTL ? 'من تاريخ - إلى تاريخ' : 'From date - To date')
 
-  const today = new Date()
+  const today = cabToday()
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
   const [activePart, setActivePart] = useState<'from' | 'to'>('from')

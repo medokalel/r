@@ -29,6 +29,7 @@ import {
   WalletIcon,
 } from '@/components/icons'
 import { clearAuthSession, getAuthSession } from '@/lib/authStorage'
+import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
 import { canOpenPage } from '@/lib/subscription/access'
 import { useCabAccess } from '@/lib/subscription/store'
@@ -380,7 +381,7 @@ export function CabSidebar({ items }: { items?: CabNavItem[] }) {
   const isActive = (item: CabNavItem) => isNavItemActive(item, location.pathname)
 
   const userEmail = session?.user?.email ?? ''
-  const userName = session?.organization?.name?.trim() || getDisplayName(userEmail)
+  const userName = useCabDisplayName() || getDisplayName(userEmail)
   const userRole = session?.role?.name ?? session?.user?.role?.name ?? ''
 
   const renderItem = (item: CabNavItem, nested = false) => {

@@ -5,6 +5,7 @@ import {
   type ApplicationFormValues,
   type BranchFormValues,
 } from '@/components/dashboard/entityData/applicationTypes'
+import { isSpecAnswerComplete } from '@/components/dashboard/entityData/specQuestionOptions'
 
 /**
  * What each step of the client request requires, in one place.
@@ -175,5 +176,7 @@ export function areSpecQuestionsComplete(form: ApplicationFormValues): boolean {
     (question) =>
       form.selectedStandards.some((standard) => standard.toUpperCase() === question.certificateCode) &&
       isSpecQuestionVisible(question, form.specAnswers),
-  ).every((question) => filled(form.specAnswers[question.questionKey] ?? ''))
+  ).every((question) =>
+    isSpecAnswerComplete(question.questionKey, question.widget, form.specAnswers),
+  )
 }

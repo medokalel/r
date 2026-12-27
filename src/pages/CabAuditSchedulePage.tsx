@@ -64,6 +64,7 @@ import { ROUTES, cabAuditExecutionPath, cabBuildAuditPlanPath } from '@/lib/rout
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { StandardChip } from '@/components/ui/StandardChip'
+import { currentZone } from '@/lib/timeZone'
 
 const WEEKDAYS = [
   { key: 'sun', label: 'Sun' },
@@ -655,7 +656,7 @@ export function CabAuditSchedulePage() {
                     {formatPeriodLabel(calendarPeriod, i18n.language)}
                   </h3>
                   <p className="text-[13px] text-neutral-500">
-                    {t('cab.auditSchedule.timezone', 'Timezone: Asia/Riyadh (AST)')}
+                    {t('cab.auditSchedule.timezone', { zone: currentZone() })}
                   </p>
                 </div>
 

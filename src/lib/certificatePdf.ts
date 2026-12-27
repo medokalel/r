@@ -9,8 +9,11 @@ export async function downloadCertificatePdf(node: HTMLElement, filename: string
   await document.fonts?.ready
   const width = node.offsetWidth
   const height = node.offsetHeight
+  const paper = node.querySelector<HTMLElement>('[data-certificate-paper]')
+  const backgroundColor =
+    (paper && window.getComputedStyle(paper).backgroundColor) || '#ffffff'
   // ponytail: the page is one JPEG (not selectable text); real vector text needs a server-side PDF renderer
-  const jpeg = await toJpeg(node, { quality: 0.95, pixelRatio: 1, width, height, backgroundColor: '#ffffff', cacheBust: true, imagePlaceholder: BLANK, style: { position: 'static', left: '0', top: '0' } })
+  const jpeg = await toJpeg(node, { quality: 0.95, pixelRatio: 1, width, height, backgroundColor, cacheBust: true, imagePlaceholder: BLANK, style: { position: 'static', left: '0', top: '0' } })
   const blob = buildLandscapePdfBlob([dataUrlToBytes(jpeg)], width, height, [595.28, 841.89])
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')

@@ -1,6 +1,7 @@
+import { Fragment, useSyncExternalStore } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { CabAccessGate } from '@/components/auth/CabAccessGate'
-import { getAuthSession, getAuthToken, isAuditClientSession, isSuperAdminSession } from '@/lib/authStorage'
+import { getAuthSession, getAuthToken, getClientTimeZone, isAuditClientSession, isSuperAdminSession, onClientTimeZone } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { SUPER_ADMIN_HOME } from '@/lib/subscription/access'
 
@@ -10,6 +11,7 @@ interface RequireAuthProps {
 
 export function RequireAuth({ children }: RequireAuthProps) {
   const location = useLocation()
+  const clientZone = useSyncExternalStore(onClientTimeZone, getClientTimeZone)
 
   if (!getAuthToken()) {
     // keep where the user was going (an email link), so login can send them there
@@ -64,5 +66,5 @@ export function RequireAuth({ children }: RequireAuthProps) {
     return <Navigate to={ROUTES.workspace} replace />
   }
 
-  return session?.cab ? <CabAccessGate>{children}</CabAccessGate> : children
+  return session?.cab ? <CabAccessGate>{children}</CabAccessGate> : <Fragment key={clientZone}>{children}</Fragment> // drawn again with the new times
 }

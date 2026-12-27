@@ -11,6 +11,7 @@ import type {
   ProfileStepData,
   StepKey,
 } from './types'
+import { today } from '@/lib/timeZone'
 
 // Field rules follow the backend profile schemas (employeeCount integer >= 0,
 // ISO dates, googleMapUrl uri, email format). `optional` skips "required" so the
@@ -18,8 +19,7 @@ import type {
 const mixed = (t: TFunction, optional: boolean) => textRule(t, { kind: 'mixed', optional })
 
 function startOfTomorrow(): Date {
-  const date = new Date()
-  date.setHours(0, 0, 0, 0)
+  const date = today()
   date.setDate(date.getDate() + 1)
   return date
 }

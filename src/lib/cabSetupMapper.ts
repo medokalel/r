@@ -18,6 +18,7 @@ import {
   hydratePrimaryContactPhoneFields,
   isValidPrimaryServiceMarket,
 } from '@/lib/cabSetupForm'
+import { zoneName } from '@/lib/timeZone'
 import type { UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 
 const UUID_RE =
@@ -374,7 +375,7 @@ export function mapFormToCabSetupDraft(
     country: nullIfEmpty(form.country),
     city: nullIfEmpty(form.city),
     mainOfficeAddress: nullIfEmpty(form.address),
-    timeZone: nullIfEmpty(setup.timeZone),
+    timeZone: zoneName(setup.timeZone) || null,
     operatingLanguages: form.languages,
     branches,
     logoUrl: form.logoUrl?.trim() || null,

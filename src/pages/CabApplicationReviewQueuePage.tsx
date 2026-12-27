@@ -37,8 +37,8 @@ export function CabApplicationReviewQueuePage() {
     try {
       const data = await getReviewQueueItems({
         searchQuery,
-        startDate: period.from ? period.from.toISOString().split('T')[0] : undefined,
-        endDate: period.to ? period.to.toISOString().split('T')[0] : undefined,
+        startDate: period.from?.toLocaleDateString('sv-SE'),
+        endDate: period.to?.toLocaleDateString('sv-SE'),
         country: selectedCountry,
         status: selectedStatus,
         sortBy,

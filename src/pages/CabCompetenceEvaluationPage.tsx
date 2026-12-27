@@ -36,6 +36,7 @@ import { EvaluationQualificationsSection } from '@/components/dashboard/cab/eval
 import { EvaluationImpartialitySection } from '@/components/dashboard/cab/evaluation/EvaluationImpartialitySection'
 import { EvaluationAvailabilitySection } from '@/components/dashboard/cab/evaluation/EvaluationAvailabilitySection'
 import { InPlan } from '@/components/auth/InPlan'
+import { isoToday } from '@/lib/timeZone'
 
 function Chevron() {
   return (
@@ -77,7 +78,7 @@ export function CabCompetenceEvaluationPage() {
     )
   )
   const [evaluationDate, setEvaluationDate] = useState(
-    person?.evaluation?.evaluationDate || new Date().toISOString().split('T')[0]
+    person?.evaluation?.evaluationDate || isoToday()
   )
   const rawEvaluator = person?.evaluation?.evaluator
   const evaluator =

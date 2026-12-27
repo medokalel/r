@@ -12,7 +12,7 @@ const PERIOD_PATTERN = /^\d{4}-\d{2}$/
 const MAX_PERIOD_SPAN_MONTHS = 24
 
 export function currentPeriod(now: Date = new Date()): PlannedPeriod {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  return now.toLocaleDateString('sv-SE').slice(0, 7)
 }
 
 /** Every month a plan touches, from its start month to its end month. */

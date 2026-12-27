@@ -3,6 +3,7 @@ import { getCabProfile, type CabProfile } from '@/lib/api/cabApi'
 import { getOrganizationProfile, type OrganizationProfileData } from '@/lib/api/organizationProfileApi'
 import { getAuthSession, getAuthToken, isAuditClientSession } from '@/lib/authStorage'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
+import { currentZone, isoToday } from '@/lib/timeZone'
 
 export interface ResolvedExportBranding {
   lang: 'ar' | 'en'
@@ -107,10 +108,9 @@ async function ensureBrandingHydrated(): Promise<void> {
   }
 }
 
-/** Formats current date/time in Africa/Cairo per the unified iCASCO export standard. */
-export function cairoTimestamp(lang: 'ar' | 'en'): string {
+/** The current date and time in the CAB's time zone, with its name. */
+export function exportTimestamp(lang: 'ar' | 'en'): string {
   const formatted = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
-    timeZone: 'Africa/Cairo',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -118,7 +118,7 @@ export function cairoTimestamp(lang: 'ar' | 'en'): string {
     minute: '2-digit',
     hour12: false,
   }).format(new Date())
-  return lang === 'ar' ? `${formatted} (توقيت القاهرة)` : `${formatted} (Africa/Cairo)`
+  return `${formatted} (${currentZone()})`
 }
 
 /** Standardized filename: iCASCO_<screen>_<owner>_<YYYY-MM-DD>.<ext> */
@@ -133,7 +133,7 @@ export function buildUnifiedExportFileName(
       .replace(/^icasco[-_]?/i, ''),
   )
   const cleanOwner = sanitizeFileSegment(ownerLabel)
-  const dateIso = new Date().toISOString().slice(0, 10)
+  const dateIso = isoToday()
   return `iCASCO_${cleanBase}_${cleanOwner}_${dateIso}.${ext}`
 }
 

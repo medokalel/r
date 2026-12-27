@@ -13,7 +13,7 @@ import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { getAuthToken, isAuditClientSession } from '@/lib/authStorage'
 import { loadFindings, saveFindingOnServer } from '@/lib/api/auditExecutionApi'
 import { currentFindingsOwner, type FindingRecord } from '@/lib/api/cabAuditReportingApi'
-import type { StoredNonconformity } from '@/lib/api/nonconformityRegister'
+import { blankRecord, type StoredNonconformity } from '@/lib/api/nonconformityRegister'
 
 interface State {
   findings: FindingRecord[]
@@ -28,6 +28,10 @@ let loadedFor = ''
 
 const CAB = '/cab/audit-nonconformities'
 
+/** A record saved without some field has it empty: one such record must not break the whole list. */
+const loadNcs = async (path: string): Promise<StoredNonconformity[]> =>
+  (await authorizedRequest<StoredNonconformity[]>(path)).map((nc) => ({ ...blankRecord(), ...nc }))
+
 /** Loads the data when it is older than a few seconds. Pass `force` after a change made elsewhere. */
 export function hydrateAuditStore(force = false): Promise<void> {
   const mode = isAuditClientSession() ? 'client' : 'cab'
@@ -40,11 +44,11 @@ export function hydrateAuditStore(force = false): Promise<void> {
   if (!force && Date.now() - loadedAt < FRESH_MS) return Promise.resolve()
   loading ??= (async () => {
     if (mode === 'client') {
-      state = { findings: [], ncs: await authorizedRequest<StoredNonconformity[]>('/audit-nonconformities') }
+      state = { findings: [], ncs: await loadNcs('/audit-nonconformities') }
     } else {
       const [findings, ncs] = await Promise.all([
         loadFindings(currentFindingsOwner()),
-        authorizedRequest<StoredNonconformity[]>(CAB),
+        loadNcs(CAB),
       ])
       state = { findings, ncs }
     }

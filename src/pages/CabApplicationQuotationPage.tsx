@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { cn } from '@/lib/utils'
 import { cabDisplayName } from '@/lib/api/cabApi'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
@@ -10,9 +11,11 @@ import { APPLICATION_STATUS_LABEL_KEYS, APPLICATION_STATUS_STYLES } from '@/lib/
 import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import { TravelEstimatePanel } from '@/components/dashboard/cab/travelPolicy/TravelEstimatePanel'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
-import { QuotationPaymentBadge, QuotationStatusBadge, QuotationView, getQuotationReceiptStatus } from '@/components/dashboard/cab/QuotationView'
+import { QuotationPaymentBadge, QuotationStatusBadge, QuotationTotals, QuotationView, getQuotationReceiptStatus } from '@/components/dashboard/cab/QuotationView'
 import { FsmsDurationForm } from '@/components/dashboard/cab/FsmsDurationForm'
+import { QuotationWorkbookPanel } from '@/components/dashboard/cab/QuotationWorkbookPanel'
 import type { FsmsDurationPayload } from '@/lib/api/fsmsDurationApi'
+import type { EnmsInputsPayload, WorkbookQuotationInputs } from '@/lib/api/workbookEngineApi'
 import { AppIcon, DownloadIcon } from '@/components/icons'
 import { exportQuotationPdf } from '@/lib/export/exportQuotationPdf'
 import { Button } from '@/components/ui/Button'
@@ -20,6 +23,7 @@ import { FormField, FormLabel, MultiSelect, SelectField, TextField, Textarea } f
 import { DatePicker } from '@/components/ui/DatePicker'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
+import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
   getCabApplicationQuotation,
   listQuotationApplications,
@@ -30,22 +34,28 @@ import { ApiError } from '@/lib/api/client'
 import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath } from '@/lib/routes'
 import { InPlan } from '@/components/auth/InPlan'
 import { useHasModule } from '@/lib/subscription/store'
+import { isoToday } from '@/lib/timeZone'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6'
 const asDate = (iso: string) => (iso ? new Date(`${iso}T00:00:00`) : undefined)
 
 const COMPLEXITY_OPTIONS: Record<string, string[]> = {
-  ISO_14001: ['HIGH', 'MEDIUM', 'LOW', 'LIMITED'],
+  ISO_14001: ['HIGH', 'MEDIUM', 'LOW', 'LIMITED', 'SPECIAL'],
   ISO_45001: ['HIGH', 'MEDIUM', 'LOW'],
-  ISO_50001: ['HIGH', 'MEDIUM', 'LOW'],
 }
 
 interface ChargeRow { id: string; name: string; cost: string }
 
-/** ISO standards present on the application that need extra quotation inputs. */
+/** Normalize all 10 workbook standard codes present on the application. */
 function standardCodesOf(application: CabApplicationQuotation['application']): string[] {
   const text = (application.certificates ?? []).map((c) => `${c.certificateName ?? ''} ${c.certificateCode ?? ''}`).join(' ')
-  return [...new Set([...text.matchAll(/\b(9001|14001|45001|50001|22000)\b/g)].map((match) => `ISO_${match[1]}`))]
+  const found = new Set<string>()
+  if (/\bFSSC\b/i.test(text)) found.add('FSSC_22000_V6')
+  for (const match of text.matchAll(/\b(9001|14001|45001|50001|22000|22301|27001|13485|17065)\b/g)) {
+    if (match[1] === '22000' && /\bFSSC\s*22000\b/i.test(text) && !/\bISO\s*22000\b/i.test(text)) continue
+    found.add(`ISO_${match[1]}`)
+  }
+  return [...found]
 }
 
 function QuotationEditor({ applicationId }: { applicationId: string }) {
@@ -69,11 +79,17 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     payload: FsmsDurationPayload | null
     valid: boolean
   }>({ payload: null, valid: false })
+  const [workbookState, setWorkbookState] = useState<{
+    enmsInputs?: EnmsInputsPayload
+    workbookInputs: WorkbookQuotationInputs
+    valid: boolean
+  }>({ workbookInputs: {}, valid: true })
   const [creating, setCreating] = useState(false)
   const [creatingNewAfterReject, setCreatingNewAfterReject] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
-  const today = useMemo(() => toIsoDate(new Date()), [])
-  const personnel = useMemo(() => getStoredPersonnel(), [])
+  const today = useMemo(() => isoToday(), [])
+  const auditorRegister = useAuditors()
+  const personnel = useMemo(() => [...auditorRegister, ...getStoredPersonnel()], [auditorRegister])
   const workflowOverrides = useMemo(
     () =>
       quotation && !creatingNewAfterReject
@@ -143,7 +159,10 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const standards = standardCodesOf(application)
   const rate = rateInput ?? (pricing && Number(pricing.dailyRate) > 0 ? String(Number(pricing.dailyRate)) : '')
   const withComplexity = standards.filter((code) => code in COMPLEXITY_OPTIONS)
-  const hasFsms = standards.includes('ISO_22000')
+  const hasFsms = standards.includes('ISO_22000') || standards.includes('FSSC_22000_V6')
+  const hasFssc = standards.includes('FSSC_22000_V6')
+  const has17065 = standards.includes('ISO_17065')
+  const hasSpecialEms = complexities.ISO_14001 === 'SPECIAL'
   // The API matches complexity against each certificate's own code, so key by that (not by the normalised ISO_xxxx).
   const complexityByCertificate: Record<string, string> = {}
   for (const cert of application.certificates ?? []) {
@@ -152,8 +171,11 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   }
   const chargesValid = charges.every((row) => row.name.trim() && row.cost.trim() !== '' && Number(row.cost) >= 0)
   const standardsOk =
+    !has17065 &&
+    !hasSpecialEms &&
     withComplexity.every((code) => complexities[code]) &&
-    (!hasFsms || fsmsState.valid)
+    (!hasFsms || (fsmsInPlan && fsmsState.valid)) &&
+    workbookState.valid
   const stepOk = [
     Boolean(offerEnd && offerEnd >= today && Number(rate) > 0 && standardsOk),
     auditors.length > 0,
@@ -175,6 +197,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           additionalItems: charges.map((row) => ({ name: row.name.trim(), cost: Number(row.cost) })),
           ...(withComplexity.length ? { complexities: complexityByCertificate } : {}),
           ...(hasFsms && fsmsState.payload ? { fsmsInputs: fsmsState.payload } : {}),
+          ...(workbookState.enmsInputs ? { enmsInputs: workbookState.enmsInputs } : {}),
+          ...(Object.keys(workbookState.workbookInputs).length ? { workbookInputs: workbookState.workbookInputs } : {}),
           offerEndDate: offerEnd,
           notes: notes.trim() || null,
           // ponytail: the API has no audit-team field, so the team travels in internalNotes (never shown to the client).
@@ -228,6 +252,11 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
                 {offerEnd && offerEnd < today && <p className="text-small-light text-error-500">{t('cab.quotationFlow.offerEndPast')}</p>}
               </FormField>
             </div>
+            {has17065 && (
+              <p role="alert" className="rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]">
+                {t('cab.quotationFlow.workbook.iso17065StopAlert')}
+              </p>
+            )}
             {withComplexity.map((code) => (
               <SelectField
                 key={code}
@@ -240,15 +269,28 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
                 onChange={(value) => setComplexities((prev) => ({ ...prev, [code]: value }))}
               />
             ))}
+            {hasSpecialEms && (
+              <p role="alert" className="rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]">
+                {t('cab.quotationFlow.workbook.specialStopAlert')}
+              </p>
+            )}
             {hasFsms && !fsmsInPlan && <p role="alert" className="text-[13px] text-error-500">{t('subscription.fsmsNotInPlan')}</p>}
             {hasFsms && fsmsInPlan && (
               <FsmsDurationForm
                 branches={application.branches}
                 certificates={application.certificates}
                 hasOtherStandards={standards.length > 1}
+                isFssc={hasFssc}
                 onChange={setFsmsState}
               />
             )}
+            <QuotationWorkbookPanel
+              standards={standards}
+              branches={application.branches}
+              certificates={application.certificates}
+              complexities={complexities}
+              onChange={setWorkbookState}
+            />
             <p className="text-[13px] text-neutral-500">{t('cab.quotationFlow.autoDaysHint')}</p>
           </div>
         )}
@@ -320,6 +362,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
       </form>
     </section>
   )
+
+  const priced = creatingNewAfterReject ? null : quotation
 
   return (
     <div className="mx-auto grid w-full max-w-[1760px] min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -395,13 +439,17 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
 
 
       </div>
-      <WorkflowProgressCard
-        steps={workflowSteps}
-        title={t('cab.applications.receipt.sections.workflowProgress')}
-        viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
-        statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}
-        className="lg:w-full xl:sticky xl:top-4"
-      />
+      {/* With a price to show, the column fits the screen: the workflow scrolls inside its card so the total stays in view. */}
+      <div className={cn('min-w-0 space-y-5 xl:sticky xl:top-0', priced && 'xl:flex xl:max-h-[calc(100dvh-164px)] xl:flex-col')}>
+        <WorkflowProgressCard
+          steps={workflowSteps}
+          title={t('cab.applications.receipt.sections.workflowProgress')}
+          viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
+          statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}
+          className={cn('lg:w-full', priced && 'xl:min-h-[190px] xl:shrink xl:overflow-y-auto')}
+        />
+        {priced && <QuotationTotals quotation={priced} className="hidden shrink-0 xl:block" />}
+      </div>
     </div>
   )
 }

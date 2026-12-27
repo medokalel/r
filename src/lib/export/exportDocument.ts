@@ -1,6 +1,6 @@
 import {
   buildUnifiedExportFileName,
-  cairoTimestamp,
+  exportTimestamp,
   resolveExportBranding,
 } from '@/lib/export/exportBranding'
 import { printHtmlInHiddenIframe } from '@/lib/export/exportTable'
@@ -179,8 +179,8 @@ export async function exportUnifiedDocumentPdf(spec: UnifiedDocumentSpec): Promi
 
   const footerLeft =
     lang === 'ar'
-      ? `صادر من iCASCO · ${cairoTimestamp('ar')}`
-      : `Issued via iCASCO · ${cairoTimestamp('en')}`
+      ? `صادر من iCASCO · ${exportTimestamp('ar')}`
+      : `Issued via iCASCO · ${exportTimestamp('en')}`
   const footerRight =
     lang === 'ar' ? `صدّره: ${branding.exportedBy}` : `Exported by: ${branding.exportedBy}`
 

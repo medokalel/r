@@ -55,3 +55,11 @@ export async function listCabApplications(): Promise<ApplicationRegisterItem[]> 
   const applications = await listCabCertificationApplications()
   return applications.map(toRegisterItem)
 }
+
+/** Submitted applications as dropdown options: client, number and standards. */
+export async function listApplicationOptions(): Promise<{ value: string; label: string }[]> {
+  const applications = await listCabApplications()
+  return applications
+    .filter((item) => item.status !== 'DRAFT')
+    .map((item) => ({ value: item.id, label: [item.clientName, item.applicationCode, item.standards.join(', ')].filter(Boolean).join(' · ') }))
+}
