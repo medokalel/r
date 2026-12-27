@@ -8,6 +8,7 @@ import {
   BuildingsIcon,
   CertificateBadgeIcon,
   CorrectiveActionIcon,
+  CrownIcon,
   DashboardIcon,
   ExportIcon,
   FileReviewIcon,
@@ -322,6 +323,16 @@ export function WorkspacePage() {
         route: ROUTES.cabCertificationAgreements,
         icon: FileTextIcon,
       },
+      {
+        key: 'subscription',
+        title: t('cab.workspace.apps.subscription', 'My subscription'),
+        description: t(
+          'cab.workspace.appDesc.subscription',
+          'Your plan, the modules it includes, what you pay and your payment receipts.',
+        ),
+        route: ROUTES.cabSubscription,
+        icon: CrownIcon,
+      },
     ],
     [t],
   )
@@ -343,7 +354,7 @@ export function WorkspacePage() {
     { key: 'quotation', title: 'Quotation & contract', description: 'Price the audit, approve it and send the offer.', apps: ['quotation', 'quotationApproval', 'offers', 'certificationAgreements'] },
     { key: 'audit', title: 'Audit', description: 'Plan the audit, report findings and close nonconformities.', apps: ['auditPlanning', 'auditExecution', 'auditChecklists', 'auditReporting', 'nonconformities'] },
     { key: 'certification', title: 'Decision & certification', description: 'Decide, issue the certificate and run the cycle.', apps: ['decisions', 'certificates', 'certification'] },
-    { key: 'finance', title: 'Finance & insight', description: 'Invoice the work and follow performance.', apps: ['invoices', 'reportsAnalytics'] },
+    { key: 'finance', title: 'Finance & insight', description: 'Invoice the work, pay for your plan and follow performance.', apps: ['invoices', 'subscription', 'reportsAnalytics'] },
   ]
   const upcomingApps: WorkspaceApp[] = [
     { key: 'dataMigration', title: 'Data migration', description: 'Import your existing clients, people, certificates, audits and more.', icon: ExportIcon, module: 'DATA_MIGRATION' },
