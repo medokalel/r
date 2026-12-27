@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { getCabAccess, type CabAccess } from '@/lib/api/subscriptionApi'
 import { ACCESS_DENIED_EVENT, ACCOUNT_DEACTIVATED, ApiError } from '@/lib/api/client'
 import { getAuthSession, getAuthToken } from '@/lib/authStorage'
+import { waitsForProfile } from '@/lib/subscription/access'
 
 const POLL_MS = 5000
 
@@ -84,8 +85,11 @@ const getSnapshot = () => (snapshot.token === getAuthToken() ? snapshot : EMPTY)
 /** The access last read, without asking the server: null for anyone who is not a CAB. */
 export const currentCabAccess = () => getSnapshot().access
 
-/** False only when the CAB's plan is known not to have the module: its data is then not asked for. */
-export const inPlan = (code: string): boolean => getSnapshot().access?.modules.includes(code) ?? true
+/** False only when the module is known to be closed, by the plan or an unfinished company profile: its data is then not asked for. */
+export const inPlan = (code: string): boolean => {
+  const { access } = getSnapshot()
+  return !access || (access.modules.includes(code) && !waitsForProfile(access, code))
+}
 
 export const useCabAccess = () => useSyncExternalStore(subscribe, getSnapshot)
 

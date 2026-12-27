@@ -17,11 +17,15 @@ export function CabAccessGate({ children }: { children: React.ReactNode }) {
   const { access, failed, deactivated } = useCabAccess()
   const move = access && cabRedirect(access, pathname)
   const notInPlan = Boolean(move?.notInPlan)
+  const needsProfile = Boolean(move?.needsProfile)
   const expired = failed === 401
 
   useEffect(() => {
     if (notInPlan) toast.warning(t('subscription.notInPlan'))
   }, [notInPlan, t])
+  useEffect(() => {
+    if (needsProfile) toast.warning(t('subscription.needsProfile'))
+  }, [needsProfile, t])
   useEffect(() => {
     if (expired) clearAuthSession()
   }, [expired])

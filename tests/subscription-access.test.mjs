@@ -42,6 +42,14 @@ test('onboarding and the team choice come before everything else', () => {
   }
 })
 
+test('after "Save & continue later" the workspace is open, and pages that need the company data lead to the company profile', () => {
+  const later = access({ status: 'ACTIVE_ONBOARDING', setupStarted: true, modules: Object.keys(words.modules).flatMap((m) => [m]) })
+  for (const page of ['/workspace', '/onboarding', '/cab/company-profile', '/cab/subscription', '/cab/settings', '/cab/competence', '/cab/audit-checklists', '/cab/dashboard']) assert.equal(cabRedirect(later, page), null, page)
+  for (const page of ['/cab/audit-clients', '/cab/applications', '/cab/applications/1/quotation', '/cab/certification-agreements', '/cab/audit-planning', '/cab/certificates']) assert.deepEqual(cabRedirect(later, page), { to: '/cab/company-profile', needsProfile: true }, page)
+  assert.deepEqual(cabRedirect(later, PLAN_PAGE), { to: '/workspace' })
+  assert.deepEqual(cabRedirect({ ...later, modules: [] }, '/cab/certificates'), { to: '/workspace', notInPlan: true }, 'the plan comes first')
+})
+
 test('an active CAB sees exactly the pages of its modules', () => {
   for (const module of [null, ...Object.keys(words.modules)]) {
     for (const page of pages) {

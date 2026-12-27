@@ -2260,6 +2260,7 @@
       }
     },
     "shared": {
+      "savedToProfile": "Your progress is saved. You can finish it at any time in Company Profile.",
       "savedForLater": "Your progress is saved. Log in at any time to continue where you stopped.",
       "intro": {
         "title": "Let's set up your account",
@@ -5784,6 +5785,9 @@
       }
     },
     "companyProfile": {
+      "unfinishedTitle": "Complete your company profile",
+      "unfinishedBody": "Clients, applications, quotations, agreements, audits and certificates use these details. They open as soon as every required field is filled in and saved.",
+      "completed": "Your company profile is complete. All the features of your plan are open.",
       "invite": {
         "title": "Audit client invite link",
         "hint": "Share this link with the audit clients you want to register under your CAB. Everyone who signs up through it is linked to you.",
@@ -12341,6 +12345,7 @@
   "subscription": {
     "title": "My subscription",
     "subtitle": "Your plan, what it includes and how much of it you use.",
+    "needsProfile": "Complete your company profile first. This feature uses its details.",
     "notInPlan": "This page is not in your plan, so we brought you back to the start page. Your data is kept.",
     "per": {
       "MONTHLY": "month",

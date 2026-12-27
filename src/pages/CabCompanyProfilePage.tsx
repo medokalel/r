@@ -21,11 +21,13 @@ import { PricingConfigSection } from '@/components/dashboard/cab/PricingConfigSe
 import { CabTaxInvoiceSection } from '@/components/dashboard/cab/CabTaxInvoiceSection'
 import { AppIcon, ArrowRightIcon } from '@/components/icons'
 import { useCabCompanyProfileTourSteps } from '@/config/cabCompanyProfileTourSteps'
+import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import {
+  completeCabSetup,
   getCabProfile,
   saveCabSetupDraft,
   updateCabProfile,
@@ -53,10 +55,10 @@ import {
   type CabTaxField,
   type CabTaxForm,
 } from '@/lib/cabTaxProfile'
-import { getAuthSession } from '@/lib/authStorage'
+import { getAuthSession, patchCabSetupCompleted } from '@/lib/authStorage'
 import { emptyUnifiedOnboardingForm, type UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 import type { CabSetupFieldIssue, CabSetupForm } from '@/lib/cabSetupForm'
-import { refreshCabAccess, useHasModule } from '@/lib/subscription/store'
+import { refreshCabAccess, useCabAccess, useHasModule } from '@/lib/subscription/store'
 
 /** Scrolls a field into view (switching inner tabs if needed), focuses its interactive control, and highlights it. */
 function focusField(fieldId: string) {
@@ -125,6 +127,7 @@ export function CabCompanyProfilePage() {
   const [pendingFocus, setPendingFocus] = useState<{ page: CabProfilePage; fieldId: string } | null>(null)
 
   const pageParam = searchParams.get('page')
+  const unfinished = useCabAccess().access?.status === 'ACTIVE_ONBOARDING'
   const quotes = useHasModule()('QUOTATIONS')
   const pages = useMemo(() => CAB_PROFILE_PAGES.filter((key) => key !== 'pricing' || quotes), [quotes])
   const pageIndex = isCabProfilePage(pageParam) ? Math.max(pages.indexOf(pageParam), 0) : 0
@@ -267,6 +270,13 @@ export function CabCompanyProfilePage() {
       }
       const { cab: profile } = await getCabProfile()
       hydrate(profile)
+      // onboarding left with "Save & continue later": the last missing detail opens the rest of the workspace
+      if (!profile.setupCompleted && Object.values(getCabProfilePageIssues(mergeCabProfileIntoForm(emptyUnifiedOnboardingForm, profile))).every((issues) => !issues.length)) {
+        await completeCabSetup()
+        patchCabSetupCompleted(true)
+        setCab({ ...profile, setupCompleted: true })
+        toast.success(t('cab.companyProfile.completed'))
+      }
       void refreshCabAccess() // a new time zone counts at once
       return true
     } catch (saveError) {
@@ -381,7 +391,12 @@ export function CabCompanyProfilePage() {
           </div>
         </CabTourStep>
 
-        <CabInviteLinkCard />
+        {!unfinished && <CabInviteLinkCard />}
+        {unfinished && (
+          <Alert tone="warning" title={t('cab.companyProfile.unfinishedTitle')}>
+            {t('cab.companyProfile.unfinishedBody')}
+          </Alert>
+        )}
 
         {loading ? (
           <p className="text-[14px] text-[var(--cab-muted)]">{t('common.loading')}</p>

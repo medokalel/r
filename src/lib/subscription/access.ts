@@ -8,6 +8,8 @@ export interface AccessState {
   status: CabStatus
   modules: string[]
   overLimit: boolean
+  /** The company profile was saved at least once, so the onboarding is no longer forced. */
+  setupStarted?: boolean
 }
 
 export const PLAN_PAGE = '/cab/plan'
@@ -17,6 +19,7 @@ export const SUPER_ADMIN_PLANS = '/admin/plans'
 const HOME = '/workspace'
 const FEASIBILITY = /\/technical-feasibility$/
 const ONBOARDING = '/onboarding'
+export const PROFILE_PAGE = '/cab/company-profile'
 
 /** First match wins. An empty module = open to every active CAB. */
 const PAGES: [RegExp, string][] = [
@@ -63,13 +66,20 @@ export function canOpenPage(access: Pick<AccessState, 'modules'>, href: string):
   return !need || access.modules.includes(need)
 }
 
+/** Works while the company profile is unfinished; every other module prints or checks the CAB's own data (planModules.js). */
+const WITHOUT_PROFILE = ['', 'COMPETENCE', 'COMPETENCE_IMPARTIALITY', 'COMPETENCE_AVAILABILITY', 'AUDIT_PLANNING_CHECKLISTS', 'QUOTATIONS_TRAVEL', 'ANALYTICS']
+export const waitsForProfile = (access: Pick<AccessState, 'status'>, module: string): boolean =>
+  access.status === 'ACTIVE_ONBOARDING' && !WITHOUT_PROFILE.includes(module)
+
 /** Where a CAB has to go instead of `pathname`, or null when it may stay. */
-export function cabRedirect(access: AccessState, pathname: string): { to: string; notInPlan?: boolean; sameApplication?: boolean } | null {
+export function cabRedirect(access: AccessState, pathname: string): { to: string; notInPlan?: boolean; needsProfile?: boolean; sameApplication?: boolean } | null {
+  const unfinished = access.status === 'ACTIVE_ONBOARDING'
+  if (unfinished && pathname === ONBOARDING) return null
   const step =
-    access.status === 'ACTIVE' ? (access.overLimit ? TEAM_PAGE : null) : access.status === 'ACTIVE_ONBOARDING' ? ONBOARDING : PLAN_PAGE
+    unfinished && !access.setupStarted ? ONBOARDING : access.status !== 'ACTIVE' && !unfinished ? PLAN_PAGE : access.overLimit ? TEAM_PAGE : null
   if (step) return pathname === step ? null : { to: step }
   if (pathname === PLAN_PAGE || pathname === TEAM_PAGE) return { to: HOME }
-  if (canOpenPage(access, pathname)) return null
+  if (canOpenPage(access, pathname)) return waitsForProfile(access, moduleOfPage(pathname)) ? { to: PROFILE_PAGE, needsProfile: true } : null
   // the step between the review and the quotation: without it, an application goes straight on
   if (FEASIBILITY.test(pathname) && access.modules.includes('QUOTATIONS')) return { to: pathname.replace(FEASIBILITY, '/quotation'), sameApplication: true }
   return { to: HOME, notInPlan: true }

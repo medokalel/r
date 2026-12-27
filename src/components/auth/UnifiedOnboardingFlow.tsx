@@ -875,18 +875,22 @@ export function UnifiedOnboardingFlow() {
   const orgDisplayName = form.tradingName || form.legalEntityName
   const successStep = getSuccessStep(deck)
 
-  /** "Save & continue later" — a CAB's draft goes to the server, the others' is already kept in this browser. */
+  /** "Save & continue later" — a CAB goes on to its workspace and finishes in Company Profile; the others' draft is already kept in this browser. */
   const handleSaveAndExit = async () => {
     if (isSaving) return
     if (deck === 'cab' && getAuthToken() && isCabAdminSession()) {
       setIsSaving(true)
       try {
         await persistCabSetupDraft()
+        await refreshCabAccess() // the workspace opens once the profile has been saved
+        toast.success(t('onboarding.shared.savedToProfile'))
+        navigate(ROUTES.workspace)
       } catch (error) {
         toast.error(getUserErrorMessage(error, t))
+      } finally {
         setIsSaving(false)
-        return
       }
+      return
     }
 
     // the dashboard sends an unfinished account straight back here, so "later" means signing out

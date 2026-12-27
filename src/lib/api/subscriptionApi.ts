@@ -92,6 +92,7 @@ export interface PlanRequestInfo extends SubscriptionInfo, PaymentInfo {
 
 export interface CabAccess extends AccessState {
   setupCompleted: boolean
+  setupStarted?: boolean
   /** The zone every date and time is shown in; null until the CAB has chosen one. */
   timeZone: string | null
   /** The modules that are not in the plan. */
