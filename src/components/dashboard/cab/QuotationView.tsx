@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BankTransferFacts, PaymentReceiptFile } from '@/components/dashboard/PaymentReceipt'
+import { SentPayment } from '@/components/dashboard/PaymentReceipt'
+import { StatusBadge } from '@/components/ui/StatusBadge'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { Button } from '@/components/ui/Button'
@@ -34,12 +35,7 @@ const STATUS_STYLE: Record<QuotationStatus, string> = {
   CANCELLED: 'bg-[#f3f4f6] text-neutral-500',
 }
 
-const RECEIPT_STATUS_STYLE: Record<PaymentReceiptStatus, string> = {
-  NONE: 'bg-[#f3f4f6] text-neutral-600',
-  PENDING_REVIEW: 'bg-[#fff7e6] text-[#92400e]',
-  APPROVED: 'bg-[#eafaf1] text-[#16a34a]',
-  REJECTED: 'bg-[#fde8e8] text-[#e74c3c]',
-}
+const RECEIPT_TONE = { NONE: 'neutral', PENDING_REVIEW: 'warning', APPROVED: 'success', REJECTED: 'error' } as const
 
 const asDate = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : undefined)
 
@@ -372,9 +368,7 @@ export function QuotationView({
         <section className={card} aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationFlow.receipt.title')}</h2>
-            <span className={cn('rounded px-2.5 py-1 text-[11px] font-semibold', RECEIPT_STATUS_STYLE[receiptStatus])}>
-              {t(`cab.quotationFlow.receipt.status.${receiptStatus}`)}
-            </span>
+            <StatusBadge tone={RECEIPT_TONE[receiptStatus]}>{t(`cab.quotationFlow.receipt.status.${receiptStatus}`)}</StatusBadge>
           </div>
 
           {!receiptUrl || receiptStatus === 'NONE' ? (
@@ -383,13 +377,12 @@ export function QuotationView({
             </p>
           ) : (
             <div className="mt-4 space-y-4">
-              <PaymentReceiptFile
+              <SentPayment
                 url={receiptUrl}
                 name={receiptName}
-                uploadedAt={receiptUploadedAt && new Date(receiptUploadedAt).toLocaleString(i18n.language)}
+                uploadedAt={receiptUploadedAt}
+                details={quotation.paymentReceipt?.bankDetails}
               />
-
-              <BankTransferFacts details={quotation.paymentReceipt?.bankDetails} />
 
               {receiptStatus === 'APPROVED' && (
                 <div className="rounded-[8px] border border-[#bbe5c8] bg-[#eafaf1] px-3.5 py-2.5 text-[13px] text-[#16a34a]">

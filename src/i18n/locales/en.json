@@ -104,16 +104,12 @@
         "APPROVED": "Your payment receipt has been verified and approved by the certification body.",
         "REJECTED": "Your payment receipt was rejected by the certification body. Please check the reason below and upload a corrected receipt."
       },
+      "youPay": "You pay",
       "rejectionReason": "Rejection note from CAB",
       "uploadedAt": "Uploaded on",
       "reviewedAt": "Reviewed on",
-      "viewFile": "View / download receipt",
       "defaultFileName": "Payment receipt",
-      "selectFile": "Choose receipt file (PDF, PNG, JPG, WEBP — max 10 MB)",
-      "uploadButton": "Upload payment receipt",
-      "reuploadButton": "Upload new receipt",
-      "uploading": "Uploading...",
-      "uploadSuccess": "Payment receipt uploaded successfully."
+      "reuploadButton": "Upload new receipt"
     },
     "dialog": {
       "acceptTitle": "Accept the offer",
@@ -12367,14 +12363,12 @@
     "onApproval": "As soon as it is approved",
     "sentOn": "Sent on",
     "modulesTitle": "Modules",
-    "viewReceipt": "View receipt",
     "inactive": "Inactive",
     "choosePlan": "Choose your plan",
     "chooseBody": "Choose a plan and upload your payment receipt. We review it, then you can finish your onboarding.",
     "noPlans": "There are no plans to choose from yet. Please try again later.",
     "receipt": "Upload your payment receipt",
     "receiptHint": "PDF, JPG or PNG, up to 10 MB",
-    "paymentReference": "Payment reference (optional)",
     "sent": "Your receipt was sent for review.",
     "pendingTitle": "Pending review",
     "pendingBody": "We received your payment receipt and are reviewing it. We will email you as soon as it is decided, and this page updates by itself.",

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
+import { FileUploadField } from '@/components/auth/FileUploadField'
 import { parseIsoDate, toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
 import { FormField, TextField } from '@/components/ui'
@@ -9,15 +10,16 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { FieldError } from '@/components/ui/FieldError'
 import { useBlobUrl } from '@/hooks/useBlobUrl'
 import type { BankTransferDetails } from '@/lib/api/cabQuotationApi'
-import { formatQuotationDate } from '@/lib/clientQuotationFormat'
+import { formatQuotationDate, formatQuotationDateTime } from '@/lib/clientQuotationFormat'
 import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { toEnglishDigits } from '@/lib/englishDigits'
 import { formatUploadedFileName } from '@/lib/files'
+import { cn } from '@/lib/utils'
 
 const label = (field: keyof BankTransferDetails) => `clientQuotations.receipt.bank.${field}`
 
-/** The bank transfer behind a receipt, as the client sent it. Receipts from before these were asked for have none. */
-export function BankTransferFacts({ details }: { details?: BankTransferDetails | null }) {
+/** The bank transfer behind a receipt, as it was sent. Receipts from before these were asked for have none. */
+function BankTransferFacts({ details }: { details?: BankTransferDetails | null }) {
   const { t, i18n } = useTranslation()
   if (!details) return null
   const facts: [keyof BankTransferDetails, string | null][] = [
@@ -45,19 +47,35 @@ export function BankTransferFacts({ details }: { details?: BankTransferDetails |
 /** The receipt itself. It is loaded into the page, so its storage link is never shown. */
 function ReceiptContent({ url, name }: { url: string; name: string }) {
   const { t } = useTranslation()
-  const { blobUrl, error } = useBlobUrl(sameOriginUploadUrl(url))
+  const { blobUrl, type, error } = useBlobUrl(sameOriginUploadUrl(url))
   if (error) return <p role="alert" className="p-6 text-[14px] text-error-700">{t('errors.generic')}</p>
   if (!blobUrl) return <p role="status" className="p-6 text-[14px] text-neutral-500">{t('common.loading')}</p>
-  return /\.(png|jpe?g|webp)$/i.test(url) ? (
+  return type.startsWith('image/') ? (
     <img src={blobUrl} alt={name} className="max-h-full max-w-full object-contain" />
   ) : (
     <iframe src={`${blobUrl}#navpanes=0&view=FitH`} title={name} className="size-full" />
   )
 }
 
-/** A sent receipt by its file name; the name opens it on the page. */
-export function PaymentReceiptFile({ url, name, uploadedAt }: { url: string; name?: string | null; uploadedAt?: string | null }) {
-  const { t } = useTranslation()
+/** A payment that was sent, the same for whoever paid and whoever reviews it. */
+export function SentPayment({ details, ...receipt }: ReceiptProps & { details?: BankTransferDetails | null }) {
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-4">
+      <ReceiptFile {...receipt} />
+      <BankTransferFacts details={details} />
+    </div>
+  )
+}
+
+interface ReceiptProps {
+  url: string
+  name?: string | null
+  uploadedAt?: string | null
+}
+
+/** The receipt by its file name; the name opens it on the page. */
+function ReceiptFile({ url, name, uploadedAt }: ReceiptProps) {
+  const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const fileName = formatUploadedFileName(name, url, t('clientQuotations.receipt.defaultFileName'))
   const download = (
@@ -78,7 +96,7 @@ export function PaymentReceiptFile({ url, name, uploadedAt }: { url: string; nam
           </button>
           {uploadedAt && (
             <p className="text-[12px] text-neutral-500">
-              {t('clientQuotations.receipt.uploadedAt')}: <bdi>{uploadedAt}</bdi>
+              {t('clientQuotations.receipt.uploadedAt')}: <bdi>{formatQuotationDateTime(uploadedAt, i18n.language)}</bdi>
             </p>
           )}
         </div>
@@ -109,8 +127,11 @@ export function PaymentReceiptFile({ url, name, uploadedAt }: { url: string; nam
   )
 }
 
-/** The client's payment: the bank transfer details and its receipt, sent together. `onSend` resolves to whether it was sent. */
-export function PaymentReceiptForm({ previous, again, onSend }: { previous?: BankTransferDetails | null; again: boolean; onSend: (file: File, details: BankTransferDetails) => Promise<boolean> }) {
+/**
+ * Paying, the same for a quotation and a subscription: what is paid (`children`), the bank transfer details and the
+ * receipt, sent together.
+ */
+export function PaymentForm({ previous, onSend, onCancel, className, children }: { previous?: BankTransferDetails | null; onSend: (file: File, details: BankTransferDetails) => Promise<void>; onCancel?: () => void; className?: string; children?: ReactNode }) {
   const { t } = useTranslation()
   const [details, setDetails] = useState<BankTransferDetails>(
     previous ?? { bankName: '', accountHolder: '', accountNumber: '', transferDate: '', transferReference: '' },
@@ -118,7 +139,6 @@ export function PaymentReceiptForm({ previous, again, onSend }: { previous?: Ban
   const [file, setFile] = useState<File | null>(null)
   const [tried, setTried] = useState(false)
   const [sending, setSending] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const required = t('validation.required')
   // the same rules as the backend's receiptBankDetailsSchema
@@ -136,13 +156,9 @@ export function PaymentReceiptForm({ previous, again, onSend }: { previous?: Ban
   const send = async (event: React.FormEvent) => {
     event.preventDefault()
     setTried(true)
-    if (!file || Object.values(errors).some(Boolean)) return
+    if (sending || !file || Object.values(errors).some(Boolean)) return
     setSending(true)
-    if (await onSend(file, details)) {
-      setFile(null)
-      setTried(false)
-      if (fileRef.current) fileRef.current.value = ''
-    }
+    await onSend(file, details)
     setSending(false)
   }
 
@@ -162,40 +178,28 @@ export function PaymentReceiptForm({ previous, again, onSend }: { previous?: Ban
   )
 
   return (
-    <form noValidate onSubmit={(e) => void send(e)} className="flex flex-col gap-4 rounded-[12px] border border-dashed border-[#c7d4f7] bg-[#f8faff] p-4">
-      <h3 className="text-[14px] font-semibold text-neutral-900">{t('clientQuotations.receipt.bank.title')}</h3>
-      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-        {field('bankName', 120)}
-        {field('accountHolder', 150)}
-        {field('accountNumber', 60)}
-        <FormField label={t(label('transferDate'))} required>
-          <div role="group" aria-label={t(label('transferDate'))}>
-            <DatePicker className={shown.transferDate && '[&>button]:border-error-500 [&>button]:shadow-[0_0_0_3px_var(--color-error-50)]'} value={parseIsoDate(details.transferDate) ?? null} maxDate={new Date()} disabled={sending} onChange={(date) => setDetails({ ...details, transferDate: toIsoDate(date) })} />
-            <FieldError>{shown.transferDate}</FieldError>
-          </div>
-        </FormField>
-        {field('transferReference', 100)}
+    <form noValidate onSubmit={(e) => void send(e)} className={cn('flex flex-col', className)}>
+      <div className="flex flex-col gap-5 overflow-y-auto p-6 max-sm:flex-1">
+        {children}
+        <h3 className="text-body-2-semibold text-neutral-900">{t('clientQuotations.receipt.bank.title')}</h3>
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          {field('bankName', 120)}
+          {field('accountHolder', 150)}
+          {field('accountNumber', 60)}
+          <FormField label={t(label('transferDate'))} required>
+            <div role="group" aria-label={t(label('transferDate'))}>
+              <DatePicker className={shown.transferDate && '[&>button]:border-error-500 [&>button]:shadow-[0_0_0_3px_var(--color-error-50)]'} value={parseIsoDate(details.transferDate) ?? null} maxDate={new Date()} disabled={sending} onChange={(date) => setDetails({ ...details, transferDate: toIsoDate(date) })} />
+              <FieldError>{shown.transferDate}</FieldError>
+            </div>
+          </FormField>
+          {field('transferReference', 100)}
+        </div>
+        <FileUploadField label={t('subscription.receipt')} required accept=".pdf,.jpg,.jpeg,.png" hint={t('subscription.receiptHint')} file={file} onChange={setFile} error={shown.file} />
       </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="payment-receipt-input" className="text-[13px] font-medium text-neutral-800">
-          {t('clientQuotations.receipt.selectFile')}
-          <span className="text-error-600"> *</span>
-        </label>
-        <input
-          ref={fileRef}
-          id="payment-receipt-input"
-          type="file"
-          accept="application/pdf,image/png,image/jpeg,image/webp"
-          disabled={sending}
-          aria-invalid={shown.file ? true : undefined}
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="block w-full text-[13px] text-neutral-700 file:me-3 file:cursor-pointer file:rounded-[8px] file:border-0 file:bg-[#e8edfc] file:px-4 file:py-2 file:text-[13px] file:font-semibold file:text-primary hover:file:bg-[#dbe4fb]"
-        />
-        <FieldError>{shown.file}</FieldError>
+      <div className="flex justify-end gap-3 border-t border-neutral-100 px-6 py-4">
+        {onCancel && <Button type="button" variant="secondary" onClick={onCancel} disabled={sending}>{t('common.cancel')}</Button>}
+        <Button type="submit" disabled={sending}>{sending ? t('common.saving') : t('subscription.send')}</Button>
       </div>
-      <Button type="submit" variant="primary" disabled={sending} className="self-start">
-        {t(`clientQuotations.receipt.${sending ? 'uploading' : again ? 'reuploadButton' : 'uploadButton'}`)}
-      </Button>
     </form>
   )
 }

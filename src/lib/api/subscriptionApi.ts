@@ -1,7 +1,7 @@
 /** Subscriptions: the CAB's own access, plan and receipts, and the Super Admin's plans and approvals. */
 import { API_BASE_URL } from '@/lib/api/config'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
-import { getAuthToken } from '@/lib/authStorage'
+import type { BankTransferDetails } from '@/lib/api/cabQuotationApi'
 import i18n from '@/i18n'
 import type { AccessState, CatalogueModule } from '@/lib/subscription/access'
 
@@ -74,7 +74,13 @@ export interface SubscriptionInfo extends Limits {
   endDate: string | null
 }
 
-export interface PlanRequestInfo extends SubscriptionInfo {
+/** What was sent to pay. Payments from before the bank details were asked for have none. */
+interface PaymentInfo {
+  receiptName?: string
+  bankDetails?: BankTransferDetails | null
+}
+
+export interface PlanRequestInfo extends SubscriptionInfo, PaymentInfo {
   state: 'PENDING' | 'REJECTED' | 'SCHEDULED'
   /** null = as soon as it is approved */
   effectiveDate: string | null
@@ -149,7 +155,7 @@ export interface CabRow extends CabAccess {
   /** false = the Super Admin switched the account off */
   isActive: boolean
 }
-export interface ReceiptRecord {
+export interface ReceiptRecord extends PaymentInfo {
   id: string
   status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
   amount: string
@@ -160,7 +166,6 @@ export interface ReceiptRecord {
   billingPeriod: BillingPeriod
   startDate: string | null
   endDate: string | null
-  paymentReference: string | null
   notes: string | null
   submittedAt: string
   reviewedBy: string | null
@@ -179,11 +184,11 @@ export const getCabAccess = () => authorizedRequest<CabAccess>('/cab/access').th
 export const getOffer = () => authorizedRequest<Offer>('/cab/subscriptions/plans').then(learnCatalogue)
 export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection>('/cab/subscriptions/quote', json('POST', choice))
 /** `total` is the total on the screen: the server refuses the request when it is not the real one. */
-export const requestPlan = (choice: PlanChoice, total: string, receipt: File, paymentReference: string) => {
+export const requestPlan = (choice: PlanChoice, total: string, receipt: File, details: BankTransferDetails) => {
   const body = new FormData()
   for (const [key, value] of Object.entries(choice)) for (const one of [value].flat()) body.append(key, String(one))
   body.append('expectedTotal', total)
-  body.append('paymentReference', paymentReference)
+  for (const [name, value] of Object.entries(details)) body.append(name, value ?? '')
   body.append('receipt', receipt)
   return authorizedRequest<CabAccess>('/cab/subscriptions/request', { method: 'POST', body }).then(learnAccess)
 }
@@ -217,18 +222,6 @@ export const approveReceipt = (id: string) => authorizedRequest<CabDetails>(`${A
 export const rejectReceipt = (id: string, reason: string) => authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/payments/${id}/reject`, json('POST', { reason }))
 export const resendDecisionEmail = (id: string) => authorizedRequest<{ emailSentAt: string }>(`${ADMIN}/subscriptions/payments/${id}/resend-email`, json('POST'))
 
-/** Opens a private receipt in a new tab. The tab is opened first, so the browser does not block it as a pop-up. */
-export async function openReceipt(paymentId: string, owner: 'cab' | 'admin'): Promise<void> {
-  const tab = window.open('', '_blank')
-  try {
-    const path = owner === 'admin' ? `${ADMIN}/subscriptions/payments` : '/cab/subscriptions/payments'
-    const response = await fetch(`${API_BASE_URL}${path}/${paymentId}/receipt`, { headers: { Authorization: `Bearer ${getAuthToken()}` } })
-    if (!response.ok) throw new Error('Receipt not available')
-    const url = URL.createObjectURL(await response.blob())
-    if (tab) tab.location.href = url
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch (error) {
-    tab?.close()
-    throw error
-  }
-}
+/** A private receipt: only `fetchFile` can read it, with the sign-in. */
+export const receiptLink = (paymentId: string, owner: 'cab' | 'admin') =>
+  `${API_BASE_URL}${owner === 'admin' ? ADMIN : '/cab'}/subscriptions/payments/${paymentId}/receipt`

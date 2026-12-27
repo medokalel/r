@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
+import { SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import { LimitFields, ModulePicker } from '@/components/subscription/PlanFields'
 import { Card, Facts, SelectionSummary, StatusPill } from '@/components/subscription/SubscriptionParts'
@@ -15,7 +16,7 @@ import { FormField } from '@/components/ui/FormField'
 import { SelectField } from '@/components/ui/Select'
 import { TextField, Textarea } from '@/components/ui/TextField'
 import { Toggle } from '@/components/ui/Toggle'
-import { approveReceipt, getCab, getPricing, listCabs, listPlans, openReceipt, rejectReceipt, resendDecisionEmail, saveCustomPlan, setCabActive, type AdminPlan, type CabDetails, type CabRow, type ReceiptRecord } from '@/lib/api/subscriptionApi'
+import { approveReceipt, getCab, getPricing, listCabs, listPlans, receiptLink, rejectReceipt, resendDecisionEmail, saveCustomPlan, setCabActive, type AdminPlan, type CabDetails, type CabRow, type ReceiptRecord } from '@/lib/api/subscriptionApi'
 import { useDirection } from '@/context/DirectionContext'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
@@ -245,8 +246,8 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
                   <SelectionSummary selection={waiting.selection} />
                 </>
               )}
+              <SentPayment url={receiptLink(waiting.id, 'admin')} name={waiting.receiptName} uploadedAt={waiting.submittedAt} details={waiting.bankDetails} />
               <div className="flex flex-wrap gap-3">
-                <Button variant="secondary" onClick={() => void openReceipt(waiting.id, 'admin').catch(fail)}>{t('subscription.viewReceipt')}</Button>
                 <Button onClick={() => setDeciding('approve')}>{t('superAdmin.approve')}</Button>
                 <Button variant="destructive" onClick={() => setDeciding('reject')}>{t('superAdmin.reject')}</Button>
               </div>
@@ -262,11 +263,10 @@ function CabDialog({ cab, onChange, onClose }: { cab: CabDetails; onChange: (cab
                     <span className="text-body-3-medium text-neutral-900">{format.planName(payment)}</span>
                     <span>{format.price({ price: payment.amount, currency: payment.currency, billingPeriod: payment.billingPeriod })}</span>
                     <StatusPill status={payment.status} />
-                    <button type="button" className="ms-auto text-primary hover:underline" onClick={() => void openReceipt(payment.id, 'admin').catch(fail)}>{t('subscription.viewReceipt')}</button>
                   </div>
+                  {payment !== waiting && <SentPayment url={receiptLink(payment.id, 'admin')} name={payment.receiptName} uploadedAt={payment.submittedAt} details={payment.bankDetails} />}
                   <p>
                     {t('subscription.sentOn')}: {format.date(payment.submittedAt)}
-                    {payment.paymentReference && ` · ${t('subscription.paymentReference')}: ${payment.paymentReference}`}
                     {payment.startDate && ` · ${format.date(payment.startDate)} – ${format.date(payment.endDate)}`}
                   </p>
                   {payment.reviewedAt && <p>{t('superAdmin.decidedBy', { name: payment.reviewedBy ?? '—', date: format.date(payment.reviewedAt) })}</p>}

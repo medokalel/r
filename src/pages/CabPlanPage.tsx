@@ -1,13 +1,12 @@
 /** The only page of a CAB without access: choose a plan, wait for the review, send a new receipt, or resubscribe. */
 import { useTranslation } from 'react-i18next'
+import { SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { PlanRequest } from '@/components/subscription/PlanRequest'
 import { Card, Facts, PlainShell, SelectionSummary, StatusPill } from '@/components/subscription/SubscriptionParts'
 import { Alert } from '@/components/ui/Alert'
-import { Button } from '@/components/ui/Button'
-import { openReceipt } from '@/lib/api/subscriptionApi'
+import { receiptLink } from '@/lib/api/subscriptionApi'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
 import { useCabAccess } from '@/lib/subscription/store'
-import { toast } from '@/lib/toast'
 
 export function CabPlanPage() {
   const { t } = useTranslation()
@@ -49,15 +48,10 @@ export function CabPlanPage() {
               items={[
                 [t('subscription.plan'), format.planName(request)],
                 [t('subscription.price'), format.price(request)],
-                [t('subscription.sentOn'), format.date(request.submittedAt)],
               ]}
             />
             {request.selection && <SelectionSummary selection={request.selection} />}
-            {request.paymentId && (
-              <Button variant="secondary" size="sm" onClick={() => void openReceipt(request.paymentId!, 'cab').catch(() => toast.error(t('errors.generic')))}>
-                {t('subscription.viewReceipt')}
-              </Button>
-            )}
+            {request.paymentId && <SentPayment url={receiptLink(request.paymentId, 'cab')} name={request.receiptName} uploadedAt={request.submittedAt} details={request.bankDetails} />}
           </div>
         </Card>
       ) : (

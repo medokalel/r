@@ -2,15 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
-import { FileUploadField } from '@/components/auth/FileUploadField'
+import { PaymentForm } from '@/components/dashboard/PaymentReceipt'
 import { PlanBuilder } from '@/components/subscription/PlanBuilder'
 import { Card, ModuleChips, PeriodSwitch, PlanSummary, PriceBox, SelectionSummary } from '@/components/subscription/SubscriptionParts'
 import { ArrowRightIcon, LockIcon, SuccessCircleIcon } from '@/components/icons'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { TextField } from '@/components/ui/TextField'
 import { useDirection } from '@/context/DirectionContext'
+import type { BankTransferDetails } from '@/lib/api/cabQuotationApi'
 import { getOffer, getQuote, priceFor, requestPlan, type BillingPeriod, type CabAccess, type Limits, type Offer, type Plan, type PlanChoice, type Selection } from '@/lib/api/subscriptionApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { useSubscriptionFormat, yearlySaving } from '@/lib/subscription/format'
@@ -142,20 +142,17 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
   )
 }
 
-/** The summary of the selection, then the receipt. The prices are the server's, and it checks the total again. */
+/** The summary of the selection, then the payment. The prices are the server's, and it checks the total again. */
 function Checkout({ choice, selection, access, startsOn, onChanged, onClose }: { choice: PlanChoice; selection: Selection; access: CabAccess | null; startsOn: string | null; onChanged: () => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation()
   const { dir } = useDirection()
   const format = useSubscriptionFormat()
-  const [file, setFile] = useState<File | null>(null)
-  const [reference, setReference] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const send = async () => {
-    if (!file) return
+  const send = async (file: File, details: BankTransferDetails) => {
     setBusy(true)
     try {
-      setCabAccess(await requestPlan(choice, selection.total, file, reference.trim()))
+      setCabAccess(await requestPlan(choice, selection.total, file, details))
       toast.success(t('subscription.sent'))
       onClose()
     } catch (error) {
@@ -172,36 +169,22 @@ function Checkout({ choice, selection, access, startsOn, onChanged, onClose }: {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content dir={dir} aria-describedby={undefined} className="fixed start-1/2 top-1/2 z-40 w-[min(640px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-md)] bg-white focus:outline-none rtl:translate-x-1/2">
-          <form
-            className="flex max-h-[90vh] flex-col max-sm:h-full max-sm:max-h-none"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!busy) void send()
-            }}
-          >
-            <div className="flex flex-col gap-5 overflow-y-auto p-6 max-sm:flex-1">
-              <Dialog.Title className="text-[20px] font-semibold text-neutral-900">{t('subscription.confirmTitle')}</Dialog.Title>
-              {access?.current ? (
-                <>
-                  <Comparison access={access} selection={selection} />
-                  <PriceBox selection={selection} />
-                  <details className="text-body-sm text-neutral-800">
-                    <summary className="cursor-pointer font-medium text-primary">{t('subscription.modulesCount', { n: selection.modules.length })}</summary>
-                    <div className="pt-3"><ModuleChips codes={selection.modules} /></div>
-                  </details>
-                </>
-              ) : (
-                <SelectionSummary selection={selection} />
-              )}
-              <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : t('subscription.startsOnApproval')}</p>
-              <FileUploadField label={t('subscription.receipt')} required accept=".pdf,.jpg,.jpeg,.png" hint={t('subscription.receiptHint')} file={file} onChange={setFile} />
-              <TextField id="payment-reference" label={t('subscription.paymentReference')} value={reference} maxLength={150} onChange={(event) => setReference(event.target.value)} />
-            </div>
-            <div className="flex justify-end gap-3 border-t border-neutral-100 px-6 py-4">
-              <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={!file || busy}>{busy ? t('common.saving') : t('subscription.send')}</Button>
-            </div>
-          </form>
+          <PaymentForm className="max-h-[90vh] max-sm:h-full max-sm:max-h-none" previous={access?.request?.bankDetails} onSend={send} onCancel={onClose}>
+            <Dialog.Title className="text-[20px] font-semibold text-neutral-900">{t('subscription.confirmTitle')}</Dialog.Title>
+            {access?.current ? (
+              <>
+                <Comparison access={access} selection={selection} />
+                <PriceBox selection={selection} />
+                <details className="text-body-sm text-neutral-800">
+                  <summary className="cursor-pointer font-medium text-primary">{t('subscription.modulesCount', { n: selection.modules.length })}</summary>
+                  <div className="pt-3"><ModuleChips codes={selection.modules} /></div>
+                </details>
+              </>
+            ) : (
+              <SelectionSummary selection={selection} />
+            )}
+            <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : t('subscription.startsOnApproval')}</p>
+          </PaymentForm>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

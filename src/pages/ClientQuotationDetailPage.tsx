@@ -8,10 +8,14 @@ import {
 } from '@/components/dashboard/ClientQuotationDecisionDialog'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon } from '@/components/icons'
-import { BankTransferFacts, PaymentReceiptFile, PaymentReceiptForm } from '@/components/dashboard/PaymentReceipt'
+import { PaymentForm, SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { PayBox } from '@/components/subscription/SubscriptionParts'
+import { Alert } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
+import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { BankTransferDetails, PaymentReceiptStatus } from '@/lib/api/cabQuotationApi'
 import {
   acceptClientQuotation,
@@ -27,6 +31,7 @@ import { formatQuotationDate, formatQuotationDateTime, formatQuotationMoney } fr
 import { exportQuotationPdf } from '@/lib/export/exportQuotationPdf'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES } from '@/lib/routes'
+import { useSubscriptionFormat } from '@/lib/subscription/format'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
@@ -48,18 +53,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-const RECEIPT_BADGE_STYLE: Record<PaymentReceiptStatus, string> = {
-  NONE: 'border-[#e5e7eb] bg-[#f3f4f6] text-[#4b5563]',
-  PENDING_REVIEW: 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]',
-  APPROVED: 'border-[#bbe5c8] bg-[#e7f6ec] text-[#1e7e34]',
-  REJECTED: 'border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]',
-}
+const RECEIPT_TONE = { NONE: 'info', PENDING_REVIEW: 'warning', APPROVED: 'success', REJECTED: 'error' } as const
 
 export function ClientQuotationDetailPage() {
   const { t, i18n } = useTranslation()
+  const format = useSubscriptionFormat()
   const { quotationId } = useParams<{ quotationId: string }>()
   const [record, setRecord] = useState<ClientQuotationRecord | null>(null)
   const [loading, setLoading] = useState(true)
+  const [replacing, setReplacing] = useState(false) // a new receipt while the last one is still under review
   const [decisionMode, setDecisionMode] = useState<ClientQuotationDecisionMode | null>(null)
 
   useEffect(() => {
@@ -93,6 +95,9 @@ export function ClientQuotationDetailPage() {
 
   const money = (value: string | number) =>
     formatQuotationMoney(value, quotation?.currency ?? 'USD', i18n.language)
+  /** Amounts in the payment form, written as in the subscription's. */
+  const pay = (value: string | number) => format.money(value, quotation?.currency ?? 'USD')
+  const taxPercent = Math.round(Number(quotation?.taxRate) * 10000) / 100
   const date = (value: string | null | undefined) => formatQuotationDate(value, i18n.language)
   const dateTime = (value: string | null | undefined) => formatQuotationDateTime(value, i18n.language)
 
@@ -107,14 +112,13 @@ export function ClientQuotationDetailPage() {
   }
 
   const sendReceipt = async (file: File, details: BankTransferDetails) => {
-    if (!record) return false
+    if (!record) return
     try {
       setRecord(await uploadClientPaymentReceipt(record.quotationId, file, details))
-      toast.success(t('clientQuotations.receipt.uploadSuccess'))
-      return true
+      setReplacing(false)
+      toast.success(t('subscription.sent'))
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
-      return false
     }
   }
 
@@ -312,14 +316,7 @@ export function ClientQuotationDetailPage() {
             {state === 'accepted' && (
               <Section title={t('clientQuotations.receipt.title')}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-[8px] border px-3 py-1 text-[12px] font-semibold',
-                      RECEIPT_BADGE_STYLE[receiptStatus],
-                    )}
-                  >
-                    {t(`clientQuotations.receipt.status.${receiptStatus}`)}
-                  </span>
+                  <StatusBadge tone={RECEIPT_TONE[receiptStatus]}>{t(`clientQuotations.receipt.status.${receiptStatus}`)}</StatusBadge>
                   {receiptReviewedAt && (receiptStatus === 'APPROVED' || receiptStatus === 'REJECTED') && (
                     <span className="text-[12px] text-neutral-500">
                       {t('clientQuotations.receipt.reviewedAt')}:{' '}
@@ -328,33 +325,29 @@ export function ClientQuotationDetailPage() {
                   )}
                 </div>
 
-                <p
-                  className={cn(
-                    'rounded-[12px] border px-4 py-3 text-[13px]',
-                    receiptStatus === 'APPROVED' && 'border-[#bbe5c8] bg-[#e7f6ec] text-[#1e7e34]',
-                    receiptStatus === 'PENDING_REVIEW' && 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]',
-                    receiptStatus === 'REJECTED' && 'border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]',
-                    receiptStatus === 'NONE' && 'border-[#d6e2ff] bg-[#f4f7ff] text-neutral-800',
+                <Alert tone={RECEIPT_TONE[receiptStatus]} title={t(`clientQuotations.receipt.banner.${receiptStatus}`)}>
+                  {receiptStatus === 'REJECTED' && receiptReviewNote && (
+                    <p dir="auto" className="whitespace-pre-line text-start">{t('clientQuotations.receipt.rejectionReason')}: {receiptReviewNote}</p>
                   )}
-                >
-                  {t(`clientQuotations.receipt.banner.${receiptStatus}`)}
-                </p>
+                </Alert>
 
-                {receiptStatus === 'REJECTED' && receiptReviewNote && (
-                  <div className="rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]">
-                    <p className="font-semibold">{t('clientQuotations.receipt.rejectionReason')}:</p>
-                    <p dir="auto" className="mt-1 whitespace-pre-line text-start text-[#7f1d1d]">{receiptReviewNote}</p>
-                  </div>
+                {receiptFileUrl && <SentPayment url={receiptFileUrl} name={receiptFileName} uploadedAt={receiptUploadedAt} details={quotation.paymentReceipt?.bankDetails} />}
+
+                {receiptStatus === 'PENDING_REVIEW' && !replacing && (
+                  <Button variant="secondary" size="sm" className="self-start" onClick={() => setReplacing(true)}>{t('clientQuotations.receipt.reuploadButton')}</Button>
                 )}
-
-                {receiptFileUrl && (
-                  <PaymentReceiptFile url={receiptFileUrl} name={receiptFileName} uploadedAt={receiptUploadedAt && dateTime(receiptUploadedAt)} />
-                )}
-
-                {receiptStatus === 'APPROVED' ? (
-                  <BankTransferFacts details={quotation.paymentReceipt?.bankDetails} />
-                ) : (
-                  <PaymentReceiptForm previous={quotation.paymentReceipt?.bankDetails} again={receiptStatus !== 'NONE'} onSend={sendReceipt} />
+                {(receiptStatus === 'NONE' || receiptStatus === 'REJECTED' || replacing) && (
+                  <PaymentForm className="rounded-[var(--radius-md)] border border-neutral-100" previous={quotation.paymentReceipt?.bankDetails} onSend={sendReceipt} onCancel={replacing ? () => setReplacing(false) : undefined}>
+                    <PayBox label={t('clientQuotations.receipt.youPay')} total={pay(quotation.totalAmount)}>
+                      {Number(quotation.taxRate) > 0 && (
+                        <p>
+                          {quotation.hasDiscount
+                            ? t('cab.quotationDiscount.inclusiveTax', { rate: taxPercent })
+                            : t('subscription.vatLine', { amount: pay(Number(quotation.totalAmount) - Number(quotation.taxAmount)), vat: pay(quotation.taxAmount), rate: taxPercent })}
+                        </p>
+                      )}
+                    </PayBox>
+                  </PaymentForm>
                 )}
               </Section>
             )}

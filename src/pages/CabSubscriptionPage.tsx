@@ -3,17 +3,17 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { ArrowRightIcon, CrownIcon } from '@/components/icons'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { PlanRequest } from '@/components/subscription/PlanRequest'
 import { Card, Facts, ModuleList, SelectionSummary, StatusPill, UsageMeter } from '@/components/subscription/SubscriptionParts'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { openReceipt } from '@/lib/api/subscriptionApi'
+import { receiptLink } from '@/lib/api/subscriptionApi'
 import { ROUTES } from '@/lib/routes'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
 import { useCabAccess } from '@/lib/subscription/store'
-import { toast } from '@/lib/toast'
 
 const isClose = (used: number, limit: number | null) => limit !== null && used >= limit * 0.8
 
@@ -100,11 +100,7 @@ export function CabSubscriptionPage() {
                   <div className="pt-4"><SelectionSummary selection={request.selection} /></div>
                 </details>
               )}
-              {request.paymentId && (
-                <Button variant="secondary" size="sm" onClick={() => void openReceipt(request.paymentId!, 'cab').catch(() => toast.error(t('errors.generic')))}>
-                  {t('subscription.viewReceipt')}
-                </Button>
-              )}
+              {request.paymentId && <SentPayment url={receiptLink(request.paymentId, 'cab')} name={request.receiptName} uploadedAt={request.submittedAt} details={request.bankDetails} />}
             </div>
           </Card>
         )}

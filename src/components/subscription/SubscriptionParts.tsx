@@ -204,6 +204,17 @@ export function PlanSummary({ plan, currency, period, catalogue }: { plan: Plan;
   )
 }
 
+/** The amount to pay, above the payment form. */
+export function PayBox({ label, total, children }: { label: string; total: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="rounded-[var(--radius-sm)] bg-primary-50 p-4 text-caption text-neutral-600">
+      <p>{label}</p>
+      <p className="text-[28px] font-bold leading-tight text-neutral-900">{total}</p>
+      {children}
+    </div>
+  )
+}
+
 /** Every price of a selection, and what is paid for one period. */
 export function PriceBox({ selection }: { selection: Selection }) {
   const { t } = useTranslation()
@@ -228,16 +239,14 @@ export function PriceBox({ selection }: { selection: Selection }) {
           {money(selection.subtotal)}
         </li>
       </ul>
-      <div className="rounded-[var(--radius-sm)] bg-primary-50 p-4">
-        <p className="text-caption text-neutral-600">{t(`subscription.youPay.${period}`)}</p>
-        <p className="text-[28px] font-bold leading-tight text-neutral-900">{money(total)}</p>
+      <PayBox label={t(`subscription.youPay.${period}`)} total={money(total)}>
         {Number(selection.vatRate) > 0 && (
-          <p className="text-caption text-neutral-600">
+          <p>
             {t('subscription.vatLine', { amount: format.money(selection.subtotal, selection.currency), vat: format.money(selection.vatAmount, selection.currency), rate: Number(selection.vatRate) })}
           </p>
         )}
-        {period === 'YEARLY' && <p className="text-caption text-neutral-600">{t('subscription.equalsMonthly', { price: format.money(Number(total) / 12, selection.currency) })}</p>}
-      </div>
+        {period === 'YEARLY' && <p>{t('subscription.equalsMonthly', { price: format.money(Number(total) / 12, selection.currency) })}</p>}
+      </PayBox>
     </div>
   )
 }

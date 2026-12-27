@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getAuthToken } from '@/lib/authStorage'
+import { fetchFile } from '@/lib/downloadRemoteFile'
 
 interface BlobUrlState {
   blobUrl: string | null
+  /** The file's media type, once it is loaded. */
+  type: string
   loading: boolean
   error: boolean
 }
@@ -18,36 +20,29 @@ interface BlobUrlState {
 export function useBlobUrl(url?: string | null): BlobUrlState {
   const [state, setState] = useState<BlobUrlState>({
     blobUrl: null,
+    type: '',
     loading: false,
     error: false,
   })
 
   useEffect(() => {
     if (!url) {
-      setState({ blobUrl: null, loading: false, error: false })
+      setState({ blobUrl: null, type: '', loading: false, error: false })
       return
     }
 
     let cancelled = false
     let objectUrl: string | null = null
-    setState({ blobUrl: null, loading: true, error: false })
+    setState({ blobUrl: null, type: '', loading: true, error: false })
 
     ;(async () => {
       try {
-        // Plain request first (no preflight); retry with the token if refused
-        let response = await fetch(url)
-        if ((response.status === 401 || response.status === 403) && getAuthToken()) {
-          response = await fetch(url, {
-            headers: { Authorization: `Bearer ${getAuthToken()}` },
-          })
-        }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const blob = await response.blob()
+        const blob = await fetchFile(url)
         if (cancelled) return
         objectUrl = URL.createObjectURL(blob)
-        setState({ blobUrl: objectUrl, loading: false, error: false })
+        setState({ blobUrl: objectUrl, type: blob.type, loading: false, error: false })
       } catch {
-        if (!cancelled) setState({ blobUrl: null, loading: false, error: true })
+        if (!cancelled) setState({ blobUrl: null, type: '', loading: false, error: true })
       }
     })()
 

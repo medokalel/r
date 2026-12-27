@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { fieldLabelClassName, RequiredMark } from '@/components/ui'
+import { FieldError } from '@/components/ui/FieldError'
 import { FileUploadIcon } from '@/components/auth/FileUploadIcon'
 import {
   isValidFileSize,
@@ -19,6 +20,8 @@ interface FileUploadFieldProps {
   onChange: (file: File | null) => void
   hint?: string
   maxSizeBytes?: number
+  /** From the form, e.g. a missing required file. */
+  error?: string
   className?: string
 }
 
@@ -31,11 +34,13 @@ export function FileUploadField({
   onChange,
   hint,
   maxSizeBytes = MAX_UPLOAD_FILE_SIZE_BYTES,
+  error: formError,
   className,
 }: FileUploadFieldProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<string | undefined>()
+  const [fileError, setError] = useState<string | undefined>()
+  const error = fileError ?? formError
 
   const handleFileChange = (selectedFile: File | null) => {
     if (!selectedFile) {
@@ -106,11 +111,13 @@ export function FileUploadField({
           ref={inputRef}
           type="file"
           accept={accept}
+          aria-label={label}
+          aria-invalid={error ? true : undefined}
           className="sr-only"
           onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
         />
       </div>
-      {error && <p className="text-small-light text-error-500">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   )
 }
