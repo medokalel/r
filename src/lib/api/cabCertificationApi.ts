@@ -1,3 +1,4 @@
+import { inPlan } from '@/lib/subscription/store'
 import i18n from 'i18next'
 import { ApiError } from '@/lib/api/client'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
@@ -276,6 +277,7 @@ export async function getCertificationCycles(
   filters: CertificationCycleFilterParams = {},
 ): Promise<CertificationCycle[]> {
   const query = filters.searchQuery?.trim().toLowerCase()
+  if (!inPlan('CERTIFICATION_CYCLES')) return []
   const cycles = (await authorizedRequest<ApiCycle[]>(BASE)).map(toCycle)
 
   return cycles.filter((cycle) => {

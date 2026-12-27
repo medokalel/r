@@ -875,24 +875,24 @@ export function UnifiedOnboardingFlow() {
   const orgDisplayName = form.tradingName || form.legalEntityName
   const successStep = getSuccessStep(deck)
 
-  /** "Save & continue later" — persist CAB drafts to PATCH /cab-setup/draft, then exit. */
+  /** "Save & continue later" — a CAB's draft goes to the server, the others' is already kept in this browser. */
   const handleSaveAndExit = async () => {
+    if (isSaving) return
     if (deck === 'cab' && getAuthToken() && isCabAdminSession()) {
       setIsSaving(true)
       try {
         await persistCabSetupDraft()
-        // nothing else is open before the onboarding is finished, so "later" means signing out
-        clearAuthSession()
-        navigate(ROUTES.login)
       } catch (error) {
         toast.error(getUserErrorMessage(error, t))
-      } finally {
         setIsSaving(false)
+        return
       }
-      return
     }
 
-    navigate(getAuthToken() ? ROUTES.dashboard : ROUTES.login)
+    // the dashboard sends an unfinished account straight back here, so "later" means signing out
+    clearAuthSession()
+    toast.success(t('onboarding.shared.savedForLater'))
+    navigate(ROUTES.login)
   }
 
   /** Going back to a step from the review page: its missing fields turn red once it has rendered. */

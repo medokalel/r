@@ -1,3 +1,4 @@
+import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { isAuditClientSession } from '@/lib/authStorage'
 import { fetchExecutionWorkspaces, saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
@@ -391,6 +392,7 @@ const forgetCache = () => {
 
 /** Every plan of the signed-in CAB (or sent to the signed-in client), newest first, in one request. ponytail: the newest 100; page through the service when a CAB has more. */
 async function loadPlans(): Promise<AuditPlan[]> {
+  if (!inPlan('AUDIT_PLANNING')) return []
   const path = servicePath()
   if (cache && cache.path === path && Date.now() - cache.at < CACHE_MS) return cache.plans
   loading ??= (async () => {

@@ -96,7 +96,7 @@ export function SuperAdminSubscriptionsPage() {
           />
           <SelectField
             id="cab-plan"
-            label={t('superAdmin.columns.currentPlan')}
+            label={t('subscription.plan')}
             value={filters.planId || 'ALL'}
             onChange={(value) => filter({ planId: value === 'ALL' ? '' : value })}
             options={[{ value: 'ALL', label: t('superAdmin.allPlans') }, ...plans.map((plan) => ({ value: plan.id, label: plan.name })), { value: 'CUSTOM', label: t('subscription.customPlan') }]}

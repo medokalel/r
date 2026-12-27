@@ -84,6 +84,9 @@ const getSnapshot = () => (snapshot.token === getAuthToken() ? snapshot : EMPTY)
 /** The access last read, without asking the server: null for anyone who is not a CAB. */
 export const currentCabAccess = () => getSnapshot().access
 
+/** False only when the CAB's plan is known not to have the module: its data is then not asked for. */
+export const inPlan = (code: string): boolean => getSnapshot().access?.modules.includes(code) ?? true
+
 export const useCabAccess = () => useSyncExternalStore(subscribe, getSnapshot)
 
 /** Whether the plan has a module or feature, for parts inside a page. */

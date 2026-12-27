@@ -2260,6 +2260,7 @@
       }
     },
     "shared": {
+      "savedForLater": "Your progress is saved. Log in at any time to continue where you stopped.",
       "intro": {
         "title": "Let's set up your account",
         "description": "A few quick steps and your company profile will be ready to work with certification bodies.",

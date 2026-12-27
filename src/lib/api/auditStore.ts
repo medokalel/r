@@ -9,6 +9,7 @@
  * (the server scopes them) and can only send the corrective-action response.
  */
 
+import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { getAuthToken, isAuditClientSession } from '@/lib/authStorage'
 import { loadFindings, saveFindingOnServer } from '@/lib/api/auditExecutionApi'
@@ -48,7 +49,7 @@ export function hydrateAuditStore(force = false): Promise<void> {
     } else {
       const [findings, ncs] = await Promise.all([
         loadFindings(currentFindingsOwner()),
-        loadNcs(CAB),
+        inPlan('NONCONFORMITIES') ? loadNcs(CAB) : [],
       ])
       state = { findings, ncs }
     }

@@ -5,6 +5,7 @@
  * after a marker, so a finding reads back exactly as it was saved.
  */
 
+import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import type { AttendeeRecord, AuditExecutionData } from '@/lib/api/cabAuditPlanningApi'
 import type { FindingRecord } from '@/lib/api/cabAuditReportingApi'
@@ -63,6 +64,7 @@ export async function ensureExecution(planId: string): Promise<string> {
 }
 
 export async function listExecutions(): Promise<BackendExecution[]> {
+  if (!inPlan('AUDIT_EXECUTION')) return []
   const list = await authorizedRequest<{ items: BackendExecution[] }>('/cab/audit-executions?limit=100')
   for (const execution of list.items) executionByPlan.set(execution.auditPlanId, execution.id)
   return list.items
@@ -238,6 +240,7 @@ async function putExecutionWorkspace(planId: string, execution: AuditExecutionDa
  * A failure returns an empty map: the pages then start from a fresh execution instead of breaking.
  */
 export async function fetchExecutionWorkspaces(): Promise<Record<string, unknown>> {
+  if (!inPlan('AUDIT_EXECUTION')) return {}
   await saveQueue // never read back a workspace older than what was just saved
   try {
     const workspaces = await authorizedRequest<Record<string, unknown>>('/cab/audit-execution/workspaces')
