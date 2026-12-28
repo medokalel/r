@@ -78,6 +78,7 @@ import { mergeCabProfileIntoForm, mapFormToCabSetupDraft } from '@/lib/cabSetupM
 import { markCabWorkflowTourPending } from '@/config/cabTourSequence'
 import { getCabId, isCabAdminSession, markCabOnboardingComplete } from '@/lib/cabOnboardingStatus'
 import { clearOnboardingDraft, loadOnboardingDraft, saveOnboardingDraft } from '@/lib/onboardingDraftStorage'
+import { clearOnboardingDeferred, deferOnboarding } from '@/lib/onboardingDeferred'
 import { mapOrgScopeToBackendType } from '@/lib/orgScopeBackendMapping'
 import { markOnboardingComplete } from '@/lib/onboardingStatus'
 import { ROUTES } from '@/lib/routes'
@@ -539,6 +540,7 @@ export function UnifiedOnboardingFlow() {
     const orgId = getAuthSession()?.organization?.id
     if (orgId) markOnboardingComplete(orgId)
     clearOnboardingDraft(draftKey)
+    clearOnboardingDeferred()
     setStep(getSuccessStep(activeDeck))
   }
 
@@ -874,29 +876,47 @@ export function UnifiedOnboardingFlow() {
 
   const orgDisplayName = form.tradingName || form.legalEntityName
   const successStep = getSuccessStep(deck)
+  /** Where this deck's account works from: the workspace for a CAB, else its own dashboard. */
+  const deckHome =
+    deck === 'cab' || getAuthSession()?.cab
+      ? ROUTES.workspace
+      : form.entityType === 'ACCREDITATION_BODY'
+        ? ROUTES.abDashboard
+        : ROUTES.dashboard
 
-  /** "Save & continue later" — a CAB goes on to its workspace and finishes in Company Profile; the others' draft is already kept in this browser. */
+  /**
+   * "Save & continue later" — save, then go on into the app without signing out. The account works
+   * from the workspace and the wizard stays where it was, to be finished whenever it wants.
+   */
   const handleSaveAndExit = async () => {
     if (isSaving) return
-    if (deck === 'cab' && getAuthToken() && isCabAdminSession()) {
+
+    if (!getAuthToken()) {
+      // A registration that has not been created yet has no account to go into.
+      clearAuthSession()
+      toast.success(t('onboarding.shared.savedForLater'))
+      navigate(ROUTES.login)
+      return
+    }
+
+    if (deck === 'cab' && isCabAdminSession()) {
       setIsSaving(true)
       try {
         await persistCabSetupDraft()
         await refreshCabAccess() // the workspace opens once the profile has been saved
-        toast.success(t('onboarding.shared.savedToProfile'))
-        navigate(ROUTES.workspace)
       } catch (error) {
         toast.error(getUserErrorMessage(error, t))
-      } finally {
         setIsSaving(false)
+        return
       }
-      return
+      setIsSaving(false)
     }
 
-    // the dashboard sends an unfinished account straight back here, so "later" means signing out
-    clearAuthSession()
-    toast.success(t('onboarding.shared.savedForLater'))
-    navigate(ROUTES.login)
+    // The draft is saved (the CAB's on the server, the other decks' in this browser), so the account
+    // is let in: the gate reads this, and the wizard is reached on purpose from the workspace.
+    deferOnboarding()
+    toast.success(t('onboarding.shared.savedInApp'))
+    navigate(deckHome)
   }
 
   /** Going back to a step from the review page: its missing fields turn red once it has rendered. */

@@ -7,7 +7,6 @@ import {
   SetupFileInput,
   SetupNote,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   ACCREDITATION_BODY_OPTIONS,
@@ -332,19 +331,6 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
               selectLabel={t('cab.setup.accreditationRecords.uploadPdf')}
               changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
-            />
-          </div>
-
-          <div className="border-t border-neutral-200 pt-2">
-            <SetupToggleRow
-              label={t('cab.setup.accreditationRecords.coveredByMla')}
-              checked={activeRecord.coveredByMla}
-              onChange={(coveredByMla) => updateRecord(activeRecord.id, { coveredByMla })}
-            />
-            <SetupToggleRow
-              label={t('cab.setup.accreditationRecords.expiryReminders')}
-              checked={activeRecord.expiryReminders}
-              onChange={(expiryReminders) => updateRecord(activeRecord.id, { expiryReminders })}
             />
           </div>
         </div>

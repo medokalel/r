@@ -4,7 +4,6 @@ import { TextField } from '@/components/ui'
 import {
   SetupNote,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { CAB_ROLE_INVITE_OPTIONS, type RoleRequirement } from '@/lib/api/cabSetupApi'
 import { getAuthSession } from '@/lib/authStorage'
@@ -129,19 +128,6 @@ export function CabKeyRolesStep({ form, onPatchSetup }: CabSetupStepProps) {
           )
         })}
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('cab.setup.roles.sendInvitations')}
-          checked={form.cabSetup.sendInvitationsOnComplete}
-          onChange={(sendInvitationsOnComplete) => onPatchSetup({ sendInvitationsOnComplete })}
-        />
-        <SetupToggleRow
-          label={t('cab.setup.roles.roleBasedAccess')}
-          checked={form.cabSetup.useRoleBasedAccess}
-          onChange={(useRoleBasedAccess) => onPatchSetup({ useRoleBasedAccess })}
-        />
-      </SetupSection>
 
       <SetupNote>{t('cab.setup.roles.importLaterNote')}</SetupNote>
     </div>

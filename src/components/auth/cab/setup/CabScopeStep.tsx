@@ -8,7 +8,6 @@ import {
   SetupFileInput,
   SetupRecordCard,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { createScopeRecord, ensureScopeRecords, type CabScopeRecord } from '@/lib/cabSetupForm'
@@ -171,21 +170,6 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
           selectLabel={t('register.selectFile')}
           changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
-        />
-      </SetupSection>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('cab.setup.scope.restrictApplications')}
-          checked={form.cabSetup.restrictApplicationsToScope}
-          onChange={(restrictApplicationsToScope) => onPatchSetup({ restrictApplicationsToScope })}
-        />
-        <SetupToggleRow
-          label={t('cab.setup.scope.requireTechnicalReview')}
-          checked={form.cabSetup.requireTechnicalReviewForExceptions}
-          onChange={(requireTechnicalReviewForExceptions) =>
-            onPatchSetup({ requireTechnicalReviewForExceptions })
-          }
         />
       </SetupSection>
     </div>

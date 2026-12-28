@@ -5,6 +5,7 @@ import { PageLoadingSkeleton } from '@/components/routing/PageLoadingSkeleton'
 import { TeamLimitDialog } from '@/components/subscription/TeamLimit'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { clearAuthSession } from '@/lib/authStorage'
+import { deferredAccountId, isOnboardingDeferred } from '@/lib/onboardingDeferred'
 import { ROUTES } from '@/lib/routes'
 import { cabRedirect } from '@/lib/subscription/access'
 import { refreshCabAccess, useCabAccess } from '@/lib/subscription/store'
@@ -15,7 +16,11 @@ export function CabAccessGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const { pathname, search } = useLocation()
   const { access, failed, deactivated } = useCabAccess()
-  const move = access && cabRedirect(access, pathname)
+  // "Save & continue later" lets an unfinished CAB in: from that moment the profile is the only step
+  // the server insists on, and the wizard is reached on purpose rather than forced.
+  const deferred = access?.status === 'ACTIVE_ONBOARDING' && !access.setupStarted && isOnboardingDeferred(deferredAccountId())
+  const gate = access && deferred ? { ...access, setupStarted: true } : access
+  const move = gate && cabRedirect(gate, pathname)
   const notInPlan = Boolean(move?.notInPlan)
   const needsProfile = Boolean(move?.needsProfile)
   const expired = failed === 401

@@ -9,28 +9,6 @@ interface AuditeeBrandingStepProps {
   onPatch: (f: Partial<AuditeeOnboardingForm>) => void
 }
 
-function MiniSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-neutral-200'
-      )}
-    >
-      <span
-        className={cn(
-          'inline-block size-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
-        )}
-      />
-    </button>
-  )
-}
-
 export function AuditeeBrandingStep({ form, onPatch }: AuditeeBrandingStepProps) {
   const { t } = useTranslation()
   const validCustomColor = /^#[0-9A-F]{6}$/i.test(form.customColor)
@@ -79,17 +57,6 @@ export function AuditeeBrandingStep({ form, onPatch }: AuditeeBrandingStepProps)
             ))}
           </div>
 
-          <div className="flex items-center justify-between py-1">
-            <span className="text-body-3 text-neutral-700">{t('auditee.onboarding.branding.includeLogoInEmails')}</span>
-            <MiniSwitch checked={form.includeLogoInEmails} onChange={(v) => onPatch({ includeLogoInEmails: v })} />
-          </div>
-          <div className="flex items-center justify-between py-1">
-            <span className="text-body-3 text-neutral-700">{t('auditee.onboarding.branding.displayLogoOnCertificates')}</span>
-            <MiniSwitch
-              checked={form.displayLogoOnCertificates}
-              onChange={(v) => onPatch({ displayLogoOnCertificates: v })}
-            />
-          </div>
         </div>
       </div>
 

@@ -2290,7 +2290,8 @@
       "errors": {
         "loginRequired": "Your session expired. Please log in again, then return to onboarding to finish.",
         "notCabAdmin": "This account is not a CAB admin. Please register with a different email to set up a Certification Body."
-      }
+      },
+      "savedInApp": "Your progress is saved. You can finish the setup any time from your workspace."
     },
     "orgType": {
       "hint": "Let's start with the basics.",
