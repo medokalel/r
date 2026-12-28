@@ -9,9 +9,9 @@ export function useInvoicesTourSteps(): TourStepConfig[] {
       id: 'invoices-header',
       step: 1,
       totalSteps: 5,
-      title: t('invoices.register.tour.header.title', 'Invoices Register Overview'),
+      title: t('cab.invoices.register.tour.header.title', 'Invoices Register Overview'),
       description: t(
-        'invoices.register.tour.header.description',
+        'cab.invoices.register.tour.header.description',
         'Track and manage billing operations, view balances, and handle payments for all client certification services.'
       ),
       side: 'bottom',
@@ -21,9 +21,9 @@ export function useInvoicesTourSteps(): TourStepConfig[] {
       id: 'invoices-search-filters',
       step: 2,
       totalSteps: 5,
-      title: t('invoices.register.tour.filters.title', 'Search & Filtering'),
+      title: t('cab.invoices.register.tour.filters.title', 'Search & Filtering'),
       description: t(
-        'invoices.register.tour.filters.description',
+        'cab.invoices.register.tour.filters.description',
         'Find invoices by number or client name, and filter by country and payment status (Paid, Unpaid, Partially Paid, Draft).'
       ),
       side: 'bottom',
@@ -33,9 +33,9 @@ export function useInvoicesTourSteps(): TourStepConfig[] {
       id: 'invoices-actions-btn',
       step: 3,
       totalSteps: 5,
-      title: t('invoices.register.tour.actionsBtn.title', 'Create & Export Invoices'),
+      title: t('cab.invoices.register.tour.actionsBtn.title', 'Create & Export Invoices'),
       description: t(
-        'invoices.register.tour.actionsBtn.description',
+        'cab.invoices.register.tour.actionsBtn.description',
         'Create new invoice drafts and export records in bulk to Excel (.xlsx) or PDF formats.'
       ),
       side: 'bottom',
@@ -45,9 +45,9 @@ export function useInvoicesTourSteps(): TourStepConfig[] {
       id: 'invoices-table',
       step: 4,
       totalSteps: 5,
-      title: t('invoices.register.tour.table.title', 'Invoices List Table'),
+      title: t('cab.invoices.register.tour.table.title', 'Invoices List Table'),
       description: t(
-        'invoices.register.tour.table.description',
+        'cab.invoices.register.tour.table.description',
         'Detailed view of invoice numbers, client names, issue and due dates, amounts, payments, and remaining balances.'
       ),
       side: 'top',
@@ -57,9 +57,9 @@ export function useInvoicesTourSteps(): TourStepConfig[] {
       id: 'invoices-row-actions',
       step: 5,
       totalSteps: 5,
-      title: t('invoices.register.tour.rowActions.title', 'Payment & Credit Notes'),
+      title: t('cab.invoices.register.tour.rowActions.title', 'Payment & Credit Notes'),
       description: t(
-        'invoices.register.tour.rowActions.description',
+        'cab.invoices.register.tour.rowActions.description',
         'Record client payments, issue linked credit notes, view full details, and download individual invoice PDFs.'
       ),
       side: 'left',

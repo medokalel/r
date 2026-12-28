@@ -82,6 +82,7 @@ export const DEFAULT_QUAL_CATEGORIES: QualificationCategoryItem[] = [
 export interface PersonnelFormState {
   name: string
   role: string
+  extraRoles: string[]
   email: string
   phoneCountryCode: CountryCode
   phone: string

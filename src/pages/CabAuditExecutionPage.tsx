@@ -14,7 +14,7 @@ import {
   type AuditPlan,
   type ChecklistItem,
 } from '@/lib/api/cabAuditPlanningApi'
-import { closeExecution } from '@/lib/api/auditExecutionApi'
+import { closeExecution, rememberExecution } from '@/lib/api/auditExecutionApi'
 import {
   countFindingsRaised,
   findChecklistItem,
@@ -45,7 +45,7 @@ import {
 } from '@/components/cab/auditPlanning/ExecutionMeetingReportSteps'
 import { ROUTES } from '@/lib/routes'
 import { StandardChip } from '@/components/ui/StandardChip'
-import { useHasModule } from '@/lib/subscription/store'
+import { useHasModule, useMay } from '@/lib/subscription/store'
 
 type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
@@ -75,6 +75,9 @@ export function CabAuditExecutionPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { planId } = useParams<{ planId: string }>()
+  const may = useMay()
+  const mayWork = may('AUDIT_EXECUTION')
+  const mayComplete = may('completeAudit') // the last three steps are the lead auditor's
 
   const [plan, setPlan] = useState<AuditPlan | null>(null)
   const [execution, setExecution] = useState<AuditExecutionData | null>(null)
@@ -95,6 +98,7 @@ export function CabAuditExecutionPage() {
         const done = data.execution.completedSteps
         const resume = ([1, 2, 3, 4, 5, 6, 7] as const).find((s) => !done.includes(s)) ?? 7
         const next = data.execution.started ? { ...data.execution, activeStep: resume } : data.execution
+        rememberExecution(data.id, data.execution)
         setPlan(data)
         setExecution(next)
         executionRef.current = next
@@ -108,10 +112,10 @@ export function CabAuditExecutionPage() {
   // sent with it) is retried once when the page opens; a closed execution answers with nothing to do.
   const closeTried = useRef<string | null>(null)
   useEffect(() => {
-    if (!plan || !execution?.completedSteps.includes(7) || closeTried.current === plan.id) return
+    if (!mayComplete || !plan || !execution?.completedSteps.includes(7) || closeTried.current === plan.id) return
     closeTried.current = plan.id
     closeExecution(plan.id, execution).catch((error) => toast.error(getUserErrorMessage(error, t)))
-  }, [plan, execution, t])
+  }, [plan, execution, t, mayComplete])
 
   const [agreementGate, setAgreementGate] = useState<AgreementGate | null>(null)
   useEffect(() => {
@@ -165,6 +169,7 @@ export function CabAuditExecutionPage() {
     const previous = executionRef.current ?? execution
     executionRef.current = nextExecution
     setExecution(nextExecution)
+    if (!mayWork) return // only looking: the step on screen changes, nothing is saved
     try {
       // The page state is stored in the plan's execution workspace: the plan update has no field for it
       // and is refused once the client has approved the plan.
@@ -505,7 +510,7 @@ export function CabAuditExecutionPage() {
               <button
                 type="button"
                 data-testid="start-execution"
-                disabled={startBlockers.length > 0 || plan.status === 'Completed'}
+                disabled={!mayWork || startBlockers.length > 0 || plan.status === 'Completed'}
                 onClick={() => void handleStart()}
                 className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -539,7 +544,7 @@ export function CabAuditExecutionPage() {
                     ? t('execution.stageClosed')
                     : t('execution.stageLocked', { step: t(`execution.steps.${activeStep}`) })}
                 </span>
-                {!executionClosed && (
+                {!executionClosed && mayWork && (activeStep < 5 || mayComplete) && (
                   <button
                     type="button"
                     data-testid="open-stage"
@@ -557,7 +562,10 @@ export function CabAuditExecutionPage() {
               </div>
             )}
 
-            <fieldset disabled={stageLocked} className="m-0 block min-w-0 border-0 p-0">
+            {mayWork && !mayComplete && activeStep >= 5 && (
+              <p role="note" className="rounded-[12px] border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] font-medium text-[#92400e]">{t('memberAccess.who.completeAudit')}</p>
+            )}
+            <fieldset disabled={stageLocked || !mayWork || (activeStep >= 5 && !mayComplete)} className="m-0 block min-w-0 border-0 p-0">
             {activeStep === 1 && (
               <ExecutionPreparationStep
                 plan={plan}

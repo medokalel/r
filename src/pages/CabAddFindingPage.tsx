@@ -15,6 +15,7 @@ import { canAddFinding, nextRegisterFindingCode } from '@/lib/api/auditReporting
 import { normalizeClassification } from '@/lib/api/nonconformityRegister'
 import { CARD, GHOST_BTN, INPUT, PRIMARY_BTN, Toast } from '@/components/cab/auditReporting/shared'
 import { hydrateAuditStore } from '@/lib/api/auditStore'
+import { rememberExecution } from '@/lib/api/auditExecutionApi'
 import { syncNonconformitiesFromFindings } from '@/lib/api/cabNonconformitiesApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast as appToast } from '@/lib/toast'
@@ -82,6 +83,7 @@ export function CabAddFindingPage() {
       fetchAuditPlanById(planId)
         .then((data) => {
           if (!active) return
+          if (data) rememberExecution(data.id, data.execution)
           setBoundPlan(data)
           setPlanLookup(data ? 'ready' : 'failed')
         })

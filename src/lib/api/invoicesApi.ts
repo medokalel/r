@@ -1,12 +1,15 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
-import { listApplications } from '@/lib/api/certificationApplicationApi'
-import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 
-export type InvoiceStatus = 'PAYMENT_MADE' | 'PENDING' | 'OVERDUE'
+export type InvoiceStatus = 'PAYMENT_MADE' | 'PENDING' | 'OVERDUE' | 'CANCELLED'
 export type InvoiceCurrency = 'SAR' | 'USD' | 'EGP' | 'EUR' | 'GBP'
 
 export interface Invoice {
   id: string
+  /** Given when the CAB issues the invoice; until then there is no document. */
+  number: string | null
+  dueDate: string | null
+  balance: number
+  creditNotes: string[]
   commercialRegisterNumber: string
   username: string
   email: string
@@ -37,18 +40,7 @@ export interface ListInvoicesParams {
   status?: InvoiceStatus
 }
 
-function isSampleSeedInvoice(inv: Invoice): boolean {
-  const email = (inv.email ?? '').trim().toLowerCase()
-  const order = (inv.orderNumber ?? '').trim().toUpperCase()
-  return (
-    email.endsWith('@example.com') ||
-    email.endsWith('.example') ||
-    order.startsWith('PE-QMS-') ||
-    order.startsWith('PE-EMS-')
-  )
-}
-
-export async function listInvoices(params: ListInvoicesParams = {}): Promise<PaginatedResult<Invoice>> {
+export function listInvoices(params: ListInvoicesParams = {}): Promise<PaginatedResult<Invoice>> {
   const query = new URLSearchParams()
   if (params.page) query.set('page', String(params.page))
   if (params.limit) query.set('limit', String(params.limit))
@@ -57,39 +49,7 @@ export async function listInvoices(params: ListInvoicesParams = {}): Promise<Pag
   if (params.status) query.set('status', params.status)
 
   const suffix = query.toString() ? `?${query.toString()}` : ''
-  const res = await authorizedRequest<PaginatedResult<Invoice>>(`/billing/invoices${suffix}`)
-  let items = (res.items ?? []).filter((inv) => !isSampleSeedInvoice(inv))
-
-  if (isAuditClientSession()) {
-    const session = getAuthSession()
-    const userEmail = session?.user?.email?.trim().toLowerCase() ?? ''
-    const orgName = session?.organization?.name?.trim().toLowerCase() ?? ''
-    const clientApps = await listApplications().catch(() => [])
-    const clientOrderNumbers = new Set(
-      clientApps
-        .map((app) => app.orderNumber?.trim().toUpperCase())
-        .filter((val): val is string => Boolean(val)),
-    )
-
-    items = items.filter((inv) => {
-      const invEmail = (inv.email ?? '').trim().toLowerCase()
-      const invUser = (inv.username ?? '').trim().toLowerCase()
-      const invOrder = (inv.orderNumber ?? '').trim().toUpperCase()
-      return (
-        (userEmail && invEmail === userEmail) ||
-        (orgName && invUser === orgName) ||
-        (invOrder && clientOrderNumbers.has(invOrder))
-      )
-    })
-  }
-
-  const limit = params.limit ?? res.limit ?? 10
-  return {
-    ...res,
-    items,
-    total: items.length,
-    totalPages: Math.max(1, Math.ceil(items.length / limit)),
-  }
+  return authorizedRequest<PaginatedResult<Invoice>>(`/billing/invoices${suffix}`)
 }
 
 export function formatInvoiceDate(value: string): string {
@@ -114,5 +74,5 @@ export function currencySymbol(currency: InvoiceCurrency): string {
     EUR: '€',
     GBP: '£',
   }
-  return symbols[currency]
+  return symbols[currency] ?? currency
 }

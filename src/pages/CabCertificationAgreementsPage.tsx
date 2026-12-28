@@ -40,7 +40,7 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { InPlan } from '@/components/auth/InPlan'
+import { InPlan, May } from '@/components/auth/InPlan'
 
 function Chevron() {
   return (
@@ -169,9 +169,11 @@ export function CabCertificationAgreementsPage() {
                 {isAr ? 'شروط الاتفاقية' : 'Agreement terms'}
               </Button>
             </InPlan>
-            <Button type="button" variant="primary" onClick={() => setShowGenerator((p) => !p)} icon={<AppIcon icon={AddCircleIcon} size={20} />} className="whitespace-nowrap">
-              {isAr ? 'إنشاء اتفاقية' : 'Generate agreement'}
-            </Button>
+            <May do="AGREEMENTS">
+              <Button type="button" variant="primary" onClick={() => setShowGenerator((p) => !p)} icon={<AppIcon icon={AddCircleIcon} size={20} />} className="whitespace-nowrap">
+                {isAr ? 'إنشاء اتفاقية' : 'Generate agreement'}
+              </Button>
+            </May>
           </div>
         </div>
 

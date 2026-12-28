@@ -10,7 +10,8 @@ import {
   fieldInputClassName,
   fieldLabelClassName,
 } from '@/components/ui/fieldStyles'
-import { CAB_PROFESSIONAL_ROLES, toBackendRole } from '@/lib/api/cabEmployeesApi'
+import { CheckboxGroup } from '@/components/ui/CheckboxGroup'
+import { CAB_PROFESSIONAL_ROLES, EXTRA_ROLES, toBackendRole } from '@/lib/api/cabEmployeesApi'
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import type { CountryCode } from '@/lib/countries'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
@@ -98,13 +99,25 @@ export function PersonnelPersonalDetailsSection({
             </span>
             <SelectField
               value={toBackendRole(form.role)}
-              onChange={(val) => onChangeForm((prev) => ({ ...prev, role: val }))}
+              onChange={(val) => onChangeForm((prev) => ({ ...prev, role: val, extraRoles: val === 'ADMIN' ? [] : prev.extraRoles.filter((role) => role !== val) }))}
               options={CAB_PROFESSIONAL_ROLES.map((r) => ({
                 value: r.value,
-                label: r.label,
+                label: t(`cab.impartialityRegister.roles.${r.value}`),
               }))}
             />
           </div>
+          {toBackendRole(form.role) !== 'ADMIN' && (
+            <fieldset className="md:col-span-2">
+              <legend className={fieldLabelClassName}>{t('memberAccess.extraRoles.title')}</legend>
+              <p className="mb-3 text-[13px] text-neutral-500">{t('memberAccess.extraRoles.hint')}</p>
+              <CheckboxGroup
+                className="gap-x-6"
+                values={form.extraRoles}
+                onChange={(extraRoles) => onChangeForm((prev) => ({ ...prev, extraRoles }))}
+                options={EXTRA_ROLES.filter((role) => role !== toBackendRole(form.role)).map((role) => ({ value: role, label: t(`cab.impartialityRegister.roles.${role}`) }))}
+              />
+            </fieldset>
+          )}
           <div className="grid gap-5 sm:grid-cols-2 md:col-span-2">
             <label className={`block ${fieldLabelClassName}`}>
               {label('email')} {!isExistingPerson && '*'}

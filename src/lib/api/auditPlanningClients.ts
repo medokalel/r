@@ -87,6 +87,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
       return {
         id: `${application.id}:${code}`,
         applicationId: application.id,
+        paid: quotation.paymentReceipt?.status === 'APPROVED',
         branchId: branch?.id ?? null,
         type: index === 0 && code === 'STAGE_1' ? 'application' : 'cycle',
         label: days(stage, total),
@@ -108,6 +109,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
       client.options.push({
         id: `special:${first.applicationId}`,
         applicationId: first.applicationId,
+        paid: first.paid,
         branchId: first.branchId,
         type: 'special',
         label: 'None: special audit (reason required)',

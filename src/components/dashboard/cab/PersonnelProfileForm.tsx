@@ -26,9 +26,13 @@ import {
   toBackendRole,
   cleanIafCodes,
   CAB_PROFESSIONAL_ROLES,
+  signInRoles,
+  inviteCabEmployee,
 } from '@/lib/api/cabEmployeesApi'
 import { getCabProfile } from '@/lib/api/cabApi'
 import { ApiError } from '@/lib/api/client'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { toast } from '@/lib/toast'
 import type { UploadedDocumentFile } from '@/components/dashboard/DocumentUploadField'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 
@@ -66,6 +70,7 @@ import {
   type QualificationCategoryItem,
 } from '@/components/dashboard/cab/personnelFormHelpers'
 import { InPlan } from '@/components/auth/InPlan'
+import { roleNames } from '@/lib/subscription/access'
 import { useHasModule } from '@/lib/subscription/store'
 import { isoToday } from '@/lib/timeZone'
 
@@ -92,6 +97,7 @@ export function PersonnelProfileForm({
   const [form, setForm] = useState<PersonnelFormState>({
     name: person?.name ?? '',
     role: person?.role ?? 'Auditor',
+    extraRoles: person?.extraRoles ?? [],
     email: person?.email ?? '',
     phoneCountryCode: initialPhone.countryCode,
     phone: initialPhone.phone,
@@ -137,6 +143,7 @@ export function PersonnelProfileForm({
       ...prev,
       name: person.name || prev.name,
       role: person.role || prev.role,
+      extraRoles: person.extraRoles ?? prev.extraRoles,
       email: person.email || prev.email,
       phoneCountryCode: parsedPhone ? parsedPhone.countryCode : prev.phoneCountryCode,
       phone: parsedPhone ? parsedPhone.phone : prev.phone,
@@ -241,6 +248,9 @@ export function PersonnelProfileForm({
   )
 
   const has = useHasModule()
+  const [sendInvite, setSendInvite] = useState(true)
+  const canSignInAs = signInRoles(form)
+  const canInvite = !person && canSignInAs.length > 0
   const initialStagedImpartiality = person?.id
     ? { declarations: [], relationships: [] }
     : loadStagedImpartialityFromStorage()
@@ -466,6 +476,7 @@ export function PersonnelProfileForm({
           ? { phone: cleanPhone, phoneCountryCode: dialCode }
           : { phone: null, phoneCountryCode: null }),
         professionalRole: toBackendRole(form.role),
+        extraRoles: form.extraRoles,
         ...(form.employmentStartDate
           ? { employmentStartDate: form.employmentStartDate }
           : {}),
@@ -563,6 +574,14 @@ export function PersonnelProfileForm({
         setImageFile(null)
       }
 
+      if (canInvite && sendInvite) {
+        // the person is saved; an email that did not go out can be sent again from the register
+        await inviteCabEmployee(employeeId).then(
+          () => toast.success(t('memberAccess.signIn.sent', { name: form.name.trim(), email: form.email.trim() })),
+          (error) => toast.error(getUserErrorMessage(error, t)),
+        )
+      }
+
       onSaved({
         ...person,
         ...form,
@@ -608,6 +627,16 @@ export function PersonnelProfileForm({
           baseCountryOptions={baseCountryOptions}
         />
       </CabTourStep>
+
+      {canInvite && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[#dbe6ff] bg-[#f8faff] p-5">
+          <input type="checkbox" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} className="mt-1 size-4 accent-[#1236a3]" />
+          <span>
+            <span className="block text-[14px] font-semibold text-neutral-900">{t('memberAccess.signIn.withPerson')}</span>
+            <span className="block text-[13px] text-neutral-600">{t('memberAccess.signIn.withPersonHint', { role: roleNames(t, canSignInAs) })}</span>
+          </span>
+        </label>
+      )}
 
       <CabTourStep steps={tourSteps} stepId="profile-employment-section">
         <PersonnelEmploymentSection form={form} onChangeForm={setForm} />

@@ -182,8 +182,9 @@ export async function syncNonconformitiesFromFindings(): Promise<StoredNonconfor
     )
     changed = true
   }
-  if (changed) await writeOwn(next)
-  return next
+  if (!changed) return next
+  await writeOwn(next)
+  return listStoredNonconformities()
 }
 
 const STATUS_KEYS: Record<string, string> = {

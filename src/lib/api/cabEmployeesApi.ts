@@ -6,6 +6,7 @@ export const CAB_EMPLOYEES_PATH = '/cab-employees'
 
 /** Mirrors backend `CabMemberJobRole` enum. */
 export const CAB_PROFESSIONAL_ROLES = [
+  { value: 'ADMIN', label: 'Admin' },
   { value: 'GENERAL_MANAGER', label: 'General Manager' },
   { value: 'APPLICATIONS_RECEIVER', label: 'Applications Receiver' },
   { value: 'TECHNICAL_MANAGER', label: 'Technical Manager' },
@@ -17,6 +18,14 @@ export const CAB_PROFESSIONAL_ROLES = [
   { value: 'COMMITTEE_MEMBER', label: 'Committee Member' },
   { value: 'FREELANCE_AUDITOR', label: 'Freelance Auditor' },
 ] as const
+
+/** The job titles that can sign in, each with its own modules and approvals (memberRoles.js on the server). */
+export const SIGN_IN_ROLES: string[] = ['ADMIN', 'APPLICATIONS_RECEIVER', 'BUSINESS_DEVELOPMENT_MANAGER', 'TECHNICAL_MANAGER', 'CERTIFICATION_MANAGER', 'LEAD_AUDITOR', 'AUDITOR', 'ACCOUNTANT']
+/** What a person can do on top of their job title. An Admin does everything, and the two job titles of the office do the same work. */
+export const EXTRA_ROLES = SIGN_IN_ROLES.filter((role) => role !== 'ADMIN' && role !== 'BUSINESS_DEVELOPMENT_MANAGER')
+/** The roles this person signs in with; empty when the job title has none and no other role was given. */
+export const signInRoles = (person: { role?: string; extraRoles?: string[] }) => [...new Set([toBackendRole(person.role), ...(person.extraRoles ?? [])])].filter((role) => SIGN_IN_ROLES.includes(role))
+export type SignInState = 'NONE' | 'INVITED' | 'ACTIVE'
 
 export type CabProfessionalRole = (typeof CAB_PROFESSIONAL_ROLES)[number]['value']
 
@@ -82,6 +91,7 @@ export interface CreateCabEmployeePayload {
   phone?: string | null
   phoneCountryCode?: string | null
   professionalRole: CabProfessionalRole
+  extraRoles?: string[]
   employmentStartDate?: string | null
   employmentEndDate?: string | null
   currentlyWorksHere?: boolean
@@ -108,6 +118,8 @@ export interface CabEmployee {
   phone?: string | null
   phoneCountryCode?: string | null
   professionalRole: CabProfessionalRole | null
+  extraRoles?: string[]
+  signIn?: SignInState
   imageUrl?: string | null
   employmentStartDate?: string | null
   employmentEndDate?: string | null
@@ -177,6 +189,11 @@ export function listCabEmployees(params?: {
     return res
   })
 }
+
+/** Emails the person a link to choose a password; again when they have not used the first one. */
+export const inviteCabEmployee = (id: string) => authorizedRequest<{ signIn: SignInState }>(`/cab-employees/${id}/sign-in`, { method: 'POST', body: '{}' })
+/** Ends the person's sign-in at once. Their record stays. */
+export const removeCabEmployeeSignIn = (id: string) => authorizedRequest<{ signIn: SignInState }>(`/cab-employees/${id}/sign-in`, { method: 'DELETE' })
 
 export function uploadCabEmployeeImage(
   id: string,

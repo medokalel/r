@@ -1,3 +1,4 @@
+import type { Approval } from '@/lib/api/memberApi'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import type { FsmsDurationPayload, FsmsDurationResult } from '@/lib/api/fsmsDurationApi'
 import type {
@@ -110,6 +111,8 @@ export interface Quotation {
   events: QuotationEvent[]
   createdAt: string
   updatedAt: string
+  /** The technical manager's answer about the audit days as they are now (CAB only). */
+  daysApproval?: Approval | null
   /** The CAB's message to the client. */
   notes?: string | null
   rejectionReason?: string | null
@@ -251,6 +254,9 @@ export function transitionQuotation(
 ): Promise<Quotation> {
   return authorizedRequest(`${quotationPath(quotationId)}/${action}`, json({ note: note?.trim() || null }))
 }
+
+export const answerAuditDays = (quotationId: string, approved: boolean, note: string): Promise<Quotation> =>
+  authorizedRequest(`${quotationPath(quotationId)}/days-approval`, json({ approved, note: note.trim() || null }))
 
 export function reviewPaymentReceipt(
   quotationId: string,

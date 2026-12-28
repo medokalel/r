@@ -56,7 +56,7 @@ export type NotificationKind =
   | 'feedbackMessage'
   | 'quotationComment'
 
-interface NotificationDto {
+export interface NotificationDto {
   id: string
   kind: NotificationKind
   /** The thing it is about: quotation id, agreement number, application or request id. */

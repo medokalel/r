@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { CabLayout } from "@/components/layout/CabLayout";
 import { CabHeader } from "@/components/dashboard/cab/CabHeader";
+import { May } from "@/components/auth/InPlan";
 import { CabMobileFilters } from '@/components/dashboard/cab/CabMobileFilters';
 import { CabTourStep } from "@/components/dashboard/cab/CabDashboardTourStep";
 import { useApplicationRegisterTourSteps } from "@/config/applicationRegisterTourSteps";
@@ -299,19 +300,21 @@ export function CabApplicationRegisterPage() {
             </p>
           </div>
           <div className="register-actions flex shrink-0 flex-wrap items-center justify-end gap-3">
-            <CabTourStep
-              steps={tourSteps}
-              stepId="application-register-new-btn"
-              className="w-auto shrink-0"
-            >
-              <Button
-                variant="primary"
-                icon={<AppIcon icon={AddCircleIcon} size={20} />}
-                onClick={() => navigate(ROUTES.cabApplicationSubmission)}
+            <May do="createApplication">
+              <CabTourStep
+                steps={tourSteps}
+                stepId="application-register-new-btn"
+                className="w-auto shrink-0"
               >
-                {t("cab.applicationRegister.newApplication")}
-              </Button>
-            </CabTourStep>
+                <Button
+                  variant="primary"
+                  icon={<AppIcon icon={AddCircleIcon} size={20} />}
+                  onClick={() => navigate(ROUTES.cabApplicationSubmission)}
+                >
+                  {t("cab.applicationRegister.newApplication")}
+                </Button>
+              </CabTourStep>
+            </May>
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <Button

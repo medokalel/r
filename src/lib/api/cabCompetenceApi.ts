@@ -28,6 +28,10 @@ export interface CompetencePerson {
   email: string
   phone: string
   statusDot: 'Active' | 'Inactive' | 'Suspended'
+  /** Whether this person signs in to the platform. */
+  /** What this person does on top of the job title. */
+  extraRoles?: string[]
+  signIn?: 'NONE' | 'INVITED' | 'ACTIVE'
   // Evaluation data
   evaluation?: {
     scheme: string

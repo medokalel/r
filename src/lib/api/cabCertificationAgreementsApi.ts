@@ -1,4 +1,5 @@
-﻿import { inPlan } from '@/lib/subscription/store'
+﻿import type { Approval } from '@/lib/api/memberApi'
+import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { DEFAULT_AGREEMENT_SECTIONS, type AgreementSection } from '@/lib/api/cabAgreementTermsApi'
 import { listApplications } from '@/lib/api/certificationApplicationApi'
@@ -131,6 +132,8 @@ export interface CertificationAgreement {
   status: CertificationAgreementStatus
   kind: CertificationAgreementKind
   lastChange: string
+  /** The certification manager's answer about this draft as it is now. */
+  approval?: Approval | null
   values: CertificationAgreementValues
   sections: AgreementSection[]
   clientSignature?: AgreementSignRecord
@@ -397,6 +400,7 @@ export const signClientAgreement = (id: string, payload: SignaturePayload) =>
   request(`${clientPath}/${encodeURIComponent(id)}/sign`, post(payload))
 
 export const sendCertificationAgreement = (id: string) => request(`${agreementPath(id)}/send`, post())
+export const answerCertificationAgreement = (id: string, approved: boolean, note: string) => request(`${agreementPath(id)}/approval`, post({ approved, note: note.trim() || null }))
 export const remindCertificationAgreement = (id: string) => request(`${agreementPath(id)}/remind`, post())
 /** A signature collected outside the client's portal: the reason and the signed original are mandatory. */
 export async function recordClientSignature(id: string, reason: string, file: File): Promise<CertificationAgreement> {

@@ -25,7 +25,7 @@ import {
 } from '@/components/icons'
 import { clearAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
-import { canOpenPage } from '@/lib/subscription/access'
+import { canOpenPage, may } from '@/lib/subscription/access'
 import { useCabAccess } from '@/lib/subscription/store'
 import { cn } from '@/lib/utils'
 import { useScrollLock } from '@/components/ui/ScrollLock'
@@ -87,7 +87,7 @@ export function CabMobileBottomNav({ items }: { items?: ShellNavItem[] }) {
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
   const { access } = useCabAccess()
-  const inPlan = ({ href }: { href: string }) => !access || canOpenPage(access, href)
+  const inPlan = ({ href }: { href: string }) => !access || (canOpenPage(access, href) && (href !== ROUTES.cabApplicationSubmission || may(access, 'createApplication')))
   useScrollLock(moreOpen)
 
   const handleLogout = () => {

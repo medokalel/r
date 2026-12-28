@@ -1,3 +1,4 @@
+import { May } from '@/components/auth/InPlan'
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -402,15 +403,17 @@ export function CabAuditSchedulePage() {
             </CabTourStep>
 
             <CabTourStep steps={tourSteps} stepId="audit-schedule-create-btn">
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => navigate(ROUTES.cabAuditPlanNew)}
-                icon={<AppIcon icon={AddCircleIcon} size={20} />}
-                className="whitespace-nowrap"
-              >
-                {t('cab.auditSchedule.createPlan', 'Create plan')}
-              </Button>
+              <May do="createPlan">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => navigate(ROUTES.cabAuditPlanNew)}
+                  icon={<AppIcon icon={AddCircleIcon} size={20} />}
+                  className="whitespace-nowrap"
+                >
+                  {t('cab.auditSchedule.createPlan', 'Create plan')}
+                </Button>
+              </May>
             </CabTourStep>
           </div>
         </div>

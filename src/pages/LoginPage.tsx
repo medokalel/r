@@ -34,6 +34,7 @@ export function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   // stays on screen: signed out by the Super Admin just now, or refused here
+  const [invited, setInvited] = useState(false) // a team member who has not chosen a password yet
   const [inactive, setInactive] = useState(params.has('inactive'))
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function LoginPage() {
 
     setIsSubmitting(true)
     setInactive(false)
+    setInvited(false)
 
     try {
       const data = await login(normalizeLoginIdentifier(form.email), form.password)
@@ -66,7 +68,8 @@ export function LoginPage() {
       saveAuthSession(data, rememberMe)
       navigate(nextPath ?? getPostLoginRedirect(data), { replace: true })
     } catch (error) {
-      if (error instanceof ApiError && error.status === 403) setInactive(true)
+      if (error instanceof ApiError && error.code === 'INVITE_PENDING') setInvited(true)
+      else if (error instanceof ApiError && error.status === 403) setInactive(true)
       else toast.error(
         getUserErrorMessage(error, t, {
           statusMessages: LOGIN_STATUS_MESSAGES,
@@ -86,6 +89,7 @@ export function LoginPage() {
       <p className="text-body-1 text-neutral-500 mb-6 sm:mb-10">{t('auth.loginSubtitle')}</p>
 
       {inactive && <Alert tone="error" title={t('auth.errors.accountInactive')} className="mb-6" />}
+      {invited && <Alert tone="warning" title={t('memberAccess.openInvitation')} className="mb-6" />}
       <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
         <TextField
           id="email"

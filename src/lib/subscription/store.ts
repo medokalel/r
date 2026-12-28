@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { getCabAccess, type CabAccess } from '@/lib/api/subscriptionApi'
 import { ACCESS_DENIED_EVENT, ACCOUNT_DEACTIVATED, ApiError } from '@/lib/api/client'
 import { getAuthSession, getAuthToken } from '@/lib/authStorage'
-import { waitsForProfile } from '@/lib/subscription/access'
+import { may, waitsForProfile } from '@/lib/subscription/access'
 
 const POLL_MS = 5000
 
@@ -88,10 +88,16 @@ export const currentCabAccess = () => getSnapshot().access
 /** False only when the module is known to be closed, by the plan or an unfinished company profile: its data is then not asked for. */
 export const inPlan = (code: string): boolean => {
   const { access } = getSnapshot()
-  return !access || (access.modules.includes(code) && !waitsForProfile(access, code))
+  return !access || ((access.modules.includes(code) || Boolean(access.reads?.includes(code))) && !waitsForProfile(access, code))
 }
 
 export const useCabAccess = () => useSyncExternalStore(subscribe, getSnapshot)
+
+/** Whether the signed-in person may do something (see `may`). Always true for anyone who is not a CAB. */
+export function useMay(): (what: string) => boolean {
+  const { access } = useCabAccess()
+  return (what) => !access || may(access, what)
+}
 
 /** Whether the plan has a module or feature, for parts inside a page. */
 export function useHasModule(): (code: string) => boolean {

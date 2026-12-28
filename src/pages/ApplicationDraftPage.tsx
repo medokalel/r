@@ -24,6 +24,7 @@ import { emptySitesFacilitiesForm, isSitesFacilitiesComplete } from '@/lib/sites
 import { emptyDocumentsForm, isDocumentsComplete } from '@/lib/documentsForm'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
 import { ROUTES, cabApplicationSubmissionPath } from '@/lib/routes'
+import { useMay } from '@/lib/subscription/store'
 import { markTourPending } from '@/context/TourContext'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useApplicationDraftTourSteps } from '@/config/applicationDraftTourSteps'
@@ -48,6 +49,7 @@ function Chevron() {
 export function ApplicationDraftPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const mayCreate = useMay()('createApplication')
   const tourSteps = useApplicationDraftTourSteps()
 
   // Resume from sessionStorage if returning from AddSitePage (lazy
@@ -171,10 +173,10 @@ export function ApplicationDraftPage() {
             hint={t('cab.applicationDraft.selectApplicationHint')}
             actionLabel={t('cab.applicationDraft.continueDraft')}
             allowedStatuses={['DRAFT']}
-            extraAction={{
+            extraAction={mayCreate ? {
               label: t('cab.applicationDraft.startNew'),
               onClick: () => navigate(ROUTES.cabApplicationSubmission),
-            }}
+            } : undefined}
             onSelect={(application) => {
               if (!application.clientId) return
               navigate(cabApplicationSubmissionPath(application.clientId, application.id))

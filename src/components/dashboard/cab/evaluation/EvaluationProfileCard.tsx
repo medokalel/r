@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { May } from '@/components/auth/InPlan'
 import { Button } from '@/components/ui/Button'
 import { Toggle } from '@/components/ui/Toggle'
 import { AppIcon, EditIcon } from '@/components/icons'
@@ -52,33 +53,37 @@ export function EvaluationProfileCard({
               {person.code}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<AppIcon icon={EditIcon} size={15} />}
-            onClick={onEditProfile}
-            className="ms-2"
-          >
-            {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
-          </Button>
+          <May do="manageTeam">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<AppIcon icon={EditIcon} size={15} />}
+              onClick={onEditProfile}
+              className="ms-2"
+            >
+              {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
+            </Button>
+          </May>
         </div>
 
         {/* Right Meta details */}
         <div className="flex flex-wrap items-center gap-6 border-t border-[#ececec] pt-4 sm:gap-8 lg:border-t-0 lg:pt-0">
-          <div>
-            <span className="mb-1 block text-[12px] font-medium text-neutral-400">
-              {t('cab.competence.columns.status', 'Status')}
-            </span>
-            <Toggle
-              checked={person.statusDot !== 'Inactive'}
-              label={
-                person.statusDot !== 'Inactive'
-                  ? t('users.status.active', 'Active')
-                  : t('users.status.inactive', 'Inactive')
-              }
-              onChange={onToggleStatus}
-            />
-          </div>
+          <May do="manageTeam">
+            <div>
+              <span className="mb-1 block text-[12px] font-medium text-neutral-400">
+                {t('cab.competence.columns.status', 'Status')}
+              </span>
+              <Toggle
+                checked={person.statusDot !== 'Inactive'}
+                label={
+                  person.statusDot !== 'Inactive'
+                    ? t('users.status.active', 'Active')
+                    : t('users.status.inactive', 'Inactive')
+                }
+                onChange={onToggleStatus}
+              />
+            </div>
+          </May>
 
           <div>
             <span className="block text-[12px] font-medium text-neutral-400">

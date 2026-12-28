@@ -1,3 +1,4 @@
+import type { Approval } from '@/lib/api/memberApi'
 import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { isAuditClientSession } from '@/lib/authStorage'
@@ -290,6 +291,8 @@ export interface ClientApplicationOption {
   id: string
   /** The certification application this audit belongs to. */
   applicationId: string | null
+  /** The accountant confirmed the payment of its quotation; the audit is planned after that. */
+  paid: boolean
   /** The application branch that is the audit site. */
   branchId: string | null
   type: 'application' | 'cycle' | 'special'
@@ -519,6 +522,23 @@ export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string })
   forgetCache()
   return (await fetchAuditPlanById(existing.id))!
 }
+
+export interface TeamAssignment {
+  employeeId: string
+  name: string
+  answer: 'WAITING' | 'ACCEPTED' | 'DECLINED'
+  reason?: string | null
+}
+/** What has to happen inside the CAB before the plan is sent; only people who sign in are in `assignments`. */
+export interface TeamSteps {
+  teamApproval: Approval | null
+  assignments: TeamAssignment[]
+}
+export const getTeamSteps = (planId: string) => authorizedRequest<TeamSteps>(`/cab/audit-plans/${planId}`)
+export const answerPlanTeam = (planId: string, approved: boolean, note: string) =>
+  authorizedRequest<TeamSteps>(`/cab/audit-plans/${planId}/team-approval`, { method: 'POST', body: JSON.stringify({ approved, note: note.trim() || null }) })
+export const answerAssignment = (planId: string, answer: 'ACCEPTED' | 'DECLINED', reason: string) =>
+  authorizedRequest<TeamSteps>(`/cab/audit-plans/${planId}/assignment`, { method: 'POST', body: JSON.stringify({ answer, reason: reason.trim() || null }) })
 
 export interface NewAuditPlan {
   organizationId: string

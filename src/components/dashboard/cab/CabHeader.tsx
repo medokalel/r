@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import { AppIcon, BuildingIcon, CrownIcon, TourGuideIcon } from '@/components/icons'
 import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 import { ProfileMenu } from '@/components/dashboard/ProfileMenu'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { getAuthSession } from '@/lib/authStorage'
+import { canOpenPage, isViewOnly, roleNames } from '@/lib/subscription/access'
 import { useCabAccess } from '@/lib/subscription/store'
 import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
@@ -63,7 +65,8 @@ export function CabHeader({
   const tour = useOptionalTour()
   const [now, setNow] = useState(() => new Date())
   const cabDisplayName = useCabDisplayName()
-  useCabAccess() // the clock below follows the CAB's time zone
+  const { access } = useCabAccess() // the clock below follows the CAB's time zone
+  const { pathname } = useLocation()
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60_000)
@@ -82,18 +85,22 @@ export function CabHeader({
   }).format(now)
 
   const userName =
+    access?.member?.name ||
     session?.user?.fullName?.trim() ||
     cabDisplayName ||
     fallbackNameFromEmail(session?.user?.email)
   const rawRoleName = (session?.user?.role?.name ?? session?.role?.name ?? '').trim()
   const mappedRole = rawRoleName ? ROLE_LABEL_KEYS[rawRoleName.toUpperCase()] : undefined
-  const roleName = mappedRole
+  const roleName = access?.member
+    ? roleNames(t, access.member.roles)
+    : mappedRole
     ? t(mappedRole.key, mappedRole.fallback)
     : rawRoleName
       ? humanizeIdentifier(rawRoleName)
       : ''
 
   return (
+    <>
     <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 border-b-2 border-[#ececec] bg-white px-3 py-3 sm:px-5 sm:py-4">
       <div>
         {title ? (
@@ -164,9 +171,13 @@ export function CabHeader({
           links={[
             { label: t('cab.header.cabProfile'), icon: BuildingIcon, to: ROUTES.cabCompanyProfile },
             { label: t('subscription.title'), icon: CrownIcon, to: ROUTES.cabSubscription },
-          ]}
+          ].filter((link) => !access || canOpenPage(access, link.to))}
         />
       </div>
     </header>
+    {access && isViewOnly(access, pathname) && (
+      <p role="note" className="border-b border-[#dbe6ff] bg-[#f4f7ff] px-4 py-2.5 text-[13px] font-medium text-primary sm:px-6">{t('memberAccess.viewOnly')}</p>
+    )}
+    </>
   )
 }

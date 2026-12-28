@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BuildingsIcon, CrownIcon } from '@/components/icons'
+import { BuildingsIcon, CrownIcon, ReceiptIcon } from '@/components/icons'
 import { CabShell } from '@/components/layout/CabLayout'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
-import { SUPER_ADMIN_HOME, SUPER_ADMIN_PLANS } from '@/lib/subscription/access'
+import { SUPER_ADMIN_HOME, SUPER_ADMIN_INVOICES, SUPER_ADMIN_PLANS } from '@/lib/subscription/access'
 
 const ITEMS = [
   { icon: BuildingsIcon, labelKey: 'superAdmin.cabs', href: SUPER_ADMIN_HOME },
   { icon: CrownIcon, labelKey: 'superAdmin.plans', href: SUPER_ADMIN_PLANS },
+  { icon: ReceiptIcon, labelKey: 'superAdmin.invoices.title', href: SUPER_ADMIN_INVOICES },
 ]
 
 /** The CAB's page frame with the Super Admin's own menu. */

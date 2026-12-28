@@ -1,3 +1,4 @@
+import { May } from '@/components/auth/InPlan'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -277,24 +278,28 @@ export function CabQuotationsPage() {
             </p>
           </div>
           <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(ROUTES.cabCompanyProfile)}
-              icon={<AppIcon icon={SettingsIcon} size={18} />}
-              className="whitespace-nowrap"
-            >
-              {t('cab.quotationEditor.openProfile')}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => navigate(ROUTES.cabApplicationQuotation)}
-              icon={<AppIcon icon={AddCircleIcon} size={20} />}
-              className="whitespace-nowrap"
-            >
-              {t('cab.quotationFlow.newQuotation')}
-            </Button>
+            <May do="/cab/company-profile">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(ROUTES.cabCompanyProfile)}
+                icon={<AppIcon icon={SettingsIcon} size={18} />}
+                className="whitespace-nowrap"
+              >
+                {t('cab.quotationEditor.openProfile')}
+              </Button>
+            </May>
+            <May do="QUOTATIONS">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => navigate(ROUTES.cabApplicationQuotation)}
+                icon={<AppIcon icon={AddCircleIcon} size={20} />}
+                className="whitespace-nowrap"
+              >
+                {t('cab.quotationFlow.newQuotation')}
+              </Button>
+            </May>
           </div>
         </div>
 

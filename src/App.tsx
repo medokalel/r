@@ -11,13 +11,14 @@ import { RequireAuditeeOnboarded } from "@/components/auth/RequireAuditeeOnboard
 import { DirectionProvider } from "@/context/DirectionContext";
 import { CabSidebarProvider } from "@/context/CabSidebarContext";
 import { PageLoadingSkeleton, RouteSkeletonOverlay } from "@/components/routing/PageLoadingSkeleton";
-import { PLAN_PAGE, SUPER_ADMIN_HOME, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
+import { PLAN_PAGE, SUPER_ADMIN_HOME, SUPER_ADMIN_INVOICES, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ValidationFocus } from "@/components/routing/ValidationFocus";
 import { Toaster } from "@/components/ui/Toaster";
 import {
   LoginPage,
   RegisterPage,
+  AcceptInvitePage,
   ForgotPasswordPage,
   PrivacyPolicyPage,
   VerifyCertificatePage,
@@ -27,10 +28,12 @@ import {
   CabApplicationSubmissionPage,
   CabCompanyProfilePage,
   CabSettingsPage,
+  CabActivityLogPage,
   CabTravelPolicyPage,
   CabSsoSettingsPage,
   CabPlanPage,
   CabTeamLimitPage,
+  SuperAdminInvoicesPage,
   SuperAdminPlansPage,
   SuperAdminSubscriptionsPage,
   CabSubscriptionPage,
@@ -169,6 +172,7 @@ export default function App() {
                 path={ROUTES.forgotPassword}
                 element={<ForgotPasswordPage />}
               />
+              <Route path={ROUTES.acceptInvite} element={<AcceptInvitePage />} />
               <Route
                 path={ROUTES.privacyPolicy}
                 element={<PrivacyPolicyPage />}
@@ -219,6 +223,7 @@ export default function App() {
                   </RequireAuth>
                 }
               />
+              <Route path={ROUTES.cabActivityLog} element={<RequireAuth><RequireCabOnboarded><CabActivityLogPage /></RequireCabOnboarded></RequireAuth>} />
               <Route
                 path={ROUTES.cabTravelPolicy}
                 element={
@@ -233,6 +238,7 @@ export default function App() {
               <Route path={TEAM_PAGE} element={<RequireAuth><CabTeamLimitPage /></RequireAuth>} />
               <Route path={SUPER_ADMIN_HOME} element={<RequireAuth><SuperAdminSubscriptionsPage /></RequireAuth>} />
               <Route path={SUPER_ADMIN_PLANS} element={<RequireAuth><SuperAdminPlansPage /></RequireAuth>} />
+              <Route path={SUPER_ADMIN_INVOICES} element={<RequireAuth><SuperAdminInvoicesPage /></RequireAuth>} />
               <Route
                 path={ROUTES.cabSubscription}
                 element={
@@ -1136,7 +1142,7 @@ export default function App() {
                 path={ROUTES.portalInvoices}
                 element={
                   <RequireAuth>
-                    <ClientPortalGate><CabInvoiceRegisterPage /></ClientPortalGate>
+                    <ClientPortalGate><Navigate to={ROUTES.cabInvoices} replace /></ClientPortalGate>
                   </RequireAuth>
                 }
               />

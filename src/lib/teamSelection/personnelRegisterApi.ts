@@ -65,12 +65,16 @@ export function employeeToPerson(employee: CabEmployee): PersonnelSeedEntry {
     ...new Set([...(employee.iafCodes ?? []), ...(employee.standardsCompetence ?? []).flatMap((entry) => entry.iafCodes ?? [])]),
   ].sort()
   const start = day(employee.employmentStartDate)
+  const title = employee.professionalRole ?? ''
+  const roles = [title, ...(employee.extraRoles ?? [])]
+  const auditsAs = ['LEAD_AUDITOR', 'AUDITOR'].find((role) => roles.includes(role)) ?? title
   return {
     id: employee.id,
     name,
     initials: initialsOf(name),
-    jobRole: employee.professionalRole ?? '',
-    competenceRole: COMPETENCE_ROLE[employee.professionalRole ?? ''] ?? employee.professionalRole ?? '',
+    jobRole: title,
+    roles,
+    competenceRole: COMPETENCE_ROLE[auditsAs] ?? auditsAs,
     email: employee.email ?? employee.user.email,
     phone: employee.phone ?? '',
     country: countryName(employee.baseCountry) || employee.scopeCountry || '',

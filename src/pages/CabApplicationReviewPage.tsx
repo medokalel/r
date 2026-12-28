@@ -75,8 +75,8 @@ import { downloadFieldsDocument } from '@/lib/tableTools'
 import { useFitScale } from '@/lib/useFitScale'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
-import { InPlan } from '@/components/auth/InPlan'
-import { useHasModule } from '@/lib/subscription/store'
+import { InPlan, May } from '@/components/auth/InPlan'
+import { useHasModule, useMay } from '@/lib/subscription/store'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
 const MAX_COMMENT = 4900
@@ -681,6 +681,7 @@ function SectionData({ value, section }: { value: unknown; section?: ReviewSecti
 function ReviewFlow({ applicationId }: { applicationId: string }) {
   const { t, i18n } = useTranslation()
   const has = useHasModule()
+  const mayDecide = useMay()('decideApplication')
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const clientId = searchParams.get('clientId') ?? undefined
@@ -805,7 +806,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const canApprove = inReview && allSectionsComplete
   const canReject = inReview
   const canSendToFeasibility =
-    (application.status === 'UNDER_REVIEW' && allSectionsComplete) || application.status === 'APPROVED'
+    mayDecide && ((application.status === 'UNDER_REVIEW' && allSectionsComplete) || application.status === 'APPROVED')
   const rejectReasonTooShort = rejectReason.trim().length < REJECT_REASON_MIN_LENGTH
   const receivedOn = application.submittedAt || application.createdAt
   const documents = application.documents ?? []
@@ -1508,18 +1509,20 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           {t('cab.applications.review.reviewActions.requestInformation')}
                         </Button>
                       </InPlan>
-                      <Button
-                        variant="primary"
-                        className="w-full h-11 px-4 text-[14px] font-medium"
-                        icon={<AppIcon icon={ExportIcon} size={18} />}
-                        disabled={Boolean(deciding) || !canApprove}
-                        onClick={() => void approveCompleteness()}
-                      >
-                        {deciding === 'approve'
-                          ? t('cab.applications.review.reviewActions.approving')
-                          : t('cab.applications.review.reviewActions.approveCompleteness')}
-                      </Button>
-                      {inReview && !allSectionsComplete && (
+                      <May do="decideApplication">
+                        <Button
+                          variant="primary"
+                          className="w-full h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={ExportIcon} size={18} />}
+                          disabled={Boolean(deciding) || !canApprove}
+                          onClick={() => void approveCompleteness()}
+                        >
+                          {deciding === 'approve'
+                            ? t('cab.applications.review.reviewActions.approving')
+                            : t('cab.applications.review.reviewActions.approveCompleteness')}
+                        </Button>
+                      </May>
+                      {mayDecide && inReview && !allSectionsComplete && (
                         <p className="text-[12px] leading-relaxed text-neutral-500">
                           {t('cab.applications.review.reviewActions.completeAllSectionsHint', {
                             reviewed: reviewedSectionsCount,
@@ -1529,17 +1532,20 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           })}
                         </p>
                       )}
-                      <Button
-                        variant="destructive"
-                        className="w-full h-11 px-4 text-[14px] font-medium"
-                        icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
-                        disabled={Boolean(deciding) || !canReject}
-                        onClick={() => setRejectOpen(true)}
-                      >
-                        {deciding === 'reject'
-                          ? t('cab.applications.review.reviewActions.rejecting')
-                          : t('cab.applications.review.reviewActions.rejectApplication')}
-                      </Button>
+                      <May do="decideApplication">
+                        <Button
+                          variant="destructive"
+                          className="w-full h-11 px-4 text-[14px] font-medium"
+                          icon={<AppIcon icon={CorrectiveActionIcon} size={18} />}
+                          disabled={Boolean(deciding) || !canReject}
+                          onClick={() => setRejectOpen(true)}
+                        >
+                          {deciding === 'reject'
+                            ? t('cab.applications.review.reviewActions.rejecting')
+                            : t('cab.applications.review.reviewActions.rejectApplication')}
+                        </Button>
+                      </May>
+                      {inReview && !mayDecide && <p className="text-[12px] leading-relaxed text-neutral-500">{t('memberAccess.who.decideApplication')}</p>}
                       {!inReview && (
                         <p className="text-[12px] leading-relaxed text-neutral-500">
                           {t('cab.applications.review.reviewActions.closedNotice')}

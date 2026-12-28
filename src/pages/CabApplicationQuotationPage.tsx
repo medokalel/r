@@ -33,7 +33,7 @@ import { createQuotation, prepareQuotationPricing, type Quotation } from '@/lib/
 import { ApiError } from '@/lib/api/client'
 import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath } from '@/lib/routes'
 import { InPlan } from '@/components/auth/InPlan'
-import { useHasModule } from '@/lib/subscription/store'
+import { useHasModule, useMay } from '@/lib/subscription/store'
 import { isoToday } from '@/lib/timeZone'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6'
@@ -75,6 +75,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [notes, setNotes] = useState('')
   const [complexities, setComplexities] = useState<Record<string, string>>({})
   const fsmsInPlan = useHasModule()('QUOTATIONS_FSMS')
+  const mayQuote = useMay()('sendQuotation')
   const [fsmsState, setFsmsState] = useState<{
     payload: FsmsDurationPayload | null
     valid: boolean
@@ -423,6 +424,9 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
             }}
           />
         ) : (
+          !mayQuote ? (
+            <p role="note" className="rounded-[12px] border border-[#ececec] bg-white p-6 text-[14px] text-neutral-600">{t('memberAccess.who.quote')}</p>
+          ) : (
           <>
             {creatingNewAfterReject && quotation && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#dbe6ff] bg-[#f4f7ff] px-4 py-3 text-[13px] text-neutral-800">
@@ -435,6 +439,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
             {progress}
             {preparation}
           </>
+          )
         )}
 
 

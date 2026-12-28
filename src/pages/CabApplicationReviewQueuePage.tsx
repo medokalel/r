@@ -13,7 +13,7 @@ import {
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
 import { ROUTES, cabApplicationInformationRequiredPath, cabApplicationReviewPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
-import { InPlan } from '@/components/auth/InPlan'
+import { InPlan, May } from '@/components/auth/InPlan'
 
 export function CabApplicationReviewQueuePage() {
   const { t } = useTranslation()
@@ -120,7 +120,7 @@ export function CabApplicationReviewQueuePage() {
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
+            <May do="createApplication">
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.cabApplicationSubmission)}
@@ -131,7 +131,7 @@ export function CabApplicationReviewQueuePage() {
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
-            </div>
+            </May>
           </div>
         </CabTourStep>
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -45,6 +46,7 @@ function typeLabel(t: (k: string) => unknown, value: string): string {
 
 function CabAuditReportingAuditContent() {
   const { t } = useTranslation()
+  const mayWork = useMay()('AUDIT_EXECUTION')
   const navigate = useNavigate()
   const { planId } = useParams<{ planId: string }>()
   const [plan, setPlan] = useState<AuditPlan | null>(null)
@@ -101,7 +103,7 @@ function CabAuditReportingAuditContent() {
   const status = getReportingStatus(plan)
   const action = getReportAction(status)
   const readiness = buildReportReadiness(plan, records)
-  const addAllowed = canAddFinding(plan)
+  const addAllowed = mayWork && canAddFinding(plan)
   const reportTarget = action === 'openExecution' ? cabAuditExecutionPath(plan.planNumber) : cabStageReportPath(plan.planNumber)
   const state = plan.stageReport
   const row = buildReportingRow(plan, records)
@@ -348,7 +350,7 @@ function CabAuditReportingAuditContent() {
                 </button>
               </div>
             </div>
-            {!addAllowed && (
+            {mayWork && !addAllowed && (
               <p className="mx-4 mb-3 rounded-[8px] border border-[#fde68a] bg-[#fffbeb] p-3 text-[13px] text-[#b45309]" data-testid="findings-locked">
                 {t('cab.auditReporting.register.findingsLocked')}
               </p>

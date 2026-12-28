@@ -211,6 +211,26 @@ export const listCabs = (query: Record<'search' | 'status' | 'planId' | 'startFr
   authorizedRequest<{ items: CabRow[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
     `${ADMIN}/subscriptions?${new URLSearchParams(query)}`,
   )
+/** One approved payment. `number` is null for those from before invoices existed; the days are YYYY-MM-DD. */
+export interface SubscriptionInvoice {
+  id: string
+  number: string | null
+  date: string
+  currency: string
+  cabId: string
+  cabName: string
+  cabEmail: string
+  planId: string | null
+  planName: string
+  billingPeriod: BillingPeriod
+  from: string | null
+  to: string | null
+  /** before tax */
+  revenue: number
+  tax: number
+  total: number
+}
+export const listSubscriptionInvoices = () => authorizedRequest<SubscriptionInvoice[]>(`${ADMIN}/invoices`)
 export const getCab = (id: string) =>
   authorizedRequest<CabDetails>(`${ADMIN}/subscriptions/${id}`).then((cab) => {
     for (const payment of cab.payments) learn(payment.selection?.extraNames)

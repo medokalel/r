@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -204,7 +205,8 @@ export function CabNonconformityResponsePage() {
     [draft, evidence],
   )
 
-  const readOnly = status === 'closed'
+  const mayHandle = useMay()('closeNonconformity')
+  const readOnly = status === 'closed' || !mayHandle
   const busy = pendingAction !== null
 
   const fieldError = (value: string) =>

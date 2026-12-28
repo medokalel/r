@@ -217,12 +217,28 @@ export function saveExecutionWorkspace(planId: string, execution: AuditExecution
 const latestSave = new Map<string, number>()
 let saveQueue: Promise<void> = Promise.resolve()
 
+/** The execution as the open page last got it from the server or saved it. Pages set it when they load; a background read never does. */
+const lastKnown = new Map<string, AuditExecutionData>()
+export const rememberExecution = (planId: string, execution: AuditExecutionData) => void lastKnown.set(planId, execution)
+
+/** The parts this page changed, as they were before, so the server keeps what someone else saved meanwhile. */
+function changedFrom(planId: string, execution: AuditExecutionData) {
+  const known = lastKnown.get(planId) as Record<string, unknown> | undefined
+  if (!known) return undefined
+  return Object.fromEntries(
+    Object.entries(execution)
+      .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(known[key]))
+      .map(([key]) => [key, known[key] ?? null]),
+  )
+}
+
 async function putExecutionWorkspace(planId: string, execution: AuditExecutionData): Promise<void> {
   try {
     await authorizedRequest(`/cab/audit-execution/workspaces/${encodeURIComponent(planId)}`, {
       method: 'PUT',
-      body: JSON.stringify({ data: execution }),
+      body: JSON.stringify({ data: execution, base: changedFrom(planId, execution) }),
     })
+    if (lastKnown.has(planId)) lastKnown.set(planId, execution)
   } catch (error) {
     if ((error as { status?: number }).status === 404) {
       await authorizedRequest(`/cab/audit-plans/${encodeURIComponent(planId)}`, {

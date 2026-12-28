@@ -1,5 +1,6 @@
 import { getAuthSession } from '@/lib/authStorage'
 import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
+import { currentCabAccess } from '@/lib/subscription/store'
 
 type SessionUserLike = {
   id?: string
@@ -35,6 +36,9 @@ export function isSignedInEmployee(target: {
   let targetEmail = norm(target.personEmail)
 
   if (!targetId && !targetName && !targetEmail) return false
+  // a team member who signs in is known by their place in the team, not by the account
+  const member = currentCabAccess?.()?.member
+  if (member) return targetId ? targetId === norm(member.id) : targetName === norm(member.name)
   if (userId && targetId && userId === targetId) return true
 
   if (!targetEmail) {

@@ -31,7 +31,7 @@ import {
 import { clearAuthSession, getAuthSession } from '@/lib/authStorage'
 import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
-import { canOpenPage } from '@/lib/subscription/access'
+import { canOpenPage, roleNames } from '@/lib/subscription/access'
 import { useCabAccess } from '@/lib/subscription/store'
 import { cn } from '@/lib/utils'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
@@ -130,7 +130,7 @@ const navGroups: CabNavGroup[] = [
       },
       { icon: ExportIcon, labelKey: 'cab.sidebar.offers', href: ROUTES.cabOffers, disabled: true },
       { icon: FileTextIcon, labelKey: 'cab.sidebar.certificationAgreements', href: ROUTES.cabCertificationAgreements },
-      { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices, disabled: true },
+      { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices },
     ],
   },
   {
@@ -381,8 +381,9 @@ export function CabSidebar({ items }: { items?: CabNavItem[] }) {
   const isActive = (item: CabNavItem) => isNavItemActive(item, location.pathname)
 
   const userEmail = session?.user?.email ?? ''
-  const userName = useCabDisplayName() || getDisplayName(userEmail)
-  const userRole = session?.role?.name ?? session?.user?.role?.name ?? ''
+  const displayName = useCabDisplayName()
+  const userName = access?.member?.name || displayName || getDisplayName(userEmail)
+  const userRole = access?.member ? roleNames(t, access.member.roles) : (session?.role?.name ?? session?.user?.role?.name ?? '')
 
   const renderItem = (item: CabNavItem, nested = false) => {
     const active = Boolean(item.href && matchesNavHref(location.pathname, item.href))
@@ -509,7 +510,7 @@ export function CabSidebar({ items }: { items?: CabNavItem[] }) {
 
   // the Super Admin has no company profile to open
   const renderProfile = (className: string, content: ReactNode) =>
-    items ? (
+    items || (access && !canOpenPage(access, ROUTES.cabCompanyProfile)) ? (
       <div className={className}>{content}</div>
     ) : (
       <Link to={ROUTES.cabCompanyProfile} title={t('companyProfile.title', 'Company Profile')} className={cn(className, isExpanded ? 'transition-colors hover:bg-[#f3f6fd]' : 'transition-opacity hover:opacity-85')}>

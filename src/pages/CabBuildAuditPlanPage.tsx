@@ -8,8 +8,12 @@ import { useBuildAuditPlanTourSteps } from '@/config/buildAuditPlanTourSteps'
 import { AppIcon, CalendarIcon, MoreIcon } from '@/components/icons'
 import { AuditTravelCostsPanel } from '@/components/dashboard/cab/travelPolicy/AuditTravelCostsPanel'
 import {
+  answerAssignment,
+  answerPlanTeam,
   fetchAuditPlanById,
+  getTeamSteps,
   saveAuditPlan,
+  type TeamSteps,
   type AuditPlan,
   type AgendaActivity,
   type AuditStageType,
@@ -57,6 +61,9 @@ import { ROUTES, cabAuditExecutionPath } from '@/lib/routes'
 import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
 import { InPlan } from '@/components/auth/InPlan'
+import { PlanTeamSteps } from '@/components/dashboard/cab/PlanTeamSteps'
+import { isLimited } from '@/lib/subscription/access'
+import { useCabAccess, useMay } from '@/lib/subscription/store'
 
 type BuildStep = 1 | 2 | 3 | 4
 
@@ -79,6 +86,8 @@ function teamSignature(members: PlanAssignment[]): string {
 
 export function CabBuildAuditPlanPage() {
   const { t, i18n } = useTranslation()
+  const may = useMay()
+  const { access } = useCabAccess()
   const { planId } = useParams<{ planId: string }>()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -136,6 +145,26 @@ export function CabBuildAuditPlanPage() {
 
   const [isChangeModalOpen, setIsChangeModalOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  // Read again after every save: a change of the team or the dates asks for the answers again.
+  const [teamSteps, setTeamSteps] = useState<TeamSteps | null>(null)
+  useEffect(() => {
+    if (!plan) return
+    let active = true
+    getTeamSteps(plan.id).then((steps) => active && setTeamSteps(steps)).catch(() => undefined) // the server checks them again when the plan is sent
+    return () => {
+      active = false
+    }
+  }, [plan])
+  const answerStep = async (action: () => Promise<TeamSteps>) => {
+    setIsSaving(true)
+    try {
+      setTeamSteps(await action())
+    } catch (error) {
+      toast.error(planErrorMessage(error, t))
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -358,7 +387,7 @@ export function CabBuildAuditPlanPage() {
     return (
       <CabLayout sidebarVariant="auditPlanning">
         <div className="flex flex-1 items-center justify-center p-12 text-neutral-400">
-          {t('common.loading', 'Loading audit plan...')}
+          {isLoading ? t('common.loading', 'Loading audit plan...') : t('stageReport.notFound')}
         </div>
       </CabLayout>
     )
@@ -381,9 +410,14 @@ export function CabBuildAuditPlanPage() {
     conflicts: Boolean(plan.teamDeclarations?.noConflictsDeclared),
   }
   const planSent = Boolean(plan.execution?.preparation?.planSentToClient)
+  const objected = plan.execution?.preparation?.clientResponse?.decision === 'objection'
+  // A plan sent before these steps existed is not asked again.
+  const asksTeam = Boolean(teamSteps && plan.leadAuditor && (teamSteps.teamApproval || !planSent || objected))
+  const byAdmin = Boolean(access && !isLimited(access))
   const clientApproved = Boolean(plan.execution?.preparation?.planConfirmedByClient)
   /** The client approved the version that was sent: the service refuses plan edits from here on. */
-  const locked = clientApproved
+  const viewOnly = !may('AUDIT_PLANNING')
+  const locked = clientApproved || viewOnly
   // Saved before the rule, or left behind by a team that became smaller.
   const clashingIds = new Set(locked ? [] : agenda.filter((a) => agendaClash(a, agenda, teamSize)).map((a) => a.id))
   const savedAgendaReady = (plan.agendaActivities?.length ?? 0) > 0 && clashingIds.size === 0
@@ -420,6 +454,7 @@ export function CabBuildAuditPlanPage() {
   const hasUnsavedChanges = liveSignature !== savedSignature
   // Mirrors the artifact: the reason Send to client (and starting) is blocked, or null when sending is allowed.
   const sendBlockedReason = (() => {
+    if (viewOnly) return t('memberAccess.viewOnlyShort')
     if (locked) return t('cab.buildAuditPlan.blocked.approved', 'The client approved this plan, so it can no longer be changed or sent again.')
     if (isValidating || !teamCheck) return t('cab.buildAuditPlan.blocked.checking', 'Checking the audit team.')
     if (!teamCheck.canConfirm) {
@@ -433,6 +468,12 @@ export function CabBuildAuditPlanPage() {
       return t('cab.buildAuditPlan.blocked.notConfirmed', 'Sending and starting are blocked: the audit team is not confirmed.')
     }
     if (clashingIds.size) return t('cab.buildAuditPlan.clash.fix')
+    if (asksTeam && teamSteps) {
+      const named = (answer: string) => teamSteps.assignments.filter((a) => a.answer === answer).map((a) => a.name).join(', ')
+      if (teamSteps.teamApproval?.status !== 'APPROVED' && !byAdmin) return t('memberAccess.blocked.TEAM_NOT_CONFIRMED')
+      if (named('DECLINED')) return t('memberAccess.blocked.ASSIGNMENT_DECLINED', { names: named('DECLINED') })
+      if (named('WAITING')) return t('memberAccess.blocked.ASSIGNMENT_WAITING', { names: named('WAITING') })
+    }
     return null
   })()
   const agendaReady = agenda.length > 0
@@ -514,7 +555,7 @@ export function CabBuildAuditPlanPage() {
                   if (await persistPlan({ status: 'Draft' })) showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
                 }}
                 disabled={isSaving || locked}
-                title={locked ? t('cab.buildAuditPlan.locked.title', 'The client approved this plan') : undefined}
+                title={clientApproved ? t('cab.buildAuditPlan.locked.title', 'The client approved this plan') : undefined}
                 className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-50"
               >
                 <span>{isSaving ? t('common.saving', 'Saving...') : t('cab.buildAuditPlan.saveDraft', 'Save as Draft')}</span>
@@ -547,7 +588,7 @@ export function CabBuildAuditPlanPage() {
                     <rect x="4" y="10" width="16" height="11" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                   </svg>
-                  <span>{t('cab.buildAuditPlan.locked.badge', 'Approved, read-only')}</span>
+                  <span>{viewOnly ? t('memberAccess.viewOnlyShort') : t('cab.buildAuditPlan.locked.badge', 'Approved, read-only')}</span>
                 </span>
               ) : hasUnsavedChanges ? (
                 <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#b45309]">
@@ -564,7 +605,7 @@ export function CabBuildAuditPlanPage() {
           />
         </CabTourStep>
 
-        {locked && (
+        {clientApproved && (
           <div role="status" className="rounded-[12px] border border-[#bbf7d0] bg-[#f0fdf4] p-4 text-[13px] text-[#166534]">
             <p className="font-bold">{t('cab.buildAuditPlan.locked.title', 'The client approved this plan')}</p>
             <p className="mt-1 text-[12px] leading-relaxed">
@@ -608,6 +649,19 @@ export function CabBuildAuditPlanPage() {
           </div>
         )}
 
+        {asksTeam && teamSteps && (
+          <PlanTeamSteps
+            steps={teamSteps}
+            me={access?.member?.id}
+            chosen={savedConfirmed}
+            mayApprove={may('approveTeam')}
+            alsoBySending={byAdmin}
+            busy={isSaving}
+            onTeam={(approved, note) => void answerStep(() => answerPlanTeam(plan.id, approved, note))}
+            onAssignment={(answer, reason) => void answerStep(() => answerAssignment(plan.id, answer, reason))}
+          />
+        )}
+
         <RescheduleAuditPlanModal
           isOpen={isChangeModalOpen}
           startDate={proposedStartDate}
@@ -642,7 +696,7 @@ export function CabBuildAuditPlanPage() {
             confirmed={teamConfirmed}
             unsaved={teamSignature(team) !== teamSignature(savedTeam)}
             confirmation={confirmation}
-            readOnly={locked || plan.status === 'Completed'}
+            readOnly={locked || plan.status === 'Completed' || !may('changeAuditTeam')}
             auditTrailNote={auditTrailNote}
             events={teamEvents}
             refreshKey={validationTick}
@@ -1135,7 +1189,7 @@ export function CabBuildAuditPlanPage() {
                 showToast(t('cab.buildAuditPlan.warn.completeAllFirst', 'Complete Audit team, Agenda, Site & logistics, and Team declarations first.'), 'warning')
                 return
               }
-              if (!(await persistPlan())) return
+              if (!viewOnly && !(await persistPlan())) return
               navigate(cabAuditExecutionPath(plan.planNumber))
             }}
             onOpenChangeModal={() => setIsChangeModalOpen(true)}

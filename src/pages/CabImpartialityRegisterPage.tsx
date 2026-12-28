@@ -42,6 +42,7 @@ import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 import { InPlan } from '@/components/auth/InPlan'
+import { useMay } from '@/lib/subscription/store'
 import { isoToday } from '@/lib/timeZone'
 
 function Chevron() {
@@ -95,6 +96,7 @@ const EXCEPTION_STATUS_STYLES: Record<string, string> = {
 export function CabImpartialityRegisterPage() {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
+  const mayManage = useMay()('manageTeam')
   const isArabic = i18n.language.startsWith('ar')
 
   const [entries, setEntries] = useState<CabImpartialityRegisterEntry[]>([])
@@ -507,7 +509,7 @@ export function CabImpartialityRegisterPage() {
                                   type="button"
                                   onClick={() =>
                                     navigate(
-                                      ROUTES.cabPersonnelEdit.replace(':id', row.employeeId),
+                                      (mayManage ? ROUTES.cabPersonnelEdit : ROUTES.cabCompetenceEvaluation).replace(':id', row.employeeId),
                                     )
                                   }
                                   className="cursor-pointer text-start text-[15px] font-semibold text-neutral-900 hover:text-primary hover:underline"

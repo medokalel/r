@@ -67,8 +67,8 @@ export function resetAuditStore(): void {
   loadedFor = ''
 }
 
-const put = (path: string, data: unknown) =>
-  authorizedRequest(path, { method: 'PUT', body: JSON.stringify({ data }) })
+const put = <T>(path: string, data: T) =>
+  authorizedRequest<T>(path, { method: 'PUT', body: JSON.stringify({ data }) })
 
 const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
@@ -89,8 +89,8 @@ export async function saveNonconformities(list: StoredNonconformity[]): Promise<
   const known = new Map(state.ncs.map((nc) => [nc.id, JSON.stringify(nc)]))
   const changed = list.filter((nc) => known.get(nc.id) !== JSON.stringify(nc))
   for (const nc of changed) {
-    await put(`${CAB}/${encodeURIComponent(nc.id)}`, nc)
-    state.ncs = upsert(state.ncs, nc)
+    // the server gives a new one another number when this one is taken by an audit this person does not see
+    state.ncs = upsert(state.ncs, await put(`${CAB}/${encodeURIComponent(nc.id)}`, nc))
   }
 }
 

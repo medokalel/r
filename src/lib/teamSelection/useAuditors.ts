@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AuditTeamMember } from '@/lib/api/cabAuditPlanningApi'
+import { inPlan } from '@/lib/subscription/store'
 import { loadPersonnelRegister } from './personnelRegisterApi'
 import { getAuditorRegister } from './teamMember'
 
@@ -7,6 +8,7 @@ import { getAuditorRegister } from './teamMember'
 export function useAuditors(): AuditTeamMember[] {
   const [auditors, setAuditors] = useState<AuditTeamMember[]>([])
   useEffect(() => {
+    if (!inPlan('COMPETENCE')) return
     let active = true
     loadPersonnelRegister()
       .then(() => active && setAuditors(getAuditorRegister()))

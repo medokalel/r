@@ -150,7 +150,9 @@ export function CabNewAuditPlanPage() {
   const nobodyFree = Boolean(leaders?.length && leaders.every((item) => !item.eligible))
   const leadBlocked = nobodyFree || chosenLeader?.eligible === false
   /** What is still missing, or wrong, before the plan can be created; empty when everything is ready. */
+  const notPaid = selectedOption?.paid === false
   const pendingReason =
+    (notPaid ? t('memberAccess.blocked.NOT_PAID') : null) ??
     dateErrorMessage ??
     (isSpecialAudit && !specialReason.trim()
       ? t('cab.auditPlanning.create.specialReasonMissing', 'Write the reason for the special audit.')
@@ -169,6 +171,7 @@ export function CabNewAuditPlanPage() {
   const canSubmit = Boolean(
     selectedClient &&
       selectedOption &&
+      !notPaid &&
       !dateError &&
       leadAuditorId &&
       !leadBlocked &&

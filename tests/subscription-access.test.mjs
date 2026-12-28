@@ -7,7 +7,7 @@ import ts from 'typescript'
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const load = async (path) =>
   import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read(path).replace(/^import .*'react-i18next'\r?$/m, ''), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText)}`)
-const { cabRedirect, moduleOfPage, toggleModule, PLAN_PAGE, TEAM_PAGE } = await load('../src/lib/subscription/access.ts')
+const { cabRedirect, canOpenPage, isLimited, isViewOnly, may, moduleOfPage, toggleModule, PLAN_PAGE, TEAM_PAGE } = await load('../src/lib/subscription/access.ts')
 const { yearlyFor, yearlySaving } = await load('../src/lib/subscription/format.ts')
 const { ROUTES } = await load('../src/lib/routes.ts')
 const words = JSON.parse(read('../src/i18n/locales/en.json')).subscription
@@ -63,6 +63,30 @@ test('an active CAB sees exactly the pages of its modules', () => {
   assert.deepEqual(cabRedirect(access(), PLAN_PAGE), { to: '/workspace' })
 })
 
+test('a team member opens the pages of the role, only looks at some, and does only the steps of the role', () => {
+  const as = (role, over) => access({ member: { id: 'm1', name: 'M', roles: [role] }, reads: [], readOnly: [], can: [], ...over })
+  const accountant = as('ACCOUNTANT', { modules: ['INVOICES', 'QUOTATIONS'], readOnly: ['QUOTATIONS'], reads: ['CLIENTS'], can: ['reviewReceipt'] })
+  for (const page of ['/workspace', '/cab/applications/1/quotation', '/cab/settings']) assert.equal(cabRedirect(accountant, page), null, page)
+  for (const page of ['/cab/audit-planning', '/cab/certificates', '/cab/company-profile', '/cab/subscription', '/cab/audit-clients']) {
+    assert.deepEqual(cabRedirect(accountant, page), { to: '/workspace', notInRole: true }, page)
+    assert.equal(canOpenPage(accountant, page), false, page)
+  }
+  assert.equal(isViewOnly(accountant, '/cab/applications/1/quotation'), false, 'confirms the payment there')
+  assert.equal(isViewOnly({ ...accountant, can: [] }, '/cab/applications/1/quotation'), true)
+  assert.equal(isLimited({ member: { id: 'm', name: 'M', roles: ['AUDITOR', 'ADMIN'] } }), false)
+  assert.equal(canOpenPage(accountant, '/cab/activity-log'), false)
+  assert.deepEqual(['reviewReceipt', 'QUOTATIONS', 'decideApplication', 'manageTeam', 'CLIENTS'].map((what) => may(accountant, what)), [true, false, false, false, false])
+
+  // a member never pays or finishes the profile, and the plan still comes first
+  for (const status of ['ENDED', 'PENDING_REVIEW']) assert.equal(cabRedirect({ ...accountant, status }, '/cab/audit-planning')?.to !== PLAN_PAGE, true, status)
+
+  // the main account and an Admin member are not limited
+  for (const all of [access({ modules: ['CERTIFICATES'] }), as('ADMIN', { modules: ['CERTIFICATES'] })]) {
+    assert.equal(cabRedirect(all, '/cab/certificates'), null)
+    assert.deepEqual([may(all, 'manageTeam'), may(all, 'issueCertificate'), isViewOnly(all, '/cab/certificates')], [true, true, false])
+  }
+})
+
 test('the plan form keeps modules and what they need together', () => {
   const catalogue = [
     { code: 'CLIENTS', needs: [], features: ['CLIENTS_IMPORT'] },
@@ -73,6 +97,12 @@ test('the plan form keeps modules and what they need together', () => {
   assert.deepEqual(on, ['CLIENTS', 'APPLICATIONS', 'QUOTATIONS', 'QUOTATIONS_TRAVEL'])
   assert.deepEqual(toggleModule(catalogue, on, 'APPLICATIONS'), ['CLIENTS'])
   assert.deepEqual(toggleModule(catalogue, on, 'QUOTATIONS_TRAVEL'), ['CLIENTS', 'APPLICATIONS', 'QUOTATIONS'])
+})
+
+test('both languages have the same texts for team members', () => {
+  const texts = (lang) => JSON.parse(read(`../src/i18n/locales/${lang}.json`)).memberAccess
+  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [p + k] : keys(v, `${p}${k}.`)))
+  assert.deepEqual(keys(texts('ar')), keys(texts('en')))
 })
 
 test('both languages have the same subscription texts', () => {

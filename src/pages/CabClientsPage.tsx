@@ -1,3 +1,4 @@
+import { May } from '@/components/auth/InPlan'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -113,14 +114,16 @@ export function CabClientsPage() {
                 <p className="text-[13px] text-neutral-500">{t('cab.clientsPage.total', { count: result.total })}</p>
               </div>
               <CabTourStep steps={tourSteps} stepId="audit-clients-new-btn">
-                <button
-                  type="button"
-                  onClick={() => navigate('/cab/clients/new')}
-                  className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2.5 text-[14px] font-medium text-white hover:bg-primary/90"
-                >
-                  <AppIcon icon={AddCircleIcon} size={18} />
-                  {t('cab.clientsPage.addClient')}
-                </button>
+                <May do="/cab/clients/new">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/cab/clients/new')}
+                    className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2.5 text-[14px] font-medium text-white hover:bg-primary/90"
+                  >
+                    <AppIcon icon={AddCircleIcon} size={18} />
+                    {t('cab.clientsPage.addClient')}
+                  </button>
+                </May>
               </CabTourStep>
             </div>
 

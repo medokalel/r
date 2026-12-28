@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
+import { useMay } from '@/lib/subscription/store'
 import { FileUploadField } from '@/components/auth/FileUploadField'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { AgreementDocumentView } from '@/components/dashboard/cab/agreements/AgreementDocumentView'
@@ -33,6 +35,7 @@ import {
   refreshAgreementTerms,
   remindCertificationAgreement,
   requestCabSigningCode,
+  answerCertificationAgreement,
   sendCertificationAgreement,
   terminateCertificationAgreement,
   type CertificationAgreement,
@@ -87,6 +90,9 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
   const [agreement, setAgreement] = useState<CertificationAgreement | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const may = useMay()
+  const mayPrepare = may('AGREEMENTS')
+  const readyToSend = agreement?.approval?.status === 'APPROVED' || may('approveAgreement') // who may approve it does so by sending
   // The document follows the site language; the English/العربية switch only overrides it until the site language changes.
   const siteLang = isAr ? 'ar' : 'en'
   const [pickedLang, setPickedLang] = useState<{ lang: 'en' | 'ar'; siteLang: 'en' | 'ar' } | null>(null)
@@ -233,7 +239,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
           </div>
 
           <div className="flex w-full shrink-0 flex-wrap items-center gap-2.5 lg:w-auto lg:flex-nowrap">
-            {agreement.status === 'draft' && (
+            {agreement.status === 'draft' && mayPrepare && (
               <>
                 <Button type="button" variant="outline" size="sm" onClick={() => navigate(cabCertificationAgreementEditPath(agreement.id))} icon={<AppIcon icon={EditIcon} size={16} />} className="h-11 whitespace-nowrap">
                   {isAr ? 'تعديل القيم' : 'Edit values'}
@@ -246,7 +252,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
             <Button type="button" variant="outline" size="sm" onClick={() => downloadAgreementPdf(agreement, docLang)} icon={<AppIcon icon={PdfFileIcon} size={18} />} className="h-11 whitespace-nowrap">
               {isAr ? 'تنزيل PDF' : 'Download PDF'}
             </Button>
-            {agreement.status === 'sent' && (
+            {agreement.status === 'sent' && mayPrepare && (
               <>
                 <Button type="button" variant="outline" size="sm" onClick={() => setIsRecording(true)} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
                   {isAr ? 'تسجيل توقيع يدوي' : 'Record manual signature'}
@@ -256,18 +262,29 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
                 </Button>
               </>
             )}
-            {agreement.status === 'draft' && (
-              <Button type="button" variant="primary" size="sm" onClick={() => void handleSend()} disabled={busy} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
+            {agreement.status === 'draft' && mayPrepare && (
+              <Button type="button" variant="primary" size="sm" onClick={() => void handleSend()} disabled={busy || !readyToSend} title={readyToSend ? undefined : t('memberAccess.blocked.AGREEMENT_NOT_APPROVED')} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
                 {isAr ? 'إرسال للعميل' : 'Send to client'}
               </Button>
             )}
-            {agreement.status === 'client_signed' && (
+            {agreement.status === 'client_signed' && may('countersign') && (
               <Button type="button" variant="primary" size="sm" onClick={() => setCountersigning(true)} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
                 {isAr ? 'التوقيع المقابل' : 'Countersign'}
               </Button>
             )}
           </div>
         </div>
+
+        {agreement.status === 'draft' && (
+          <ApprovalPanel
+            kind="agreement"
+            approval={agreement.approval ?? null}
+            mayAnswer={may('approveAgreement')}
+            alsoBySending={mayPrepare}
+            busy={busy}
+            onAnswer={(approved, note) => void run(() => answerCertificationAgreement(agreement.id, approved, note))}
+          />
+        )}
 
         {/* iCASCO Client + Agreement Summary Strip Card (Matches CabManageCertificationCyclePage) */}
         <section className="flex flex-col gap-5 rounded-[16px] border border-[#ececec] bg-white p-5 lg:flex-row lg:items-stretch lg:gap-6">
@@ -456,7 +473,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
           docLang={docLang}
           onChangeDocLang={setDocLang}
           isAr={isAr}
-          onRequestTerminate={() => setIsTerminating(true)}
+          onRequestTerminate={may('countersign') ? () => setIsTerminating(true) : undefined}
           busy={busy}
         />
       </main>

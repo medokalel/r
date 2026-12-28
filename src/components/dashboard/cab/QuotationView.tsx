@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
+import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
 import { SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
@@ -12,6 +14,7 @@ import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { ApiError } from '@/lib/api/client'
 import { formatHalfDayTrace } from '@/lib/api/workbookEngineApi'
 import {
+  answerAuditDays,
   getQuotation,
   overrideEventDays,
   reviewPaymentReceipt,
@@ -171,7 +174,11 @@ export function QuotationView({
           reason: quotation.status === 'REJECTED' ? rejectionReason : null,
         }
       : null
-  const editable = quotation.status === 'CREATED' || quotation.status === 'DRAFT'
+  const may = useMay()
+  const mayQuote = may('QUOTATIONS')
+  const maySend = may('sendQuotation')
+  const daysReady = quotation.daysApproval?.status === 'APPROVED' || may('approveDays') // who may approve them does so by sending
+  const editable = mayQuote && (quotation.status === 'CREATED' || quotation.status === 'DRAFT')
   const money = moneyIn(i18n.language, quotation.currency)
   const date = (value: string | null) =>
     value ? new Date(value).toLocaleDateString(i18n.language) : '—'
@@ -262,7 +269,7 @@ export function QuotationView({
   }
 
   const actions: QuotationTransition[] =
-    editable ? ['issue', 'cancel'] : quotation.status === 'ISSUED' && !decision ? ['cancel'] : []
+    !maySend ? [] : editable ? ['issue', 'cancel'] : quotation.status === 'ISSUED' && !decision ? ['cancel'] : []
 
   return (
     <div className="space-y-5">
@@ -339,7 +346,7 @@ export function QuotationView({
               )}
             </dl>
           )}
-          {quotation.status === 'REJECTED' && (
+          {quotation.status === 'REJECTED' && maySend && (
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#ececec] pt-4">
               <Button
                 type="button"
@@ -371,18 +378,29 @@ export function QuotationView({
             <StatusBadge tone={RECEIPT_TONE[receiptStatus]}>{t(`cab.quotationFlow.receipt.status.${receiptStatus}`)}</StatusBadge>
           </div>
 
-          {!receiptUrl || receiptStatus === 'NONE' ? (
-            <p className="mt-3 rounded-[8px] bg-[#f8faff] px-3 py-2.5 text-[13px] text-neutral-600">
-              {t('cab.quotationFlow.receipt.awaitingUpload')}
-            </p>
+          {receiptStatus === 'NONE' ? (
+            <>
+              <p className="mt-3 rounded-[8px] bg-[#f8faff] px-3 py-2.5 text-[13px] text-neutral-600">
+                {t('cab.quotationFlow.receipt.awaitingUpload')}
+              </p>
+              {may('reviewReceipt') && (
+                <div className="mt-4 space-y-3 border-t border-[#ececec] pt-4">
+                  <label htmlFor="paid-how" className="block text-[13px] font-medium text-neutral-800">{t('memberAccess.paidWithoutReceipt.label')}</label>
+                  <Textarea id="paid-how" rows={2} maxLength={1000} placeholder={t('memberAccess.paidWithoutReceipt.placeholder')} value={receiptNote} onChange={(e) => setReceiptNote(e.target.value)} />
+                  <Button type="button" variant="outline" disabled={busy || receiptNote.trim().length < 3} onClick={() => handleReceiptReview('APPROVED')}>{t('memberAccess.paidWithoutReceipt.confirm')}</Button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="mt-4 space-y-4">
-              <SentPayment
-                url={receiptUrl}
-                name={receiptName}
-                uploadedAt={receiptUploadedAt}
-                details={quotation.paymentReceipt?.bankDetails}
-              />
+              {receiptUrl && (
+                <SentPayment
+                  url={receiptUrl}
+                  name={receiptName}
+                  uploadedAt={receiptUploadedAt}
+                  details={quotation.paymentReceipt?.bankDetails}
+                />
+              )}
 
               {receiptStatus === 'APPROVED' && (
                 <div className="rounded-[8px] border border-[#bbe5c8] bg-[#eafaf1] px-3.5 py-2.5 text-[13px] text-[#16a34a]">
@@ -407,7 +425,10 @@ export function QuotationView({
                 </div>
               )}
 
-              {receiptStatus === 'PENDING_REVIEW' && (
+              {receiptStatus === 'PENDING_REVIEW' && !may('reviewReceipt') && (
+                <p className="border-t border-[#ececec] pt-4 text-[13px] text-neutral-500">{t('memberAccess.who.reviewReceipt')}</p>
+              )}
+              {receiptStatus === 'PENDING_REVIEW' && may('reviewReceipt') && (
                 <div className="space-y-3 border-t border-[#ececec] pt-4">
                   <div className="space-y-1.5">
                     <label htmlFor="receipt-review-note" className="text-[13px] font-medium text-neutral-800">
@@ -581,6 +602,17 @@ export function QuotationView({
         </section>
       )}
 
+      {(quotation.status === 'CREATED' || quotation.status === 'DRAFT') && (
+        <ApprovalPanel
+          kind="days"
+          approval={quotation.daysApproval ?? null}
+          mayAnswer={may('approveDays')}
+          alsoBySending={maySend}
+          busy={busy}
+          onAnswer={(approved, text) => void run(() => answerAuditDays(quotation.id, approved, text))}
+        />
+      )}
+
       {actions.length > 0 && (
         <section className={card}>
           <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationFlow.actionsTitle')}</h2>
@@ -604,11 +636,12 @@ export function QuotationView({
               )}
             </div>
             <div className="ms-auto flex flex-wrap items-center gap-3">
+              {actions.includes('issue') && !daysReady && <span className="text-[13px] text-neutral-500">{t('memberAccess.blocked.DAYS_NOT_APPROVED')}</span>}
               {actions.includes('issue') ? (
                 <Button
                   type="button"
                   variant="primary"
-                  disabled={busy || !travelValid || !itemsValid}
+                  disabled={busy || !daysReady || !travelValid || !itemsValid}
                   onClick={() => transition('issue')}
                 >
                   {version > 1

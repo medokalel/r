@@ -5,6 +5,7 @@ import { AppIcon, ExcelFileIcon, FilterFunnelIcon, PdfFileIcon, RiyalSymbolIcon,
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { TableFilterSelect } from '@/components/dashboard/TableFilterSelect'
+import { ActionMenu } from '@/components/ui/ActionMenu'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import {
   currencySymbol,
@@ -20,6 +21,9 @@ import {
   printFieldsDocument,
   type TableColumn,
 } from '@/lib/tableTools'
+import { downloadInvoicePdf } from '@/lib/api/agreementPdfGenerator'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { toast } from '@/lib/toast'
 import { INVOICE_STATUS_STYLES, invoiceStatusLabelKey } from '@/lib/invoiceStatus'
 import { cn } from '@/lib/utils'
 
@@ -79,7 +83,7 @@ function InvoiceCurrencyCell({ currency }: { currency: InvoiceCurrency }) {
     GBP: '£',
   }
 
-  return <span className="font-semibold text-primary">{labels[currency]}</span>
+  return <span className="font-semibold text-primary">{labels[currency] ?? currency}</span>
 }
 
 export function InvoicesTable({
@@ -158,6 +162,36 @@ export function InvoicesTable({
     },
     { label: t('invoicesLegacy.columns.invoiceStatus'), value: t(invoiceStatusLabelKey(invoice.status)) },
   ]
+
+  const leftToPay = (invoice: Invoice) =>
+    invoice.number && invoice.balance > 0 ? (
+      <span className="block text-[12px] font-normal text-neutral-500" dir="auto">
+        {t('cab.invoices.details.balanceDue')}: <bdi>{formatInvoiceAmount(invoice.balance)}</bdi>
+        {invoice.dueDate && <> · {t('cab.invoices.details.dueDate')}: <bdi>{formatInvoiceDate(invoice.dueDate)}</bdi></>}
+      </span>
+    ) : null
+
+  /** The invoice itself once the certification body issued it; before that only what is known of the payment. */
+  const documentButtons = (invoice: Invoice) => {
+    if (invoice.number) {
+      const file = (lang: 'en' | 'ar', credit?: string) => ({
+        key: `${credit ?? ''}${lang}`,
+        label: `${credit ? `${credit} · ` : ''}${t(lang === 'en' ? 'cab.invoices.register.pdfEnglish' : 'cab.invoices.register.pdfArabic')}`,
+        onSelect: () => void downloadInvoicePdf(invoice, lang, credit).catch((error) => toast.error(getUserErrorMessage(error, t))),
+      })
+      return <ActionMenu label={t('cab.invoices.register.downloadPdf')} items={[undefined, ...invoice.creditNotes].flatMap((credit) => [file('en', credit), file('ar', credit)])} />
+    }
+    return (
+      <>
+        <button type="button" onClick={() => previewFieldsDocument(t('invoicesLegacy.preview'), buildInvoiceFields(invoice))} className={previewBtnClass}>
+          {t('invoicesLegacy.preview')}
+        </button>
+        <button type="button" onClick={() => printFieldsDocument(t('invoicesLegacy.printInvoice'), buildInvoiceFields(invoice))} className={printBtnClass}>
+          {t('invoicesLegacy.printInvoice')}
+        </button>
+      </>
+    )
+  }
 
   const getExportRows = async () => {
     const selectedRows = invoices.filter((invoice) => selected.has(invoice.id))
@@ -243,6 +277,7 @@ export function InvoicesTable({
                   { value: 'PAYMENT_MADE', label: t('invoicesLegacy.paymentMade') },
                   { value: 'PENDING', label: t('invoicesLegacy.filters.pending') },
                   { value: 'OVERDUE', label: t('invoicesLegacy.filters.overdue') },
+                  { value: 'CANCELLED', label: t('cab.invoices.status.CANCELLED') },
                 ]}
               />
               <button
@@ -375,6 +410,7 @@ export function InvoicesTable({
                     </td>
                     <td className={cn(tdClass, 'whitespace-nowrap font-semibold text-neutral-900')} dir="ltr">
                       {formatInvoiceAmount(invoice.totalAmount)}
+                      {leftToPay(invoice)}
                     </td>
                     <td className={tdClass}>
                       <InvoiceCurrencyCell currency={invoice.currency} />
@@ -384,24 +420,7 @@ export function InvoicesTable({
                     </td>
                     <td className={tdActionsClass}>
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            previewFieldsDocument(t('invoicesLegacy.preview'), buildInvoiceFields(invoice))
-                          }
-                          className={previewBtnClass}
-                        >
-                          {t('invoicesLegacy.preview')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            printFieldsDocument(t('invoicesLegacy.printInvoice'), buildInvoiceFields(invoice))
-                          }
-                          className={printBtnClass}
-                        >
-                          {t('invoicesLegacy.printInvoice')}
-                        </button>
+                        {documentButtons(invoice)}
                       </div>
                     </td>
                   </tr>
@@ -477,27 +496,11 @@ export function InvoicesTable({
                       <span dir="ltr">{formatInvoiceAmount(invoice.totalAmount)}</span>
                       <InvoiceCurrencyCell currency={invoice.currency} />
                     </span>
+                    {leftToPay(invoice)}
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        previewFieldsDocument(t('invoicesLegacy.preview'), buildInvoiceFields(invoice))
-                      }
-                      className={previewBtnClass}
-                    >
-                      {t('invoicesLegacy.preview')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        printFieldsDocument(t('invoicesLegacy.printInvoice'), buildInvoiceFields(invoice))
-                      }
-                      className={printBtnClass}
-                    >
-                      {t('invoicesLegacy.printInvoice')}
-                    </button>
+                    {documentButtons(invoice)}
                   </div>
                 </div>
               ))}

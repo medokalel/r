@@ -1,3 +1,4 @@
+import { May } from '@/components/auth/InPlan'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -240,9 +241,11 @@ export function CabAuditChecklistsPage() {
                 <SectionCard
                   title={t('cab.auditChecklists.listTitle')}
                   action={
-                    <Button type="button" size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
-                      {t('cab.auditChecklists.import', 'Import')}
-                    </Button>
+                    <May do="AUDIT_PLANNING_CHECKLISTS">
+                      <Button type="button" size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
+                        {t('cab.auditChecklists.import', 'Import')}
+                      </Button>
+                    </May>
                   }
                 >
                   <div className="flex flex-col gap-4">
@@ -302,7 +305,9 @@ export function CabAuditChecklistsPage() {
                   </div>
                 </SectionCard>
 
-                <NewChecklistSection onCreate={handleCreate} />
+                <May do="AUDIT_PLANNING_CHECKLISTS">
+                  <NewChecklistSection onCreate={handleCreate} />
+                </May>
               </>
             )}
 

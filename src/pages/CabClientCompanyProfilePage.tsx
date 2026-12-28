@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -455,6 +456,7 @@ function CabDocumentsStep({
     })
   }
 
+  const mayDelete = useMay()('delete')
   const remove = async (id: string) => {
     const document = documents.find((item) => item.id === id)
     setBusyType(document?.documentType ?? 'OTHER')
@@ -497,7 +499,7 @@ function CabDocumentsStep({
               onDismissError={() => uploadState.dismissError(type)}
               accept={DOC_ACCEPT}
               onSelectFile={(file) => void upload(type, file)}
-              onDeleteFile={remove}
+              onDeleteFile={mayDelete ? remove : undefined}
               onOpenFile={openDocumentUrl}
             />
           )
@@ -534,14 +536,16 @@ function CabDocumentsStep({
                 >
                   <AppIcon icon={EyeIcon} size={16} />
                 </button>
-                <button
-                  type="button"
-                  aria-label="delete"
-                  onClick={() => void remove(document.id)}
-                  className="flex size-9 items-center justify-center rounded-[8px] border border-[#ececec] bg-white text-neutral-600 transition-colors hover:text-error-500"
-                >
-                  <AppIcon icon={TrashIcon} size={16} />
-                </button>
+                {mayDelete && (
+                  <button
+                    type="button"
+                    aria-label="delete"
+                    onClick={() => void remove(document.id)}
+                    className="flex size-9 items-center justify-center rounded-[8px] border border-[#ececec] bg-white text-neutral-600 transition-colors hover:text-error-500"
+                  >
+                    <AppIcon icon={TrashIcon} size={16} />
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -582,6 +586,7 @@ function CabDocumentsStep({
 }
 
 export function CabClientCompanyProfilePage() {
+  const mayEdit = useMay()('CLIENTS')
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { clientId = '' } = useParams()
@@ -813,7 +818,7 @@ export function CabClientCompanyProfilePage() {
               {loading ? (
                 <ProfileLoadingSkeleton />
               ) : (
-                <>
+                <fieldset disabled={!mayEdit} className="m-0 min-w-0 border-0 p-0">
                   {activeStep === 'basicData' && <CabBasicDataStep />}
                   {activeStep === 'address' && <AddressStep />}
                   {activeStep === 'branches' && (
@@ -834,14 +839,14 @@ export function CabClientCompanyProfilePage() {
                       handleError={handleError}
                     />
                   )}
-                </>
+                </fieldset>
               )}
             </div>
           </CabTourStep>
         </main>
         <CabTourStep steps={tourSteps} stepId="client-profile-footer">
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[#ececec] bg-white px-6 py-3">
-            <Button variant="tertiary" size="lg" onClick={() => void saveDraft()} disabled={saving || loading}>
+            <Button variant="tertiary" size="lg" onClick={() => void saveDraft()} disabled={!mayEdit || saving || loading}>
               {saving ? t('common.loading') : t('companyProfile.footer.saveDraft')}
             </Button>
             <Button variant="secondary" size="lg" onClick={goBack} disabled={activeStep === STEPS[0]}>
@@ -854,7 +859,7 @@ export function CabClientCompanyProfilePage() {
               disabled={
                 loading ||
                 submitting ||
-                (isLastStep ? !allRequiredComplete : !stepComplete[activeStep])
+                (isLastStep ? !mayEdit || !allRequiredComplete : mayEdit && !stepComplete[activeStep])
               }
             >
               {isLastStep

@@ -1,3 +1,4 @@
+import { May } from '@/components/auth/InPlan'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -84,9 +85,9 @@ export function CabClientDetailsPage() {
               >
                 {t('cab.clientDetails.editClient')}
               </button>
-              <button type="button" onClick={() => navigate('/cab/clients/new')} className="rounded-[8px] bg-primary px-4 py-2.5 text-[14px] font-medium text-white">
+              <May do="/cab/clients/new"><button type="button" onClick={() => navigate('/cab/clients/new')} className="rounded-[8px] bg-primary px-4 py-2.5 text-[14px] font-medium text-white">
                 {t('cab.clientsPage.addClient')}
-              </button>
+              </button></May>
             </div>
           </CabTourStep>
         </div>

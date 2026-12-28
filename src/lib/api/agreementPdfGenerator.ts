@@ -25,6 +25,17 @@ export function downloadAuditReportPdf(plan: { id: string; planNumber: string },
   return downloadPdf(`${base}/${encodeURIComponent(plan.id)}/report-pdf?lang=${lang}`, `${plan.planNumber}-report-${lang}.pdf`)
 }
 
+/** Downloads an invoice, or one of its credit notes, in the design of the agreement. */
+export function downloadInvoicePdf(invoice: { id: string; number: string | null }, lang: 'en' | 'ar', creditNote?: string): Promise<void> {
+  const base = isAuditClientSession() ? '/billing/invoices' : '/cab/invoices'
+  const query = new URLSearchParams({ lang, ...(creditNote ? { creditNote } : {}) })
+  return downloadPdf(`${base}/${encodeURIComponent(invoice.id)}/pdf?${query}`, `${creditNote ?? invoice.number ?? 'draft-invoice'}-${lang}.pdf`)
+}
+
+/** Super Admin: iCASCO's invoice to a CAB for its subscription. */
+export const downloadSubscriptionInvoicePdf = (invoice: { id: string; number: string | null }, lang: 'en' | 'ar') =>
+  downloadPdf(`/super-admin/invoices/${encodeURIComponent(invoice.id)}/pdf?lang=${lang}`, `${invoice.number}-${lang}.pdf`)
+
 async function downloadPdf(path: string, filename: string): Promise<void> {
   const result = await authorizedRequest<{ pdfBase64: string }>(path)
   const url = URL.createObjectURL(base64ToBlob(result.pdfBase64))

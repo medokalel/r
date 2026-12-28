@@ -27,6 +27,7 @@ import {
   type ChecklistItemField,
 } from '@/lib/auditChecklistForm'
 import type { AuditChecklist, AuditChecklistDraft, ChecklistItem } from '@/lib/auditChecklistTypes'
+import { useMay } from '@/lib/subscription/store'
 import { toast } from '@/lib/toast'
 
 interface ChecklistDetailPanelProps {
@@ -52,7 +53,8 @@ function focusField(id: string) {
  */
 export function ChecklistDetailPanel({ checklist, isArabic, onSave, onCopy, onClose }: ChecklistDetailPanelProps) {
   const { t } = useTranslation()
-  const readOnly = checklist.source === 'library'
+  const mayEdit = useMay()('AUDIT_PLANNING_CHECKLISTS')
+  const readOnly = checklist.source === 'library' || !mayEdit
 
   const baseline = useMemo(() => serializeDraft(checklistToDraft(checklist)), [checklist])
   const [draft, setDraft] = useState<AuditChecklistDraft>(() => checklistToDraft(checklist))
@@ -142,7 +144,7 @@ export function ChecklistDetailPanel({ checklist, isArabic, onSave, onCopy, onCl
               {t(`cab.auditChecklists.reviewStatus.${checklist.reviewStatus}`)}
             </Badge>
           )}
-          {readOnly ? (
+          {!mayEdit ? null : readOnly ? (
             <Button type="button" size="sm" onClick={onCopy}>
               {t('cab.auditChecklists.copyToEdit')}
             </Button>

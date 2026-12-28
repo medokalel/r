@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import {
@@ -15,7 +16,7 @@ import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { applyLifecycleAction, createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { downloadAuditReportPdf } from '@/lib/api/agreementPdfGenerator'
 import { getUserErrorMessage } from '@/lib/errorMessages'
-import { issueReportOnServer, reviewReportOnServer, saveReportOnServer, sendReportToReview } from '@/lib/api/auditExecutionApi'
+import { issueReportOnServer, rememberExecution, reviewReportOnServer, saveReportOnServer, sendReportToReview } from '@/lib/api/auditExecutionApi'
 import { listFindingRecords, type FindingRecord } from '@/lib/api/cabAuditReportingApi'
 import { StageReportDocument } from '@/components/cab/stageReport/StageReportDocument'
 import {
@@ -100,6 +101,7 @@ export function CabStageReportPage() {
   useAuditors() // loads the personnel register, and renders again once it is there
   const { planId } = useParams<{ planId: string }>()
   const [plan, setPlan] = useState<AuditPlan | null>(null)
+  const may = useMay()
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const [reviewComment, setReviewComment] = useState('')
@@ -112,6 +114,7 @@ export function CabStageReportPage() {
       setLoading(true)
       const data = await fetchAuditPlanById(planId || '')
       if (!active) return
+      if (data) rememberExecution(data.id, data.execution)
       setPlan(data)
       setFindingRecords(data ? listFindingRecords().filter((r) => r.planNumber === data.planNumber) : [])
       setLoading(false)
@@ -203,6 +206,7 @@ export function CabStageReportPage() {
     await flush()
     const events = event ? [...(plan.events ?? []), createPlanEvent(event, detail)] : plan.events
     const updated = await saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, ...patch, ...(events ? { events } : {}) })
+    rememberExecution(updated.id, updated.execution)
     setPlan(updated)
     return updated
   }
@@ -230,7 +234,7 @@ export function CabStageReportPage() {
     )
   }
 
-  const editable = isEditable(state)
+  const editable = isEditable(state) && may('writeReport')
   const status: StageReportStatus = state?.status ?? 'draft'
   const defaultTr = (key: string, params?: Record<string, string | number>) => tr(key, params)
 
@@ -257,11 +261,13 @@ export function CabStageReportPage() {
             <button
               type="button"
               data-testid="generate-report"
+              disabled={!may('writeReport')}
               onClick={() => void handleCreate()}
-              className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80]"
+              className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('stageReport.create.button')}
             </button>
+            {!may('writeReport') && <p className="text-[13px] text-neutral-500">{t('memberAccess.who.writeReport')}</p>}
           </section>
         </main>
       </CabLayout>
@@ -344,7 +350,7 @@ export function CabStageReportPage() {
   }
 
   const canActAsAssignedReviewer = Boolean(
-    state.reviewer && isSignedInEmployee({ personName: state.reviewer }),
+    state.reviewer && may('reviewReport') && isSignedInEmployee({ personName: state.reviewer }),
   )
 
   const handleDecision = async (decision: 'approve' | 'return') => {
@@ -716,7 +722,7 @@ export function CabStageReportPage() {
                 {status === 'approved' && (
                   <div className="space-y-2" data-testid="issue-panel">
                     <p className="text-[12px] text-neutral-600">{t('stageReport.review.approvedHint', { name: state.reviewer })}</p>
-                    <button type="button" data-testid="issue-report" onClick={() => void handleIssue()} className="h-10 w-full rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white hover:bg-[#0e2a80]">
+                    <button type="button" data-testid="issue-report" disabled={!may('issueReport')} onClick={() => void handleIssue()} className="h-10 w-full rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50">
                       {t('stageReport.review.issue')}
                     </button>
                     <p className="text-[11px] text-neutral-400">{t('stageReport.review.issueNote')}</p>

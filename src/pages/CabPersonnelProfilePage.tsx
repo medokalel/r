@@ -97,6 +97,7 @@ export function CabPersonnelProfilePage() {
               ) ||
               stored?.phone ||
               '',
+            extraRoles: employee.extraRoles ?? [],
             statusDot: employee.status === 'INACTIVE' ? 'Inactive' : 'Active',
           })
         }

@@ -8,6 +8,8 @@ export interface PersonnelSeedEntry {
   name: string
   initials: string
   jobRole: string
+  /** The job title and the roles added to it. */
+  roles?: string[]
   competenceRole: string
   email: string
   phone: string

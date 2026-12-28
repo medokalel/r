@@ -34,6 +34,7 @@ import {
   listCabEmployees,
   updateCabEmployeeStatus,
   getProfessionalRoleLabel,
+  toBackendRole,
   getRelationshipTypeLabel,
   formatEmployeePhone,
   getCabImpartialityRegister,
@@ -43,11 +44,13 @@ import { formatIafCodesToSectorNames } from '@/lib/iafCodes'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
-import { InPlan } from '@/components/auth/InPlan'
+import { InPlan, May } from '@/components/auth/InPlan'
+import { useTeamSignIn } from '@/components/dashboard/cab/TeamSignIn'
 import { TeamUsage } from '@/components/subscription/TeamLimit'
 import { showTeamLimit } from '@/lib/api/client'
 import { getUserErrorMessage } from '@/lib/errorMessages'
-import { refreshCabAccess, useCabAccess } from '@/lib/subscription/store'
+import { roleNames } from '@/lib/subscription/access'
+import { refreshCabAccess, useCabAccess, useMay } from '@/lib/subscription/store'
 import { toast } from '@/lib/toast'
 
 function Chevron() {
@@ -178,6 +181,8 @@ export function CabPersonnelRegisterPage() {
                 existing?.phone ||
                 '',
               statusDot: resolvedStatusDot,
+              extraRoles: emp.extraRoles ?? [],
+              signIn: emp.signIn,
             }
           })
           setPersonnel(mapped)
@@ -346,8 +351,13 @@ export function CabPersonnelRegisterPage() {
     }
   }
 
+  const signIn = useTeamSignIn((id, state) => setPersonnel((prev) => prev.map((item) => (item.id === id ? { ...item, signIn: state } : item))))
+  const mayManage = useMay()('manageTeam')
+  const roleLabel = (p: CompetencePerson) => (p.role ? roleNames(t, [...new Set([toBackendRole(p.role), ...(p.extraRoles ?? [])])]) : '—')
+
   const renderStatusToggle = (p: CompetencePerson) => {
     const isActive = p.statusDot !== 'Inactive'
+    if (!mayManage) return <span>{t(isActive ? 'cab.competence.statuses.active' : 'cab.competence.statuses.notActive')}</span>
     return (
       <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
         <Toggle
@@ -411,14 +421,16 @@ export function CabPersonnelRegisterPage() {
 
           <CabTourStep steps={tourSteps} stepId="personnel-actions">
             <div className="flex w-full items-center gap-3 sm:w-auto">
-              <Button
-                variant="primary"
-                icon={<AppIcon icon={AddCircleIcon} size={20} />}
-                onClick={() => (teamFull ? showTeamLimit() : navigate(ROUTES.cabPersonnelNew))}
-                className="w-full sm:w-auto whitespace-nowrap"
-              >
-                {t('cab.competence.addPerson', 'Add person')}
-              </Button>
+              <May do="manageTeam">
+                <Button
+                  variant="primary"
+                  icon={<AppIcon icon={AddCircleIcon} size={20} />}
+                  onClick={() => (teamFull ? showTeamLimit() : navigate(ROUTES.cabPersonnelNew))}
+                  className="w-full sm:w-auto whitespace-nowrap"
+                >
+                  {t('cab.competence.addPerson', 'Add person')}
+                </Button>
+              </May>
 
               {activeTab === 'personnel' && (
                 <ExportMenuButton
@@ -694,21 +706,23 @@ export function CabPersonnelRegisterPage() {
                                   >
                                     <AppIcon icon={EyeIcon} size={17} />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      navigate(
-                                        `/cab/competence/persons/${entry.employeeId}/edit`
-                                      )
-                                    }
-                                    className="flex size-8 items-center justify-center rounded-[8px] text-neutral-500 hover:bg-neutral-100 hover:text-primary"
-                                    title={t(
-                                      'cab.competence.memberProfile.editProfile',
-                                      'Edit profile'
-                                    )}
-                                  >
-                                    <AppIcon icon={EditIcon} size={17} />
-                                  </button>
+                                  <May do="manageTeam">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        navigate(
+                                          `/cab/competence/persons/${entry.employeeId}/edit`
+                                        )
+                                      }
+                                      className="flex size-8 items-center justify-center rounded-[8px] text-neutral-500 hover:bg-neutral-100 hover:text-primary"
+                                      title={t(
+                                        'cab.competence.memberProfile.editProfile',
+                                        'Edit profile'
+                                      )}
+                                    >
+                                      <AppIcon icon={EditIcon} size={17} />
+                                    </button>
+                                  </May>
                                 </div>
                               </td>
                             </tr>
@@ -864,6 +878,9 @@ export function CabPersonnelRegisterPage() {
                       {t('cab.competence.columns.expiry', 'Expiry (optional)')}
                     </th>
                     <th className="px-4 py-4 text-center text-[14px] font-medium whitespace-nowrap">
+                      {t('memberAccess.signIn.column')}
+                    </th>
+                    <th className="px-4 py-4 text-center text-[14px] font-medium whitespace-nowrap">
                       {t('cab.competence.columns.status', 'Status')}
                     </th>
                     <th className="px-4 py-4 text-center text-[14px] font-medium whitespace-nowrap">
@@ -911,7 +928,7 @@ export function CabPersonnelRegisterPage() {
 
                         {/* Role Column */}
                         <td className="px-4 py-4 text-center text-[15px] text-neutral-700 whitespace-nowrap">
-                          {p.role || '—'}
+                          {roleLabel(p)}
                         </td>
 
                         {/* Schemes Column */}
@@ -945,6 +962,11 @@ export function CabPersonnelRegisterPage() {
                         {/* Expiry Column */}
                         <td className="px-4 py-4 text-center text-[14px] text-neutral-700 whitespace-nowrap">
                           <bdi>{formatDate(p.expiryDate)}</bdi>
+                        </td>
+
+                        {/* Sign-in Column */}
+                        <td className="px-4 py-4 text-center whitespace-nowrap">
+                          {signIn.badge(p)}
                         </td>
 
                         {/* Status Column */}
@@ -983,13 +1005,16 @@ export function CabPersonnelRegisterPage() {
                                       <AppIcon icon={EyeIcon} size={16} />
                                       {t('cab.competence.evaluation.pageTitle', 'Competence Profile')}
                                     </DropdownMenu.Item>
-                                    <DropdownMenu.Item
-                                      onSelect={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
-                                      className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
-                                    >
-                                      <AppIcon icon={EditIcon} size={16} />
-                                      {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
-                                    </DropdownMenu.Item>
+                                    {mayManage && (
+                                      <DropdownMenu.Item
+                                        onSelect={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
+                                        className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                                      >
+                                        <AppIcon icon={EditIcon} size={16} />
+                                        {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
+                                      </DropdownMenu.Item>
+                                    )}
+                                    {signIn.menuItems(p)}
                                   </DropdownMenu.Content>
                                 </DropdownMenu.Portal>
                               </DropdownMenu.Root>
@@ -1000,7 +1025,7 @@ export function CabPersonnelRegisterPage() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-[15px] text-neutral-500">
+                      <td colSpan={9} className="px-4 py-8 text-center text-[15px] text-neutral-500">
                         {t('cab.competence.noPersonnel', 'No personnel records match the current filters.')}
                       </td>
                     </tr>
@@ -1066,13 +1091,16 @@ export function CabPersonnelRegisterPage() {
                                 <AppIcon icon={EyeIcon} size={16} />
                                 {t('cab.competence.evaluation.pageTitle', 'Competence Profile')}
                               </DropdownMenu.Item>
-                              <DropdownMenu.Item
-                                onSelect={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
-                                className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
-                              >
-                                <AppIcon icon={EditIcon} size={16} />
-                                {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
-                              </DropdownMenu.Item>
+                              {mayManage && (
+                                <DropdownMenu.Item
+                                  onSelect={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
+                                  className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-start text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
+                                >
+                                  <AppIcon icon={EditIcon} size={16} />
+                                  {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
+                                </DropdownMenu.Item>
+                              )}
+                              {signIn.menuItems(p)}
                             </DropdownMenu.Content>
                           </DropdownMenu.Portal>
                         </DropdownMenu.Root>
@@ -1085,7 +1113,7 @@ export function CabPersonnelRegisterPage() {
                         <span className="block text-[11px] font-medium text-neutral-400">
                           {t('cab.competence.columns.role', 'Role')}
                         </span>
-                        <span className="font-medium text-neutral-800">{p.role || '—'}</span>
+                        <span className="font-medium text-neutral-800">{roleLabel(p)}</span>
                       </div>
                       <div>
                         <span className="block text-[11px] font-medium text-neutral-400">
@@ -1130,16 +1158,23 @@ export function CabPersonnelRegisterPage() {
                       </p>
                     </div>
 
+                    <div className="flex items-center gap-2 text-[13px]">
+                      <span className="text-[11px] font-medium text-neutral-400">{t('memberAccess.signIn.column')}:</span>
+                      {signIn.badge(p)}
+                    </div>
+
                     {/* Mobile Action Button */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      icon={<AppIcon icon={EditIcon} size={15} />}
-                      onClick={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
-                    >
-                      {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
-                    </Button>
+                    <May do="manageTeam">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        icon={<AppIcon icon={EditIcon} size={15} />}
+                        onClick={() => navigate(`/cab/competence/persons/${p.id}/edit`)}
+                      >
+                        {t('cab.competence.memberProfile.editProfile', 'Edit profile')}
+                      </Button>
+                    </May>
                   </div>
                 ))
               ) : (
@@ -1158,6 +1193,7 @@ export function CabPersonnelRegisterPage() {
         </CabTourStep>
           </>
         )}
+        {signIn.dialog}
       </main>
     </CabLayout>
   )

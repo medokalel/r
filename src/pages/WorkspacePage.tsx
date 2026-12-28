@@ -28,7 +28,8 @@ import {
 } from '@/components/icons'
 import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
-import { canOpenPage } from '@/lib/subscription/access'
+import { MemberDashboard } from '@/components/dashboard/cab/MemberDashboard'
+import { canOpenPage, isLimited } from '@/lib/subscription/access'
 import { useCabAccess } from '@/lib/subscription/store'
 
 interface WorkspaceApp {
@@ -139,9 +140,8 @@ export function WorkspacePage() {
         key: 'invoices',
         title: t('cab.workspace.apps.invoices'),
         description: t('cab.workspace.appDesc.invoices'),
+        route: ROUTES.cabInvoices,
         icon: ReceiptIcon,
-        comingSoon: true,
-        module: 'INVOICES',
       },
       {
         key: 'auditPlanning',
@@ -345,6 +345,8 @@ export function WorkspacePage() {
       />
     )
   }
+
+  if (access && isLimited(access)) return <MemberDashboard access={access} />
 
   const groups = [
     { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'dataMigration', 'singleSignOn', 'agreementTerms', 'travelPolicy'] },

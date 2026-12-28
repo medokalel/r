@@ -116,7 +116,7 @@ export function isReviewerEligible(reviewer: string, plan: Pick<AuditPlan, 'lead
 }
 
 /** Who can review this report: active Technical Managers outside the audit team, with no relationship to the client. */
-export function technicalReviewers<P extends { id: string; name: string; jobRole: string }>(
+export function technicalReviewers<P extends { id: string; name: string; jobRole: string; roles?: string[] }>(
   people: P[],
   relationships: { personId: string; clientName: string; endDate: string | null }[],
   plan: Pick<AuditPlan, 'leadAuditor' | 'auditTeam' | 'clientName'>,
@@ -124,7 +124,7 @@ export function technicalReviewers<P extends { id: string; name: string; jobRole
 ): P[] {
   return people.filter(
     (person) =>
-      person.jobRole === 'TECHNICAL_MANAGER' &&
+      (person.roles ?? [person.jobRole]).includes('TECHNICAL_MANAGER') &&
       isReviewerEligible(person.name, plan) &&
       !relationships.some(
         (r) => r.personId === person.id && norm(r.clientName) === norm(plan.clientName) && (!r.endDate || r.endDate >= today),

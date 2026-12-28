@@ -92,6 +92,7 @@ export function getPostLoginRedirect(session: LoginResponseData): string {
     roleName === 'OWNER' ||
     roleName === 'CAB_ADMIN' ||
     roleName === 'ADMIN' ||
+    roleName === 'CAB_MEMBER' ||
     session.organization?.type === 'CERTIFICATION_BODY'
 
   // CAB admin / OWNER with completed setup goes straight to the workspace
@@ -169,7 +170,7 @@ export function patchCabSetupCompleted(setupCompleted: boolean): void {
 export function isCabUserOnboarded(): boolean {
   const session = getAuthSession()
   const roleName = (session?.user?.role?.name ?? session?.role?.name)?.toUpperCase()
-  if (roleName === 'OWNER' || roleName === 'CAB_ADMIN' || roleName === 'ADMIN') {
+  if (roleName === 'OWNER' || roleName === 'CAB_ADMIN' || roleName === 'ADMIN' || roleName === 'CAB_MEMBER') {
     return true
   }
   return session?.cab?.setupCompleted === true

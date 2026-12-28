@@ -21,7 +21,8 @@ import { useCabDisplayName } from '@/lib/useCabDisplayName'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { canOpenPage } from '@/lib/subscription/access'
+import { canOpenPage, roleNames } from '@/lib/subscription/access'
+import { May } from '@/components/auth/InPlan'
 import { useCabAccess } from '@/lib/subscription/store'
 
 const PREFS_STORAGE_KEY = 'icasco_cab_notification_prefs_v1'
@@ -57,11 +58,14 @@ export function CabSettingsPage() {
   const isArabic = lang === 'ar'
   const [prefs, setPrefs] = useState<CabNotificationPrefs>(loadPrefs)
 
-  const cabName = useCabDisplayName() || t('settingsPage.cabDefaultName')
+  const { access } = useCabAccess()
+  const displayName = useCabDisplayName()
+  const cabName = access?.member?.name || displayName || t('settingsPage.cabDefaultName')
   const email = session?.user?.email ?? ''
   const rawRole = session?.user?.role
-  const roleLabel =
-    typeof rawRole === 'string'
+  const roleLabel = access?.member
+    ? roleNames(t, access.member.roles)
+    : typeof rawRole === 'string'
       ? rawRole
       : rawRole?.name ?? 'CAB_ADMIN'
 
@@ -84,7 +88,6 @@ export function CabSettingsPage() {
     }
   }
 
-  const { access } = useCabAccess()
   const adminModules = [
     {
       key: 'companyProfile',
@@ -92,6 +95,13 @@ export function CabSettingsPage() {
       description: t('settingsPage.modules.companyProfileDesc'),
       href: ROUTES.cabCompanyProfile,
       icon: BuildingsIcon,
+    },
+    {
+      key: 'activityLog',
+      title: t('memberAccess.activity.title'),
+      description: t('memberAccess.activity.subtitle'),
+      href: ROUTES.cabActivityLog,
+      icon: TaskSquareIcon,
     },
     {
       key: 'travelPolicy',
@@ -190,9 +200,11 @@ export function CabSettingsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Link to={ROUTES.cabCompanyProfile}>
-                <Button variant="primary">{t('settingsPage.openCompanyProfile')}</Button>
-              </Link>
+              <May do={ROUTES.cabCompanyProfile}>
+                <Link to={ROUTES.cabCompanyProfile}>
+                  <Button variant="primary">{t('settingsPage.openCompanyProfile')}</Button>
+                </Link>
+              </May>
               <Link to={ROUTES.forgotPassword}>
                 <Button variant="outline">{t('settingsPage.changePassword')}</Button>
               </Link>

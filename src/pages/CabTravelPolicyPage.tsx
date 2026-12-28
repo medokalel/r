@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CalloutCard } from '@/components/dashboard/cab/ReviewPrimitives'
 import { TravelCityCapsSection } from '@/components/dashboard/cab/travelPolicy/TravelCityCapsSection'
@@ -115,7 +116,8 @@ export function CabTravelPolicyPage() {
     }
   }
 
-  const saveButton = (
+  const mayEdit = useMay()('QUOTATIONS_TRAVEL')
+  const saveButton = mayEdit && (
     <Button type="button" onClick={handleSave} disabled={!dirty || saving}>
       {t('cab.travelPolicy.save')}
     </Button>
@@ -150,6 +152,7 @@ export function CabTravelPolicyPage() {
           </p>
         )}
 
+        <fieldset disabled={!mayEdit} className="m-0 contents min-w-0 border-0 p-0">
         <TravelPricingProvidersSection currency={draft.currency} />
         <TravelPolicyRulesSection
           lockCurrency={cabCurrency !== null}
@@ -179,6 +182,7 @@ export function CabTravelPolicyPage() {
             onChange={(railRoutes) => patchDraft({ railRoutes })}
           />
         </div>
+        </fieldset>
         <div className="flex justify-end">{saveButton}</div>
         </>
         )}

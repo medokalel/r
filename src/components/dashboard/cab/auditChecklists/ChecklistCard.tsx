@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Badge } from '@/components/dashboard/cab/ReviewPrimitives'
 import { Button } from '@/components/ui/Button'
 import { pickLocalized } from '@/lib/auditChecklistForm'
@@ -25,7 +26,9 @@ export function ChecklistCard({
   onDelete,
 }: ChecklistCardProps) {
   const { t } = useTranslation()
-  const isOwn = checklist.source === 'cab'
+  const may = useMay()
+  const mayEdit = may('AUDIT_PLANNING_CHECKLISTS')
+  const isOwn = checklist.source === 'cab' && mayEdit
   const archived = checklist.status === 'ARCHIVED'
 
   return (
@@ -60,9 +63,11 @@ export function ChecklistCard({
         <Button type="button" size="sm" variant="secondary" onClick={onOpen}>
           {isOwn ? t('cab.auditChecklists.edit') : t('cab.auditChecklists.view')}
         </Button>
-        <Button type="button" size="sm" variant="secondary" onClick={onCopy}>
-          {t('cab.auditChecklists.copy')}
-        </Button>
+        {mayEdit && (
+          <Button type="button" size="sm" variant="secondary" onClick={onCopy}>
+            {t('cab.auditChecklists.copy')}
+          </Button>
+        )}
         {isOwn && !archived && !checklist.isDefault && (
           <Button type="button" size="sm" variant="secondary" onClick={onMakeDefault}>
             {t('cab.auditChecklists.makeDefault')}
@@ -73,7 +78,7 @@ export function ChecklistCard({
             {archived ? t('cab.auditChecklists.restore') : t('cab.auditChecklists.archive')}
           </Button>
         )}
-        {isOwn && (
+        {isOwn && may('delete') && (
           <Button type="button" size="sm" variant="destructive" onClick={onDelete}>
             {t('cab.auditChecklists.delete')}
           </Button>

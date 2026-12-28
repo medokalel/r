@@ -194,8 +194,9 @@ export async function getCabApplicationTechnicalFeasibility(
   const { loadPersonnelRegister } = await import('@/lib/teamSelection/personnelRegisterApi')
   const { getRegister } = await import('@/lib/teamSelection/personnelRegister')
   const { fetchAuditPlans } = await import('@/lib/api/cabAuditPlanningApi')
+  const { inPlan } = await import('@/lib/subscription/store')
   const [, cab, plans] = await Promise.all([
-    loadPersonnelRegister().catch(() => undefined),
+    inPlan('COMPETENCE') ? loadPersonnelRegister().catch(() => undefined) : undefined,
     getCabProfile().then((r) => r.cab).catch(() => null),
     fetchAuditPlans().catch(() => []),
   ])
