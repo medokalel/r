@@ -1,3 +1,10 @@
+import { loadCabApplicationOverlay } from '@/lib/api/cabCertificationApplicationApi'
+import { cabDisplayName, getCabProfile } from '@/lib/api/cabApi'
+import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
+import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
+import { getRegister } from '@/lib/teamSelection/personnelRegister'
+import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
+import { inPlan } from '@/lib/subscription/store'
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
 export type AssessmentStatus = 'feasible' | 'partiallyFeasible' | 'notFeasible' | 'notApplicable' | 'pending'
 
@@ -184,17 +191,10 @@ export async function getCabApplicationTechnicalFeasibility(
   applicationId?: string,
   clientId?: string,
 ): Promise<CabApplicationTechnicalFeasibility> {
-  const { loadCabApplicationOverlay } = await import('@/lib/api/cabCertificationApplicationApi')
   const overlay = await loadCabApplicationOverlay(applicationId, clientId)
   if (!overlay) return BLANK
 
   const { application, standards, submittedDate, clientName } = overlay
-  const { cabDisplayName, getCabProfile } = await import('@/lib/api/cabApi')
-  const { getStoredPersonnel } = await import('@/lib/api/cabCompetenceApi')
-  const { loadPersonnelRegister } = await import('@/lib/teamSelection/personnelRegisterApi')
-  const { getRegister } = await import('@/lib/teamSelection/personnelRegister')
-  const { fetchAuditPlans } = await import('@/lib/api/cabAuditPlanningApi')
-  const { inPlan } = await import('@/lib/subscription/store')
   const [, cab, plans] = await Promise.all([
     inPlan('COMPETENCE') ? loadPersonnelRegister().catch(() => undefined) : undefined,
     getCabProfile().then((r) => r.cab).catch(() => null),

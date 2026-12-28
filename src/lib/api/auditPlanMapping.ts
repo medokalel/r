@@ -1,3 +1,4 @@
+import type { TeamSelectionState } from '@/lib/api/teamSelectionApi'
 import type {
   AgendaActivity,
   AuditExecutionData,
@@ -121,6 +122,7 @@ export interface PlanExtras {
   checklistIds?: string[]
   auditTrailNote?: string
   teamConfirmed?: boolean
+  teamSelection?: TeamSelectionState
   travelNotes?: TravelNotes
   siteCode?: string
   /** Every auditor of each agenda item, in agenda order: the service keeps one assigned auditor per item. */
@@ -137,6 +139,7 @@ const EXTRA_KEYS: (keyof PlanExtras)[] = [
   'checklistIds',
   'auditTrailNote',
   'teamConfirmed',
+  'teamSelection',
   'travelNotes',
   'siteCode',
 ]
@@ -365,6 +368,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     teamMembers: members,
     auditTrailNote: mergedExtras.auditTrailNote ?? '',
     teamConfirmed: mergedExtras.teamConfirmed ?? plan.status !== 'DRAFT',
+    teamSelection: mergedExtras.teamSelection,
     auditObjectives: plan.auditObjectives ?? '',
     scopeSummary: plan.scopeSummary ?? '',
     status: statusOf(plan, mergedExtras),
@@ -432,6 +436,7 @@ export function payloadFromPlan(plan: AuditPlan): Record<string, unknown> {
       checklistIds: plan.checklistIds,
       auditTrailNote: plan.auditTrailNote,
       teamConfirmed: plan.teamConfirmed,
+      teamSelection: plan.teamSelection,
       siteCode: plan.siteCode,
       agendaAuditors: plan.agendaActivities.map((item) => item.auditors),
       ...(plan.status === 'In progress' || plan.status === 'Under review' || plan.status === 'Completed'

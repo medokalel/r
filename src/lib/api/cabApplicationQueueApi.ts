@@ -1,3 +1,4 @@
+import { listCabApplications } from '@/lib/api/cabApplicationRegisterApi'
 export interface ReviewQueueItem {
   id: string
   clientId?: string
@@ -40,7 +41,6 @@ export interface ReviewQueueFilterParams {
 export async function getReviewQueueItems(
   params?: ReviewQueueFilterParams
 ): Promise<ReviewQueueItem[]> {
-  const { listCabApplications } = await import('@/lib/api/cabApplicationRegisterApi')
   const applications = await listCabApplications()
   let list: ReviewQueueItem[] = applications
     .filter((application) => application.status !== 'DRAFT')

@@ -37,8 +37,8 @@ import type {
 
 /**
  * Audit team selection API. The people, their availability and impartiality records, and the
- * audit plans come from the API; the confirmations, exceptions and settings are kept in
- * localStorage until the service has endpoints for them.
+ * audit plans come from the API. The confirmation, exceptions and history of a team are saved
+ * with its plan; only the rule settings are still kept in localStorage.
  */
 
 // ---------------------------------------------------------------- types
@@ -80,6 +80,13 @@ export interface TeamEvent {
   actor: string
   createdAt: string
   details: Record<string, unknown>
+}
+
+/** What is saved with the plan next to the team itself. */
+export interface TeamSelectionState {
+  confirmation: { at: string; by: string } | null
+  exceptions: TeamSelectionException[]
+  events: TeamEvent[]
 }
 
 export interface TeamMemberRequest {
@@ -173,6 +180,7 @@ export class TeamSelectionError extends Error {
 interface TeamSelectionStore {
   settings: TeamSelectionSettings
   assignments: Record<string, PlanAssignment[]>
+  /** From before these were saved with the plan; shareLocalTeam moves them there. */
   confirmations: Record<string, { at: string; by: string }>
   exceptions: TeamSelectionException[]
   events: TeamEvent[]
@@ -247,8 +255,43 @@ function persistStore(): void {
 const makeId = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36)}${Math.round(Math.random() * 1e6).toString(36)}`
 
-function recordEvent(event: Omit<TeamEvent, 'id' | 'actor' | 'createdAt'>): void {
-  loadStore().events.unshift({ id: makeId('evt'), actor: getActingAdmin(), createdAt: new Date().toISOString(), ...event })
+type NewEvent = Omit<TeamEvent, 'id' | 'actor' | 'createdAt'>
+function recordEvent(event: NewEvent, events = loadStore().events): void {
+  events.unshift({ id: makeId('evt'), actor: getActingAdmin(), createdAt: new Date().toISOString(), ...event })
+}
+
+const teamOf = (plan: AuditPlan): TeamSelectionState => ({ confirmation: null, exceptions: [], events: [], ...plan.teamSelection })
+
+/** Changes what is saved with the plan. `plan` must be just loaded, so a colleague's change is kept. */
+function saveTeam(plan: AuditPlan, change: (team: TeamSelectionState) => void, patch: Partial<AuditPlan> = {}): Promise<AuditPlan> {
+  const team = structuredClone(teamOf(plan))
+  change(team)
+  team.events = team.events.slice(0, 50)
+  return saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, ...patch, teamSelection: team })
+}
+
+/** Moves what this browser kept for a plan, from before it was saved with the plan, to the plan. */
+async function shareLocalTeam(plan: AuditPlan): Promise<AuditPlan> {
+  const store = loadStore()
+  const mine = <T extends { auditPlanId: string | null }>(rows: T[]) => rows.filter((row) => row.auditPlanId === plan.id)
+  const [exceptions, events, confirmation] = [mine(store.exceptions), mine(store.events), store.confirmations[plan.id]]
+  if (!exceptions.length && !events.length && !confirmation) return plan
+  try {
+    const add = <T extends { id: string }>(to: T[], rows: T[]) => to.push(...rows.filter((row) => !to.some((own) => own.id === row.id)))
+    const updated = await saveTeam(plan, (team) => {
+      add(team.exceptions, exceptions)
+      add(team.events, events)
+      team.events.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      team.confirmation ??= confirmation ?? null
+    })
+    store.exceptions = store.exceptions.filter((row) => row.auditPlanId !== plan.id)
+    store.events = store.events.filter((row) => row.auditPlanId !== plan.id)
+    delete store.confirmations[plan.id]
+    persistStore()
+    return updated
+  } catch {
+    return plan // tried again the next time the plan is opened
+  }
 }
 
 /** Test helper: forget the in-memory copy so the next call reads storage again. */
@@ -258,8 +301,8 @@ export function resetTeamSelectionStore(): void {
 
 // ---------------------------------------------------------------- helpers
 
-async function loadPlan(planIdOrNumber: string): Promise<AuditPlan> {
-  const plan = await fetchAuditPlanById(planIdOrNumber)
+async function loadPlan(planIdOrNumber: string, fresh = false): Promise<AuditPlan> {
+  const plan = await fetchAuditPlanById(planIdOrNumber, fresh)
   if (!plan) throw new TeamSelectionError('Audit plan not found.', 404)
   return plan
 }
@@ -279,9 +322,6 @@ function toPublicContext(context: TeamContext): PublicTeamContext {
     settings: context.settings,
   }
 }
-
-const exceptionsOf = (planId: string): TeamSelectionException[] =>
-  loadStore().exceptions.filter((exception) => exception.auditPlanId === planId)
 
 const toRefs = (exceptions: TeamSelectionException[]) =>
   exceptions.map(({ id, issueCode, personId, status }) => ({ id, issueCode, personId, status }))
@@ -338,7 +378,7 @@ export async function fetchTeamRecommendations(
     pool.filter((person) => !excluded.has(person.id)),
     role,
     context,
-    toRefs(exceptionsOf(plan.id)),
+    toRefs(teamOf(plan).exceptions),
   )
   return {
     context: toPublicContext(context),
@@ -377,7 +417,7 @@ export async function validateTeamSelection(
   if (members.some((m) => m.personId && !pool.some((p) => p.id === m.personId))) {
     ;({ context, pool } = await loadSelectionData(plan, options, true))
   }
-  const exceptions = exceptionsOf(plan.id)
+  const { exceptions } = teamOf(plan)
   const validation = validateTeam(context, resolveMembers(members, pool, { allowUnknown: true }), {
     exceptions: toRefs(exceptions),
     pool,
@@ -396,9 +436,8 @@ async function describePlanTeam(plan: AuditPlan): Promise<PlanTeam> {
   const members: PlanAssignment[] = resolved
     .filter((m) => Boolean(m.personId || m.name.trim()))
     .map((m) => ({ personId: m.personId, name: m.name, role: m.role }))
-  const exceptions = exceptionsOf(plan.id)
+  const { exceptions, events, confirmation } = teamOf(plan)
   const validation = validateTeam(context, resolved, { exceptions: toRefs(exceptions), pool })
-  const confirmation = store.confirmations[plan.id]
   return {
     auditPlanId: plan.id,
     planNumber: plan.planNumber,
@@ -410,12 +449,14 @@ async function describePlanTeam(plan: AuditPlan): Promise<PlanTeam> {
     context: toPublicContext(context),
     validation,
     exceptions,
-    events: store.events.filter((event) => event.auditPlanId === plan.id).slice(0, 50),
+    events,
   }
 }
 
-export async function fetchPlanTeam(planIdOrNumber: string): Promise<PlanTeam> {
-  return describePlanTeam(await loadPlan(planIdOrNumber))
+/** `mayChange`: this person chooses the team, so what their browser still keeps of it is shared with the others. */
+export async function fetchPlanTeam(planIdOrNumber: string, mayChange = false): Promise<PlanTeam> {
+  const plan = await loadPlan(planIdOrNumber)
+  return describePlanTeam(mayChange ? await shareLocalTeam(plan) : plan)
 }
 
 const ROLE_ORDER: TeamRole[] = ['TEAM_LEADER', 'AUDITOR', 'TECHNICAL_EXPERT', 'TRAINEE', 'OBSERVER']
@@ -425,27 +466,20 @@ export async function confirmPlanTeam(
   members: TeamMemberRequest[],
   note?: string,
 ): Promise<PlanTeam> {
-  const plan = await loadPlan(planIdOrNumber)
+  const plan = await loadPlan(planIdOrNumber, true)
   if (plan.status === 'Completed') {
     throw new TeamSelectionError('The team of a completed audit cannot be changed.', 409)
   }
 
   const { store, context, pool } = await loadSelectionData(plan)
   const resolved = resolveMembers(members, pool)
-  const validation = validateTeam(context, resolved, { exceptions: toRefs(exceptionsOf(plan.id)) })
+  const validation = validateTeam(context, resolved, { exceptions: toRefs(teamOf(plan).exceptions) })
 
   if (!validation.canConfirm) {
-    recordEvent({
-      action: 'CONFIRM_BLOCKED',
-      auditPlanId: plan.id,
-      personId: null,
-      details: {
-        issues: [...validation.teamIssues, ...validation.members.flatMap((member) => member.issues)]
-          .filter((issue) => issue.severity === 'block' && !issue.excepted)
-          .map((issue) => ({ code: issue.code, personId: issue.personId })),
-      },
-    })
-    persistStore()
+    const issues = [...validation.teamIssues, ...validation.members.flatMap((member) => member.issues)]
+      .filter((issue) => issue.severity === 'block' && !issue.excepted)
+      .map((issue) => ({ code: issue.code, personId: issue.personId }))
+    await saveTeam(plan, (team) => recordEvent({ action: 'CONFIRM_BLOCKED', auditPlanId: plan.id, personId: null, details: { issues } }, team.events))
     throw new TeamSelectionError(
       'The team cannot be confirmed: resolve the blocking issues first (mandatory competence, scheduling and impartiality requirements cannot be overridden).',
       422,
@@ -459,13 +493,14 @@ export async function confirmPlanTeam(
     .map(({ personId, name, role }) => ({ personId, name, role }))
   const previousTeam = planAssignments(plan, store.assignments[plan.id])
   const keyOf = (member: PlanAssignment) => member.personId ?? member.name
+  const changes: NewEvent[] = []
 
   for (const member of nextTeam) {
     const before = previousTeam.find((candidate) => keyOf(candidate) === keyOf(member))
     if (!before) {
-      recordEvent({ action: 'MEMBER_ADDED', auditPlanId: plan.id, personId: member.personId, details: { name: member.name, role: member.role } })
+      changes.push({ action: 'MEMBER_ADDED', auditPlanId: plan.id, personId: member.personId, details: { name: member.name, role: member.role } })
     } else if (before.role !== member.role) {
-      recordEvent({
+      changes.push({
         action: 'MEMBER_ROLE_CHANGED',
         auditPlanId: plan.id,
         personId: member.personId,
@@ -475,12 +510,9 @@ export async function confirmPlanTeam(
   }
   for (const member of previousTeam) {
     if (!nextTeam.some((candidate) => keyOf(candidate) === keyOf(member))) {
-      recordEvent({ action: 'MEMBER_REMOVED', auditPlanId: plan.id, personId: member.personId, details: { name: member.name, role: member.role } })
+      changes.push({ action: 'MEMBER_REMOVED', auditPlanId: plan.id, personId: member.personId, details: { name: member.name, role: member.role } })
     }
   }
-
-  store.assignments[plan.id] = nextTeam
-  store.confirmations[plan.id] = { at: new Date().toISOString(), by: getActingAdmin() }
 
   const teamChanged =
     nextTeam.length !== previousTeam.length ||
@@ -491,9 +523,17 @@ export async function confirmPlanTeam(
   const onSiteNames = nextTeam.filter((member) => member.role !== 'OBSERVER').map((member) => member.name)
   // #19: Never pre-check availability or impartiality declarations automatically when confirming the team;
   // they must be explicitly ticked by the user in Review & Send, and reset if team composition changes.
-  const updated = await saveAuditPlan({
-    id: plan.id,
-    planNumber: plan.planNumber,
+  changes.push({
+    action: 'TEAM_CONFIRMED',
+    auditPlanId: plan.id,
+    personId: null,
+    details: { team: nextTeam, warnings: validation.warningCount, ...(note ? { note } : {}) },
+  })
+  const confirm = (team: TeamSelectionState) => {
+    changes.forEach((event) => recordEvent(event, team.events))
+    team.confirmation = { at: new Date().toISOString(), by: getActingAdmin() }
+  }
+  const updated = await saveTeam(plan, confirm, {
     leadAuditor: nextTeam.find((member) => member.role === 'TEAM_LEADER')?.name ?? plan.leadAuditor,
     auditTeam: onSiteNames,
     teamMembers: nextTeam.map(assignmentToTeamMember),
@@ -506,23 +546,17 @@ export async function confirmPlanTeam(
     siteAllocation: plan.siteAllocation ? { ...plan.siteAllocation, onSitePersonnel: onSiteNames } : plan.siteAllocation,
   })
 
-  recordEvent({
-    action: 'TEAM_CONFIRMED',
-    auditPlanId: plan.id,
-    personId: null,
-    details: { team: nextTeam, warnings: validation.warningCount, ...(note ? { note } : {}) },
-  })
-  persistStore()
   return describePlanTeam(updated)
 }
 
 export async function listTeamExceptions(
   filters: { auditPlanId?: string; status?: ExceptionStatus } = {},
 ): Promise<TeamSelectionException[]> {
-  const planId = filters.auditPlanId ? (await fetchAuditPlanById(filters.auditPlanId))?.id : undefined
-  return loadStore().exceptions.filter(
-    (exception) => (!filters.status || exception.status === filters.status) && (!planId || exception.auditPlanId === planId),
-  )
+  const plans = filters.auditPlanId ? [await loadPlan(filters.auditPlanId)] : await fetchAuditPlans()
+  return plans
+    .flatMap((plan) => teamOf(plan).exceptions)
+    .filter((exception) => !filters.status || exception.status === filters.status)
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
 }
 
 /** Issue codes that an exception can cover: blocking but not mandatory. */
@@ -545,11 +579,10 @@ export async function requestTeamException(request: {
       'EXCEPTION_NOT_ALLOWED',
     )
   }
-  const plan = await loadPlan(request.auditPlanId)
-  const store = loadStore()
+  const plan = await loadPlan(request.auditPlanId, true)
   const personId = request.personId ?? null
 
-  const existing = store.exceptions.some(
+  const existing = teamOf(plan).exceptions.some(
     (exception) =>
       exception.issueCode === request.issueCode &&
       exception.personId === personId &&
@@ -579,14 +612,11 @@ export async function requestTeamException(request: {
     decidedAt: null,
     decisionNotes: null,
   }
-  store.exceptions.unshift(exception)
-  recordEvent({
-    action: 'EXCEPTION_REQUESTED',
-    auditPlanId: plan.id,
-    personId,
-    details: { exceptionId: exception.id, issueCode: exception.issueCode, justification: exception.justification },
+  const details = { exceptionId: exception.id, issueCode: exception.issueCode, justification: exception.justification }
+  await saveTeam(plan, (team) => {
+    team.exceptions.unshift(exception)
+    recordEvent({ action: 'EXCEPTION_REQUESTED', auditPlanId: plan.id, personId, details }, team.events)
   })
-  persistStore()
   return exception
 }
 
@@ -596,7 +626,12 @@ export async function decideTeamException(
   notes?: string,
 ): Promise<TeamSelectionException> {
   const store = loadStore()
-  const exception = store.exceptions.find((candidate) => candidate.id === exceptionId)
+  const holds = (plan: AuditPlan) => teamOf(plan).exceptions.some((candidate) => candidate.id === exceptionId)
+  const found = (await fetchAuditPlans()).find(holds)
+  if (!found) throw new TeamSelectionError('Exception not found.', 404)
+  const plan = await loadPlan(found.id, true)
+  const current = teamOf(plan).exceptions.find((candidate) => candidate.id === exceptionId)
+  const exception = current && { ...current }
   if (!exception) throw new TeamSelectionError('Exception not found.', 404)
   if (exception.status !== 'PENDING') {
     throw new TeamSelectionError(`This exception is already ${exception.status.toLowerCase()}.`, 409)
@@ -617,23 +652,27 @@ export async function decideTeamException(
   exception.decidedById = getActingAdminId()
   exception.decidedAt = new Date().toISOString()
   exception.decisionNotes = notes?.trim() || null
-  recordEvent({
-    action: decision === 'approve' ? 'EXCEPTION_APPROVED' : 'EXCEPTION_REJECTED',
-    auditPlanId: exception.auditPlanId,
-    personId: exception.personId,
-    details: { exceptionId: exception.id, issueCode: exception.issueCode },
+  await saveTeam(plan, (team) => {
+    team.exceptions = team.exceptions.map((row) => (row.id === exceptionId ? exception : row))
+    recordEvent(
+      {
+        action: decision === 'approve' ? 'EXCEPTION_APPROVED' : 'EXCEPTION_REJECTED',
+        auditPlanId: exception.auditPlanId,
+        personId: exception.personId,
+        details: { exceptionId: exception.id, issueCode: exception.issueCode },
+      },
+      team.events,
+    )
   })
-  persistStore()
   return exception
 }
 
 export async function listTeamEvents(
   filters: { auditPlanId?: string; personId?: string } = {},
 ): Promise<TeamEvent[]> {
-  const planId = filters.auditPlanId ? (await fetchAuditPlanById(filters.auditPlanId))?.id : undefined
-  return loadStore().events.filter(
-    (event) => (!planId || event.auditPlanId === planId) && (!filters.personId || event.personId === filters.personId),
-  )
+  const plans = filters.auditPlanId ? [await loadPlan(filters.auditPlanId)] : await fetchAuditPlans()
+  const events = [...plans.flatMap((plan) => teamOf(plan).events), ...(filters.auditPlanId ? [] : loadStore().events.filter((event) => !event.auditPlanId))]
+  return events.filter((event) => !filters.personId || event.personId === filters.personId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 export async function getTeamSelectionSettings(): Promise<TeamSelectionSettings> {
@@ -709,7 +748,7 @@ export async function fetchTeamAvailability(): Promise<TeamAvailabilityData> {
         start: plan.proposedStartDate,
         end,
         // Same rule as the Build Audit Plan page: a saved team confirmation, or the plan's own flag.
-        confirmed: Boolean(store.confirmations[plan.id]) || (plan.teamConfirmed ?? true),
+        confirmed: Boolean(teamOf(plan).confirmation) || (plan.teamConfirmed ?? true),
       })
     }
   }

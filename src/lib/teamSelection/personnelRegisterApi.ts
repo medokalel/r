@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/cabEmployeesApi'
 import { getAuthSession } from '@/lib/authStorage'
 import { getCountryOptions } from '@/lib/countries'
+import { inPlan } from '@/lib/subscription/store'
 import type { RelationshipType, UnavailabilityReason } from './catalog'
 import { getRegister, setRegister, type PersonnelRegister } from './personnelRegister'
 import type { PersonnelSeedEntry } from './personnelSeed'
@@ -97,7 +98,7 @@ async function fetchRegister(): Promise<PersonnelRegister> {
   )
   const people = employees.map(employeeToPerson)
 
-  const impartiality = await getCabImpartialityRegister().catch(() => ({ register: [] }))
+  const impartiality = inPlan('COMPETENCE_IMPARTIALITY') ? await getCabImpartialityRegister().catch(() => ({ register: [] })) : { register: [] }
   const annualDeclarations: PersonnelRegister['annualDeclarations'] = {}
   const relationships: PersonnelRegister['relationships'] = []
   for (const entry of impartiality.register) {
@@ -118,7 +119,7 @@ async function fetchRegister(): Promise<PersonnelRegister> {
     }
   }
 
-  const { periods } = await getCabAvailabilityRegister().catch(() => ({ periods: [] }))
+  const { periods } = inPlan('COMPETENCE_AVAILABILITY') ? await getCabAvailabilityRegister().catch(() => ({ periods: [] })) : { periods: [] }
   const unavailability: PersonnelRegister['unavailability'] = periods.map((period) => ({
     id: period.id,
     personId: period.employeeId,

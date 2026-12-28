@@ -84,6 +84,33 @@ function teamSignature(members: PlanAssignment[]): string {
     .join('|')
 }
 
+/** Everyone who has the plan open sees what a colleague saved: asked every 15 seconds and on returning to the tab. */
+function PlanWatcher({ planId, version, busy, onChanged }: { planId: string; version: string; busy: boolean; onChanged: (steps: TeamSteps) => void }) {
+  const { t } = useTranslation()
+  useEffect(() => {
+    let active = true
+    let told = ''
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return
+      const steps = await getTeamSteps(planId).catch(() => null)
+      if (!active || !steps?.updatedAt || steps.updatedAt === version) return
+      if (!busy) return onChanged(steps)
+      if (told !== steps.updatedAt) toast.info(t('cab.buildAuditPlan.changedByOther'))
+      told = steps.updatedAt
+    }
+    const timer = window.setInterval(() => void check(), 15_000)
+    const onReturn = () => void check()
+    document.addEventListener('visibilitychange', onReturn)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onReturn)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, version, busy])
+  return null
+}
+
 export function CabBuildAuditPlanPage() {
   const { t, i18n } = useTranslation()
   const may = useMay()
@@ -166,13 +193,12 @@ export function CabBuildAuditPlanPage() {
     }
   }
 
-  useEffect(() => {
-    async function load() {
-      setIsLoading(true)
+  /** `quiet`: a colleague changed the plan while it is open here; the page stays where it is. */
+  const load = async (quiet = false) => {
       try {
-        const data = await fetchAuditPlanById(planId || '')
+        const data = await fetchAuditPlanById(planId || '', quiet)
         if (data) {
-          const planTeam = await fetchPlanTeam(data.id)
+          const planTeam = await fetchPlanTeam(data.id, may('changeAuditTeam'))
         setPlan(data)
         setTeam(planTeam.members)
         setSavedTeam(planTeam.members)
@@ -203,7 +229,8 @@ export function CabBuildAuditPlanPage() {
         setActDate(data.proposedStartDate)
         setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
         // Open the step the plan is actually on, instead of always starting at the team step.
-          if (searchParams.get('tab') !== 'agenda') {
+          if (quiet) setValidationTick((tick) => tick + 1)
+          else if (searchParams.get('tab') !== 'agenda') {
             const sent = Boolean(data.execution?.preparation?.planSentToClient)
             const teamDone = Boolean(planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft'))
             const agendaDone = (data.agendaActivities?.length ?? 0) > 0
@@ -215,12 +242,18 @@ export function CabBuildAuditPlanPage() {
           }
         }
       } catch (error) {
-        toast.error(planErrorMessage(error, t))
+        if (!quiet) toast.error(planErrorMessage(error, t))
       } finally {
-        setIsLoading(false)
+        if (!quiet) setIsLoading(false)
       }
+  }
+  useEffect(() => {
+    async function open() {
+      setIsLoading(true)
+      await load()
     }
-    load()
+    open()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planId])
 
   const teamMembers = useMemo(() => team.map(assignmentToTeamMember), [team])
@@ -272,9 +305,7 @@ export function CabBuildAuditPlanPage() {
     setIsSaving(true)
     try {
       const allTeamNames = teamMembers.filter((m) => m.role !== 'Observer').map((m) => m.name)
-      const updated = await saveAuditPlan({
-        id: plan.id,
-        planNumber: plan.planNumber,
+      const form: Partial<AuditPlan> = {
         stage: auditStage,
         proposedStartDate,
         proposedEndDate,
@@ -304,8 +335,10 @@ export function CabBuildAuditPlanPage() {
         travelNotes: { details: travelNotes },
         teamDeclarations: { availabilityConfirmed, noConflictsDeclared },
         agendaActivities: agenda,
-        ...overrides,
-      })
+      }
+      // Only what was changed here is sent, so what a colleague saved in the meantime stays.
+      const changed = Object.fromEntries(Object.entries(form).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(plan[key as keyof AuditPlan])))
+      const updated = await saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, ...changed, ...overrides })
       setPlan(updated)
       return true
     } catch (error) {
@@ -452,6 +485,8 @@ export function CabBuildAuditPlanPage() {
     scope: plan.scopeSummary || '',
   })
   const hasUnsavedChanges = liveSignature !== savedSignature
+  const busy =
+    hasUnsavedChanges || isSaving || isActivityModalOpen || isChangeModalOpen || isEditingSite || isEditingRemote || isEditingTravel || auditTrailNote !== (plan.auditTrailNote || '')
   // Mirrors the artifact: the reason Send to client (and starting) is blocked, or null when sending is allowed.
   const sendBlockedReason = (() => {
     if (viewOnly) return t('memberAccess.viewOnlyShort')
@@ -503,6 +538,15 @@ export function CabBuildAuditPlanPage() {
 
   return (
     <CabLayout sidebarVariant="auditPlanning" tourId="cab-build-audit-plan" tourSteps={tourSteps}>
+      <PlanWatcher
+        planId={plan.id}
+        version={plan.updatedAt}
+        busy={busy}
+        onChanged={(steps) => {
+          setTeamSteps(steps)
+          void load(true)
+        }}
+      />
       <CabHeader
         title={t('cab.auditPlanning.title', 'Audit Planning')}
         subtitle={t('cab.auditPlanning.subtitle', 'Plan and manage audits across clients and sites.')}
@@ -1236,7 +1280,8 @@ export function CabBuildAuditPlanPage() {
               const sent = await persistPlan({
                 status: 'Planned',
                 events: [...(plan.events ?? []), createPlanEvent('plan.sent')],
-                execution: {
+                // The audit file is the auditors'; the service itself records that the plan was sent.
+                ...(may('runAudit') && { execution: {
                   ...plan.execution,
                   preparation: {
                     ...plan.execution.preparation,
@@ -1251,7 +1296,7 @@ export function CabBuildAuditPlanPage() {
                     clientResponse: null,
                     declarationsCompleted: true,
                   },
-                },
+                } }),
               })
               if (!sent) return
               showToast(t('cab.buildAuditPlan.toast.sent', 'Audit plan sent to client.'))

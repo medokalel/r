@@ -15,6 +15,7 @@ const stubs = {
   '@/lib/api/cabAgreementTermsApi': { fetchAgreementTerms: async () => terms },
   '@/lib/api/cabCertificationAgreementsApi': { listCertificationAgreements: async () => agreements },
   '@/lib/api/cabEmployeesApi': {},
+  '@/lib/subscription/store': { inPlan: () => true },
   '@/lib/countries': { getCountryOptions: () => [{ code: 'SA', name: 'Saudi Arabia' }] },
 }
 // The gate imports its neighbours by relative path.

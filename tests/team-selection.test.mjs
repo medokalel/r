@@ -303,7 +303,22 @@ test('API: a blocked team cannot be confirmed', async () => {
     () => api.confirmPlanTeam('P1', [{ personId: 'emp-0003', role: 'TEAM_LEADER' }]),
     (error) => error.code === 'TEAM_BLOCKED' && error.status === 422 && error.validation.canConfirm === false
   )
-  assert.equal(savedPlans.length, 0)
+  assert.ok(savedPlans.every((patch) => !patch.teamMembers && !patch.teamConfirmed), 'only the attempt is written down')
+})
+
+test('API: exceptions are saved with the plan, so a colleague in another browser sees them', async () => {
+  seedPlan()
+  const request = { auditPlanId: 'P1', personId: 'emp-0001', issueCode: 'DECLARATION_MISSING', justification: 'Signed on paper' }
+  const { id } = await api.requestTeamException(request)
+  await api.decideTeamException(id, 'approve')
+  const old = { ...plansStore[0].teamSelection.exceptions[0], id: 'old', issueCode: 'TRAVEL_BUFFER' }
+  // another browser, which still keeps an exception from before
+  storage.clear()
+  storage.set('icasco-team-selection-v1', JSON.stringify({ exceptions: [old] }))
+  api.resetTeamSelectionStore()
+  assert.deepEqual((await api.fetchPlanTeam('P1')).exceptions.map((e) => e.id), [id])
+  assert.deepEqual((await api.fetchPlanTeam('P1', true)).exceptions.map((e) => [e.id, e.status]), [[id, 'APPROVED'], ['old', 'APPROVED']])
+  assert.deepEqual(JSON.parse(storage.get('icasco-team-selection-v1')).exceptions, [])
 })
 
 test('API: confirming a valid team saves it on the plan and logs the change', async () => {

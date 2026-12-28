@@ -4657,6 +4657,7 @@
       }
     },
     "buildAuditPlan": {
+      "changedByOther": "A colleague changed this plan. Save or undo your changes and it will be updated here.",
       "title": "Build audit plan",
       "subtitle": "Plan the audit, allocate resources and prepare the agenda.",
       "checkReadiness": "Check readiness",

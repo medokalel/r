@@ -1,3 +1,4 @@
+import type { TeamSelectionState } from '@/lib/api/teamSelectionApi'
 import type { Approval } from '@/lib/api/memberApi'
 import { inPlan } from '@/lib/subscription/store'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
@@ -264,6 +265,8 @@ export interface AuditPlan {
   teamMembers: AuditTeamMember[]
   auditTrailNote?: string
   teamConfirmed?: boolean
+  /** Exceptions, confirmation and history of the team, the same for everyone who opens the plan. */
+  teamSelection?: TeamSelectionState
   auditObjectives: string
   scopeSummary: string
   status: AuditPlanStatus
@@ -452,7 +455,9 @@ export async function fetchAuditPlans(filters?: AuditPlanFilters): Promise<Audit
   return plans
 }
 
-export async function fetchAuditPlanById(idOrNumber: string): Promise<AuditPlan | null> {
+/** `fresh` asks the service again, for what a colleague may have changed a moment ago. */
+export async function fetchAuditPlanById(idOrNumber: string, fresh = false): Promise<AuditPlan | null> {
+  if (fresh) forgetCache()
   const found = (await loadPlans()).find((p) => p.id === idOrNumber || p.planNumber === idOrNumber)
   return found ? { ...found, execution: normalizeExecution(found.execution) } : null
 }
@@ -505,7 +510,7 @@ export async function saveExecution(planId: string, execution: AuditExecutionDat
  */
 export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string }): Promise<AuditPlan> {
   const key = patch.id ?? patch.planNumber
-  const existing = key ? await fetchAuditPlanById(key) : null
+  const existing = key ? await fetchAuditPlanById(key, true) : null
   if (!existing) throw new Error('Audit plan not found.')
 
   if (!isAuditClientSession()) {
@@ -533,6 +538,7 @@ export interface TeamAssignment {
 export interface TeamSteps {
   teamApproval: Approval | null
   assignments: TeamAssignment[]
+  updatedAt?: string
 }
 export const getTeamSteps = (planId: string) => authorizedRequest<TeamSteps>(`/cab/audit-plans/${planId}`)
 export const answerPlanTeam = (planId: string, approved: boolean, note: string) =>

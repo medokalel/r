@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/Button'
 import { FormField, FormLabel, MultiSelect, SelectField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
-import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
   getCabApplicationQuotation,
@@ -89,8 +88,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [creatingNewAfterReject, setCreatingNewAfterReject] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const today = useMemo(() => isoToday(), [])
-  const auditorRegister = useAuditors()
-  const personnel = useMemo(() => [...auditorRegister, ...getStoredPersonnel()], [auditorRegister])
+  const personnel = useAuditors()
   const workflowOverrides = useMemo(
     () =>
       quotation && !creatingNewAfterReject
@@ -111,8 +109,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     status: data?.application?.status,
     overrides: workflowOverrides,
   })
-  const namesWithRole = (roles: string[]) =>
-    [...new Set(personnel.filter((person) => roles.includes(person.role)).map((person) => person.name.trim()))]
+  // Any auditor can also go as the technical expert, as on the audit plan, but nobody is both.
+  const namesExcept = (taken: string[]) => [...new Set(personnel.map((person) => person.name.trim()))].filter((name) => !taken.includes(name))
 
   useEffect(() => {
     let cancelled = false
@@ -243,8 +241,8 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const preparation = (
     <section className={cardClassName}>
       <form onSubmit={(event) => event.preventDefault()}>
-        {step === 1 && (
-          <div className="space-y-6">
+        {/* Hidden, not removed: what was entered here stays when going back. */}
+          <div className={step === 1 ? 'space-y-6' : 'hidden'}>
             <div className="grid gap-5 sm:grid-cols-2">
               <FormField label={t('cab.quotationFlow.startDate')}><DatePicker value={asDate(today)} disabled /></FormField>
               <TextField id="quotation-rate" label={`${t('cab.quotationEditor.dailyRate')} (${pricing?.currency ?? ''})`} type="number" min="0.01" step="0.01" required value={rate} onChange={(event) => setRateInput(event.target.value)} />
@@ -294,11 +292,10 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
             />
             <p className="text-[13px] text-neutral-500">{t('cab.quotationFlow.autoDaysHint')}</p>
           </div>
-        )}
         {step === 2 && (
           <div className="space-y-5">
-            <div className="space-y-2"><FormLabel htmlFor="quotation-auditors" required>{t('cab.quotationEditor.auditorNames')}</FormLabel><MultiSelect tags={auditors} options={namesWithRole(['Auditor', 'Lead Auditor'])} onChange={setAuditors} searchable searchPlaceholder={t('common.search')} /></div>
-            <div className="space-y-2"><FormLabel htmlFor="quotation-experts">{t('cab.quotationEditor.expertNames')}</FormLabel><MultiSelect tags={experts} options={namesWithRole(['Technical Expert'])} onChange={setExperts} searchable searchPlaceholder={t('common.search')} /></div>
+            <div className="space-y-2"><FormLabel htmlFor="quotation-auditors" required>{t('cab.quotationEditor.auditorNames')}</FormLabel><MultiSelect tags={auditors} options={namesExcept(experts)} onChange={setAuditors} searchable searchPlaceholder={t('common.search')} /></div>
+            <div className="space-y-2"><FormLabel htmlFor="quotation-experts">{t('cab.quotationEditor.expertNames')}</FormLabel><MultiSelect tags={experts} options={namesExcept(auditors)} onChange={setExperts} searchable searchPlaceholder={t('common.search')} /></div>
             <p className="text-[13px] text-neutral-500">{t('cab.quotationEditor.teamHint')}</p>
           </div>
         )}

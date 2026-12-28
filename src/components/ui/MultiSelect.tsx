@@ -319,9 +319,6 @@ export function MultiSelect({
               </DropdownMenu.Item>
             )
           })}
-          {searchable && items.length === 0 && (
-            <p className="px-3 py-2 text-body-3 text-neutral-500">{t('common.noMatches')}</p>
-          )}
           </div>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

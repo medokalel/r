@@ -1,3 +1,5 @@
+import { loadCabApplicationOverlay } from '@/lib/api/cabCertificationApplicationApi'
+import { getCabDisplayName } from '@/lib/api/cabApi'
 import type {
   ApplicationConsultantInfo,
   ApplicationStatus,
@@ -128,9 +130,6 @@ export async function getCabApplicationReceipt(
   applicationId?: string,
   clientId?: string,
 ): Promise<CabApplicationReceipt> {
-  const { loadCabApplicationOverlay } = await import(
-    '@/lib/api/cabCertificationApplicationApi'
-  )
   const overlay = await loadCabApplicationOverlay(applicationId, clientId)
   if (!overlay) {
     await delay()
@@ -138,7 +137,6 @@ export async function getCabApplicationReceipt(
   }
 
   const { application, standards, submittedDate, clientName, clientId: resolvedClientId } = overlay
-  const { getCabDisplayName } = await import('@/lib/api/cabApi')
   const uploaded = application.documents?.length ?? 0
   const displayName = clientName || MOCK_RECEIPT.clientName
   const resolvedCabName = (await getCabDisplayName())?.trim() || '—'

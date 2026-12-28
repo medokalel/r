@@ -116,7 +116,7 @@ export function QuotationWorkbookPanel({
       const entry = adjustments[code]
       const pctNum = Number(entry?.pct || 0)
       const reason = entry?.reason?.trim() || ''
-      if (!Number.isFinite(pctNum) || pctNum < -100) adjValid = false
+      if (!Number.isFinite(pctNum) || pctNum < -100 || pctNum > 200) adjValid = false
       if (pctNum !== 0 && reason.length < 3) adjValid = false
       adjEntries[code] = {
         ...((code === 'ISO_9001' || code === 'ISO_22301') && qmsRisk ? { qmsRiskCategory: qmsRisk } : {}),
@@ -420,6 +420,11 @@ export function QuotationWorkbookPanel({
               step="1"
               placeholder="0"
               style={numAlignStyle}
+              error={
+                Number(remoteSharePct || 0) < 0 || Number(remoteSharePct || 0) > maxRemoteAllowed
+                  ? t('cab.quotationFlow.workbook.remoteShareRange', { max: maxRemoteAllowed })
+                  : undefined
+              }
               value={remoteSharePct}
               onChange={(e) => setRemoteSharePct(e.target.value)}
             />
@@ -451,6 +456,7 @@ export function QuotationWorkbookPanel({
                     step="1"
                     placeholder="0"
                     style={numAlignStyle}
+                    error={pctNum < -100 || pctNum > 200 ? t('cab.quotationFlow.workbook.adjustmentRange') : undefined}
                     value={entry.pct}
                     onChange={(e) =>
                       setAdjustments((prev) => ({
