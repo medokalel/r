@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import { AddCircleIcon, AppIcon, CertificateBadgeIcon, CrownIcon, SettingsIcon, WalletIcon } from '@/components/icons'
 import { LimitFields, ModulePicker, PriceField } from '@/components/subscription/PlanFields'
 import { PricingForm } from '@/components/subscription/PricingForm'
@@ -26,21 +27,24 @@ export function SuperAdminPlansPage() {
   const [data, setData] = useState<{ plans: AdminPlan[]; catalogue: CatalogueModule[]; pricing: Pricing } | null>(null)
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState<AdminPlan | 'new' | null>(null)
+  const asked = (useLocation().state as { edit?: string } | null)?.edit // "Add to plan" in a CAB's details
   const [deleting, setDeleting] = useState<AdminPlan | null>(null)
 
-  const load = () =>
+  const load = (open?: string) =>
     Promise.all([listPlans(), getPricing()]).then(
       ([result, pricing]) => {
         setData({ ...result, pricing })
         setFailed(false)
+        const plan = result.plans.find((one) => one.id === open)
+        if (plan) setEditing(plan)
       },
       () => setFailed(true),
     )
   useEffect(() => {
-    void load()
-  }, [])
+    void load(asked)
+  }, [asked])
   const act = (work: Promise<unknown>, done: string) =>
-    work.then(() => toast.success(t(done)), (error) => toast.error(getUserErrorMessage(error, t))).then(load)
+    work.then(() => toast.success(t(done)), (error) => toast.error(getUserErrorMessage(error, t))).then(() => load())
 
   return (
     <SuperAdminShell title={t('superAdmin.plans')}>

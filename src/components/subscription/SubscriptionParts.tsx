@@ -21,9 +21,9 @@ const TONES: Record<string, StatusBadgeTone> = {
   PENDING_PLAN: 'neutral', PENDING_REVIEW: 'warning', PENDING: 'warning', REJECTED: 'error',
   ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error',
 }
-export function StatusPill({ status }: { status: string }) {
+export function StatusPill({ status, className }: { status: string; className?: string }) {
   const { t } = useTranslation()
-  return <StatusBadge tone={TONES[status]}>{t(`subscription.status.${status}`)}</StatusBadge>
+  return <StatusBadge tone={TONES[status]} className={className}>{t(`subscription.status.${status}`)}</StatusBadge>
 }
 
 /** `icon`, `hint` and `action` give the heading the form of the other iCASCO settings pages. */

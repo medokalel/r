@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import type { BillingPeriod, Limits } from '@/lib/api/subscriptionApi'
 
+/** The month by its name: Arabic dates in numbers change their order next to other text. */
+const DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const
+
 export function useSubscriptionFormat() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB'
@@ -9,10 +12,13 @@ export function useSubscriptionFormat() {
   const limit = (n: number | null) => (n === null ? t('subscription.unlimited') : String(n))
   const monthly = (n: number | null, text: string) => (n === 0 ? t('subscription.none') : n === null ? limit(n) : text)
   return {
-    date: (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso)) : '—'),
+    date: (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat(locale, DAY).format(new Date(iso)) : '—'),
+    dateTime: (iso: string) => new Intl.DateTimeFormat(locale, { ...DAY, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso)),
     money,
     /** "in 12 days", in the reader's language */
     inDays: (iso: string) => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000)), 'day'),
+    /** How much of a period is behind us, 0 to 100. */
+    elapsed: (start: string, end: string) => Math.min(100, Math.max(0, Math.round(((Date.now() - Date.parse(start)) / (Date.parse(end) - Date.parse(start))) * 100))),
     price: (p: { price: string; currency: string; billingPeriod: BillingPeriod }) => `${money(p.price, p.currency)} / ${t(`subscription.per.${p.billingPeriod}`)}`,
     limit,
     /** The four limits of a plan, ready to show. A request from before one existed does not have it. */
