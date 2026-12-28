@@ -121,7 +121,6 @@ export interface CabSetupForm {
   allowedDocumentUse: string[]
   applyMarkOnlyToAccredited: boolean
   blockMarkAfterExpiry: boolean
-  keepMarkAuditTrail: boolean
 
   // Screen 8 — certificate basics (one card per selected scheme)
   certificateBasics: CabCertificateBasic[]
@@ -172,7 +171,6 @@ export const emptyCabSetupForm: CabSetupForm = {
   allowedDocumentUse: ['CERTIFICATE', 'REPORT', 'PORTAL'],
   applyMarkOnlyToAccredited: true,
   blockMarkAfterExpiry: true,
-  keepMarkAuditTrail: true,
 
   certificateBasics: [],
   showCabLogo: true,

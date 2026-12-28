@@ -39,7 +39,7 @@ import {
   type IssueCertificatePayload,
   type LocalizedText,
 } from '@/lib/api/cabCertificatesApi'
-import { getCabProfile, type CabProfile } from '@/lib/api/cabApi'
+import { getCabProfile, type CabAccreditationRecord, type CabProfile } from '@/lib/api/cabApi'
 import { CERTIFICATE_STATUS_LABEL_KEYS } from '@/lib/certificateStatus'
 import {
   CERTIFICATE_LANGUAGES,
@@ -125,15 +125,37 @@ function LoadingSkeleton() {
   )
 }
 
+/** "ISO 9001:2015" and an accreditation record's "ISO 9001" are the same scheme: the edition is not part of it. */
+const schemeKey = (standard: string) => standard.trim().toUpperCase().split(':')[0].replace(/\s+/g, ' ')
+
+/**
+ * The accreditation record the CAB holds for a certificate's scheme, or null. A record still in
+ * APPLICANT status is not an accreditation yet, so it does not count as one.
+ */
+function accreditationForScheme(cab: CabProfile, standardCode: string): CabAccreditationRecord | null {
+  const key = schemeKey(standardCode)
+  const linked = new Set(
+    cab.schemes
+      .filter((scheme) => schemeKey(scheme.schemeName) === key && scheme.accreditationRecordId)
+      .map((scheme) => scheme.accreditationRecordId as string),
+  )
+  const record = cab.accreditations.find((acc) => {
+    if (acc.id && linked.has(acc.id)) return true
+    const standard = acc.accreditationStandard
+    return Boolean(standard) && schemeKey(standard as string) === key
+  })
+  return record && (record.status ?? 'ACTIVE').toUpperCase() !== 'APPLICANT' ? record : null
+}
+
 function applyCabProfileDisplayDefaults(
   preparation: CertificatePreparation,
   cab: CabProfile | null,
-): { preparation: CertificatePreparation; initialShowCabLogo: boolean } {
+): { preparation: CertificatePreparation; initialShowCabLogo: boolean; blockedMarkIds: string[] } {
   const settings = cab?.certificateSettings
   const initialShowCabLogo = settings?.showCabLogo ?? cab?.showLogoOnCertificates ?? true
 
   if (!cab || preparation.status !== 'DRAFT') {
-    return { preparation, initialShowCabLogo }
+    return { preparation, initialShowCabLogo, blockedMarkIds: [] }
   }
 
   const showAccreditationMark = settings?.showAccreditationMark ?? true
@@ -157,12 +179,20 @@ function applyCabProfileDisplayDefaults(
       .map((m) => [m.id, m]),
   )
 
+  // "Apply the mark only to accredited schemes": without a record for this scheme the CAB may not
+  // put its accreditation mark on the certificate.
+  const accreditationMarkAllowed =
+    !cab.applyAccreditationMarkOnlyToAccreditedSchemes || Boolean(accreditationForScheme(cab, preparation.standard.code))
+  const blockedMarkIds = accreditationMarkAllowed
+    ? []
+    : cab.marks.filter((mark) => mark.markType === 'ACCREDITATION_MARK' && mark.id).map((mark) => mark.id as string)
+
   const filteredMarkIds = preparation.defaults.markIds.filter((id) => {
     const meta = markTypeById.get(id)
     if (!meta) return true
     if (meta.markType === 'CAB_LOGO' && !initialShowCabLogo) return false
     if (meta.markType === 'ACCREDITATION_MARK') {
-      if (!showAccreditationMark || !isCabAccredited) return false
+      if (!showAccreditationMark || !isCabAccredited || !accreditationMarkAllowed) return false
       if (cab.blockMarkUseAfterExpiry && meta.validUntil && meta.validUntil.slice(0, 10) < todayIso) {
         return false
       }
@@ -180,6 +210,7 @@ function applyCabProfileDisplayDefaults(
 
   return {
     initialShowCabLogo,
+    blockedMarkIds,
     preparation: {
       ...preparation,
       defaults: {
@@ -195,10 +226,13 @@ function applyCabProfileDisplayDefaults(
 function PrepareCertificateWorkspace({
   preparation,
   initialShowCabLogo = true,
+  blockedMarkIds = [],
   tourSteps,
 }: {
   preparation: CertificatePreparation
   initialShowCabLogo?: boolean
+  /** Marks this certificate may not carry, because the CAB holds no accreditation record for its scheme. */
+  blockedMarkIds?: string[]
   tourSteps: ReturnType<typeof usePrepareCertificateTourSteps>
 }) {
   const { t, i18n } = useTranslation()
@@ -231,6 +265,9 @@ function PrepareCertificateWorkspace({
 
   const signatory = options.signatories.find((option) => option.id === form.signatoryId)
   const selectedMarks = options.marks.filter((mark) => form.markIds.includes(mark.id))
+  // A blocked mark is not offered, is not sent, and the screen says which scheme is missing its record.
+  const markBlocked = blockedMarkIds.length > 0
+  const availableMarks = markBlocked ? options.marks.filter((mark) => !blockedMarkIds.includes(mark.id)) : options.marks
 
   const patch = (partial: Partial<CertificatePreparationForm>) => setForm((previous) => ({ ...previous, ...partial }))
 
@@ -272,7 +309,7 @@ function PrepareCertificateWorkspace({
       templateId: form.templateId,
       language: form.language,
       signatoryId: form.signatoryId,
-      markIds: form.markIds,
+      markIds: form.markIds.filter((id) => !blockedMarkIds.includes(id)),
       includeQrCode: form.includeQrCode,
       ...editsPayload(edits),
     }
@@ -618,6 +655,11 @@ function PrepareCertificateWorkspace({
                       >
                         {t('cab.certificatePrepare.marks.configure')}
                       </Button>
+                      {markBlocked && (
+                        <p className="text-[12px] leading-[1.5] text-warning-700">
+                          {t('cab.certificatePrepare.marks.notAccredited', { scheme: preparation.standard.code })}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex min-w-0 flex-col gap-2.5">
@@ -696,7 +738,7 @@ function PrepareCertificateWorkspace({
       <ConfigureMarksModal
         open={marksOpen}
         onClose={() => setMarksOpen(false)}
-        marks={options.marks}
+        marks={availableMarks}
         selectedIds={form.markIds}
         onApply={(markIds) => {
           patch({ markIds })
@@ -715,6 +757,7 @@ interface LoadResult {
   status: Exclude<LoadState, 'loading'>
   preparation: CertificatePreparation | null
   initialShowCabLogo: boolean
+  blockedMarkIds: string[]
 }
 
 export function CabPrepareCertificatePage() {
@@ -730,6 +773,7 @@ export function CabPrepareCertificatePage() {
   const state: LoadState = result?.requestKey === requestKey ? result.status : 'loading'
   const preparation = result?.requestKey === requestKey ? result.preparation : null
   const initialShowCabLogo = result?.requestKey === requestKey ? result.initialShowCabLogo : true
+  const blockedMarkIds = result?.requestKey === requestKey ? result.blockedMarkIds : []
 
   useEffect(() => {
     let cancelled = false
@@ -740,7 +784,7 @@ export function CabPrepareCertificatePage() {
       .then(([data, cabProfile]) => {
         if (cancelled) return
         if (!data) {
-          setResult({ requestKey, status: 'notFound', preparation: null, initialShowCabLogo: true })
+          setResult({ requestKey, status: 'notFound', preparation: null, initialShowCabLogo: true, blockedMarkIds: [] })
           return
         }
         const applied = applyCabProfileDisplayDefaults(data, cabProfile)
@@ -749,10 +793,11 @@ export function CabPrepareCertificatePage() {
           status: 'ready',
           preparation: applied.preparation,
           initialShowCabLogo: applied.initialShowCabLogo,
+          blockedMarkIds: applied.blockedMarkIds,
         })
       })
       .catch(() => {
-        if (!cancelled) setResult({ requestKey, status: 'error', preparation: null, initialShowCabLogo: true })
+        if (!cancelled) setResult({ requestKey, status: 'error', preparation: null, initialShowCabLogo: true, blockedMarkIds: [] })
       })
     return () => {
       cancelled = true
@@ -802,6 +847,7 @@ export function CabPrepareCertificatePage() {
             key={preparation.certificateId}
             preparation={preparation}
             initialShowCabLogo={initialShowCabLogo}
+            blockedMarkIds={blockedMarkIds}
             tourSteps={tourSteps}
           />
         )}

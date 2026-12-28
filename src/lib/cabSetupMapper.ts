@@ -394,7 +394,6 @@ export function mapFormToCabSetupDraft(
     schemes: buildSchemes(form, existing, accreditationIds),
     applyAccreditationMarkOnlyToAccreditedSchemes: setup.applyMarkOnlyToAccredited,
     blockMarkUseAfterExpiry: setup.blockMarkAfterExpiry,
-    keepMarkUseAuditTrail: setup.keepMarkAuditTrail,
     marks: buildMarks(form, existing),
     certificateSettings: {
       ...existing?.certificateSettings,
@@ -704,7 +703,6 @@ export function mergeCabProfileIntoForm(form: UnifiedOnboardingForm, cab: CabPro
       services: cab.selectedServices.length > 0 ? cab.selectedServices : form.cabSetup.services,
       applyMarkOnlyToAccredited: cab.applyAccreditationMarkOnlyToAccreditedSchemes,
       blockMarkAfterExpiry: cab.blockMarkUseAfterExpiry,
-      keepMarkAuditTrail: cab.keepMarkUseAuditTrail,
       certificateMarks: cab.marks
         .filter((mark) => mark.markType === 'CERTIFICATE_MARK')
         .map((mark) => ({ id: mark.id ?? createRecordId('mark'), name: mark.markReference ?? '', url: mark.fileUrl })),

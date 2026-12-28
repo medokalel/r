@@ -9605,7 +9605,8 @@
       },
       "marks": {
         "none": "No marks selected",
-        "configure": "Configure authorized marks"
+        "configure": "Configure authorized marks",
+        "notAccredited": "The accreditation mark is not available for {{scheme}}: the CAB holds no accreditation record for this scheme."
       },
       "marksModal": {
         "title": "Configure authorized marks",

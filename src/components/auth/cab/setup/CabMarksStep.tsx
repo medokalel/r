@@ -192,11 +192,6 @@ export function CabMarksStep({ form, onPatch, onPatchSetup }: CabSetupStepProps)
           checked={setup.blockMarkAfterExpiry}
           onChange={(blockMarkAfterExpiry) => onPatchSetup({ blockMarkAfterExpiry })}
         />
-        <SetupToggleRow
-          label={t('cab.setup.marks.keepAuditTrail')}
-          checked={setup.keepMarkAuditTrail}
-          onChange={(keepMarkAuditTrail) => onPatchSetup({ keepMarkAuditTrail })}
-        />
       </SetupSection>
     </div>
   )
