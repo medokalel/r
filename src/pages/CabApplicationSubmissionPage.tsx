@@ -17,6 +17,8 @@ import { FieldSelectionSummary } from '@/components/dashboard/entityData/FieldSe
 import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
 import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/entityData/fieldTypes'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
+import { requestStageIndex } from '@/lib/clientStages'
+import { API_STATUS_TO_UI } from '@/lib/clientRequestStatus'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useApplicationDraftTourSteps } from '@/config/applicationDraftTourSteps'
@@ -402,7 +404,10 @@ export function CabApplicationSubmissionPage() {
           />
         </CabTourStep>
         <CabTourStep steps={tourSteps} stepId="stepper">
-          <ProcessStepper activeStep={isStatusView ? 1 : 0} />
+          {/* The audit client's own bar, on the stage this request's status has reached:
+              the status is the backend one, so it goes through the same
+              backend-to-client-facing map the request cards use. */}
+          <ProcessStepper variant="client" activeStep={requestStageIndex(API_STATUS_TO_UI[status])} />
         </CabTourStep>
 
         <div ref={contentRef} className="flex flex-1 flex-col gap-5 overflow-auto p-5">
