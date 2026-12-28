@@ -331,7 +331,7 @@ function CabDialog({ cab, onChange, onActive, onClose }: { cab: CabDetails; onCh
                 ? t('superAdmin.rejectBody')
                 : request?.effectiveDate
                   ? t('superAdmin.approveLater', { plan: format.planName(request), date: format.date(request.effectiveDate) })
-                  : t('superAdmin.approveNow', { plan: request && format.planName(request) })
+                  : t(current ? 'superAdmin.approveReplace' : 'superAdmin.approveNow', { plan: request && format.planName(request), current: current && format.planName(current) })
             }
             confirmLabel={t(deciding === 'reject' ? 'superAdmin.reject' : 'superAdmin.approve')}
             destructive={deciding === 'reject'}

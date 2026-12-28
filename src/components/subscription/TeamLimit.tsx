@@ -44,7 +44,7 @@ export function TeamLimitDialog() {
       ? t('subscription.scheduled', { plan: format.planName(waiting), date: format.date(waiting.effectiveDate) })
       : t('subscription.limitWaiting', { plan: format.planName(waiting) })
     : current.endDate
-      ? t('subscription.limitWhen', { date: format.date(current.endDate) })
+      ? t('subscription.limitWhen')
       : t('subscription.changeNow')
 
   return (

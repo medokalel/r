@@ -31,7 +31,7 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
   const [failed, setFailed] = useState(false)
   const [period, setPeriod] = useState<BillingPeriod | null>(null)
   const [from, setFrom] = useState<Plan | null>(null)
-  const [checkout, setCheckout] = useState<{ choice: PlanChoice; selection: Selection } | null>(null)
+  const [checkout, setCheckout] = useState<{ choice: PlanChoice; selection: Awaited<ReturnType<typeof getQuote>> } | null>(null)
   const plansRef = useRef<HTMLDivElement>(null)
   const builderRef = useRef<HTMLDivElement>(null)
 
@@ -137,7 +137,7 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
           </Card>
         </div>
       )}
-      {checkout && <Checkout {...checkout} access={access} startsOn={access?.current?.endDate ?? null} onChanged={() => choose(checkout.choice)} onClose={() => setCheckout(null)} />}
+      {checkout && <Checkout {...checkout} access={access} startsOn={checkout.selection.startsOn} onChanged={() => choose(checkout.choice)} onClose={() => setCheckout(null)} />}
     </>
   )
 }
@@ -183,7 +183,7 @@ function Checkout({ choice, selection, access, startsOn, onChanged, onClose }: {
             ) : (
               <SelectionSummary selection={selection} />
             )}
-            <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : t('subscription.startsOnApproval')}</p>
+            <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : access?.current ? t('subscription.replaces', { plan: format.planName(access.current) }) : t('subscription.startsOnApproval')}</p>
           </PaymentForm>
         </Dialog.Content>
       </Dialog.Portal>

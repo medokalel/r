@@ -183,7 +183,7 @@ const json = (method: string, body?: unknown): RequestInit => ({ method, body: b
 
 export const getCabAccess = () => authorizedRequest<CabAccess>('/cab/access').then(learnAccess)
 export const getOffer = () => authorizedRequest<Offer>('/cab/subscriptions/plans').then(learnCatalogue)
-export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection>('/cab/subscriptions/quote', json('POST', choice))
+export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection & { startsOn: string | null }>('/cab/subscriptions/quote', json('POST', choice))
 /** `total` is the total on the screen: the server refuses the request when it is not the real one. */
 export const requestPlan = (choice: PlanChoice, total: string, receipt: File, details: BankTransferDetails) => {
   const body = new FormData()
