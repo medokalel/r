@@ -20,7 +20,7 @@ import type { YesNo } from '@/components/dashboard/entityData/applicationTypes'
 import { formatFileSize } from '@/lib/files'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { cn } from '@/lib/utils'
-import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
+import { asksDesign, isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
 
 export function ConsultingReadinessStep() {
   const { t } = useTranslation()
@@ -71,16 +71,13 @@ export function ConsultingReadinessStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.consulting.qualifiedByConsultant')}
+              required={isFieldRequired('consultingReadiness', 'usedConsultant', form)}
               variant="question"
             >
               <RadioGroup
                 name="qualifiedByConsultant"
                 value={form.usedConsultant}
-                onChange={(v) => {
-                  update('usedConsultant', v as YesNo)
-                  // The consultant name only applies when the answer is "yes"
-                  if (v === 'no') update('consultantName', '')
-                }}
+                onChange={(v) => update('usedConsultant', v as YesNo)}
                 options={yesNoOptions}
               />
             </FormField>
@@ -100,9 +97,12 @@ export function ConsultingReadinessStep() {
             )}
           </div>
 
+          {form.usedConsultant === 'yes' && (
+          <>
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.consulting.cvAttached')}
+              required={isFieldRequired('consultingReadiness', 'consultantCvAttached', form)}
               variant="question"
             >
               <RadioGroup
@@ -115,6 +115,7 @@ export function ConsultingReadinessStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.consulting.consultationPeriod')}
+              required={isFieldRequired('consultingReadiness', 'consultancyMonths', form)}
               variant="question"
             >
               <TextField
@@ -169,6 +170,8 @@ export function ConsultingReadinessStep() {
               {t('accreditation.entityData.fields.consulting.ratingNote')}
             </p>
           </FormField>
+          </>
+          )}
         </FormSection>
       </SectionHeading>
       </DashboardTourStep>
@@ -180,6 +183,7 @@ export function ConsultingReadinessStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.readiness.systemLanguage')}
+              required={isFieldRequired('consultingReadiness', 'systemLanguages', form)}
               variant="question"
             >
               <MultiSelect
@@ -194,6 +198,7 @@ export function ConsultingReadinessStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.readiness.easySiteAccess')}
+              required={isFieldRequired('consultingReadiness', 'easyAccess', form)}
               variant="question"
             >
               <RadioGroup
@@ -208,6 +213,7 @@ export function ConsultingReadinessStep() {
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.readiness.safetyProcedures')}
+              required={isFieldRequired('consultingReadiness', 'safetyProcedures', form)}
               variant="question"
             >
               <RadioGroup
@@ -220,6 +226,7 @@ export function ConsultingReadinessStep() {
 
             <FormField
               label={t('accreditation.entityData.fields.readiness.subcontracting')}
+              required={isFieldRequired('consultingReadiness', 'usesSubcontractors', form)}
               variant="question"
             >
               <RadioGroup
@@ -297,11 +304,8 @@ export function ConsultingReadinessStep() {
               />
             </FormField>
           )}
-        </FormSection>
-      </SectionHeading>
 
-      <SectionHeading title={t('accreditation.entityData.fields.readiness.title')} accordion>
-        <FormSection>
+          {asksDesign(form) && (
           <div className="grid gap-5 lg:grid-cols-2">
             <FormField
               label={t('accreditation.entityData.fields.readiness.designActivity')}
@@ -333,6 +337,7 @@ export function ConsultingReadinessStep() {
               </FormField>
             )}
           </div>
+          )}
         </FormSection>
       </SectionHeading>
       </div>

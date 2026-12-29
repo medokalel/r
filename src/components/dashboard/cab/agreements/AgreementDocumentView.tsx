@@ -199,7 +199,7 @@ export function AgreementDocumentView({
           <div className="mt-4 space-y-3">
             {[
               { role: isAr ? 'توقيع العميل' : 'Client signatory', expected: isAr ? agreement.values.signatoryAr : agreement.values.signatoryEn, sig: agreement.clientSignature, local: null as LocalSignatureData | null },
-              { role: isAr ? 'توقيع جهة المنح (iCASCO)' : 'Certification body (iCASCO)', expected: agreement.values.cabDisplayName || agreement.values.cabLegalNameEn || 'iCASCO', sig: agreement.cabSignature, local: localCabSig },
+              { role: isAr ? 'توقيع جهة منح الشهادة (CAB)' : 'CAB signatory', expected: agreement.values.cabDisplayName || agreement.values.cabLegalNameEn || '—', sig: agreement.cabSignature, local: localCabSig },
             ].map((box, i) => {
               const sigImg = box.local?.signatureDataUrl || box.sig?.signatureDataUrl
               const typedSig = box.local?.typedSignature || box.sig?.typedSignature

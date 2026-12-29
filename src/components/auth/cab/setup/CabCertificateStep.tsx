@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CERTIFICATE_TEMPLATE_LABELS } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { FormLabel, TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { AppIcon, UploadOutlineIcon } from '@/components/icons'
@@ -11,7 +12,6 @@ import {
 import {
   CERTIFICATE_LANGUAGE_OPTIONS,
   CERTIFICATE_NUMBER_TOKENS,
-  CERTIFICATE_TEMPLATE_OPTIONS,
   CERTIFICATE_VALIDITY_OPTIONS,
   getSchemeOptions,
 } from '@/lib/api/cabSetupApi'
@@ -150,7 +150,7 @@ function resolveCertificateRecord(
 }
 
 export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const setup = form.cabSetup
   const records = setup.certificateBasics
   const [activeSchemeId, setActiveSchemeId] = useState('')
@@ -189,8 +189,8 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
     [t]
   )
   const templateOptions = useMemo(
-    () => CERTIFICATE_TEMPLATE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })),
-    [t]
+    () => Object.entries(CERTIFICATE_TEMPLATE_LABELS).map(([value, label]) => ({ value, label: label[i18n.language.startsWith('ar') ? 'ar' : 'en'] })),
+    [i18n.language]
   )
 
   const cabName = form.tradingName || form.legalEntityName

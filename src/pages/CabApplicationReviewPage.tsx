@@ -356,6 +356,9 @@ function ReviewValue({ value, fieldKey }: { value: unknown; fieldKey?: string })
     )
   }
   if (isRecord(value)) return <Entries data={value} />
+  if (typeof value === 'string' && value.includes('/uploads/')) {
+    return <DocumentFileList documents={[{ id: value, fileUrl: value, originalName: fieldLabel(fieldKey ?? 'documents', t) } as ApplicationDocument]} />
+  }
   return <span>{formatScalar(value, t)}</span>
 }
 
@@ -370,7 +373,7 @@ function Entries({ data, section }: { data: Record<string, unknown>; section?: s
   return (
     <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
       {rows.map(([key, value]) => {
-        const wide = key === 'sectors' || key === 'answers' || key === 'currentSystems' || Array.isArray(value) || isRecord(value)
+        const wide = key === 'sectors' || key === 'answers' || key === 'currentSystems' || Array.isArray(value) || isRecord(value) || String(value).includes('/uploads/')
         return (
           <div key={key} className={cn('min-w-0', wide && 'sm:col-span-2')}>
             <dt className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#000000]">
@@ -449,7 +452,7 @@ function resolveFileUrl(url?: string | null) {
 function isPreviewable(doc: ApplicationDocument) {
   const mime = doc.mimeType ?? ''
   const url = doc.fileUrl ?? ''
-  return mime.includes('pdf') || mime.startsWith('image/') || /\.(pdf|png|jpe?g|gif|webp)$/i.test(url)
+  return mime.includes('pdf') || mime.startsWith('image/') || /\.(pdf|png|jpe?g|gif|webp)(\?|$)/i.test(url)
 }
 
 function asDocuments(value: unknown): ApplicationDocument[] {
@@ -512,7 +515,7 @@ function DocumentFileList({ documents }: { documents: ApplicationDocument[] }) {
 
   const previewUrl = blobUrl
   const previewImage = Boolean(
-    preview?.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(preview?.fileUrl ?? ''),
+    preview?.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(preview?.fileUrl ?? ''),
   )
 
   const downloadDocument = async (doc: ApplicationDocument) => {
@@ -1503,7 +1506,6 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                     className="w-full lg:w-full"
                     steps={workflowSteps}
                     title={t('cab.applications.receipt.sections.workflowProgress')}
-                    viewFullLabel={t('cab.applications.review.actions.viewFullWorkflow')}
                     statusLabels={{
                       completed: t('cab.applications.review.workflow.completed'),
                       inProgress: t('cab.applications.review.workflow.inProgress'),

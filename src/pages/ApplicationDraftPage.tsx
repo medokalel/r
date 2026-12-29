@@ -13,7 +13,6 @@ import { ReviewConfirmSidebar } from '@/components/dashboard/cab/ReviewConfirmSi
 import { buildClientWorkflowSteps } from '@/lib/workflowSteps'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { DashboardFooter } from '@/components/dashboard/DashboardFooter'
-import { Button } from '@/components/ui/Button'
 import { getCabDisplayName } from '@/lib/api/cabApi'
 import {
   emptyApplicationDraftForm,
@@ -128,17 +127,6 @@ export function ApplicationDraftPage() {
             isSitesFacilitiesComplete(sitesFacilitiesForm) &&
             isDocumentsComplete(documentsForm)
 
-  // TODO: wire to a real "save application draft" endpoint once the backend
-  // exposes one — for now this is a no-op stub, matching the other
-  // not-yet-backed CAB workflow actions. Unlike "Save & Continue", saving a
-  // draft doesn't require the form to be complete.
-  const handleSaveDraft = () => { }
-
-  // TODO: wire to a real print/PDF preview once the backend exposes a
-  // submission-ready rendering — for now this is a no-op stub, matching
-  // handleSaveDraft above.
-  const handlePreview = () => { }
-
   const handleBack = () => {
     if (step === 1) {
       navigate(ROUTES.workspace)
@@ -212,19 +200,9 @@ export function ApplicationDraftPage() {
           <Chevron />
           <span className="font-medium text-neutral-700">{t('cab.applicationDraft.title')}</span>
         </nav>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-h3-semi text-neutral-900">{t('cab.applicationDraft.title')}</h2>
-            <p className="text-body-2 text-neutral-500">{t('cab.applicationDraft.subtitle')}</p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 shrink-0 rounded-[var(--radius-sm)] px-5"
-            onClick={handlePreview}
-          >
-            {t('cab.applicationDraft.review.preview')}
-          </Button>
+        <div className="space-y-1">
+          <h2 className="text-h3-semi text-neutral-900">{t('cab.applicationDraft.title')}</h2>
+          <p className="text-body-2 text-neutral-500">{t('cab.applicationDraft.subtitle')}</p>
         </div>
 
         <DashboardTourStep steps={tourSteps} stepId="stepper">
@@ -272,7 +250,6 @@ export function ApplicationDraftPage() {
               <WorkflowProgressCard
                 steps={buildClientWorkflowSteps(t, 'application')}
                 title={t('cab.clientRegistration.workflow.title')}
-                viewFullLabel={t('cab.clientRegistration.workflow.viewFull')}
                 statusLabels={{
                   completed: t('cab.applications.receipt.workflow.completed'),
                   inProgress: t('cab.clientRegistration.workflow.inProgress'),
@@ -288,7 +265,6 @@ export function ApplicationDraftPage() {
         <DashboardFooter
           onBack={handleBack}
           backDisabled={false}
-          onSaveDraft={handleSaveDraft}
           onNext={handleNext}
           nextDisabled={!complete}
           nextLabel={

@@ -1,4 +1,5 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import type { FeasibilityChange } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { listAllCabAuditClients } from '@/lib/api/clientRegistrationApi'
 import type {
   ApplicationResponse,
@@ -6,6 +7,8 @@ import type {
 } from '@/lib/api/certificationApplicationApi'
 
 export interface CabCertificationApplication extends ApplicationResponse {
+  /** The CAB's technical feasibility assessment; null until someone saves one. */
+  technicalFeasibility?: FeasibilityChange | null
   clientName?: string | null
   organizationName?: string | null
   organization?: {

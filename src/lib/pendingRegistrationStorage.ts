@@ -1,6 +1,6 @@
 import type { CountryCode } from '@/lib/countries'
 
-const STORAGE_KEY = 'icasco_pending_registration'
+const KEY = 'icasco_pending_registration'
 
 export interface PendingRegistration {
   email: string
@@ -12,30 +12,33 @@ export interface PendingRegistration {
   countryName: string
 }
 
+/**
+ * Kept in memory only, between the email code and the choice of the organization type: it holds the
+ * password, which must never be written to the browser's storage.
+ */
+let pending: PendingRegistration | null = null
+
+// Earlier versions stored it, password included.
+localStorage.removeItem(KEY)
+
+const askBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
+
 export function savePendingRegistration(data: PendingRegistration): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  } catch {
-    // Ignore quota errors
-  }
+  pending = data
+  // only a mark, so that a reload leads back to the registration instead of the login
+  sessionStorage.setItem(KEY, '1')
+  window.addEventListener('beforeunload', askBeforeLeaving)
 }
 
-export function loadPendingRegistration(): PendingRegistration | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PendingRegistration
-    if (!parsed?.email || !parsed?.password) return null
-    return parsed
-  } catch {
-    return null
-  }
-}
+export const loadPendingRegistration = (): PendingRegistration | null => pending
 
-export function hasPendingRegistration(): boolean {
-  return loadPendingRegistration() !== null
-}
+export const hasPendingRegistration = (): boolean => pending !== null
+
+/** The page was reloaded before the account was created: the form has to be filled in again. */
+export const wasRegistering = (): boolean => sessionStorage.getItem(KEY) !== null
 
 export function clearPendingRegistration(): void {
-  localStorage.removeItem(STORAGE_KEY)
+  pending = null
+  sessionStorage.removeItem(KEY)
+  window.removeEventListener('beforeunload', askBeforeLeaving)
 }

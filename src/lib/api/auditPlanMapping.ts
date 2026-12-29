@@ -331,7 +331,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     ...objectionEvents,
   ]
   const saved = mergedExtras.events ?? []
-  const events = [...saved, ...derivedEvents.filter((event) => !saved.some((own) => own.id === event.id || (own.action === event.action && own.at === event.at)))].sort((a, b) => a.at.localeCompare(b.at))
+  const events = [...saved, ...derivedEvents.filter((event) => !saved.some((own) => own.id === event.id || (own.action === event.action && Math.abs(Date.parse(own.at) - Date.parse(event.at)) < 60_000)))].sort((a, b) => a.at.localeCompare(b.at))
   const snapshot = plan.travelEstimateSnapshot as Partial<AuditTravelEstimate> | null
   const special = plan.auditStage === 'SPECIAL'
 

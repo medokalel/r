@@ -707,7 +707,6 @@ function WorkflowProgressSidebar({ data }: { data: CabApplicationInformationRequ
     <SharedWorkflowProgressCard
       steps={steps}
       title={t('cab.applications.receipt.sections.workflowProgress')}
-      viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
       statusLabels={{
         completed: t('cab.applications.receipt.workflow.completed'),
         inProgress: t('cab.applications.receipt.workflow.inProgress'),

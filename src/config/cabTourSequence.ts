@@ -61,62 +61,52 @@ export const CAB_TOUR_CHAIN_MAP: Record<string, { nextRoute: string; nextTourId:
     nextRoute: ROUTES.cabApplicationReviewQueue,
     nextTourId: 'cab-application-review-queue',
   },
-  // 3. Application Review Queue -> Contacts
+  // 3. Application Review Queue -> Invoices
   'cab-application-review-queue': {
-    nextRoute: ROUTES.cabContacts,
-    nextTourId: 'cab-contacts-list',
-  },
-  // 4. Contacts -> Offers
-  'cab-contacts-list': {
-    nextRoute: ROUTES.cabOffers,
-    nextTourId: 'cab-offers-register',
-  },
-  // 5. Offers -> Invoices
-  'cab-offers-register': {
     nextRoute: ROUTES.cabInvoices,
     nextTourId: 'invoices-register-tour',
   },
-  // 6. Invoices -> Audit Planning / Schedule
+  // 4. Invoices -> Audit Planning / Schedule
   'invoices-register-tour': {
     nextRoute: ROUTES.cabAuditPlanning,
     nextTourId: 'audit-schedule-tour',
   },
-  // 7. Audit Planning -> Audit Reporting
+  // 5. Audit Planning -> Audit Reporting
   'audit-schedule-tour': {
     nextRoute: ROUTES.cabAuditReporting,
     nextTourId: 'cab-audit-reporting',
   },
-  // 8. Audit Reporting -> Decisions
+  // 6. Audit Reporting -> Decisions
   'cab-audit-reporting': {
     nextRoute: ROUTES.cabDecisions,
     nextTourId: 'cab-decisions-queue',
   },
-  // 9. Decisions -> Certificates
+  // 7. Decisions -> Certificates
   'cab-decisions-queue': {
     nextRoute: ROUTES.cabCertificates,
     nextTourId: 'cab-certificate-register',
   },
-  // 10. Certificates -> Nonconformities
+  // 8. Certificates -> Nonconformities
   'cab-certificate-register': {
     nextRoute: ROUTES.cabNonconformities,
     nextTourId: 'cab-nonconformities',
   },
-  // 11. Nonconformities -> Certification Cycles
+  // 9. Nonconformities -> Certification Cycles
   'cab-nonconformities': {
     nextRoute: ROUTES.cabCertificationCycles,
     nextTourId: 'cab-certification-cycles',
   },
-  // 12. Certification Cycles -> Competence (Personnel)
+  // 10. Certification Cycles -> Competence (Personnel)
   'cab-certification-cycles': {
     nextRoute: ROUTES.cabCompetence,
     nextTourId: 'personnel-register-tour',
   },
-  // 13. Competence -> Dashboard (Reports & Analytics)
+  // 11. Competence -> Dashboard (Reports & Analytics)
   'personnel-register-tour': {
     nextRoute: ROUTES.cabDashboard,
     nextTourId: 'cab-dashboard',
   },
-  // 14. Dashboard -> Applications (or Workspace) to complete full loop if restarted
+  // 12. Dashboard -> Applications (or Workspace) to complete full loop if restarted
   'cab-dashboard': {
     nextRoute: ROUTES.cabApplicationRegister,
     nextTourId: 'cab-application-register',

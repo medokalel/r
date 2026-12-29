@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { CabAccessGate } from '@/components/auth/CabAccessGate'
 import { getAuthSession, getAuthToken } from '@/lib/authStorage'
-import { hasPendingRegistration } from '@/lib/pendingRegistrationStorage'
+import { hasPendingRegistration, wasRegistering } from '@/lib/pendingRegistrationStorage'
 import { ROUTES } from '@/lib/routes'
 
 interface RequireAuthOrPendingRegistrationProps {
@@ -10,7 +10,7 @@ interface RequireAuthOrPendingRegistrationProps {
 
 export function RequireAuthOrPendingRegistration({ children }: RequireAuthOrPendingRegistrationProps) {
   if (!getAuthToken() && !hasPendingRegistration()) {
-    return <Navigate to={ROUTES.login} replace />
+    return <Navigate to={wasRegistering() ? ROUTES.register : ROUTES.login} replace />
   }
 
   // a CAB gets here only once its plan is approved

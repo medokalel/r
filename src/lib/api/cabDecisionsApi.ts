@@ -1,6 +1,5 @@
 import { ApiError } from '@/lib/api/client'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
-import { isSignedInEmployee } from '@/lib/signedInEmployee'
 
 export type DecisionReviewStatus = 'ready_for_decision' | 'decided_granted' | 'decided_deferred' | 'decided_refused'
 export type DecisionOutcome = 'grant' | 'defer' | 'refuse'
@@ -89,6 +88,8 @@ interface DecisionDto {
   status: 'DRAFT' | 'RECORDED'
   decisionMakerId: string | null
   decisionMaker: { fullName: string | null } | null
+  /** Who really recorded it, "<account> for <decision maker>" when it was not the decision maker's own account. */
+  recordedBy?: string | null
   readinessIndicators: { technicalReviewCompleted: boolean }
   outcome: OutcomeDto | null
   decisionDate: string | null
@@ -178,7 +179,7 @@ function toDetail(d: DecisionDto): DecisionDetail {
       deferralReasons: d.deferralReasons ?? [],
       version: 1,
       recordedAt: recorded ? longDate(d.updatedAt) : null,
-      recordedBy: recorded ? (d.decisionMaker?.fullName ?? null) : null,
+      recordedBy: recorded ? (d.recordedBy ?? d.decisionMaker?.fullName ?? null) : null,
       immutable: recorded,
     },
     decisionMakers: d.decisionMakers ?? [],
@@ -192,7 +193,6 @@ export type GateBlockerKey =
   | 'selectMaker'
   | 'makerNotAuthorized'
   | 'makerNotIndependent'
-  | 'makerNotCurrentUser'
   | 'rationale'
   | 'scope'
   | 'date'
@@ -226,7 +226,6 @@ export function localTodayIso(now = new Date()): string {
 export function evaluateGates(d: DecisionDetail, draft: DraftInput, todayIso = localTodayIso()): GateResult {
   const open = blockingFindings(d, draft.outcome)
   const maker = d.decisionMakers.find((m) => m.id === draft.decisionMakerId) ?? null
-  const makerIsCurrentUser = maker ? isSignedInEmployee({ personId: maker.id, personName: maker.name }) : false
   const normalizedDate = draft.decisionDate.trim().slice(0, 10)
   const dateInFuture = Boolean(normalizedDate && normalizedDate > todayIso)
   const blockers: string[] = []
@@ -242,9 +241,6 @@ export function evaluateGates(d: DecisionDetail, draft: DraftInput, todayIso = l
     if (draft.outcome === 'grant') {
       if (!maker.authorized) pushBlocker('makerNotAuthorized', 'Selected user is not authorized as decision-maker.')
       if (!maker.independentFromAudit) pushBlocker('makerNotIndependent', 'Decision-maker must be independent from the audit team.')
-    }
-    if (!makerIsCurrentUser) {
-      pushBlocker('makerNotCurrentUser', 'Only the assigned decision-maker can sign in to record this decision; you cannot record a decision in another person\'s name.')
     }
   }
   if (!hasReason(draft)) pushBlocker('rationale', draft.outcome === 'defer' ? 'Choose why it is deferred, pick the nonconformities it waits on, or write the reason.' : 'Rationale is required.')

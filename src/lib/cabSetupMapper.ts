@@ -12,12 +12,12 @@ import type { CabAccreditationRecord, CabCertificateBasic, CabCustomScheme, CabL
 import {
   DEFAULT_CERTIFICATE_LANGUAGE,
   DEFAULT_CERTIFICATE_NUMBER_FORMAT,
-  DEFAULT_CERTIFICATE_TEMPLATE,
   DEFAULT_CERTIFICATE_VALIDITY,
   createRecordId,
   hydratePrimaryContactPhoneFields,
   isValidPrimaryServiceMarket,
 } from '@/lib/cabSetupForm'
+import { resolveCertificateTemplateStyle } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { zoneName } from '@/lib/timeZone'
 import type { UnifiedOnboardingForm } from '@/lib/unifiedOnboardingForm'
 
@@ -236,8 +236,10 @@ function attachExistingId<T extends { id?: string }>(
   item: T,
   existingId: string | undefined
 ): T {
-  const id = asUuid(item.id) ?? asUuid(existingId)
-  return id ? { ...item, id } : item
+  // an id made in the browser ("mark-…") is never sent: the server refuses it
+  const { id: ownId, ...rest } = item
+  const id = asUuid(ownId) ?? asUuid(existingId)
+  return (id ? { ...rest, id } : rest) as T
 }
 
 function findExistingSchemeId(existing: CabProfile | null | undefined, schemeName: string): string | undefined {
@@ -312,7 +314,7 @@ function buildMarks(form: UnifiedOnboardingForm, existing?: CabProfile | null): 
   for (const entry of setup.certificateMarks) {
     const fileUrl = asDraftAssetUri(entry.url)
     if (!fileUrl) continue
-    marks.push(attachExistingId({ id: entry.id, markType: 'CERTIFICATE_MARK', fileUrl, markReference: nullIfEmpty(entry.name), allowedDocumentUse: setup.allowedDocumentUse } as ApiMark, undefined))
+    marks.push(attachExistingId({ id: entry.id, markType: 'CERTIFICATE_MARK', fileUrl, markReference: nullIfEmpty(entry.name), allowedDocumentUse: setup.allowedDocumentUse }, existing?.marks.find((item) => item.markType === 'CERTIFICATE_MARK' && item.fileUrl === fileUrl)?.id))
   }
 
   return marks
@@ -495,9 +497,7 @@ function mapCertificateBasicFromApi(
       globalDefaults?.certificateLanguage ??
       DEFAULT_CERTIFICATE_LANGUAGE,
     certificateTemplate:
-      signatory.certificateTemplate ??
-      globalDefaults?.certificateTemplate ??
-      DEFAULT_CERTIFICATE_TEMPLATE,
+      resolveCertificateTemplateStyle(signatory.certificateTemplate ?? globalDefaults?.certificateTemplate),
     signatoryName: signatory.signatoryName?.trim() ?? '',
     signatoryTitle: signatory.signatoryTitle?.trim() ?? '',
     signatoryImageUrl: signatory.signatoryImageUrl ?? null,

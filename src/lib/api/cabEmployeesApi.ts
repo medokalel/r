@@ -41,7 +41,6 @@ export function toBackendRole(role?: string): CabProfessionalRole {
   if (found) return found.value
   if (role === 'Lead Auditor') return 'LEAD_AUDITOR'
   if (role === 'Technical Expert') return 'FREELANCE_AUDITOR'
-  if (role === 'Decision Maker') return 'COMMITTEE_MEMBER'
   if (role === 'Reviewer') return 'APPLICATIONS_RECEIVER'
   return 'AUDITOR'
 }

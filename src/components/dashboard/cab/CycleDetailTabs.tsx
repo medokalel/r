@@ -137,7 +137,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
   switch (tab) {
     case 'certificateDetails': {
       const live = !d.manual && d.certificate.status === 'ISSUED'
-      const firstFrom = d.versions?.[0]?.from ?? d.certificate.effectiveDate
+      const firstFrom = d.certificate.initialCertificationDate ?? d.versions?.[0]?.from ?? d.certificate.effectiveDate
       const btn = 'rounded-[8px] bg-primary px-4 py-2 text-[14px] font-semibold text-white'
       const btnOutline = 'rounded-[8px] border border-primary px-4 py-2 text-[14px] font-semibold text-primary'
       const reload = () => window.location.assign('/cab/certification')

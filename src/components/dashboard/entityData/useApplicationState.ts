@@ -207,7 +207,6 @@ export function useApplicationState(): ApplicationState {
     setForm((prev) => ({
       ...prev,
       country: prev.country ?? code,
-      city: prev.city || ipLocation.city || prev.city,
       mobileCountryCode: mobileCodeTouchedRef.current ? prev.mobileCountryCode : code,
     }))
   }, [ipLocation, loading]);

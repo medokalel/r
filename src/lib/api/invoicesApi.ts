@@ -10,6 +10,8 @@ export interface Invoice {
   dueDate: string | null
   balance: number
   creditNotes: string[]
+  /** One for each payment on it. */
+  receipts: string[]
   commercialRegisterNumber: string
   username: string
   email: string

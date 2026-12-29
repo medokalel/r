@@ -13,7 +13,6 @@ import {
   ExportIcon,
   FileReviewIcon,
   FileTextIcon,
-  MailIcon,
   ReportIcon,
   ReceiptIcon,
   SearchIcon,
@@ -21,7 +20,6 @@ import {
   ShieldIcon,
   SuccessCircleIcon,
   TaskSquareIcon,
-  UserIcon,
   UsersIcon,
   WalletIcon,
   type AppIconComponent,
@@ -36,11 +34,8 @@ interface WorkspaceApp {
   key: string
   title: string
   description: string
-  route?: string
+  route: string
   icon: AppIconComponent
-  comingSoon?: boolean
-  /** The plan module of an app that has no page yet. */
-  module?: string
 }
 
 function AppTile({ app, number }: { app: WorkspaceApp; number: number }) {
@@ -50,11 +45,6 @@ function AppTile({ app, number }: { app: WorkspaceApp; number: number }) {
   const content = (
     <>
       <span className="absolute start-3 top-3 flex size-[23px] items-center justify-center rounded-full bg-[#f3f5ff] text-[11px] font-medium text-primary">{number}</span>
-      {app.comingSoon && (
-        <span className="absolute end-3 top-3 rounded-full bg-neutral-50 px-2 py-1 text-[10px] font-medium text-neutral-500">
-          {t('cab.workspace.comingSoon')}
-        </span>
-      )}
       <div className="mb-3 flex size-[45px] items-center justify-center rounded-[12px] bg-[#f3f5ff] text-primary transition-colors group-hover:bg-primary group-hover:text-white">
         <AppIcon icon={app.icon} size={24} />
       </div>
@@ -64,17 +54,6 @@ function AppTile({ app, number }: { app: WorkspaceApp; number: number }) {
       </p>
     </>
   )
-
-  if (!app.route) {
-    return (
-      <div
-        aria-disabled="true"
-        className={`${className} cursor-default`}
-      >
-        {content}
-      </div>
-    )
-  }
 
   return (
     <Link
@@ -119,22 +98,6 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.applicationReview'),
         route: '/cab/applications/review',
         icon: FileReviewIcon,
-      },
-      {
-        key: 'contacts',
-        title: t('cab.workspace.apps.contacts'),
-        description: t('cab.workspace.appDesc.contacts'),
-        icon: MailIcon,
-        comingSoon: true,
-        module: 'CONTACTS',
-      },
-      {
-        key: 'offers',
-        title: t('cab.workspace.apps.offers'),
-        description: t('cab.workspace.appDesc.offers'),
-        icon: ExportIcon,
-        comingSoon: true,
-        module: 'OFFERS',
       },
       {
         key: 'invoices',
@@ -203,14 +166,6 @@ export function WorkspacePage() {
         icon: DashboardIcon,
       },
       {
-        key: 'clientPortal',
-        title: t('cab.workspace.apps.clientPortal'),
-        description: t('cab.workspace.appDesc.clientPortal'),
-        comingSoon: true,
-        module: 'CLIENT_PORTAL',
-        icon: UserIcon,
-      },
-      {
         key: 'competence',
         title: t('cab.workspace.apps.competence'),
         description: t('cab.workspace.appDesc.competence'),
@@ -258,17 +213,6 @@ export function WorkspacePage() {
         description: t('cab.workspace.appDesc.quotationApproval'),
         route: ROUTES.cabQuotationApproval,
         icon: SuccessCircleIcon,
-      },
-      {
-        key: 'singleSignOn',
-        title: t('cab.workspace.apps.singleSignOn', 'Single sign-on'),
-        description: t(
-          'cab.workspace.appDesc.singleSignOn',
-          'Let your staff sign in with Microsoft Entra ID, Google Workspace, Okta.',
-        ),
-        icon: ShieldIcon,
-        comingSoon: true,
-        module: 'SSO',
       },
       {
         key: 'travelPolicy',
@@ -349,22 +293,19 @@ export function WorkspacePage() {
   if (access && isLimited(access)) return <MemberDashboard access={access} />
 
   const groups = [
-    { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'dataMigration', 'singleSignOn', 'agreementTerms', 'travelPolicy'] },
+    { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'agreementTerms', 'travelPolicy'] },
     { key: 'sales', title: 'Sales & business development', description: 'Capture every lead and move it to a signed agreement.', apps: ['salesHub'] },
-    { key: 'clients', title: 'Clients', description: 'Register the organisations you certify and their contacts.', apps: ['auditClients', 'contacts', 'clientPortal'] },
+    { key: 'clients', title: 'Clients', description: 'Register the organisations you certify and their contacts.', apps: ['auditClients'] },
     { key: 'application', title: 'Application', description: 'Receive the application and confirm you can certify it.', apps: ['applications', 'applicationReceipt', 'applicationReview', 'informationRequired', 'technicalFeasibility'] },
-    { key: 'quotation', title: 'Quotation & contract', description: 'Price the audit, approve it and send the offer.', apps: ['quotation', 'quotationApproval', 'offers', 'certificationAgreements'] },
+    { key: 'quotation', title: 'Quotation & contract', description: 'Price the audit, approve it and send the offer.', apps: ['quotation', 'quotationApproval', 'certificationAgreements'] },
     { key: 'audit', title: 'Audit', description: 'Plan the audit, report findings and close nonconformities.', apps: ['auditPlanning', 'auditExecution', 'auditChecklists', 'auditReporting', 'nonconformities'] },
     { key: 'certification', title: 'Decision & certification', description: 'Decide, issue the certificate and run the cycle.', apps: ['decisions', 'certificates', 'certification'] },
     { key: 'finance', title: 'Finance & insight', description: 'Invoice the work, pay for your plan and follow performance.', apps: ['invoices', 'subscription', 'reportsAnalytics'] },
   ]
-  const upcomingApps: WorkspaceApp[] = [
-    { key: 'dataMigration', title: 'Data migration', description: 'Import your existing clients, people, certificates, audits and more.', icon: ExportIcon, module: 'DATA_MIGRATION' },
-  ].map((app) => ({ ...app, comingSoon: true, title: t(`cab.workspace.apps.${app.key}`, app.title), description: t(`cab.workspace.appDesc.${app.key}`, app.description) }))
-  const appsByKey = new Map([...cabApps, ...upcomingApps].map((app) => [app.key, app]))
+  const appsByKey = new Map(cabApps.map((app) => [app.key, app]))
   const allApps = groups.flatMap((group) => group.apps.flatMap((key) => {
     const app = appsByKey.get(key)
-    return app && (!access || (app.route ? canOpenPage(access, app.route) : access.modules.includes(app.module ?? ''))) ? [app] : []
+    return app && (!access || canOpenPage(access, app.route)) ? [app] : []
   }))
   const normalizedQuery = query.trim().toLowerCase()
   const visibleApps = normalizedQuery

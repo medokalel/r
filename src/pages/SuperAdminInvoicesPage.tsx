@@ -5,14 +5,14 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import { Card } from '@/components/subscription/SubscriptionParts'
 import { SuperAdminShell } from '@/components/subscription/SuperAdminShell'
-import { Button } from '@/components/ui/Button'
+import { ActionMenu } from '@/components/ui/ActionMenu'
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { FormField } from '@/components/ui/FormField'
 import { SelectField } from '@/components/ui/Select'
 import { TextField } from '@/components/ui/TextField'
 import { useDirection } from '@/context/DirectionContext'
-import { downloadSubscriptionInvoicePdf } from '@/lib/api/agreementPdfGenerator'
+import { downloadSubscriptionInvoicePdf, subscriptionReceiptNumber } from '@/lib/api/agreementPdfGenerator'
 import { listSubscriptionInvoices, type SubscriptionInvoice } from '@/lib/api/subscriptionApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { useSubscriptionFormat } from '@/lib/subscription/format'
@@ -28,7 +28,6 @@ const noon = (day: string | null) => day && `${day}T12:00:00`
 export function SuperAdminInvoicesPage() {
   const { t } = useTranslation()
   const format = useSubscriptionFormat()
-  const { dir } = useDirection()
   const [rows, setRows] = useState<SubscriptionInvoice[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [version, setVersion] = useState(0)
@@ -66,9 +65,9 @@ export function SuperAdminInvoicesPage() {
   const totals = totalsOf(shown)
   const money = (amount: number) => format.money(amount, currency)
   const pages = Math.ceil(shown.length / PAGE_SIZE)
-  const download = (row: SubscriptionInvoice) => {
-    setDownloading(row.id)
-    downloadSubscriptionInvoicePdf(row, dir === 'rtl' ? 'ar' : 'en')
+  const download = (id: string, number: string, lang: 'en' | 'ar', receipt: boolean) => {
+    setDownloading(id)
+    downloadSubscriptionInvoicePdf({ id, number }, lang, receipt)
       .catch((error: unknown) => toast.error(getUserErrorMessage(error, t)))
       .finally(() => setDownloading(''))
   }
@@ -140,7 +139,7 @@ export function SuperAdminInvoicesPage() {
                   <td className="whitespace-nowrap px-4 py-4 tabular-nums">{money(row.tax)}</td>
                   <td className="whitespace-nowrap px-4 py-4 font-semibold tabular-nums text-neutral-900">{money(row.total)}</td>
                   <td className="px-4 py-4">
-                    {row.number && <Button size="sm" variant="secondary" disabled={downloading !== ''} aria-label={`${t('superAdmin.invoices.download')} ${row.number}`} onClick={() => download(row)}>{t(downloading === row.id ? 'common.loading' : 'superAdmin.invoices.pdf')}</Button>}
+                    {row.number && <PdfMenu number={row.number} loading={downloading === row.id} disabled={downloading !== ''} onPick={(number, lang, receipt) => download(row.id, number, lang, receipt)} />}
                   </td>
                 </tr>
               ))}
@@ -152,6 +151,15 @@ export function SuperAdminInvoicesPage() {
       </section>
     </SuperAdminShell>
   )
+}
+
+function PdfMenu({ number, loading, disabled, onPick }: { number: string; loading: boolean; disabled: boolean; onPick: (number: string, lang: 'en' | 'ar', receipt: boolean) => void }) {
+  const { t } = useTranslation()
+  const items = [false, true].flatMap((receipt) => (['en', 'ar'] as const).map((lang) => ({
+    key: `${receipt}${lang}`, disabled, onSelect: () => onPick(number, lang, receipt),
+    label: `${receipt ? subscriptionReceiptNumber(number) : number} · ${t(`cab.invoices.register.${lang === 'en' ? 'pdfEnglish' : 'pdfArabic'}`)}`,
+  })))
+  return <ActionMenu label={t(loading ? 'common.loading' : 'superAdmin.invoices.pdf')} items={items} />
 }
 
 type Money = (amount: number) => string

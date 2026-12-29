@@ -358,12 +358,6 @@ export const CERTIFICATE_LANGUAGE_OPTIONS: CabSetupOption[] = [
   { value: 'EN_AR', labelKey: 'cab.setup.certificateLanguages.bilingual' },
 ]
 
-export const CERTIFICATE_TEMPLATE_OPTIONS: CabSetupOption[] = [
-  { value: 'ICASCO_DEFAULT', labelKey: 'cab.setup.certificateTemplates.default' },
-  { value: 'UPLOADED', labelKey: 'cab.setup.certificateTemplates.uploaded' },
-  { value: 'DESIGN_LATER', labelKey: 'cab.setup.certificateTemplates.designLater' },
-]
-
 /** Slide 9 — the roles offered during setup, with how strongly each is needed. */
 export type RoleRequirement = 'OWNER' | 'REQUIRED' | 'RECOMMENDED' | 'OPTIONAL'
 

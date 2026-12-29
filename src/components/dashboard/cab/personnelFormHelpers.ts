@@ -4,11 +4,6 @@ import type { UploadedDocumentFile } from '@/components/dashboard/DocumentUpload
 import type { CabEmployeeQualification } from '@/lib/api/cabEmployeesApi'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { fileUploadLimits } from '@/lib/fileUpload'
-import type {
-  StagedOrSavedDeclaration,
-  StagedOrSavedRelationship,
-} from '@/components/dashboard/cab/PersonnelImpartialitySection'
-import type { StagedOrSavedAvailabilityPeriod } from '@/components/dashboard/cab/PersonnelAvailabilitySection'
 
 export const QUALIFICATION_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx'
 export const MAX_QUALIFICATION_BYTES = 20 * 1024 * 1024
@@ -27,9 +22,6 @@ export const QUALIFICATION_UPLOAD_LIMITS = fileUploadLimits(
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ]
 )
-export const STAGED_QUALS_STORAGE_KEY = 'icasco_cab_new_person_staged_quals_v1'
-export const STAGED_IMPARTIALITY_STORAGE_KEY = 'icasco_cab_new_person_staged_impartiality_v1'
-export const STAGED_AVAILABILITY_STORAGE_KEY = 'icasco_cab_new_person_staged_availability_v1'
 
 export const SUGGESTED_CATEGORIES = [
   'Auditor Certificates',
@@ -99,58 +91,6 @@ export interface PersonnelFormState {
   schemes: string[]
   authorizedScope: string
   expiryDate: string
-}
-
-export interface StagedImpartialityState {
-  declarations: StagedOrSavedDeclaration[]
-  relationships: StagedOrSavedRelationship[]
-}
-
-export function loadStagedImpartialityFromStorage(): StagedImpartialityState {
-  try {
-    const raw = localStorage.getItem(STAGED_IMPARTIALITY_STORAGE_KEY)
-    if (!raw) return { declarations: [], relationships: [] }
-    const parsed = JSON.parse(raw)
-    return {
-      declarations: Array.isArray(parsed?.declarations) ? parsed.declarations : [],
-      relationships: Array.isArray(parsed?.relationships) ? parsed.relationships : [],
-    }
-  } catch {
-    return { declarations: [], relationships: [] }
-  }
-}
-
-export function loadStagedAvailabilityFromStorage(): StagedOrSavedAvailabilityPeriod[] {
-  try {
-    const raw = localStorage.getItem(STAGED_AVAILABILITY_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-export function loadStagedCategoriesFromStorage(): QualificationCategoryItem[] {
-  try {
-    const raw = localStorage.getItem(STAGED_QUALS_STORAGE_KEY)
-    if (!raw) return DEFAULT_QUAL_CATEGORIES
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((cat: QualificationCategoryItem) => ({
-        ...cat,
-        documents: Array.isArray(cat.documents)
-          ? cat.documents.map((doc) => ({
-              ...doc,
-              url: doc.url ? resolvePublicAssetUrl(doc.url) : doc.url,
-            }))
-          : [],
-      }))
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return DEFAULT_QUAL_CATEGORIES
 }
 
 export function normalizeCategoryName(name: string): string {

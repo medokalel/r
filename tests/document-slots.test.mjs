@@ -50,12 +50,14 @@ const MAPPERS = readFileSync(
 
 // ------------------------------------------------------- what the server accepts
 
-// The server's document type enum, from the API spec (OrgDocumentInput).
+// The server's document type enum for a request (DocumentType in schema.prisma). The company
+// profile has its own list: a request carrying one of those types is refused as a whole.
 const SERVER_TYPES = [
-  'NATIONAL_ADDRESS_CERTIFICATE',
-  'ACTIVITY_LICENSE',
-  'TAX_CARD',
   'COMMERCIAL_REGISTER',
+  'AUTHORIZATION_LETTER',
+  'ORGANIZATION_CHART',
+  'QUALITY_MANUAL',
+  'CONSULTANT_CV',
   'OTHER',
 ]
 
@@ -64,8 +66,6 @@ test('every slot stores a type the server accepts, and nothing invented', () => 
     .filter((slot) => !SERVER_TYPES.includes(slot.documentType))
     .map((slot) => `${slot.id}:${slot.documentType}`)
   assert.equal(bad.join(', '), '')
-  assert.equal(types.DOCUMENT_SLOT_TYPES.vatCertificate, 'TAX_CARD')
-  assert.equal(types.DOCUMENT_SLOT_TYPES.nationalAddress, 'NATIONAL_ADDRESS_CERTIFICATE')
   assert.equal(types.DOCUMENT_SLOT_TYPES.commercialRegistry, 'COMMERCIAL_REGISTER')
   // The invented values are gone from the source, not just from the map.
   const source = readFileSync(new URL('../src/lib/documentSlots.ts', import.meta.url), 'utf8')
@@ -272,4 +272,12 @@ test('a national address already attached stays on screen for a non-Saudi client
   assert.equal(slots.visibleDocumentSlots(list, 'SA', () => false).length, 3)
   const step = readFileSync(new URL('../src/components/dashboard/entityData/EntityDataDocumentsStep.tsx', import.meta.url), 'utf8')
   assert.equal(step.includes('slotAppliesToCountry(doc.id, form.country)'), true)
+})
+
+test('each standard asks for its own policies and records', () => {
+  const asked = (...standards) =>
+    slots.DOCUMENT_SLOTS.filter((slot) => slot.standards && slots.slotAppliesToStandards(slot.id, standards)).map((slot) => slot.id).join(',')
+  assert.equal(asked('iso9001'), 'qualityPolicy')
+  assert.equal(asked('iso14001'), 'environmentalPolicy,environmentalAspects,complianceObligations')
+  assert.equal(slots.slotAppliesToStandards('commercialRegistry', ['iso14001']), true)
 })

@@ -6,7 +6,6 @@ import {
   FormSection,
   MultiSelect,
   RadioGroup,
-  SearchableSelect,
   SelectField,
   Textarea,
   TextField,
@@ -25,7 +24,6 @@ import {
   FSMS_MAIN_CLUSTERS,
   MD9_TECHNICAL_AREAS,
   formatFsmsHierarchyLabel,
-  getIafSingleSelectOptions,
   getSelectOptionsForQuestion,
   parseFamilyTechnicalAreas,
   parseSoaValue,
@@ -144,20 +142,6 @@ function SpecQuestionField({ question }: { question: SpecQuestionDef }) {
         isAr={isAr}
         onChange={(val) => setSpecAnswer(question.questionKey, val)}
       />
-    )
-  }
-
-  if (question.widget === 'IAF_SELECT') {
-    return (
-      <FormField label={label} required variant="question" className="lg:col-span-2">
-        <SearchableSelect
-          value={raw}
-          onChange={(v) => setSpecAnswer(question.questionKey, v)}
-          options={getIafSingleSelectOptions(isAr)}
-          placeholder={t('accreditation.entityData.fields.spec.ui.selectPlaceholder')}
-          searchPlaceholder={t('common.search')}
-        />
-      </FormField>
     )
   }
 

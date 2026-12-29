@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
-import { AppIcon, DownloadIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { getDaysInMonth, weekdayOf } from '@/components/ui/CalendarGrid'
 import { AuditCalendarFiltersBar } from '@/components/dashboard/cab/AuditCalendarFiltersBar'
@@ -259,10 +258,6 @@ export function FullAuditCalendarModal({ open, onOpenChange, initialYear, initia
             </div>
 
             <div className="mt-5 flex items-center justify-end gap-3">
-              <Button variant="secondary" className="h-11 gap-2 rounded-[var(--radius-sm)] px-5">
-                {t('cab.dashboard.auditCalendar.exportCalendar')}
-                <AppIcon icon={DownloadIcon} size={16} />
-              </Button>
               <Dialog.Close asChild>
                 <Button variant="primary" className="h-11 rounded-[var(--radius-sm)] px-5">
                   {t('common.close')}

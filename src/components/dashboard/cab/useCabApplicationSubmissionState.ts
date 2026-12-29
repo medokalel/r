@@ -30,7 +30,6 @@ import {
 import type { OrganizationProfileData, OrgBranch } from '@/lib/api/organizationProfileApi'
 import {
   formatCertificationSubmitError,
-  listMissingApplicationFields,
 } from '@/components/dashboard/entityData/applicationFieldErrors'
 import { fillApplicationForm } from '@/components/dashboard/entityData/applicationSampleFill'
 import {
@@ -220,7 +219,6 @@ export function useCabApplicationSubmissionState() {
     setForm((prev) => ({
       ...prev,
       country: prev.country ?? detected,
-      city: prev.city || ipLocation.city || prev.city,
       mobileCountryCode:
         mobileCodeTouchedRef.current || prev.mobileNumber.trim()
           ? prev.mobileCountryCode
@@ -526,17 +524,6 @@ export function useCabApplicationSubmissionState() {
   const submit = useCallback(async (): Promise<boolean> => {
     if (!clientId) return false
     if (status !== 'DRAFT') return true
-    const missing = listMissingApplicationFields(form, t)
-    if (missing.length > 0) {
-      setNotification({
-        type: 'error',
-        message: [
-          t('cab.applicationSubmission.fieldErrors.title'),
-          ...missing.map((field) => `• ${field}`),
-        ].join('\n'),
-      })
-      return false
-    }
     setSubmitting(true)
     setNotification(null)
     try {

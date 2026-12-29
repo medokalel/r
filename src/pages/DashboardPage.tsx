@@ -82,11 +82,7 @@ export function DashboardPage() {
                   tasks={tasks}
                   loading={loading}
                   onViewAll={() => navigate(ROUTES.dashboardTasks)}
-                  onProcedureClick={(task) => {
-                    // A quotation waiting for an answer opens the quotations; the rest open the request itself.
-                    if (task.taskType === 'contractProcessing') navigate(ROUTES.quotations)
-                    else navigate(certificationRequestFormPath(task.id, 'status'))
-                  }}
+                  onProcedureClick={(task) => navigate(task.targetPath ?? certificationRequestFormPath(task.id, 'status'))}
                 />
               )}
             </DashboardTourStep>

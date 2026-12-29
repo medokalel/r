@@ -12,7 +12,9 @@ import { useApplicationForm } from '@/components/dashboard/entityData/Applicatio
 import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
 import {
   documentAnswersSlot,
+  DOCUMENT_SLOTS,
   slotAppliesToCountry,
+  slotAppliesToStandards,
   unstampedOriginalName,
 } from '@/lib/documentSlots'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
@@ -33,7 +35,10 @@ const requiredDocuments: DocumentItem[] = [
   { id: 'vatCertificate', titleKey: 'vatCertificate', icon: 'vatCertificate' },
   { id: 'brandImage', titleKey: 'brandImage', noteKey: 'brandImageNote', icon: 'brandImage' },
   { id: 'nationalAddress', titleKey: 'nationalAddress', icon: 'nationalAddress' },
-  { id: 'qualityPolicy', titleKey: 'qualityPolicy', icon: 'qualityPolicy' },
+  // policies and records each standard asks for
+  ...DOCUMENT_SLOTS.filter((slot) => slot.standards).map(
+    ({ id }): DocumentItem => ({ id, titleKey: id, icon: 'qualityPolicy' }),
+  ),
 ]
 
 export function EntityDataDocumentsStep() {
@@ -86,7 +91,11 @@ export function EntityDataDocumentsStep() {
 
         <div className="mx-5 flex flex-col gap-3 rounded-[var(--radius-md)] border border-dashed border-[#a3b8f5] p-3">
           {requiredDocuments
-            .filter((doc) => slotAppliesToCountry(doc.id, form.country) || filesForSlot(doc.id).length > 0)
+            .filter(
+              (doc) =>
+                (slotAppliesToCountry(doc.id, form.country) && slotAppliesToStandards(doc.id, form.selectedStandards)) ||
+                filesForSlot(doc.id).length > 0,
+            )
             .map((doc) => (
             <DocumentUploadField
               key={doc.id}

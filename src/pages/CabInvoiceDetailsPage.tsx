@@ -90,7 +90,7 @@ export function CabInvoiceDetailsPage() {
   const name = invoice.number ?? t('cab.invoices.details.draftOf', { order: invoice.orderNumber })
   const draft = { dueDate: form.dueDate || null, poReference: form.poReference, billTo: form.billTo, taxRate: Number(form.tax) / 100 }
   const dueProblem = form.dueDate && form.dueDate < isoToday() ? t('cab.invoices.errors.DUE_DATE_REQUIRED') : undefined
-  const missing = !form.dueDate || dueProblem ? 'DUE_DATE_REQUIRED' : !form.billTo.trim() ? 'BILLING_REQUIRED' : invoice.needsVatNumber ? 'VAT_NUMBER_REQUIRED' : null
+  const missing = !form.dueDate || dueProblem ? 'DUE_DATE_REQUIRED' : !form.billTo.trim() ? 'BILLING_REQUIRED' : invoice.needsVatNumber ? 'VAT_NUMBER_REQUIRED' : invoice.needsBankAccount && totals.total > 0 && invoice.receipt !== 'APPROVED' ? 'BANK_ACCOUNT_REQUIRED' : null
 
   /** Runs a change and shows what the server made of it. */
   const run = async (work: () => Promise<CabInvoice>, message: string) => {
@@ -110,10 +110,10 @@ export function CabInvoiceDetailsPage() {
     setError(missing && t(`cab.invoices.errors.${missing}`))
     if (!missing) setDialog('issue')
   }
-  const download = (lang: 'en' | 'ar', creditNote?: string) => downloadInvoicePdf(invoice, lang, creditNote).catch((err) => toast.error(invoiceError(err, t)))
-  const pdfItems = (creditNote?: string) => [
-    { key: 'en', label: t('cab.invoices.register.pdfEnglish'), onSelect: () => void download('en', creditNote) },
-    { key: 'ar', label: t('cab.invoices.register.pdfArabic'), onSelect: () => void download('ar', creditNote) },
+  const download = (lang: 'en' | 'ar', entry?: string) => downloadInvoicePdf(invoice, lang, entry).catch((err) => toast.error(invoiceError(err, t)))
+  const pdfItems = (entry?: string) => [
+    { key: 'en', label: t('cab.invoices.register.pdfEnglish'), onSelect: () => void download('en', entry) },
+    { key: 'ar', label: t('cab.invoices.register.pdfArabic'), onSelect: () => void download('ar', entry) },
   ]
   const lineName = (line: InvoiceLine) => (line.type === 'AUDIT' ? `${line.standard} · ${t(line.event === 'INITIAL' || line.event === 'ALL' ? `cab.invoices.details.audits.${line.event}` : `memberAccess.stages.${line.event}`)}` : line.type === 'TRAVEL' ? t('cab.invoices.details.travel') : line.name)
 
@@ -134,23 +134,23 @@ export function CabInvoiceDetailsPage() {
       <table className="w-full border-collapse text-start text-[13px]">
         <thead>
           <tr className="bg-[#1236a3] text-white">
-            <th className={cn(th, 'text-start')}>{t(isCredit ? 'cab.invoices.details.creditNumber' : 'cab.invoices.register.paymentDateLabel')}</th>
+            <th className={cn(th, 'text-start')}>{t(isCredit ? 'cab.invoices.details.creditNumber' : 'cab.invoices.details.receiptNumber')}</th>
             <th className={cn(th, 'text-start')}>{t(isCredit ? 'cab.invoices.register.creditReasonLabel' : 'cab.invoices.register.paymentMethodLabel')}</th>
             <th className={cn(th, 'text-end')}>{t('cab.invoices.details.colAmount')} (<bdi>{currency}</bdi>)</th>
-            {isCredit && <th className={th}><span className="sr-only">{t('common.actions')}</span></th>}
+            <th className={th}><span className="sr-only">{t('common.actions')}</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((e) => (
             <tr key={e.id} className="border-t border-[#ececec] align-top">
-              <td className="whitespace-nowrap px-3.5 py-3 font-medium text-neutral-900">{isCredit && <bdi className="block">{e.number}</bdi>}<span className={cn(isCredit && 'text-neutral-500')}>{e.date}</span></td>
+              <td className="whitespace-nowrap px-3.5 py-3 font-medium text-neutral-900"><bdi className="block">{e.number}</bdi><span className="text-neutral-500">{e.date}</span></td>
               <td className="px-3.5 py-3 text-neutral-700">
                 <span dir="auto" className="block text-start">{isCredit ? e.reason : e.method ? t(`cab.invoices.methods.${e.method}`) : (e.reason ?? '—')}</span>
                 {!isCredit && e.reference && <bdi className="block text-neutral-500">{e.reference}</bdi>}
                 {e.by && <span className="block text-[12px] text-neutral-500">{t('cab.invoices.details.by')} <bdi>{e.by}</bdi></span>}
               </td>
               <td className="whitespace-nowrap px-3.5 py-3 text-end font-bold text-neutral-900"><bdi>{invoiceMoney(e.amount)}</bdi></td>
-              {isCredit && <td className="px-2 py-2"><ActionMenu ariaLabel={`${t('cab.invoices.register.downloadPdf')} ${e.number}`} items={pdfItems(e.number ?? undefined)} /></td>}
+              <td className="px-2 py-2"><ActionMenu ariaLabel={`${t('cab.invoices.register.downloadPdf')} ${e.number}`} items={pdfItems(e.number ?? undefined)} /></td>
             </tr>
           ))}
           {!rows.length && <tr><td colSpan={4} className="px-3.5 py-5 text-center text-neutral-500">{t(isCredit ? 'cab.invoices.details.noCredits' : 'cab.invoices.details.noPayments')}</td></tr>}

@@ -117,7 +117,6 @@ import {
   ClientQuotationDetailPage,
   ClientUnavailablePage,
   UsersPage,
-  DigitalWalletPage,
   PeriodicVisitsPage,
   InvoicesPage,
 } from "@/pages/lazyPages";
@@ -984,14 +983,6 @@ export default function App() {
                 </RequireAuth>
               }
             />
-              <Route
-                path={ROUTES.wallet}
-                element={
-                  <RequireAuth>
-                    <DigitalWalletPage />
-                  </RequireAuth>
-                }
-              />
               <Route
                 path={ROUTES.periodicVisits}
                 element={

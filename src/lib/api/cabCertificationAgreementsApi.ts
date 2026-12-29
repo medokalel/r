@@ -295,7 +295,7 @@ function fromDto(dto: CertificationAgreementDto): CertificationAgreement {
           // A manually recorded signature uploaded as an image is shown like any other signature.
           signatureDataUrl:
             record.signatureDataUrl ??
-            (/\.(png|jpe?g|webp)$/i.test(record.manual?.documentPath ?? '') ? resolvePublicAssetUrl(record.manual?.documentPath) : undefined),
+            (/\.(png|jpe?g|webp)(\?|$)/i.test(record.manual?.documentPath ?? '') ? resolvePublicAssetUrl(record.manual?.documentPath) : undefined),
           signedAt: formatDateTime(record.signedAt),
         }
       : undefined

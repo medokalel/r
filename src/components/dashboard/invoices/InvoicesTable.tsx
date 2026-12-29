@@ -174,12 +174,12 @@ export function InvoicesTable({
   /** The invoice itself once the certification body issued it; before that only what is known of the payment. */
   const documentButtons = (invoice: Invoice) => {
     if (invoice.number) {
-      const file = (lang: 'en' | 'ar', credit?: string) => ({
-        key: `${credit ?? ''}${lang}`,
-        label: `${credit ? `${credit} · ` : ''}${t(lang === 'en' ? 'cab.invoices.register.pdfEnglish' : 'cab.invoices.register.pdfArabic')}`,
-        onSelect: () => void downloadInvoicePdf(invoice, lang, credit).catch((error) => toast.error(getUserErrorMessage(error, t))),
+      const file = (lang: 'en' | 'ar', entry?: string) => ({
+        key: `${entry ?? ''}${lang}`,
+        label: `${entry ? `${entry} · ` : ''}${t(lang === 'en' ? 'cab.invoices.register.pdfEnglish' : 'cab.invoices.register.pdfArabic')}`,
+        onSelect: () => void downloadInvoicePdf(invoice, lang, entry).catch((error) => toast.error(getUserErrorMessage(error, t))),
       })
-      return <ActionMenu label={t('cab.invoices.register.downloadPdf')} items={[undefined, ...invoice.creditNotes].flatMap((credit) => [file('en', credit), file('ar', credit)])} />
+      return <ActionMenu label={t('cab.invoices.register.downloadPdf')} items={[undefined, ...invoice.receipts, ...invoice.creditNotes].flatMap((entry) => [file('en', entry), file('ar', entry)])} />
     }
     return (
       <>

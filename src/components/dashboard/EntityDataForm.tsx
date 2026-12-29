@@ -1,32 +1,27 @@
 import type { EntityDataSubSection, EntityDataViewTab } from '@/components/dashboard/EntityDataNav'
-import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/entityData/fieldTypes'
-import { ApprovedStep } from '@/components/dashboard/entityData/ApprovedStep'
+import type { StandardKey } from '@/components/dashboard/entityData/fieldTypes'
+import { ApplicationPhaseStep } from '@/components/dashboard/entityData/ApplicationPhaseStep'
 import { ConsultingReadinessStep } from '@/components/dashboard/entityData/ConsultingReadinessStep'
 import { EntityDataDocumentsStep } from '@/components/dashboard/entityData/EntityDataDocumentsStep'
 import { EntityDataFeedbackStep } from '@/components/dashboard/entityData/EntityDataFeedbackStep'
-import { EntityDataFieldStep } from '@/components/dashboard/entityData/EntityDataFieldStep'
 import { LegalDeclarationsStep } from '@/components/dashboard/entityData/LegalDeclarationsStep'
 import { LegalIdentityStep } from '@/components/dashboard/entityData/LegalIdentityStep'
-import { QuotationStatusStep } from '@/components/dashboard/entityData/QuotationStatusStep'
 import { RejectedStep } from '@/components/dashboard/entityData/RejectedStep'
 import { ScopeOfActivityStep } from '@/components/dashboard/entityData/ScopeOfActivityStep'
 import { SpecificationQuestionsStep } from '@/components/dashboard/entityData/SpecificationQuestionsStep'
-import { UnderReviewStep } from '@/components/dashboard/entityData/UnderReviewStep'
+import type { ApplicationPhase } from '@/lib/api/certificationApplicationApi'
 
 interface EntityDataFormProps {
   section: EntityDataSubSection
   viewTab: EntityDataViewTab
-  fieldPhase?: FieldPhase
-  selectedSectors?: Record<string, SectorKey[]>
-  onSelectedSectorsChange?: (standard: StandardKey, sectors: SectorKey[]) => void
   selectedStandards?: StandardKey[]
   onSelectedStandardsChange?: (standards: StandardKey[]) => void
-  selectedCodes?: Record<string, string[]>
-  onSelectedCodesChange?: (codes: Record<string, string[]>) => void
   onEditRejected?: () => void
   onOpenFeedback?: () => void
-  /** The stage the request bar is on, so the status copy follows the request. */
-  activeStageKey?: string
+  /** Where the application stands, shown once it was sent. */
+  phase?: ApplicationPhase | null
+  /** Says it in the CAB's words instead of the client's. */
+  forCab?: boolean
 }
 
 interface EntityDataSectionsStepProps {
@@ -64,37 +59,20 @@ function EntityDataSectionsStep({
 export function EntityDataForm({
   section,
   viewTab,
-  fieldPhase = 'sectors',
-  selectedSectors = {},
-  onSelectedSectorsChange,
   selectedStandards,
   onSelectedStandardsChange,
-  selectedCodes = {},
-  onSelectedCodesChange,
   onEditRejected,
   onOpenFeedback,
-  activeStageKey,
+  phase,
+  forCab,
 }: EntityDataFormProps) {
   switch (viewTab) {
-    case 'field':
-      return (
-        <EntityDataFieldStep
-          phase={fieldPhase}
-          selectedSectors={selectedSectors}
-          onSelectedSectorsChange={onSelectedSectorsChange ?? (() => undefined)}
-          selectedStandards={selectedStandards}
-          selectedCodes={selectedCodes}
-          onSelectedCodesChange={onSelectedCodesChange ?? (() => undefined)}
-        />
-      )
     case 'documents':
       return <EntityDataDocumentsStep />
     case 'feedback':
       return <EntityDataFeedbackStep />
-    case 'approved':
-      return <ApprovedStep />
-    case 'underReview':
-      return <UnderReviewStep />
+    case 'progress':
+      return <ApplicationPhaseStep phase={phase} forCab={forCab} />
     case 'rejected':
       return (
         <RejectedStep
@@ -102,8 +80,6 @@ export function EntityDataForm({
           onOpenFeedback={onOpenFeedback}
         />
       )
-    case 'quotation':
-      return <QuotationStatusStep stageKey={activeStageKey} />
     case 'entityData':
     default:
       return (

@@ -37,7 +37,6 @@ export function RequireAuth({ children }: RequireAuthProps) {
     ROUTES.dashboardActivities,
     ROUTES.companyProfile,
     ROUTES.users,
-    ROUTES.wallet,
     ROUTES.periodicVisits,
     ROUTES.invoices,
     ROUTES.audits,

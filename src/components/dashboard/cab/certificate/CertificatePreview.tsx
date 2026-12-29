@@ -145,7 +145,7 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
     issuer.website.trim().replace(/^https?:\/\//i, ''),
   ].filter(Boolean)
 
-  const formCode = issuer.formCode.trim() || 'CAS-FR-CERT-01'
+  const formCode = issuer.formCode.trim()
   const rawVersion = issuer.version.trim()
   const versionLabel = !rawVersion
     ? 'Rev.00'
@@ -634,8 +634,12 @@ export function CertificatePreview({ data, className }: CertificatePreviewProps)
                 ))}
               </p>
               <p>
-                <bdi dir="ltr">{formCode}</bdi>
-                {' · '}
+                {formCode && (
+                  <>
+                    <bdi dir="ltr">{formCode}</bdi>
+                    {' · '}
+                  </>
+                )}
                 <bdi dir="ltr">{versionLabel}</bdi>
                 {' · '}
                 <span>{copy.pageOneOfOne}</span>

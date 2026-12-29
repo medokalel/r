@@ -227,10 +227,6 @@ export function AddSitePage() {
     navigate('/cab/applications/draft')
   }
 
-  // TODO: wire to the real "save application draft" endpoint once available,
-  // matching the not-yet-backed stub used on ApplicationDraftPage.
-  const handleSaveDraft = () => {}
-
   // Hands the built site to ApplicationDraftPage via sessionStorage (see
   // applicationDraftSession.ts) — it's picked up there and appended to the
   // Sites & Facilities list, then this page returns to that step.
@@ -541,7 +537,6 @@ export function AddSitePage() {
       <DashboardFooter
         onBack={handleBack}
         backDisabled={false}
-        onSaveDraft={handleSaveDraft}
         onNext={handleNext}
         nextDisabled={!canSave}
         nextLabel={t('common.save')}

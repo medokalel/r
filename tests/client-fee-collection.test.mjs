@@ -33,17 +33,22 @@ const application = (status, orderNumber = 'CASCO-N-QMS-050-26') => ({
 const invoice = (orderNumber, status) => ({ id: `inv-${orderNumber}-${status}`, orderNumber, status, email: 'a@b.co' })
 
 /** The dashboard data layer with the client's applications and invoices behind it. */
-function loadDashboard({ applications = [], invoices = [], invoicesFail = false, pageSize = 0 }) {
+function loadDashboard({ findings = [], audits = [], applications = [], invoices = [], invoicesFail = false, pageSize = 0, quotations = [] }) {
   return run('../src/lib/api/dashboardApi.ts', {
     '@/lib/routes': {
       ROUTES: { quotations: '/client/offers', certificationRequests: '/client/certification-requests' },
+      clientFindingPath: (id) => `/findings/${id}`,
+      clientAuditPlanPath: (id) => `/audits/${id}`,
       certificationRequestFormPath: (id, view) => `/client/certification-request/new?id=${id}&view=${view}`,
     },
     '@/lib/api/clientNotificationsApi': { listClientPlanNotifications: async () => [] },
     '@/lib/api/clientCertificatesApi': { listClientCertificates: async () => [] },
     '@/lib/api/certificationApplicationApi': { listApplications: async () => applications },
+    '@/lib/api/clientFindingsApi': { listClientFindings: async () => findings },
+    '@/lib/clientFindings': { isAwaitingResponse: (status) => ['open', 'in_progress', 'overdue'].includes(status) },
+    '@/lib/api/clientAuditsApi': { listClientAudits: async () => audits, getPlanConfirmation: (plan) => plan.confirmation },
     '@/lib/api/usersApi': { getUsersStats: async () => ({ total: 1 }) },
-    '@/lib/api/clientQuotationsApi': { listClientQuotationActivities: async () => [] },
+    '@/lib/api/clientQuotationsApi': { listClientQuotationActivities: async () => [], listClientQuotations: async () => quotations },
     '@/lib/api/invoicesApi': {
       listInvoices: async (params = {}) => {
         if (invoicesFail) throw new Error('billing is down')
@@ -68,6 +73,20 @@ function loadDashboard({ applications = [], invoices = [], invoicesFail = false,
 }
 
 const feeTasks = (tasks) => tasks.filter((task) => task.taskType === 'feeCollection')
+
+test('the receipt decides the fee task: approved clears it, even with no invoice', async () => {
+  const withReceipt = (receiptStatus) =>
+    loadDashboard({
+      applications: [application('QUOTATION_ACCEPTED')],
+      quotations: [{ quotationId: 'q1', applicationId: 'app-CASCO-N-QMS-050-26', quotation: { status: 'ACCEPTED', receiptStatus } }],
+    }).getDashboardTasks()
+  assert.equal((await withReceipt('APPROVED')).length, 0)
+  assert.equal((await withReceipt('PENDING_REVIEW'))[0].status, 'underReview')
+  assert.equal((await withReceipt('REJECTED'))[0].status, 'urgent')
+  const [unpaid] = await withReceipt('NONE')
+  assert.equal(unpaid.status, 'pending')
+  assert.equal(unpaid.targetPath, '/client/offers/q1')
+})
 
 test('a paid invoice takes the fee task off the dashboard', async () => {
   const dashboard = loadDashboard({
@@ -211,6 +230,25 @@ test('the other client tasks are unchanged', async () => {
   const tasks = await dashboard.getDashboardTasks()
   assert.deepEqual(
     tasks.map((task) => [task.taskType, task.status]),
-    [['documentReview', 'pending'], ['contractProcessing', 'urgent']],
+    [['documentReview', 'received'], ['contractProcessing', 'urgent']],
   )
+})
+
+test('open nonconformities and unconfirmed audit plans are tasks, answered ones are not', async () => {
+  const { getDashboardTasks } = loadDashboard({
+    findings: [
+      { id: 'n1', ncId: 'NC-0001', clientName: 'ISSC', status: 'overdue' },
+      { id: 'n2', ncId: 'NC-0002', clientName: 'ISSC', status: 'submitted' },
+    ],
+    audits: [
+      { id: 'p1', planNumber: 'AUD-1', clientName: 'ISSC', status: 'Planned', confirmation: 'pending' },
+      { id: 'p2', planNumber: 'AUD-2', clientName: 'ISSC', status: 'Planned', confirmation: 'confirmed' },
+      { id: 'p3', planNumber: 'AUD-3', clientName: 'ISSC', status: 'Completed', confirmation: 'pending' },
+    ],
+  })
+  const tasks = await getDashboardTasks()
+  assert.deepEqual(JSON.parse(JSON.stringify(tasks.map((t) => [t.taskType, t.companyCode, t.targetPath]))), [
+    ['nonconformity', 'NC-0001', '/findings/n1'],
+    ['auditPlan', 'AUD-1', '/audits/p1'],
+  ])
 })

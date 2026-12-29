@@ -95,6 +95,8 @@ export interface CabWorkflowOptions {
    * application status leave it alone and never show the step.
    */
   hasInformationRequest?: boolean
+  /** False while the technical feasibility of an approved application is unfinished: that is then the current step. */
+  feasibilityComplete?: boolean
   /** Live quotation status when loaded, so Quotation Approval is never marked completed unless ACCEPTED (#12). */
   quotationStatus?: string | null
   /** Live payment receipt review status ('NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'). */
@@ -186,6 +188,10 @@ function advanceProgressWithReality(
 ): CabWorkflowProgress {
   let progress = { ...base }
   const qStatus = options.quotationStatus?.toUpperCase()
+
+  if (options.feasibilityComplete === false && base.active === 'quotation' && !qStatus) {
+    return { completedThrough: 'informationRequired', active: 'technicalFeasibility' }
+  }
 
   if (qStatus === 'CREATED' || qStatus === 'DRAFT') {
     progress = { completedThrough: 'technicalFeasibility', active: 'quotation' }

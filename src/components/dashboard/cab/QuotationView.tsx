@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { InPlan } from '@/components/auth/InPlan'
 import { useMay } from '@/lib/subscription/store'
 import { keepMine } from '@/lib/keepMine'
 import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
@@ -26,6 +28,7 @@ import {
   type QuotationStatus,
   type QuotationTransition,
 } from '@/lib/api/cabQuotationApi'
+import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
 const card = 'rounded-[10px] border border-[#ececec] bg-white p-5'
@@ -182,6 +185,7 @@ export function QuotationView({
     setDays(Object.fromEntries(Object.entries(days).filter(([id, value]) => quotation.events.some((e) => e.id === id && Number(e.auditDays) !== Number(value)) && saved.get(id) !== Number(value))))
   }
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
+  const [issueDialogOpen, setIssueDialogOpen] = useState(false)
 
   const version = quotation.version ?? 1
   const rejectionReason = quotation.rejectionReason ?? quotation.lastRejection?.reason ?? null
@@ -267,6 +271,11 @@ export function QuotationView({
       setCancelDialogOpen(true)
       return
     }
+    if (action === 'issue' && !issueDialogOpen) {
+      setIssueDialogOpen(true)
+      return
+    }
+    setIssueDialogOpen(false)
     if (action !== 'issue' && action !== 'reopen' && !window.confirm(t(`cab.quotationFlow.confirm.${action}`))) return
     void run(async () => {
       if (action === 'issue' && editable && formValid) {
@@ -441,6 +450,11 @@ export function QuotationView({
                   {receiptReviewNote && (
                     <p dir="auto" className="mt-1 text-start text-[12px] text-neutral-700">{receiptReviewNote}</p>
                   )}
+                  <InPlan need="AGREEMENTS">
+                    <Link className="mt-1.5 inline-block font-semibold text-primary underline" to={ROUTES.cabCertificationAgreements}>
+                      {t('cab.certificationAgreements.ready.next')}
+                    </Link>
+                  </InPlan>
                 </div>
               )}
 
@@ -687,6 +701,15 @@ export function QuotationView({
         </section>
       )}
 
+      <ConfirmDialog
+        open={issueDialogOpen}
+        title={t('cab.quotationFlow.action.issue')}
+        description={t('cab.quotationFlow.confirm.issue', { client: quotation.clientName ?? '', total: `${quotation.currency} ${quotation.totalAmount}` })}
+        confirmLabel={t('cab.quotationFlow.action.issue')}
+        confirmDisabled={busy}
+        onConfirm={() => transition('issue')}
+        onClose={() => setIssueDialogOpen(false)}
+      />
       <ConfirmDialog
         open={cancelDialogOpen}
         title={t('cab.quotationFlow.action.cancel')}

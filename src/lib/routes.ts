@@ -14,7 +14,6 @@ export const ROUTES = {
   settings: "/settings",
   companyProfile: "/settings/company-profile",
   users: "/users",
-  wallet: "/wallet",
   periodicVisits: "/periodic-visits",
   invoices: "/invoices",
   agreements: "/agreements",

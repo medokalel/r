@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
-import { AppIcon, CalendarIcon, DownloadIcon, FileTextIcon, MoreIcon } from '@/components/icons'
+import { AppIcon, CalendarIcon, FileTextIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { AvatarStack } from '@/components/ui'
 import { CalendarGrid } from '@/components/ui/CalendarGrid'
@@ -12,6 +12,7 @@ import {
   STATUS_BORDER,
   STATUS_DOT,
   STATUS_KEYS,
+  parseIsoDate,
   toIsoDate,
   useAuditCalendarEntries,
   useAuditCalendarFilters,
@@ -28,7 +29,10 @@ interface AuditCalendarModalProps {
 export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalProps) {
   const { t, i18n } = useTranslation()
   const entries = useAuditCalendarEntries(open)
+  /** The day whose audits are listed, and the day marked in the calendar until "Choose date" is pressed. */
   const [selectedDate, setSelectedDate] = useState(isoToday)
+  const [markedDate, setMarkedDate] = useState(selectedDate)
+  const dayListRef = useRef<HTMLDivElement>(null)
   const [isFullCalendarOpen, setIsFullCalendarOpen] = useState(false)
 
   const { viewYear, viewMonth, goToPrevMonth, goToNextMonth } = useMonthNavigation(today().getFullYear(), today().getMonth())
@@ -38,12 +42,17 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
   const datesWithAudits = useMemo(() => new Set(filteredEntries.map((e) => e.date)), [filteredEntries])
   const entriesForSelectedDate = filteredEntries.filter((e) => e.date === selectedDate)
 
-  const selectedDateLabel = new Date(selectedDate).toLocaleDateString(i18n.language, {
+  const selectedDateLabel = parseIsoDate(selectedDate).toLocaleDateString(i18n.language, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
   })
+
+  function handleChooseDate() {
+    setSelectedDate(markedDate)
+    dayListRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) // below the calendar on a phone
+  }
 
   function handleViewFullCalendar() {
     onOpenChange(false)
@@ -93,9 +102,9 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
                       viewMonth={viewMonth}
                       onPrevMonth={goToPrevMonth}
                       onNextMonth={goToNextMonth}
-                      onDayClick={(date) => setSelectedDate(toIsoDate(date.getFullYear(), date.getMonth(), date.getDate()))}
+                      onDayClick={(date) => setMarkedDate(toIsoDate(date.getFullYear(), date.getMonth(), date.getDate()))}
                       isDaySelected={(date) =>
-                        toIsoDate(date.getFullYear(), date.getMonth(), date.getDate()) === selectedDate
+                        toIsoDate(date.getFullYear(), date.getMonth(), date.getDate()) === markedDate
                       }
                       renderDayIndicator={(date) =>
                         datesWithAudits.has(toIsoDate(date.getFullYear(), date.getMonth(), date.getDate())) ? (
@@ -111,7 +120,12 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
                           {t('common.cancel')}
                         </Button>
                       </Dialog.Close>
-                      <Button variant="primary" className="h-10 flex-1 rounded-[var(--radius-sm)]">
+                      <Button
+                        variant="primary"
+                        className="h-10 flex-1 rounded-[var(--radius-sm)]"
+                        disabled={markedDate === selectedDate}
+                        onClick={handleChooseDate}
+                      >
                         {t('cab.dashboard.auditCalendar.chooseDate')}
                       </Button>
                     </div>
@@ -133,7 +147,7 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
                 </div>
 
                 {/* Selected day's audits */}
-                <div className="min-w-0 flex-1">
+                <div ref={dayListRef} aria-live="polite" className="min-w-0 flex-1">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-[16px] font-semibold text-primary">{selectedDateLabel}</p>
                     <span className="flex items-center gap-1.5 text-[13px] text-neutral-500">
@@ -200,14 +214,6 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
                               {t(`cab.dashboard.auditCalendar.status.${entry.status}`)}
                             </span>
                           </div>
-
-                          <button
-                            type="button"
-                            className="shrink-0 text-neutral-400 hover:text-neutral-700"
-                            aria-label={t('common.actions')}
-                          >
-                            <AppIcon icon={MoreIcon} size={18} />
-                          </button>
                         </div>
                       ))
                     )}
@@ -225,10 +231,6 @@ export function AuditCalendarModal({ open, onOpenChange }: AuditCalendarModalPro
               </div>
 
               <div className="mt-5 flex items-center justify-end gap-3">
-                <Button variant="secondary" className="h-11 gap-2 rounded-[var(--radius-sm)] px-5">
-                  {t('cab.dashboard.auditCalendar.exportCalendar')}
-                  <AppIcon icon={DownloadIcon} size={16} />
-                </Button>
                 <Button variant="primary" className="h-11 rounded-[var(--radius-sm)] px-5" onClick={handleViewFullCalendar}>
                   {t('cab.dashboard.auditCalendar.viewFullCalendar')}
                 </Button>

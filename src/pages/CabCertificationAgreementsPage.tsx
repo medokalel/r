@@ -36,6 +36,7 @@ import {
   getAgreementStatusLabel,
 } from '@/lib/agreementStatus'
 import { listApplicationOptions } from '@/lib/api/cabApplicationRegisterApi'
+import { listQuotations } from '@/lib/api/cabQuotationApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
@@ -61,6 +62,7 @@ export function CabCertificationAgreementsPage() {
   const [generating, setGenerating] = useState(false)
   const [applications, setApplications] = useState<{ value: string; label: string }[]>([])
   const [selectedId, setSelectedId] = useState('')
+  const [paidIds, setPaidIds] = useState<string[]>([])
 
   useEffect(() => {
     let active = true
@@ -71,6 +73,10 @@ export function CabCertificationAgreementsPage() {
     listApplicationOptions()
       .then((items) => active && setApplications(items))
       .catch(() => undefined) // the generator then has nothing to choose from
+    // ponytail: the newest 100 accepted quotations, page through them if a CAB ever has more waiting
+    listQuotations({ status: 'ACCEPTED', limit: 100 })
+      .then(({ items }) => active && setPaidIds(items.filter((q) => (q.paymentReceipt?.status ?? q.receiptStatus) === 'APPROVED').map((q) => q.applicationId)))
+      .catch(() => undefined)
     return () => {
       active = false
     }
@@ -112,11 +118,11 @@ export function CabCertificationAgreementsPage() {
 
   const getNextStepLabel = (status: CertificationAgreementStatus) => getAgreementNextStepLabel(status, isAr)
 
-  const handleGenerate = async () => {
-    if (!selectedId) return
+  const handleGenerate = async (applicationId = selectedId) => {
+    if (!applicationId) return
     setGenerating(true)
     try {
-      const created = await generateCertificationAgreement(selectedId)
+      const created = await generateCertificationAgreement(applicationId)
       setShowGenerator(false)
       navigate(cabCertificationAgreementDetailsPath(created.id))
     } catch (error) {
@@ -134,9 +140,17 @@ export function CabCertificationAgreementsPage() {
 
   // An application has one agreement.
   const applicationOptions = useMemo(
-    () => applications.filter(({ value }) => !agreements.some((agreement) => agreement.applicationId === value)),
+    () => applications.filter(
+        ({ value, label }) =>
+          !agreements.some(
+            // agreements from before they were linked to an application only carry its number
+            ({ applicationId, values }) => applicationId === value || (!applicationId && Boolean(values.applicationNumber) && label.includes(values.applicationNumber ?? '')),
+          ),
+      ),
     [applications, agreements],
   )
+
+  const ready = loading ? [] : applicationOptions.filter(({ value }) => paidIds.includes(value))
 
   const kpiCards = [
     { key: 'draft' as const, label: isAr ? 'مسودات للإرسال' : 'Drafts to send', sub: isAr ? 'جاهزة للمراجعة والإرسال' : 'Ready to review and send', count: counts.draft, icon: FileTextIcon, iconBg: 'bg-[#dbeafe]', iconColor: 'text-[#1447e6]' },
@@ -160,7 +174,7 @@ export function CabCertificationAgreementsPage() {
           <div className="min-w-0 flex-1">
             <h1 className="text-[28px] font-bold leading-tight text-neutral-900">{isAr ? 'اتفاقيات منح الشهادة' : 'Certification agreements'}</h1>
             <p className="mt-1 text-[14px] text-neutral-500">
-              {isAr ? 'الاتفاقيات القانونية الملزمة مع كل عميل (ISO/IEC 17021-1 البند 5.1.2): تُنشأ تلقائياً عند قبول العرض وتُوقع إلكترونياً من الطرفين.' : 'The legally enforceable agreement with each client (ISO/IEC 17021-1 clause 5.1.2): drafted when the client accepts the offer, signed electronically by both parties.'}
+              {isAr ? 'الاتفاقيات القانونية الملزمة مع كل عميل (ISO/IEC 17021-1 البند 5.1.2): تُعرض عليك فور اعتماد الدفع وتُوقع إلكترونياً من الطرفين.' : 'The legally enforceable agreement with each client (ISO/IEC 17021-1 clause 5.1.2): offered as soon as the payment is approved, signed electronically by both parties.'}
             </p>
           </div>
           <div className="register-actions flex w-full shrink-0 flex-wrap items-center gap-3 sm:w-auto">
@@ -176,6 +190,21 @@ export function CabCertificationAgreementsPage() {
             </May>
           </div>
         </div>
+
+        {ready.length > 0 && (
+          <section className="rounded-[16px] border border-[#bbe5c8] bg-[#f2fbf5] p-5">
+            <h2 className="text-[16px] font-bold text-neutral-900">{t('cab.certificationAgreements.ready.title')}</h2>
+            <p className="mt-1 text-[13px] text-neutral-500">{t('cab.certificationAgreements.ready.hint')}</p>
+            <ul className="mt-3 space-y-2">
+              {ready.map(({ value, label }) => (
+                <li key={value} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#ececec] bg-white px-4 py-2.5 text-[14px]">
+                  <bdi className="min-w-0 font-medium">{label}</bdi>
+                  <Button type="button" size="sm" disabled={generating} onClick={() => void handleGenerate(value)}>{t('cab.certificationAgreements.ready.action')}</Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {showGenerator && (
           <section className="rounded-[16px] border-2 border-primary bg-[#f8faff] p-5 shadow-sm">
@@ -316,9 +345,9 @@ export function CabCertificationAgreementsPage() {
                   <tr className="bg-[#1236a3] text-white">
                     <th className="w-[14%] px-5 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'المرجع' : 'Reference'}</th>
                     <th className="w-[21%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'العميل' : 'Client'}</th>
-                    <th className="w-[22%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'المواصفات القياسية' : 'Standards'}</th>
+                    <th className="w-[17%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'المواصفات القياسية' : 'Standards'}</th>
                     <th className="w-[11%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'الحالة' : 'Status'}</th>
-                    <th className="w-[13%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'الخطوة التالية' : 'Next step'}</th>
+                    <th className="w-[18%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'الخطوة التالية' : 'Next step'}</th>
                     <th className="w-[11%] px-4 py-4 text-start text-[14px] font-medium whitespace-nowrap">{isAr ? 'آخر تحديث' : 'Last change'}</th>
                     <th className="w-[8%] px-5 py-4 text-center text-[14px] font-medium whitespace-nowrap">{isAr ? 'الإجراءات' : 'Actions'}</th>
                   </tr>

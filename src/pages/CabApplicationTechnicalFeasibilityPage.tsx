@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
@@ -416,40 +416,6 @@ function AssessmentTable({
   )
 }
 
-function CommentsSection({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
-  return (
-    <section className={cn(cardClassName, 'min-w-0 p-4 sm:p-5')}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-bold text-[#1236a3]">
-          {t('cab.applications.technicalFeasibility.comments.title')}
-        </h2>
-        <button type="button" className="text-[12px] font-semibold text-[#1236a3] hover:underline">
-          + {t('cab.applications.technicalFeasibility.actions.addInternalComment')}
-        </button>
-      </div>
-      <div className="space-y-4">
-        {data.internalComments.map((comment) => (
-          <div key={`${comment.author}-${comment.time}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <AvatarInitials initials={comment.initials} color={comment.color} />
-              <span className="text-[13px] font-bold text-[#000000]">{comment.author}</span>
-              <span className="rounded-full bg-[#e8edfc] px-2 py-0.5 text-[10px] font-semibold text-[#1236a3]">
-                {comment.role}
-              </span>
-              <span className="text-[11px] font-medium text-[#989898]">
-                {comment.date} {comment.time}
-              </span>
-            </div>
-            <div className="mt-2 rounded-[8px] border border-[#ececec] bg-[#fafafa] px-4 py-3">
-              <p className="text-[12px] leading-relaxed text-[#000000]">{comment.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function AuditTeamCard({
   data,
   t,
@@ -521,7 +487,7 @@ function AuditTeamCard({
                     </span>
                     <span>{person.name}</span>
                   </span>
-                  <span className="text-[11px]">{t(`cab.applications.technicalFeasibility.auditTeam.roles.${person.roleKey}`)}</span>
+                  <span className="text-[11px]">{t(`cab.impartialityRegister.roles.${person.roleKey}`)}</span>
                 </button>
               )
             })
@@ -537,13 +503,10 @@ function AuditTeamCard({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[13px] font-bold text-[#000000]">{member.name}</p>
                   <span className="rounded-full bg-[#e8edfc] px-2.5 py-0.5 text-[10px] font-semibold text-[#1236a3]">
-                    {t(`cab.applications.technicalFeasibility.auditTeam.roles.${member.roleKey}`)}
+                    {t(`cab.impartialityRegister.roles.${member.roleKey}`)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] font-medium text-[#989898]">{member.certification}</p>
-                <p className="text-[11px] font-medium text-[#989898]">
-                  {t('cab.applications.technicalFeasibility.auditTeam.experience', { value: member.experience })}
-                </p>
               </div>
             </li>
           ))}
@@ -707,7 +670,9 @@ function KeyInformationCard({ data, t }: { data: CabApplicationTechnicalFeasibil
 }
 
 function WorkflowProgressSidebar({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
+  const overrides = useMemo(() => ({ feasibilityComplete: data.isFeasible }), [data.isFeasible])
   const steps = useCabApplicationWorkflow(t, {
+    overrides,
     applicationId: data.rawApplicationId,
     orderNumber: data.applicationId,
     status: data.applicationStatus || 'TECHNICAL_FEASIBILITY',
@@ -717,7 +682,6 @@ function WorkflowProgressSidebar({ data, t }: { data: CabApplicationTechnicalFea
     <SharedWorkflowProgressCard
       steps={steps}
       title={t('cab.applications.receipt.sections.workflowProgress')}
-      viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
       statusLabels={{
         completed: t('cab.applications.receipt.workflow.completed'),
         inProgress: t('cab.applications.receipt.workflow.inProgress'),
@@ -786,20 +750,24 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
   const pending = useRef<FeasibilityChange>({})
   const saveTimer = useRef<number | undefined>(undefined)
   const rawId = data?.rawApplicationId
-  const flush = useCallback(async () => {
+  const filledIn = data?.filledIn
+  /** `all` also saves what the page filled in from the application when nobody changed anything. */
+  const flush = useCallback(async (all = false) => {
     window.clearTimeout(saveTimer.current)
     const change = pending.current
-    if (!rawId || !Object.keys(change).length) return true
+    const rows = { ...filledIn?.rows, ...change.rows }
+    if (!rawId || !(Object.keys(change).length || (all && (Object.keys(rows).length || filledIn?.teamIds)))) return true
     pending.current = {}
     try {
-      await saveFeasibility(rawId, change)
+      await saveFeasibility(rawId, { ...filledIn, ...change, rows })
+      setData((now) => now && { ...now, filledIn: {} })
       return true
     } catch (error) {
       pending.current = { ...change, ...pending.current, rows: { ...change.rows, ...pending.current.rows } }
       toast.error(getUserErrorMessage(error, t))
       return false
     }
-  }, [rawId, t])
+  }, [rawId, filledIn, t])
   useEffect(() => () => void flush(), [flush]) // leaving the page saves the last words too
   const change = (next: CabApplicationTechnicalFeasibility, changed: FeasibilityChange) => {
     setData({ ...next, ...computeFeasibilityMetrics(next.assessments, next.auditTeam) })
@@ -851,8 +819,9 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     change({ ...data, auditTeam, resources }, { teamIds: auditTeam.map((member) => member.id) })
   }
 
+  // The server refuses a quotation until the whole assessment is on it.
   const proceedToQuotation = async () => {
-    if (canProceed && (await flush())) navigate(cabApplicationQuotationPath(applicationId, clientId))
+    if (canProceed && (!mayAssess || (await flush(true)))) navigate(cabApplicationQuotationPath(applicationId, clientId))
   }
 
   return (
@@ -1021,9 +990,6 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                       <DashboardTourStep steps={tourSteps} stepId="assessment-table">
                         <AssessmentTable data={data} t={t} disabled={readOnly} onChangeRow={updateRow} />
                       </DashboardTourStep>
-                      <DashboardTourStep steps={tourSteps} stepId="comments-section">
-                        <CommentsSection data={data} t={t} />
-                      </DashboardTourStep>
                       <DashboardTourStep steps={tourSteps} stepId="review-summary">
                         <ReviewSummaryCard data={data} t={t} />
                       </DashboardTourStep>
@@ -1055,9 +1021,6 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
           <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#ececec] px-5 py-4">
             <p className="text-[12px] text-[#000000]">{t('cab.applications.technicalFeasibility.footer.copyright')}</p>
             <div className="flex items-center gap-4 text-[12px]">
-              <button type="button" className="font-semibold text-[#1236a3] hover:underline">
-                {t('cab.applications.technicalFeasibility.footer.privacyPolicy')}
-              </button>
               <span className="text-[#000000]">{t('cab.applications.technicalFeasibility.footer.termsOfUse')}</span>
             </div>
           </footer>

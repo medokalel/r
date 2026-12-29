@@ -25,6 +25,15 @@ export interface ClientQuotationRecord {
   /** The quotation as the CAB issued it (`notes` is the CAB's message to the client). */
   quotation: Quotation
   decision?: { decision: ClientQuotationDecision; reason?: string; at: string }
+  /** The CAB's account to transfer to, once accepted; null while the CAB has not added one. */
+  bankAccount?: CabBankAccount | null
+}
+
+export interface CabBankAccount {
+  bankName: string | null
+  bankAccountHolder: string | null
+  bankAccountNumber: string | null
+  bankSwiftCode: string | null
 }
 
 export interface QuotationComment {

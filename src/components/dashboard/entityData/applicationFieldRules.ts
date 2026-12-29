@@ -41,6 +41,12 @@ const filled = (value: string | undefined | null) => Boolean(value && value.trim
 
 const hasBranches = (form: ApplicationFormValues) => form.hasBranches !== 'no'
 
+const usedConsultant = (form: ApplicationFormValues) => form.usedConsultant === 'yes'
+
+/** Design and development is a clause of ISO 9001 (8.3) and ISO 13485 (7.3) only. */
+export const asksDesign = (form: Pick<ApplicationFormValues, 'selectedStandards'>) =>
+  form.selectedStandards.some((standard) => standard === 'iso9001' || standard === 'iso13485')
+
 export const FIELD_RULES: Record<FieldSection, FieldRule[]> = {
   legalIdentity: [
     { field: 'selectedStandards', required: always },
@@ -51,10 +57,13 @@ export const FIELD_RULES: Record<FieldSection, FieldRule[]> = {
     { field: 'commercialRegisterNumber', required: always },
     { field: 'allProductionLinesIncluded', required: always },
     { field: 'excludedReason', required: (form) => form.allProductionLinesIncluded === 'no' },
+    { field: 'email', required: always },
     { field: 'country', required: always },
     { field: 'city', required: always },
     { field: 'representativeName', required: always },
     { field: 'jobTitle', required: always },
+    { field: 'mobileNumber', required: always },
+    { field: 'organizationNature', required: always },
     { field: 'mainActivity', required: always },
   ],
   scopeOfActivity: [
@@ -113,13 +122,21 @@ export const FIELD_RULES: Record<FieldSection, FieldRule[]> = {
     },
   ],
   consultingReadiness: [
-    { field: 'consultantName', required: (form) => form.usedConsultant === 'yes' },
-    { field: 'designActivity', required: always },
-    { field: 'designException', required: (form) => form.designActivity === 'no' },
+    { field: 'usedConsultant', required: always },
+    { field: 'consultantName', required: usedConsultant },
+    { field: 'consultantCvAttached', required: usedConsultant },
+    { field: 'consultancyMonths', required: usedConsultant },
+    { field: 'systemLanguages', required: always },
+    { field: 'easyAccess', required: always },
+    { field: 'safetyProcedures', required: always },
+    { field: 'usesSubcontractors', required: always },
+    { field: 'designActivity', required: asksDesign },
+    { field: 'designException', required: (form) => asksDesign(form) && form.designActivity === 'no' },
   ],
   legalDeclarations: [
     { field: 'signatoryName', required: always },
     { field: 'declarationDate', required: always },
+    { field: 'signatorySignature', required: always },
     { field: 'certificateNameAr', required: always },
     { field: 'certificateNameEn', required: always },
     { field: 'certificateAddressAr', required: always },
@@ -171,12 +188,11 @@ export function isFieldSectionComplete(section: FieldSection, form: ApplicationF
 }
 
 /** The specification questions have no fixed list: every visible question must be answered. */
-export function areSpecQuestionsComplete(form: ApplicationFormValues): boolean {
+export function unansweredSpecQuestions(form: ApplicationFormValues) {
   return SPEC_QUESTIONS.filter(
     (question) =>
       form.selectedStandards.some((standard) => standard.toUpperCase() === question.certificateCode) &&
-      isSpecQuestionVisible(question, form.specAnswers),
-  ).every((question) =>
-    isSpecAnswerComplete(question.questionKey, question.widget, form.specAnswers),
+      isSpecQuestionVisible(question, form.specAnswers) &&
+      !isSpecAnswerComplete(question.questionKey, question.widget, form.specAnswers),
   )
 }

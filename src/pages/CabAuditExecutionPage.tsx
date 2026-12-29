@@ -1,3 +1,5 @@
+import { Textarea } from '@/components/ui'
+import { isoToday } from '@/lib/timeZone'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { evaluateAgreementGate, type AgreementGate } from '@/lib/api/auditPlanGate'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -289,6 +291,9 @@ export function CabAuditExecutionPage() {
     (blocker) => !(blocker.code === 'agreementMissing' && agreementGate?.satisfied),
   )
 
+  const isEarly = Boolean(plan && isoToday() < plan.proposedStartDate)
+  const needsEarlyReason = isEarly && (execution?.earlyStartReason ?? '').trim().length < 3
+
   /** The checklists for the plan's standards at its stage: the CAB's default, else the library one. */
   const loadMatchedSections = async (current: AuditPlan): Promise<AuditChecklistSection[]> => {
     const found = await Promise.all(
@@ -310,7 +315,7 @@ export function CabAuditExecutionPage() {
         : 'iCASCO library, approved'
 
   const handleStart = async () => {
-    if (!execution || !plan || startBlockers.length > 0) return
+    if (!execution || !plan || startBlockers.length > 0 || needsEarlyReason) return
     try {
       const matched = hasChecklists ? await loadMatchedSections(plan) : []
       await persistExecution(
@@ -475,6 +480,12 @@ export function CabAuditExecutionPage() {
             </div>
           </div>
 
+          {execution.started && execution.earlyStartReason && (
+            <p className="border-t border-[#f0f0f0] pt-4 text-[13px] text-neutral-700">
+              <span className="font-semibold">{t('execution.start.earlyRecorded')}</span> <bdi>{execution.earlyStartReason}</bdi>
+            </p>
+          )}
+
           {execution.started && (
             <div className="grid grid-cols-1 gap-5 border-t border-[#f0f0f0] pt-4 sm:grid-cols-2">
               <div>
@@ -538,11 +549,28 @@ export function CabAuditExecutionPage() {
               </div>
             )}
 
+            {isEarly && startBlockers.length === 0 && (
+              <div>
+                <label htmlFor="early-start-reason" className="text-[13px] font-semibold text-neutral-900">
+                  {t('execution.start.earlyLabel', { date: formatDisplayDate(plan.proposedStartDate) })}
+                </label>
+                <Textarea
+                  id="early-start-reason"
+                  rows={2}
+                  maxLength={500}
+                  aria-required
+                  className="mt-2 min-h-[72px]"
+                  value={execution.earlyStartReason ?? ''}
+                  onChange={(e) => setExecution({ ...execution, earlyStartReason: e.target.value })}
+                />
+              </div>
+            )}
+
             <div>
               <button
                 type="button"
                 data-testid="start-execution"
-                disabled={!mayWork || startBlockers.length > 0 || plan.status === 'Completed'}
+                disabled={!mayWork || startBlockers.length > 0 || needsEarlyReason || plan.status === 'Completed'}
                 onClick={() => void handleStart()}
                 className="h-10 rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
               >

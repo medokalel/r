@@ -5,15 +5,10 @@ import {
   type ApplicationFormValues,
   type BranchFormValues,
 } from '@/components/dashboard/entityData/applicationTypes'
-import {
-  codesForStandardSector,
-  sectorsForStandard,
-  type StandardKey,
-} from '@/components/dashboard/entityData/fieldTypes'
+import type { StandardKey } from '@/components/dashboard/entityData/fieldTypes'
 
 const SAMPLE_SPEC_TEXT: Record<string, string> = {
   'iso9001.productsServicesScope': 'Packaged food products, processing, and distribution',
-  'iso9001.mainIafSectorCode': 'IAF 03 — Food products, beverages and tobacco',
   'iso9001.outsourcedProcessesList': 'Laboratory testing and waste collection',
   'iso9001.notApplicableDetails': 'Clause 8.3 Design and development is excluded; products are manufactured to customer specifications',
   'iso9001.certifyingBody': 'CASCO Certification Body',
@@ -98,22 +93,6 @@ function fillBranch(branch: BranchFormValues, index: number): BranchFormValues {
 export function fillApplicationForm(form: ApplicationFormValues): ApplicationFormValues {
   const selectedStandards: StandardKey[] =
     form.selectedStandards.length > 0 ? form.selectedStandards : ['iso9001']
-  const selectedSectors = { ...form.selectedSectors }
-  const selectedCodes = { ...form.selectedCodes }
-
-  for (const standard of selectedStandards) {
-    const sectors = selectedSectors[standard]?.length
-      ? selectedSectors[standard]
-      : [sectorsForStandard(standard)[0]].filter(Boolean)
-    selectedSectors[standard] = sectors
-    for (const sector of sectors) {
-      const key = `${standard}:${sector}`
-      if ((selectedCodes[key] ?? []).length > 0) continue
-      const firstCode = codesForStandardSector(standard, sector)[0]?.code
-      if (firstCode) selectedCodes[key] = [firstCode]
-    }
-  }
-
   const specAnswers = { ...form.specAnswers }
   const selectedCodesUpper = new Set(selectedStandards.map((standard) => standard.toUpperCase()))
   for (const question of SPEC_QUESTIONS) {
@@ -146,7 +125,7 @@ export function fillApplicationForm(form: ApplicationFormValues): ApplicationFor
     mobileNumber: form.mobileNumber.trim() || '512345678',
     mainActivity: form.mainActivity.trim() || 'Food manufacturing',
     fieldOfWork: form.fieldOfWork.trim() || 'Food processing',
-    economicFields: form.economicFields.length > 0 ? form.economicFields : ['Food manufacturing'],
+    economicFields: form.economicFields.length > 0 ? form.economicFields : ['IAF_03'],
     productsServices: form.productsServices.trim() || 'Packaged food products',
     annualCapacity: form.annualCapacity.trim() || '12000 tons',
     technicalSpecifications: form.technicalSpecifications.trim() || 'ISO-aligned production controls',
@@ -170,9 +149,8 @@ export function fillApplicationForm(form: ApplicationFormValues): ApplicationFor
         ? form.designException.trim() || 'Design is outsourced'
         : form.designException,
     specAnswers,
-    selectedSectors,
-    selectedCodes,
     signatoryName: form.signatoryName.trim() || form.representativeName.trim() || 'Ahmed Al Saud',
+    signatorySignature: form.signatorySignature || `typed:${form.signatoryName.trim() || form.representativeName.trim() || 'Ahmed Al Saud'}`,
     declarationDate: form.declarationDate ?? new Date(),
     certificateNameAr: form.certificateNameAr.trim() || 'صناعات الأغذية النموذجية',
     certificateNameEn: form.certificateNameEn.trim() || 'Sample Food Industries',

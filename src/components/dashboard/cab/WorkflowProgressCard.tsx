@@ -14,9 +14,7 @@ import { cn } from '@/lib/utils'
 interface WorkflowProgressCardProps {
   steps: WorkflowStep[]
   title: string
-  viewFullLabel: string
   statusLabels: Record<WorkflowStepStatus, string>
-  onViewFullWorkflow?: () => void
   className?: string
 }
 
@@ -64,9 +62,7 @@ function stepRouteForKey(key: string, applicationId?: string, clientId?: string)
 export function WorkflowProgressCard({
   steps,
   title,
-  viewFullLabel,
   statusLabels,
-  onViewFullWorkflow,
   className,
 }: WorkflowProgressCardProps) {
   const navigate = useNavigate()
@@ -161,20 +157,6 @@ export function WorkflowProgressCard({
           )
         })}
       </ol>
-
-      <button
-        type="button"
-        onClick={() => {
-          if (onViewFullWorkflow) {
-            onViewFullWorkflow()
-            return
-          }
-          navigate(CAB_HOME)
-        }}
-        className="mt-5 flex w-full items-center justify-center rounded-[var(--radius-sm)] border border-primary px-4 py-3 text-[14px] font-semibold text-primary transition-colors hover:bg-[#f3f6fd]"
-      >
-        {viewFullLabel}
-      </button>
     </aside>
   )
 }

@@ -30,7 +30,7 @@ import {
 } from '@/lib/api/cabApplicationQuotationApi'
 import { createQuotation, prepareQuotationPricing, type Quotation } from '@/lib/api/cabQuotationApi'
 import { ApiError } from '@/lib/api/client'
-import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath } from '@/lib/routes'
+import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath, cabApplicationTechnicalFeasibilityPath } from '@/lib/routes'
 import { CanRead } from '@/components/auth/InPlan'
 import { useHasModule, useMay } from '@/lib/subscription/store'
 import { useLive } from '@/lib/live'
@@ -141,13 +141,23 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     )
   }
 
-  const { application, cab, pricing, reviewComplete } = data
+  const { application, cab, pricing, reviewComplete, feasible } = data
   if (!reviewComplete && !quotation) {
     return (
       <section className={cardClassName}>
         <p role="alert" className="mb-4 text-error-500">{t('cab.quotationEditor.reviewIncomplete')}</p>
         <Link className="font-semibold text-primary underline" to={cabApplicationReviewPath(application.id)}>
           {t('cab.quotationEditor.openReview')}
+        </Link>
+      </section>
+    )
+  }
+  if (!feasible && !quotation) {
+    return (
+      <section className={cardClassName}>
+        <p role="alert" className="mb-4 text-error-500">{t('cab.quotationEditor.feasibilityIncomplete')}</p>
+        <Link className="font-semibold text-primary underline" to={cabApplicationTechnicalFeasibilityPath(application.id)}>
+          {t('cab.quotationEditor.openFeasibility')}
         </Link>
       </section>
     )
@@ -411,12 +421,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           statusLabel={t(`cab.applicationRegister.status.${APPLICATION_STATUS_LABEL_KEYS[application.status] ?? 'approved'}`)}
           statusClassName={APPLICATION_STATUS_STYLES[application.status] ?? APPLICATION_STATUS_STYLES.APPROVED}
         />
-        {quotation && !creatingNewAfterReject && (
-          <section className="rounded-[10px] border border-[#ececec] bg-white px-5 py-4">
-            <h2 className="text-[14px] font-semibold">{t('cab.quotationFlow.internalApproval')} <span className="ms-2 rounded bg-neutral-100 px-2 py-1 text-[11px] font-normal text-neutral-500">{t('cab.quotationFlow.approvalUnavailable')}</span></h2>
-            <p className="mt-1 text-[12px] text-neutral-500">{t('cab.quotationFlow.approvalNotProvided')}</p>
-          </section>
-        )}
         {quotation && !creatingNewAfterReject ? (
           <QuotationView
             key={`${quotation.id}-${quotation.status}`}
@@ -454,7 +458,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         <WorkflowProgressCard
           steps={workflowSteps}
           title={t('cab.applications.receipt.sections.workflowProgress')}
-          viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
           statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}
           className={cn('lg:w-full', priced && 'xl:min-h-[190px] xl:shrink xl:overflow-y-auto')}
         />

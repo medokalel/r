@@ -20,11 +20,14 @@ import { cn } from '@/lib/utils'
 
 const statusStyles: Record<DashboardTaskStatus, string> = {
   urgent: 'bg-[#fef3c6] text-[#a58401]',
+  received: 'bg-[#e0e7ff] text-[#1236a3]',
   underReview: 'bg-[#f3f4f6] text-[#4b5563]',
   pending: 'bg-[#e0e7ff] text-[#1236a3]',
 }
 
 const procedureLabelKeys: Record<DashboardTask['taskType'], string> = {
+  nonconformity: 'dashboard.tasks.respond',
+  auditPlan: 'dashboard.tasks.viewAuditPlan',
   documentReview: 'dashboard.tasks.viewRequest',
   contractProcessing: 'dashboard.tasks.viewQuotation',
   feeCollection: 'dashboard.tasks.viewRequest',
@@ -155,6 +158,7 @@ export function DashboardTasksPage() {
                   options={[
                     { value: 'all', label: t('dashboard.tasks.filters.allStatuses') },
                     { value: 'urgent', label: t('dashboard.tasks.status.urgent') },
+                    { value: 'received', label: t('dashboard.tasks.status.received') },
                     { value: 'underReview', label: t('dashboard.tasks.status.underReview') },
                     { value: 'pending', label: t('dashboard.tasks.status.pending') },
                   ]}
@@ -168,6 +172,8 @@ export function DashboardTasksPage() {
                   }}
                   options={[
                     { value: 'all', label: t('dashboard.tasks.filters.allTypes') },
+                    { value: 'nonconformity', label: t('dashboard.tasks.type.nonconformity') },
+                    { value: 'auditPlan', label: t('dashboard.tasks.type.auditPlan') },
                     { value: 'documentReview', label: t('dashboard.tasks.type.documentReview') },
                     { value: 'contractProcessing', label: t('dashboard.tasks.type.contractProcessing') },
                     { value: 'feeCollection', label: t('dashboard.tasks.type.feeCollection') },

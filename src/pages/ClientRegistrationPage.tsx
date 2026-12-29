@@ -175,7 +175,6 @@ export function ClientRegistrationPage() {
               <WorkflowProgressCard
                 steps={buildClientWorkflowSteps(t, 'application')}
                 title={t('cab.clientRegistration.workflow.title')}
-                viewFullLabel={t('cab.clientRegistration.workflow.viewFull')}
                 statusLabels={{
                   completed: t('cab.applications.receipt.workflow.completed'),
                   inProgress: t('cab.clientRegistration.workflow.inProgress'),

@@ -15,14 +15,13 @@ import {
   RequestsListIcon,
   SettingsIcon,
   UsersIcon,
-  WalletCardIcon,
 } from '@/components/icons'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { clearAuthSession, getAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 
-const navItems: { icon: typeof DashboardGridIcon; labelKey: string; href: string; comingSoon?: boolean }[] = [
+const navItems: { icon: typeof DashboardGridIcon; labelKey: string; href: string }[] = [
   { icon: DashboardGridIcon, labelKey: 'nav.dashboard', href: ROUTES.dashboard },
   { icon: RequestsListIcon, labelKey: 'accreditation.sidebar.requests', href: ROUTES.certificationRequests },
   { icon: DocumentTextOutlineIcon, labelKey: 'accreditation.sidebar.quotations', href: ROUTES.quotations },
@@ -31,7 +30,6 @@ const navItems: { icon: typeof DashboardGridIcon; labelKey: string; href: string
   { icon: InfoIcon, labelKey: 'clientFindings.navLabel', href: ROUTES.findings },
   { icon: CertificateBadgeIcon, labelKey: 'clientCertificates.navLabel', href: ROUTES.certificates },
   { icon: UsersIcon, labelKey: 'accreditation.sidebar.users', href: ROUTES.users },
-  { icon: WalletCardIcon, labelKey: 'accreditation.sidebar.payments', href: ROUTES.wallet, comingSoon: true },
   { icon: RenewalsIcon, labelKey: 'accreditation.sidebar.renewals', href: ROUTES.periodicVisits },
   { icon: ReceiptIcon, labelKey: 'accreditation.sidebar.invoices', href: ROUTES.invoices },
   // Settings and Company profile are two different pages and both belong here; they get
@@ -93,7 +91,7 @@ export function DashboardSidebar() {
         className={cn('flex min-h-0 flex-1 flex-col gap-2', !expanded && 'items-center')}
         aria-label={t('nav.dashboard')}
       >
-        {navItems.map(({ icon, labelKey, href, comingSoon }) => {
+        {navItems.map(({ icon, labelKey, href }) => {
           const active =
             location.pathname === href ||
             (href !== ROUTES.dashboard && location.pathname.startsWith(`${href}/`))
@@ -102,9 +100,8 @@ export function DashboardSidebar() {
             <button
               key={labelKey}
               type="button"
-              onClick={comingSoon ? undefined : () => navigate(href)}
-              disabled={comingSoon}
-              title={comingSoon ? `${t(labelKey)} — ${t('common.comingSoon')}` : t(labelKey)}
+              onClick={() => navigate(href)}
+              title={t(labelKey)}
               aria-label={t(labelKey)}
               aria-current={active ? 'page' : undefined}
               className={cn(
@@ -112,7 +109,6 @@ export function DashboardSidebar() {
                 expanded
                   ? 'h-12 w-full gap-4 rounded-[24px] px-4 text-start text-[18px]'
                   : 'size-11 justify-center rounded-[14px]',
-                comingSoon && 'cursor-not-allowed opacity-60',
                 active
                   ? 'bg-[#e8edfc] font-medium text-primary'
                   : 'text-neutral-600 hover:bg-[#f5f7fc] hover:text-primary'
@@ -120,11 +116,6 @@ export function DashboardSidebar() {
             >
               <AppIcon icon={icon} size={24} className="shrink-0" />
               {expanded && <span className="truncate">{t(labelKey)}</span>}
-              {expanded && comingSoon && (
-                <span className="ms-auto shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">
-                  {t('common.comingSoon')}
-                </span>
-              )}
             </button>
           )
         })}

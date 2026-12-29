@@ -117,11 +117,7 @@ function getRegisteredUserProfileDefaults(original?: OriginalRegistrationData | 
   phoneNumber: string
 } {
   const session = getAuthSession()
-  const registeredName =
-    session?.organization?.name?.trim() ||
-    original?.legalCapacity?.trim() ||
-    original?.activity?.trim() ||
-    ''
+  const registeredName = original?.facilityOwnerManager?.trim() || session?.user.fullName?.trim() || ''
 
   let countryCode: CountryCode = 'SA'
   let phoneNumber = ''

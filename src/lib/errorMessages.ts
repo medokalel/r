@@ -58,6 +58,7 @@ const KNOWN_MESSAGES: ReadonlyArray<{ pattern: RegExp; key: string }> = [
   { pattern: /plan allows \d+ active team members/i, key: 'subscription.errors.teamFull' },
   { pattern: /plan allows \d+ certificates/i, key: 'subscription.errors.certificatesFull' },
   { pattern: /deactivated team member cannot/i, key: 'subscription.errors.inactiveMember' },
+  { pattern: /person cannot be active yet/i, key: 'cab.competence.notActiveYet' },
   { pattern: /complete your company profile first/i, key: 'subscription.needsProfile' },
   { pattern: /your plan does not include this/i, key: 'subscription.errors.notInPlan' },
   { pattern: /receipt has already been reviewed/i, key: 'subscription.errors.reviewed' },

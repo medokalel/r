@@ -20,6 +20,8 @@ import { auditDateLocale, auditStageLabel, isolateDate } from '@/components/cab/
 import { localizeCountry } from '@/lib/auditSchedule'
 import { cn } from '@/lib/utils'
 import { timeZoneOptions } from '@/lib/timeZone'
+import { formatDisplayDate } from '@/components/ui/DatePicker'
+import { getRegister } from '@/lib/teamSelection/personnelRegister'
 
 interface BuildPlanReviewStepProps {
   plan: AuditPlan
@@ -387,6 +389,21 @@ export function BuildPlanReviewStep({
             </span>
           </label>
         </div>
+        <ul className="mt-4 space-y-1.5 border-t border-[#ececec] pt-3 text-[13px]">
+          {teamMembers.map(({ name }) => {
+            const { people, annualDeclarations = {}, annualSigned = {} } = getRegister()
+            const id = people.find((person) => person.name === name)?.id ?? ''
+            const signed = annualSigned[id]
+            return (
+              <li key={name} className={signed ? 'text-neutral-700' : 'text-[#b45309]'}>
+                <span className="font-semibold">{name}</span>:{' '}
+                {signed
+                  ? t('cab.auditPlanning.review.declarationSigned', { by: signed.by, at: formatDisplayDate(new Date(signed.at)), until: formatDisplayDate(new Date(annualDeclarations[id] ?? signed.at)) })
+                  : t('cab.auditPlanning.review.declarationMissing')}
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
       {plan.organizationId && <AgreementGateNotice organizationId={plan.organizationId} stage={auditStage} />}

@@ -203,8 +203,8 @@ export function CabNewAuditPlanPage() {
         auditObjectives: isSpecialAudit
           ? t('cab.auditPlanning.create.generated.specialObjectives', 'Special audit: {{reason}}', { reason: specialReason.trim() })
           : t('cab.auditPlanning.create.generated.objectives', 'Evaluate conformity and implementation for {{stage}} ({{standard}}).', { stage: auditStageLabel(t, selectedOption.stage), standard: selectedOption.standardName }),
-        // the real site (its name and address), not the internal SITE- code
-        scopeSummary: t('cab.auditPlanning.create.generated.scope', 'Integrated Management System and operational processes at {{site}}.', { site: [selectedOption.siteName, selectedOption.siteAddress].filter(Boolean).join(', ') }),
+        // the application's own scope; the generated text only for an application without one
+        scopeSummary: selectedOption.scope || t('cab.auditPlanning.create.generated.scope', 'Integrated Management System and operational processes at {{site}}.', { site: [selectedOption.siteName, selectedOption.siteAddress].filter(Boolean).join(', ') }),
       })
 
       navigate(`/cab/audit-planning/build/${created.planNumber}`)

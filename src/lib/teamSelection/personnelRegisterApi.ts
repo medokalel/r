@@ -100,10 +100,12 @@ async function fetchRegister(): Promise<PersonnelRegister> {
 
   const impartiality = inPlan('COMPETENCE_IMPARTIALITY') ? await getCabImpartialityRegister().catch(() => ({ register: [] })) : { register: [] }
   const annualDeclarations: PersonnelRegister['annualDeclarations'] = {}
+  const annualSigned: PersonnelRegister['annualSigned'] = {}
   const relationships: PersonnelRegister['relationships'] = []
   for (const entry of impartiality.register) {
     const annual = entry.annualDeclaration
     annualDeclarations[entry.employeeId] = annual?.isActive ? (day(annual.validUntil) || NO_EXPIRY) : null
+    if (annual?.isActive) annualSigned[entry.employeeId] = { by: annual.signedBy, at: day(annual.signedAt) }
     for (const relationship of entry.relationships) {
       relationships.push({
         id: relationship.id,
@@ -129,7 +131,7 @@ async function fetchRegister(): Promise<PersonnelRegister> {
     notes: period.notes ?? period.reason ?? '',
   }))
 
-  return { people, unavailability, relationships, annualDeclarations }
+  return { people, unavailability, relationships, annualDeclarations, annualSigned }
 }
 
 let loadedAt = 0

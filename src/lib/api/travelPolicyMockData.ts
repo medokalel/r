@@ -1,6 +1,6 @@
 /**
  * Sample data for the travel policy page, used directly as the page's initial
- * state (same approach as `walletMockData`) until a backend endpoint exists.
+ * state until a backend endpoint exists.
  */
 import type { TravelCity, TravelPolicyInput } from '@/lib/travelPolicyTypes'
 

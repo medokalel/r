@@ -90,7 +90,9 @@
         "accountNumber": "رقم الحساب أو الآيبان",
         "accountNumberInvalid": "أدخل من 5 إلى 34 حرفاً ورقماً إنجليزياً بدون رموز",
         "transferDate": "تاريخ التحويل",
-        "transferReference": "الرقم المرجعي للتحويل"
+        "transferReference": "الرقم المرجعي للتحويل",
+        "swift": "رمز السويفت",
+        "yours": "التحويل الذي أجريته والحساب الذي خرج منه"
       },
       "status": {
         "NONE": "لم يُرفع بعد",
@@ -104,6 +106,8 @@
         "APPROVED": "تمت مراجعة واعتماد إيصال الدفع من قبل جهة المنح بنجاح.",
         "REJECTED": "تم رفض إيصال الدفع من قبل جهة المنح. يرجى الاطلاع على سبب الرفض أدناه وإعادة رفع إيصال صحيح."
       },
+      "transferTo": "حوّل المبلغ إلى هذا الحساب",
+      "noAccount": "لم تُضف جهة منح الشهادة حسابها البنكي بعد. اطلبه في التعليقات بالأسفل قبل التحويل.",
       "youPay": "المبلغ المطلوب",
       "rejectionReason": "ملاحظة الرفض من جهة المنح",
       "uploadedAt": "تاريخ الرفع",
@@ -826,15 +830,6 @@
     "invalidCode": "رمز التحقق غير صحيح أو منتهي الصلاحية. يرجى التأكد منه أو طلب رمز جديد.",
     "tooManyAttempts": "تجاوزت عدد المحاولات المسموح بها. يرجى طلب رمز جديد."
   },
-  "clientStages": {
-    "request": "الطلب",
-    "review": "المراجعة",
-    "offer": "العرض",
-    "agreement": "الاتفاقية",
-    "audit": "التدقيق",
-    "decision": "القرار",
-    "certificate": "الشهادة"
-  },
   "accreditation": {
     "title": "طلب منح",
     "messages": {
@@ -859,22 +854,11 @@
       "audits": "التدقيقات",
       "clients": "العملاء",
       "users": "المستخدمين",
-      "payments": "المدفوعات",
       "documents": "المستندات",
       "accreditation": "الاعتماد",
       "renewals": "التجديدات",
       "invoices": "الفواتير",
       "companyProfile": "ملف الشركة"
-    },
-    "steps": {
-      "grantApplication": "طلب المنح",
-      "accreditationField": "اعتماد المجال",
-      "checklists": "قوائم التحقق",
-      "fileReview": "مراجعة الملف",
-      "documentReview": "الدراسة المكتبية",
-      "assessmentVisit": "الزيارة الميدانية",
-      "correctiveAction": "حالات عدم المطابقة",
-      "finalReport": "التقرير النهائي"
     },
     "entityData": {
       "title": "بيانات الجهة",
@@ -1067,7 +1051,18 @@
           "brandImage": "صورة العلامة التجارية",
           "brandImageNote": "إذا اختلفت العلامة عن الاسم المذكور في السجل التجاري، يرجى إرسال شهادة الملكية الفكرية.",
           "nationalAddress": "العنوان الوطني",
-          "qualityPolicy": "سياسة الجودة والأهداف."
+          "qualityPolicy": "سياسة الجودة والأهداف.",
+          "environmentalPolicy": "السياسة والأهداف البيئية",
+          "environmentalAspects": "سجل الجوانب والتأثيرات البيئية",
+          "complianceObligations": "التزامات الامتثال (القوانين والتصاريح البيئية)",
+          "ohsPolicy": "سياسة وأهداف الصحة والسلامة المهنية",
+          "hazardRegister": "سجل تحديد المخاطر وتقييمها",
+          "foodSafetyPolicy": "سياسة وأهداف سلامة الغذاء",
+          "haccpPlan": "خطة الهاسب (HACCP)",
+          "informationSecurityPolicy": "سياسة وأهداف أمن المعلومات",
+          "statementOfApplicability": "بيان قابلية التطبيق (SoA)",
+          "energyPolicy": "سياسة وأهداف الطاقة",
+          "continuityPolicy": "سياسة وأهداف استمرارية الأعمال"
         }
       },
       "feedback": {
@@ -1104,7 +1099,8 @@
           "operationalData": "البيانات التشغيلية للمنشأة",
           "scopeOfWork": "نطاق عمل المنظمة وفقًا للسجل التجاري / الترخيص",
           "scopeOfWorkPlaceholder": "أدخل مجال العمل",
-          "economicField": "المجال الاقتصادي لنشاط المؤسسة",
+          "economicField": "المجال الاقتصادي لنشاط المؤسسة (كود IAF)",
+          "criticalSector": "{{sector}} (نشاط حرج)",
           "productsServicesNature": "طبيعة المنتجات / الخدمات التي تقدمها المنشأة:",
           "annualProductionCapacity": "القدرة الإنتاجية السنوية للمنظمة:",
           "technicalSpecifications": "المواصفات الفنية المستخدمة في الإنتاج:",
@@ -1114,6 +1110,7 @@
           "addNewBranchOption": "+ إضافة فرع جديد",
           "branchNumber": "الفرع {{number}}",
           "branchEmployees": "عدد الموظفين في الفرع",
+          "totalEmployees": "إجمالي عدد الموظفين",
           "auditScopeEmployees": "عدد الموظفين ضمن نطاق التدقيق",
           "shiftCount": "عدد الورديات / النوبات",
           "openingHours": "ساعات العمل",
@@ -1269,14 +1266,14 @@
           "confidentialityItem1": "أي معلومات كانت لدى جهة المنح قبل قيام العميل بتقديمها.",
           "confidentialityItem2": "أي معلومات متاحة للعامة أو ستدخل النطاق العام بشكل قانوني، أو حصلت عليها جهة المنح من مصدر مستقل غير العميل.",
           "confidentialityItem3": "أي معلومات قد يطلب الإفصاح عنها لأي جهة قضائية أو مالية أو تنظيمية مختصة.",
-          "certificateNameAr": "الاسم كما سيظهر على شهادة الاعتماد بالعربية",
+          "certificateNameAr": "الاسم كما سيظهر على الشهادة بالعربية",
           "certificateNameArPlaceholder": "مثال: شركة معيار العربية للخدمات التجارية",
-          "certificateNameEn": "الاسم كما سيظهر على شهادة الاعتماد بالإنجليزية",
-          "certificateAddressAr": "العنوان كما سيظهر على شهادة الاعتماد بالعربية",
-          "certificateAddressEn": "العنوان كما سيظهر على شهادة الاعتماد بالإنجليزية",
-          "certificateFieldAr": "المجال كما سيظهر على شهادة الاعتماد بالعربية",
+          "certificateNameEn": "الاسم كما سيظهر على الشهادة بالإنجليزية",
+          "certificateAddressAr": "العنوان كما سيظهر على الشهادة بالعربية",
+          "certificateAddressEn": "العنوان كما سيظهر على الشهادة بالإنجليزية",
+          "certificateFieldAr": "المجال كما سيظهر على الشهادة بالعربية",
           "certificateFieldArPlaceholder": "مثال: الصناعات الكيميائية",
-          "certificateFieldEn": "المجال كما سيظهر على شهادة الاعتماد بالإنجليزية",
+          "certificateFieldEn": "المجال كما سيظهر على الشهادة بالإنجليزية",
           "submissionWarning": "لا يمكن تعديل الطلب بعد الإرسال. يرجى التأكد من مراجعة جميع البيانات والمرفقات قبل الإرسال النهائي.",
           "certificateNameEnPlaceholder": "مثال: شركة ستاندرد أرابيا للخدمات التجارية",
           "certificateAddressArPlaceholder": "مثال: طريق الملك فهد، الرياض",
@@ -1335,14 +1332,6 @@
       "newGranted": "جديد (ممنوح)"
     },
     "status": {
-      "approved": {
-        "title": "تمت الموافقة على طلبكم.",
-        "subtitle": "سيتم إشعاركم بتحديثات مراحل منح الشهادة"
-      },
-      "underReview": {
-        "title": "الطلب قيد المراجعة الفنية حالياً",
-        "subtitle": "طلبكم قيد المراجعة الفنية. سيتم إشعاركم عند اكتمال المراجعة"
-      },
       "rejected": {
         "title": "تم رفض طلبكم",
         "subtitle": "نعتذر لم يتجاوز ملفكم مرحلة المراجعة الفنية.",
@@ -1362,67 +1351,125 @@
         "noReasonTitle": "لم يُسجَّل سبب",
         "noReasonRecorded": "لم تُرفق جهة الاعتماد سببًا لهذا القرار. تواصل معها للتفاصيل.",
         "reasonTag": "سبب المراجع"
-      },
-      "quotation": {
-        "created": {
-          "title": "طلبك قيد التسعير",
-          "subtitle": "جهة الاعتماد تُعدّ عرضك. سيظهر هنا وفي صفحة العروض بعد إصداره."
-        },
-        "issued": {
-          "title": "عرضك جاهز",
-          "subtitle": "راجع العرض واقبله أو ارفضه من صفحة العروض."
-        },
-        "accepted": {
-          "title": "قبلت العرض",
-          "subtitle": "الخطوة التالية إيصال الدفع ثم اتفاقية الاعتماد."
-        },
-        "rejected": {
-          "title": "رفضت العرض",
-          "subtitle": "وصل سببك إلى جهة الاعتماد ويمكنها إصدار عرض معدّل."
-        },
-        "openOffers": "افتح عروضي"
       }
     },
-    "requestStageCopy": {
-      "application": {
-        "title": "الطلب لسه بيتعبأ",
-        "subtitle": "كمّل بيانات الطلب وابعته لجهة الاعتماد."
+    "phase": {
+      "openOffers": "فتح عروضي",
+      "draft": {
+        "title": "الطلب قيد التعبئة",
+        "subtitle": "أكمل الأقسام ثم أرسل الطلب إلى جهة منح الشهادات."
       },
-      "applicationReview": {
-        "title": "الطلب تحت المراجعة الفنية",
-        "subtitle": "جهة الاعتماد بتراجع اللي بعتّه، وأي طلب تعديل هيظهر هنا."
+      "received": {
+        "title": "بانتظار المراجعة الفنية",
+        "subtitle": "وصل طلبك إلى جهة منح الشهادات ولم تبدأ المراجعة بعد."
       },
-      "quotation": {
-        "title": "العرض بيتجهز",
-        "subtitle": "جهة الاعتماد بتحسب تكلفة الطلب، والعرض هيظهر في عروضك أول ما يتصدر."
+      "underReview": {
+        "title": "طلبك قيد المراجعة الفنية",
+        "subtitle": "تراجع جهة منح الشهادات ما أرسلته. تظهر الخطوة التالية هنا عند الانتهاء."
       },
-      "financial": {
-        "title": "العرض اتقبل — الخطوة الجاية الدفع",
-        "subtitle": "ادفع بإنستاباي أو تحويل بنكي وارفع الإيصال في صفحة العرض، وجهة الاعتماد بتراجعه."
+      "informationNeeded": {
+        "title": "بانتظار المعلومات المطلوبة منك",
+        "subtitle": "طلبت جهة منح الشهادات معلومات إضافية. افتح متابعة الطلب من صفحة الطلبات للرد عليها."
       },
-      "contracting": {
-        "title": "الاتفاقية مستنية توقيعك",
-        "subtitle": "راجع اتفاقية الاعتماد ووقّعها، وجهة الاعتماد بتوقّع بعدك."
+      "rejected": {
+        "title": "تم رفض طلبك",
+        "subtitle": "تواصل مع جهة منح الشهادات لمعرفة التفاصيل."
       },
-      "auditPlanning": {
-        "title": "خطة التدقيق وصلت لك",
-        "subtitle": "جهة الاعتماد خططت التدقيق. راجع المواعيد والفريق واستعد للمرحلة الأولى."
+      "offerPreparing": {
+        "title": "بانتظار إرسال العرض",
+        "subtitle": "تجهز جهة منح الشهادات عرضك. يظهر في صفحة العروض عند إرساله."
       },
-      "auditExecution": {
-        "title": "التدقيق شغال دلوقتي",
-        "subtitle": "فريق التدقيق بينفذ التدقيق، وأي ملاحظات أو طلبات هتظهر هنا."
+      "offerSent": {
+        "title": "بانتظار ردك على العرض",
+        "subtitle": "راجع العرض في صفحة العروض ثم اقبله أو ارفضه."
       },
-      "auditReporting": {
-        "title": "تقرير التدقيق بيتجهز",
-        "subtitle": "فريق التدقيق بيكتب النتائج قبل قرار الاعتماد."
+      "offerExpired": {
+        "title": "انتهت صلاحية العرض",
+        "subtitle": "اطلب من جهة منح الشهادات عرضًا جديدًا."
       },
-      "certificationDecision": {
-        "title": "قرار الشهادة قيد الإصدار",
-        "subtitle": "جهة الاعتماد بتاخد قرارها في الشهادة بناءً على تقرير التدقيق."
+      "offerRejected": {
+        "title": "لقد رفضت العرض",
+        "subtitle": "وصل سبب الرفض إلى جهة منح الشهادات ويمكنها إرسال عرض جديد."
       },
-      "surveillanceProgramme": {
-        "title": "الشهادة صدرت",
-        "subtitle": "التدقيق الدوري بيحافظ على صلاحيتها، والموعد الجاي هيظهر هنا."
+      "receiptNeeded": {
+        "title": "بانتظار إيصال الدفع منك",
+        "subtitle": "ادفع قيمة العرض ثم ارفع الإيصال في صفحة العرض."
+      },
+      "receiptSent": {
+        "title": "جاري التحقق من إيصال الدفع",
+        "subtitle": "تتحقق جهة منح الشهادات من الدفع ثم ترسل لك الاتفاقية."
+      },
+      "receiptRejected": {
+        "title": "لم يتم قبول إيصال الدفع",
+        "subtitle": "اقرأ السبب في صفحة العرض ثم ارفع إيصالًا جديدًا."
+      },
+      "agreementPreparing": {
+        "title": "بانتظار إرسال الاتفاقية",
+        "subtitle": "تم تأكيد الدفع. تظهر الاتفاقية في صفحة الاتفاقيات عند إرسالها."
+      },
+      "agreementSent": {
+        "title": "بانتظار توقيعك على الاتفاقية",
+        "subtitle": "افتح صفحة الاتفاقيات واقرأ الاتفاقية ثم وقّعها."
+      },
+      "agreementSigned": {
+        "title": "بانتظار توقيع جهة منح الشهادات على الاتفاقية",
+        "subtitle": "لقد وقّعت الاتفاقية. يبدأ تخطيط التدقيق بعد توقيع الطرفين."
+      },
+      "agreementEnded": {
+        "title": "تم إنهاء الاتفاقية",
+        "subtitle": "تواصل مع جهة منح الشهادات لمعرفة الخطوة التالية."
+      },
+      "planPreparing": {
+        "title": "بانتظار خطة تدقيق {{audit}}",
+        "subtitle": "تحدد جهة منح الشهادات المواعيد والفريق. تظهر الخطة في صفحة التدقيقات عند إرسالها."
+      },
+      "planSent": {
+        "title": "بانتظار تأكيدك لخطة تدقيق {{audit}}",
+        "subtitle": "افتح صفحة التدقيقات وراجع المواعيد والفريق ثم أكّد الخطة أو اعترض عليها."
+      },
+      "planObjected": {
+        "title": "بانتظار خطة جديدة لتدقيق {{audit}}",
+        "subtitle": "وصل اعتراضك إلى جهة منح الشهادات وسترسل لك خطة معدلة."
+      },
+      "planConfirmed": {
+        "title": "بانتظار بدء تدقيق {{audit}}",
+        "subtitle": "لقد أكّدت الخطة. تجد مواعيدها في صفحة التدقيقات."
+      },
+      "auditRunning": {
+        "title": "تدقيق {{audit}} جارٍ الآن",
+        "subtitle": "ينفذ فريق التدقيق عملية التدقيق."
+      },
+      "reportPreparing": {
+        "title": "بانتظار تقرير تدقيق {{audit}}",
+        "subtitle": "يكتب فريق التدقيق التقرير."
+      },
+      "reportInReview": {
+        "title": "تقرير تدقيق {{audit}} قيد المراجعة الفنية",
+        "subtitle": "يصلك التقرير بعد اعتماده."
+      },
+      "reportReady": {
+        "title": "بانتظار إرسال تقرير تدقيق {{audit}}",
+        "subtitle": "تم اعتماد التقرير. يظهر في صفحة التدقيقات عند إرساله."
+      },
+      "findingsOpen": {
+        "title": "بانتظار ردك على حالات عدم المطابقة",
+        "subtitle": "افتح صفحة الملاحظات ورد على كل حالة ثم أرسل الرد. يأتي القرار بعد ذلك."
+      },
+      "decisionPending": {
+        "title": "بانتظار قرار منح الشهادة",
+        "subtitle": "انتهت عمليات التدقيق. تتخذ جهة منح الشهادات القرار بناءً على تقارير التدقيق."
+      },
+      "certificatePreparing": {
+        "title": "بانتظار إصدار الشهادة",
+        "subtitle": "تجهز جهة منح الشهادات شهادتك. تظهر في صفحة الشهادات عند إصدارها."
+      },
+      "certificateIssued": {
+        "title": "تم إصدار شهادتك",
+        "subtitle": "تجدها في صفحة الشهادات. يظهر تدقيق المراقبة التالي هنا عند إرسال خطته."
+      },
+      "certificateNotActive": {
+        "title": "شهادتك غير سارية",
+        "subtitle": "افتح صفحة الشهادات لمعرفة حالتها أو تواصل مع جهة منح الشهادات."
       }
     }
   },
@@ -1732,7 +1779,6 @@
   "certificationRequests": {
     "title": "طلبات المنح",
     "newRequest": "طلب منح جديد",
-    "interactiveInvoice": "الفاتورة التفاعلية",
     "empty": "لا توجد لديك طلبات منح حتى الآن.",
     "tour": {
       "header": {
@@ -1750,18 +1796,19 @@
     },
     "status": {
       "underConstruction": "قيد الإنشاء",
-      "submitted": "مُقدَّم",
-      "underReview": "تحت المراجعة",
+      "submitted": "تم الاستلام - في انتظار المراجعة",
+      "underReview": "قيد المراجعة",
       "closedByDirector": "مغلق بقرار المدير",
       "issued": "تم إصدار الشهادة",
-      "quotationIssued": "صدر العرض",
-      "quotationAccepted": "تم قبول العرض",
-      "quotationRejected": "تم رفض العرض",
-      "quotationExpired": "انتهت صلاحية العرض",
+      "quotationIssued": "صدر عرض السعر",
+      "quotationAccepted": "قُبل عرض السعر",
+      "quotationRejected": "رُفض عرض السعر",
+      "quotationExpired": "انتهت صلاحية عرض السعر",
       "approved": "معتمد",
       "rejected": "مرفوض"
     },
     "card": {
+      "stage": "المرحلة: {{stage}}",
       "orderNumber": "رقم الطلب",
       "authorizedPerson": "اسم الشخص المخول",
       "draftOrderNumber": "مسودة — لم يتم الإرسال",
@@ -1861,18 +1908,23 @@
       "taskType": "نوع المهمة",
       "statusHeader": "الحالة",
       "procedures": "الإجراءات",
-      "companyCode": "رقم الطلب",
+      "companyCode": "الرقم المرجعي",
       "viewRequest": "عرض الطلب",
+      "viewAuditPlan": "تأكيد خطة التدقيق",
+      "respond": "الرد",
       "viewQuotation": "عرض عرض السعر",
       "openDocument": "فتح المستند",
       "sendContract": "إرسال العقد",
       "sendMessage": "إرسال رسالة",
       "status": {
+        "received": "تم الاستلام - في انتظار المراجعة",
         "urgent": "عاجل",
         "underReview": "قيد المراجعة",
         "pending": "معلق"
       },
       "type": {
+        "nonconformity": "عدم مطابقة",
+        "auditPlan": "خطة التدقيق",
         "documentReview": "مراجعة المستندات",
         "contractProcessing": "معالجة العقد",
         "feeCollection": "تحصيل الرسوم"
@@ -2013,137 +2065,17 @@
     }
   },
   "wallet": {
-    "pageTitle": "المحفظة الرقمية",
-    "tour": {
-      "header": {
-        "title": "محفظتك الرقمية",
-        "description": "إدارة رصيدك ومدفوعاتك لجميع خدمات المنح في مكان واحد."
-      },
-      "balance": {
-        "title": "الرصيد والمدفوعات",
-        "description": "تحقق من رصيدك المتاح، اشحن رصيدك، اطلب استرداد، أو أضف طريقة دفع من هنا."
-      },
-      "transactions": {
-        "title": "سجل العمليات",
-        "description": "كل عملية شحن ودفع واسترداد موجودة هنا عشان تقدر تتابع نشاط محفظتك."
-      }
-    },
     "securityNotice": "يتم تشفير بياناتك المالية ولا يتم تخزينها مباشرة على خوادمنا.",
     "balanceSection": {
-      "title": "إدارة الرصيد والمدفوعات",
-      "subtitle": "تابع رصيدك، اشحن محفظتك، وارفع فواتيرك الضريبية لجميع المعاملات.",
-      "addPaymentMethod": "إضافة طريقة دفع",
-      "availableCredit": "الرصيد المتاح",
-      "availableCreditHint": "متاح للاستخدام في عقود التدقيق والاعتماد.",
-      "toggleBalance": "إظهار/إخفاء الرصيد",
-      "rechargeBalance": "شحن الرصيد",
-      "requestRefund": "طلب استرداد",
-      "suspendedBalance": "الرصيد المعلق",
-      "suspendedBalanceHint": "أموال قيد المعالجة وتأكيد البنك.",
-      "financialDues": "المستحقات المالية",
-      "refundsUnderReview": "استردادات قيد المراجعة",
-      "linkedBankAccount": "الحساب البنكي المرتبط",
-      "bankName": "اسم البنك",
-      "accountHolder": "اسم صاحب الحساب",
-      "updateAccountInfo": "تحديث معلومات الحساب"
+      "toggleBalance": "إظهار/إخفاء الرصيد"
     },
     "transactions": {
-      "title": "سجل المعاملات المالية",
-      "subtitle": "جميع عمليات الشحن والدفع والاسترداد المرتبطة بحسابك.",
-      "downloadPdf": "تحميل PDF",
-      "exportExcel": "تصدير Excel",
-      "searchPlaceholder": "ابحث برقم المعاملة أو رقم العقد",
-      "allTypes": "جميع الأنواع",
-      "allDates": "جميع التواريخ",
-      "dateFrom": "من",
-      "dateTo": "إلى",
-      "clearDates": "مسح التواريخ",
-      "allCases": "جميع الحالات",
-      "allAmounts": "جميع المبالغ",
-      "amountMoreThan": "أكثر من",
-      "amountLessThan": "أقل من",
-      "amountPlaceholder": "المبلغ",
-      "statusSuccessful": "ناجحة",
-      "statusUnsuccessful": "غير ناجحة",
-      "preview": "معاينة",
-      "printInvoice": "طباعة الفاتورة",
-      "columns": {
-        "index": "#",
-        "transactionNumber": "رقم المعاملة",
-        "date": "التاريخ",
-        "statement": "البيان/العقد المرتبط",
-        "paymentMethod": "طريقة الدفع",
-        "amount": "المبلغ",
-        "status": "الحالة",
-        "procedure": "الإجراء"
-      }
+      "allDates": "جميع التواريخ"
     },
     "paymentMethods": {
       "visa": "فيزا",
       "bankAccount": "حساب بنكي",
-      "mada": "بطاقة مدى",
-      "bankTransfer": "تحويل بنكي",
-      "bankPaymentMethod": "طريقة الدفع البنكية"
-    },
-    "toast": {
-      "successTitle": "تم الشحن بنجاح",
-      "successMessage": "تمت عملية الشحن بنجاح وتمت إضافة الرصيد إلى محفظتك.",
-      "errorTitle": "فشل الشحن",
-      "errorMessage": "عذراً، يرجى المحاولة مرة أخرى لاحقاً."
-    },
-    "rechargeModal": {
-      "title": "شحن الرصيد",
-      "subtitle": "أضف رصيداً جديداً لمتابعة معاملاتك.",
-      "amountLabel": "المبلغ المراد شحنه",
-      "choosePaymentMethod": "اختر طريقة الدفع",
-      "selectVisa": "اختر بطاقة فيزا",
-      "selectBankAccount": "اختر حساباً بنكياً",
-      "noVisaCards": "لا توجد بطاقات فيزا متاحة",
-      "noBankAccounts": "لا توجد حسابات بنكية متاحة",
-      "confirm": "تأكيد الشحن"
-    },
-    "addPaymentModal": {
-      "title": "إضافة طريقة دفع",
-      "subtitle": "أضف بطاقة مدى/فيزا جديدة أو حساباً بنكياً",
-      "paymentMethodName": "اسم طريقة الدفع",
-      "paymentMethodNamePlaceholder": "مثال: الحساب الرئيسي للشركة",
-      "bankPaymentNamePlaceholder": "مثال: حساب فرع جدة",
-      "cardHolderName": "اسم حامل البطاقة",
-      "cardHolderNamePlaceholder": "الاسم كما يظهر على البطاقة",
-      "cardNumber": "رقم البطاقة",
-      "cvv": "CVV",
-      "cvvHint": "رمز CVV هو الأرقام الثلاثة الموجودة على ظهر البطاقة",
-      "bankName": "اسم البنك",
-      "bankNamePlaceholder": "اختر البنك أو أدخل اسم البنك",
-      "bankBranch": "فرع البنك",
-      "accountHolderName": "اسم صاحب الحساب البنكي",
-      "accountHolderNamePlaceholder": "اسم صاحب الحساب كما يظهر في الحساب",
-      "iban": "رقم الآيبان",
-      "accountNumber": "رقم الحساب البنكي",
-      "swiftCode": "رمز SWIFT",
-      "add": "إضافة",
-      "bankOptions": {
-        "national": "البنك الأهلي السعودي",
-        "rajhi": "مصرف الراجحي",
-        "riyad": "بنك الرياض"
-      }
-    },
-    "refundModal": {
-      "title": "طلب استرداد",
-      "orderNumber": "رقم الطلب",
-      "date": "التاريخ",
-      "amount": "المبلغ المراد استرداده",
-      "reason": "سبب طلب الاسترداد",
-      "notes": "ملاحظات إضافية",
-      "notesPlaceholder": "اكتب هنا أي تفاصيل مالية لقسم المالية.",
-      "warning": "لا يمكن تعديل الطلب بعد الإرسال. يرجى التأكد من جميع البيانات البنكية قبل الإرسال.",
-      "authorization": "أقر بأنني أرغب في تحويل مبلغ الاسترداد إلى الحساب البنكي المرتبط وأنني مخول بتقديم هذا الطلب",
-      "submit": "إرسال طلب الاسترداد"
-    },
-    "updateAccountModal": {
-      "title": "تحديث الحساب",
-      "subtitle": "يرجى التأكد من صحة البيانات.",
-      "update": "تحديث"
+      "bankTransfer": "تحويل بنكي"
     }
   },
   "invoicesLegacy": {
@@ -2193,26 +2125,30 @@
     }
   },
   "periodicVisits": {
-    "pageTitle": "الزيارات الدورية",
+    "pageTitle": "التجديدات",
     "searchPlaceholder": "ابحث برقم الشهادة أو المواصفة...",
     "downloadPdf": "تحميل PDF",
     "exportExcel": "تصدير Excel",
     "downloadOptions": "خيارات التحميل",
-    "procedurePeriodic": "دوري",
-    "procedurePeriodicExpanding": "دوري وتوسع",
+    "empty": "لا يوجد شيء بعد. تظهر عمليات التدقيق القادمة بعد إصدار الشهادة.",
+    "procedure": {
+      "SURVEILLANCE_1": "تدقيق المراقبة الأول",
+      "SURVEILLANCE_2": "تدقيق المراقبة الثاني",
+      "RECERTIFICATION": "تدقيق إعادة الاعتماد"
+    },
     "filters": {
       "specification": "المواصفة",
-      "procedure": "الإجراء",
+      "procedure": "التدقيق",
       "allSpecifications": "جميع المواصفات",
-      "allProcedures": "جميع الإجراءات"
+      "allProcedures": "جميع أنواع التدقيق"
     },
     "columns": {
       "index": "#",
       "certificateNumber": "رقم الشهادة",
       "specificationName": "اسم المواصفة",
       "economicSector": "القطاع الاقتصادي",
-      "visitingDate": "تاريخ الزيارة",
-      "procedures": "الإجراءات"
+      "visitingDate": "آخر موعد",
+      "procedures": "التدقيق"
     },
     "tour": {
       "header": {
@@ -2402,6 +2338,887 @@
         "socialComplianceAudit": "تدقيق الامتثال الاجتماعي",
         "sustainabilityEsgAudit": "تدقيق الاستدامة/ESG",
         "foodSafetySupplierAudit": "تدقيق سلامة الغذاء للمورد"
+      }
+    }
+  },
+  "ia": {
+    "setup": {
+      "badge": "إعداد التدقيق الداخلي",
+      "profile": {
+        "title": "أكّد بيانات منظمتك",
+        "subtitle": "أضف الهوية المستخدمة في خطط وتقارير ولوحات التدقيق الداخلي.",
+        "legalName": "الاسم القانوني للمنظمة",
+        "legalNamePlaceholder": "شركة ABC للتصنيع",
+        "industry": "القطاع",
+        "industryPlaceholder": "اختر القطاع",
+        "industryOther": "صف قطاعك",
+        "industryOtherPlaceholder": "أدخل القطاع",
+        "registrationNumber": "رقم التسجيل",
+        "registrationNumberPlaceholder": "أدخل الرقم",
+        "website": "الموقع الإلكتروني",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "البريد الإلكتروني الرئيسي",
+        "contactEmailPlaceholder": "audit@example.com",
+        "employeeRange": "عدد الموظفين",
+        "employeeRangePlaceholder": "اختر النطاق"
+      },
+      "industries": {
+        "foodManufacturing": "تصنيع الأغذية",
+        "manufacturing": "التصنيع",
+        "construction": "الإنشاءات",
+        "healthcare": "الرعاية الصحية",
+        "energyUtilities": "الطاقة والمرافق",
+        "transportLogistics": "النقل والخدمات اللوجستية",
+        "informationTechnology": "تقنية المعلومات",
+        "financialServices": "الخدمات المالية",
+        "education": "التعليم",
+        "publicSector": "القطاع العام",
+        "other": "أخرى"
+      },
+      "structure": {
+        "title": "حدّد هيكل المنظمة",
+        "subtitle": "ابدأ بالمقر الرئيسي، ثم أضف المواقع والإدارات المشمولة في نطاق التدقيق.",
+        "headOfficeCountry": "دولة المقر الرئيسي",
+        "city": "المدينة",
+        "address": "عنوان المقر الرئيسي",
+        "addressPlaceholder": "أدخل العنوان",
+        "siteCount": "عدد المواقع",
+        "departmentCount": "عدد الإدارات",
+        "languages": "لغات العمل",
+        "languagesPlaceholder": "اختر اللغات",
+        "singleManagementSystem": "تعمل المواقع تحت نظام إدارة واحد",
+        "includeRemoteFunctions": "تضمين الوظائف عن بُعد"
+      },
+      "locationTypes": {
+        "hq": "المقر الرئيسي",
+        "plant": "مصنع",
+        "branch": "فرع",
+        "warehouse": "مستودع",
+        "project": "مشروع",
+        "remote": "عن بُعد"
+      },
+      "universe": {
+        "title": "ما الذي سيغطيه التدقيق الداخلي؟",
+        "subtitle": "اختر أنظمة الإدارة والعمليات المؤسسية ومجالات الضمان الأخرى.",
+        "standardsLabel": "معايير أنظمة الإدارة",
+        "processesLabel": "العمليات المؤسسية",
+        "note": "يمكن دمج المعايير والعمليات في برنامج متكامل واحد."
+      },
+      "processes": {
+        "leadership": "القيادة",
+        "sales": "المبيعات",
+        "procurement": "المشتريات",
+        "hr": "الموارد البشرية",
+        "it": "تقنية المعلومات",
+        "operations": "العمليات",
+        "finance": "المالية",
+        "compliance": "الالتزام",
+        "support": "الدعم"
+      },
+      "criteria": {
+        "title": "حدّد معايير التدقيق",
+        "subtitle": "اربط كل برنامج بالسياسات والإجراءات والمعايير والمتطلبات القانونية.",
+        "programmeName": "اسم البرنامج",
+        "programmeNamePlaceholder": "نظام الإدارة المتكامل",
+        "primaryCriteria": "المعايير الأساسية",
+        "primaryCriteriaPlaceholder": "اختر المعايير",
+        "noUniverseSelected": "اختر مجالات التدقيق أولاً",
+        "internalPolicies": "السياسات الداخلية",
+        "uploadOrSelect": "رفع أو اختيار",
+        "legalRegister": "السجل القانوني",
+        "legalRegisterPlaceholder": "اختر السجل",
+        "auditCycle": "دورة التدقيق",
+        "auditCyclePlaceholder": "اختر الدورة",
+        "programmeOwner": "مالك البرنامج",
+        "programmeOwnerPlaceholder": "مدير الجودة",
+        "allowMultipleCriteria": "السماح بمعايير متعددة لكل تدقيق",
+        "trackClauseFindings": "تتبع النتائج على مستوى البند"
+      },
+      "criteriaTypes": {
+        "standard": "معيار",
+        "policy": "سياسة",
+        "procedure": "إجراء",
+        "law": "قانون",
+        "contract": "عقد",
+        "customerRequirement": "متطلب عميل",
+        "other": "أخرى"
+      },
+      "frequency": {
+        "monthly": "شهري",
+        "quarterly": "ربع سنوي",
+        "semiannual": "كل 6 أشهر",
+        "annual": "سنوي",
+        "biennial": "كل سنتين",
+        "riskBased": "حسب المخاطر"
+      },
+      "risk": {
+        "title": "حدّد نطاق التدقيق وتقييم المخاطر",
+        "subtitle": "رتّب أولويات المواقع والعمليات وفق المخاطر والأداء والنتائج السابقة.",
+        "riskScale": "مقياس المخاطر",
+        "riskScalePlaceholder": "اختر المقياس",
+        "riskFactors": "عوامل المخاطر الكامنة",
+        "riskFactorsPlaceholder": "اختر العوامل",
+        "previousFindings": "النتائج السابقة",
+        "previousFindingsPlaceholder": "اختر طريقة الاحتساب",
+        "performanceIndicators": "مؤشرات الأداء",
+        "performanceIndicatorsPlaceholder": "اختر المؤشرات",
+        "scoringRules": "قواعد التقييم",
+        "useHistoricalLastAuditDate": "استخدام تاريخ آخر تدقيق",
+        "automaticPriorityScore": "احتساب أولوية تلقائي",
+        "prioritizeOverdue": "إعطاء أولوية للمجالات المتأخرة",
+        "increaseFrequencyAfterMajorNc": "زيادة التكرار بعد حالات عدم مطابقة كبرى"
+      },
+      "riskScales": {
+        "lowMediumHigh": "منخفض / متوسط / مرتفع",
+        "lowMediumHighCritical": "منخفض / متوسط / مرتفع / حرج",
+        "numeric": "رقمي 1–5"
+      },
+      "riskFactors": {
+        "impact": "الأثر",
+        "change": "التغيير",
+        "complexity": "التعقيد",
+        "previousFindings": "النتائج السابقة",
+        "kpiPerformance": "أداء المؤشرات",
+        "regulatoryExposure": "التعرض التنظيمي"
+      },
+      "previousFindings": {
+        "openAndOverdue": "تضمين المفتوحة والمتأخرة",
+        "all": "تضمين جميع النتائج",
+        "majorOnly": "حالات عدم المطابقة الكبرى فقط",
+        "ignore": "عدم استخدام النتائج السابقة"
+      },
+      "programme": {
+        "title": "إعداد برنامج التدقيق السنوي",
+        "subtitle": "حدّد التكرار والتوقيت وقواعد التدقيق المتكامل.",
+        "periodStart": "بداية فترة البرنامج",
+        "periodEnd": "نهاية فترة البرنامج",
+        "endAfterStart": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
+        "defaultFrequency": "التكرار الافتراضي",
+        "highRiskFrequency": "تكرار المخاطر المرتفعة",
+        "frequencyPlaceholder": "اختر التكرار",
+        "planningOwner": "مسؤول التخطيط",
+        "planningOwnerPlaceholder": "مدير التدقيق الداخلي",
+        "approvalAuthority": "جهة الاعتماد",
+        "approvalAuthorityPlaceholder": "لجنة التدقيق",
+        "planningRules": "قواعد التخطيط",
+        "integratedAudits": "تفعيل التدقيق المتكامل",
+        "avoidPeakPeriods": "تجنب فترات الذروة التشغيلية",
+        "notifyProcessOwners": "إشعار مالكي العمليات تلقائيًا"
+      },
+      "findings": {
+        "title": "حدّد قواعد النتائج والمتابعة",
+        "subtitle": "وحّد التصنيفات وتواريخ الاستحقاق والتصعيد.",
+        "findingTypes": "أنواع النتائج",
+        "findingTypesPlaceholder": "اختر مجموعة التصنيف",
+        "correctionDue": "استحقاق التصحيح الافتراضي (أيام)",
+        "correctiveActionDue": "استحقاق الإجراء التصحيحي (أيام)",
+        "verificationMethod": "طريقة التحقق",
+        "verificationMethodPlaceholder": "اختر الطريقة",
+        "escalationAfter": "التصعيد بعد (أيام تأخير)",
+        "closureAuthority": "صلاحية الإغلاق",
+        "closureAuthorityPlaceholder": "المدقق الرئيسي",
+        "workflowRules": "قواعد سير العمل",
+        "requireRootCause": "اشتراط تحليل السبب الجذري",
+        "trackEffectivenessReview": "تتبع مراجعة الفعالية"
+      },
+      "findingTypes": {
+        "majorMinorOfi": "كبرى / صغرى / فرصة تحسين",
+        "majorMinorObsOfi": "كبرى / صغرى / ملاحظة / فرصة تحسين",
+        "ncObservation": "عدم مطابقة / ملاحظة"
+      },
+      "verification": {
+        "evidenceAndFollowUp": "أدلة + متابعة",
+        "evidenceOnly": "أدلة فقط",
+        "followUpAudit": "تدقيق متابعة"
+      },
+      "templates": {
+        "title": "إعداد القوالب والترقيم",
+        "subtitle": "حدّد صيغ مراجع التقارير والنتائج وعمليات التدقيق.",
+        "auditNumberFormat": "صيغة رقم التدقيق",
+        "findingNumberFormat": "صيغة رقم النتيجة",
+        "seqRequired": "يجب أن تتضمن الصيغة {SEQ} لضمان عدم تكرار المعرفات.",
+        "example": "مثال",
+        "auditPlanTemplate": "قالب خطة التدقيق",
+        "checklistTemplate": "قالب قائمة الفحص",
+        "templatePlaceholder": "اختر القالب",
+        "reportLanguage": "لغة التقرير",
+        "reportLanguagePlaceholder": "اختر اللغة",
+        "documentRules": "قواعد المستندات",
+        "electronicApproval": "تفعيل الاعتماد الإلكتروني",
+        "useControlledTemplates": "استخدام قوالب محكومة",
+        "showRevisionHistory": "إظهار سجل المراجعات",
+        "default": "استخدام قالب iCASCO الافتراضي",
+        "upload": "رفع قالب خاص بنا",
+        "createLater": "الإنشاء لاحقًا"
+      },
+      "reportLanguages": {
+        "english": "الإنجليزية",
+        "arabic": "العربية",
+        "bilingual": "الإنجليزية + العربية"
+      },
+      "roles": {
+        "title": "أضف أدوار التدقيق الرئيسية",
+        "subtitle": "ادعُ فريق التدقيق الداخلي الأساسي؛ يمكن استكمال سجلات الكفاءة لاحقًا.",
+        "programmeManager": "مدير برنامج التدقيق",
+        "leadAuditor": "المدقق الرئيسي",
+        "auditors": "المدققون",
+        "technicalExperts": "الخبراء الفنيون",
+        "committeeViewer": "مطّلع لجنة التدقيق",
+        "processOwners": "مالكو العمليات",
+        "requirement": {
+          "REQUIRED": "مطلوب",
+          "RECOMMENDED": "موصى به",
+          "OPTIONAL": "اختياري"
+        },
+        "inviteByEmail": "دعوة عبر البريد الإلكتروني",
+        "addLater": "إضافة لاحقًا",
+        "importLater": "استيراد لاحقًا",
+        "emailPlaceholder": "name@example.com",
+        "enforceIndependence": "فرض استقلالية المدقق",
+        "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
+        "independenceNote": "لا يمكن للمدقق تدقيق العملية التي يشرف عليها دون تحذير اعتماد."
+      },
+      "review": {
+        "title": "راجع وفعّل التدقيق الداخلي",
+        "subtitle": "أكّد أساس البرنامج قبل جدولة أول تدقيق.",
+        "activate": "تفعيل مساحة العمل",
+        "rows": {
+          "structure": "هيكل المنظمة",
+          "universe": "نطاق التدقيق",
+          "criteria": "المعايير وقواعد المخاطر",
+          "programme": "البرنامج السنوي",
+          "findings": "سير عمل النتائج",
+          "roles": "أدوار التدقيق"
+        },
+        "status": {
+          "READY": "جاهز",
+          "REVIEW": "للمراجعة",
+          "MISSING": "ناقص"
+        },
+        "sitesCount_zero": "لا توجد مواقع",
+        "sitesCount_one": "موقع واحد",
+        "sitesCount_two": "موقعان",
+        "sitesCount_few": "{{count}} مواقع",
+        "sitesCount_many": "{{count}} موقعًا",
+        "sitesCount_other": "{{count}} موقع",
+        "departmentsCount_zero": "لا توجد إدارات",
+        "departmentsCount_one": "إدارة واحدة",
+        "departmentsCount_two": "إدارتان",
+        "departmentsCount_few": "{{count}} إدارات",
+        "departmentsCount_many": "{{count}} إدارة",
+        "departmentsCount_other": "{{count}} إدارة",
+        "areasCount_zero": "لا توجد مجالات",
+        "areasCount_one": "مجال واحد",
+        "areasCount_two": "مجالان",
+        "areasCount_few": "{{count}} مجالات",
+        "areasCount_many": "{{count}} مجالًا",
+        "areasCount_other": "{{count}} مجال",
+        "configured": "تم الإعداد",
+        "draftReady": "المسودة جاهزة",
+        "needsAttention": "يحتاج إلى مراجعة",
+        "rolesDetail_zero": "لا توجد دعوات معلقة",
+        "rolesDetail_one": "دعوة واحدة معلقة",
+        "rolesDetail_two": "دعوتان معلقتان",
+        "rolesDetail_few": "{{count}} دعوات معلقة",
+        "rolesDetail_many": "{{count}} دعوة معلقة",
+        "rolesDetail_other": "{{count}} دعوة معلقة",
+        "rolesNone": "لا توجد دعوات معلقة",
+        "nextStepNote": "التالي: استيراد عمليات التدقيق السابقة والنتائج المفتوحة، أو بناء البرنامج السنوي الجديد."
+      }
+    }
+  },
+  "so": {
+    "setup": {
+      "badge": "إعداد مالك المخطط",
+      "profile": {
+        "title": "أكّد بيانات مالك المخطط",
+        "subtitle": "أضف الهوية القانونية ونموذج الملكية المستخدم في وثائق وتراخيص المخطط.",
+        "legalName": "الاسم القانوني للمنظمة",
+        "legalNamePlaceholder": "شركة المخطط العالمي للاستدامة",
+        "ownerType": "نوع مالك المخطط",
+        "ownerTypePlaceholder": "اختر نوع المالك",
+        "ownerTypeOther": "صف نموذج الملكية",
+        "ownerTypeOtherPlaceholder": "أدخل نموذج الملكية والأساس القانوني",
+        "registrationNumber": "رقم التسجيل",
+        "registrationNumberPlaceholder": "أدخل رقم التسجيل",
+        "website": "الموقع الإلكتروني",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "البريد الإلكتروني الرئيسي",
+        "contactEmailPlaceholder": "scheme@example.com",
+        "yearEstablished": "سنة التأسيس",
+        "yearEstablishedPlaceholder": "اختر السنة"
+      },
+      "ownerTypes": {
+        "regulatory": "مالك مخطط تنظيمي",
+        "government": "مالك مخطط حكومي",
+        "industryAssociation": "مالك مخطط صناعي / جمعية",
+        "privateCertification": "مالك مخطط تصديق خاص",
+        "sustainabilityEsg": "مالك مخطط استدامة / ESG",
+        "retailerBrand": "مالك مخطط تجزئة / علامة تجارية",
+        "other": "أخرى"
+      },
+      "location": {
+        "title": "أين تتم حوكمة المخطط؟",
+        "subtitle": "حدّد المقر الرئيسي والأسواق واللغات التي يغطيها المخطط.",
+        "country": "الدولة",
+        "city": "المدينة",
+        "address": "عنوان المقر الرئيسي",
+        "addressPlaceholder": "أدخل العنوان",
+        "coverage": "نطاق تغطية المخطط",
+        "coveragePlaceholder": "اختر النطاق",
+        "coverageCountries": "الدول المغطاة",
+        "coverageCountriesPlaceholder": "اختر الدول",
+        "languages": "لغات العمل",
+        "languagesPlaceholder": "اختر اللغات",
+        "timeZone": "المنطقة الزمنية",
+        "timeZonePlaceholder": "اختر الدولة أولاً",
+        "hasRegionalOffices": "لدينا مكاتب إقليمية",
+        "offeredCrossBorder": "يُقدَّم المخطط عبر الحدود"
+      },
+      "coverage": {
+        "national": "وطني",
+        "regional": "إقليمي",
+        "international": "دولي",
+        "sectorSpecific": "متخصص بقطاع"
+      },
+      "families": {
+        "title": "ما نوع المخططات التي تملكها؟",
+        "subtitle": "اختر عائلة أو أكثر من عائلات المخططات لضبط الضوابط الصحيحة.",
+        "schemeCount": "عدد المخططات النشطة",
+        "familiesLabel": "عائلات المخططات",
+        "note": "سيتم إنشاء كل مخطط كسجل محكوم منفصل."
+      },
+      "familyOptions": {
+        "regulatory": "تنظيمي",
+        "government": "حكومي",
+        "industryAssociation": "صناعي / جمعية",
+        "privateCertification": "تصديق خاص",
+        "sustainabilityEsg": "استدامة / ESG",
+        "productProcess": "منتج / عملية",
+        "service": "خدمة",
+        "personnel": "أفراد",
+        "auditRating": "تدقيق / تصنيف"
+      },
+      "schemes": {
+        "title": "أضف سجلات المخططات",
+        "subtitle": "سجّل الهوية والإصدار والحالة والغرض من المخطط.",
+        "schemeTab": "مخطط {{index}}",
+        "addAnother": "+ إضافة مخطط آخر",
+        "name": "اسم المخطط",
+        "namePlaceholder": "معيار التوريد المستدام",
+        "code": "رمز المخطط",
+        "codePlaceholder": "SSS",
+        "version": "الإصدار الحالي",
+        "versionPlaceholder": "الإصدار 3.0",
+        "effectiveDate": "تاريخ السريان",
+        "status": "حالة المخطط",
+        "statusPlaceholder": "اختر الحالة",
+        "document": "وثيقة المخطط",
+        "uploadPdf": "رفع ملف PDF",
+        "reviewReminders": "تفعيل تذكيرات تاريخ المراجعة",
+        "keepPreviousVersions": "الاحتفاظ بإمكانية الوصول للإصدارات السابقة"
+      },
+      "schemeStatus": {
+        "draft": "مسودة",
+        "active": "نشط",
+        "underReview": "قيد المراجعة",
+        "suspended": "موقوف",
+        "withdrawn": "مسحوب",
+        "retired": "متقاعد"
+      },
+      "activities": {
+        "title": "حدّد أنشطة تقييم المطابقة",
+        "subtitle": "حدّد ما يصرّح به المخطط والمعايير التي تحكم جهات التقييم.",
+        "activitiesLabel": "أنشطة التقييم",
+        "cabStandard": "معيار متطلبات جهة التقييم",
+        "cabStandardPlaceholder": "اختر المعيار",
+        "outcome": "ناتج التقييم",
+        "outcomePlaceholder": "اختر الناتج",
+        "certificationCycle": "دورة التصديق",
+        "certificationCyclePlaceholder": "اختر الدورة",
+        "certification": "تصديق",
+        "inspection": "فحص",
+        "testing": "اختبار",
+        "validationVerification": "تحقق / تصديق",
+        "auditRating": "تدقيق / تصنيف"
+      },
+      "outcomes": {
+        "certificate": "شهادة",
+        "licence": "ترخيص",
+        "certificateAndLicence": "شهادة + ترخيص",
+        "mark": "علامة",
+        "rating": "تصنيف",
+        "report": "تقرير"
+      },
+      "cycle": {
+        "oneYear": "سنة واحدة",
+        "twoYears": "سنتان",
+        "threeYears": "3 سنوات",
+        "fourYears": "4 سنوات",
+        "fiveYears": "5 سنوات",
+        "custom": "مخصص"
+      },
+      "scope": {
+        "title": "حدّد نطاق المخطط والأهلية",
+        "subtitle": "حدّد المنتجات والقطاعات والنطاقات الجغرافية وأهلية المتقدمين.",
+        "classification": "تصنيف النطاق",
+        "classificationPlaceholder": "اختر التصنيفات",
+        "eligibleApplicants": "المتقدمون المؤهلون",
+        "eligibleApplicantsPlaceholder": "اختر أنواع المتقدمين",
+        "geographicLimits": "الحدود الجغرافية",
+        "geographicLimitsPlaceholder": "اختر الحدود",
+        "geographicCountries": "الدول المختارة",
+        "geographicCountriesPlaceholder": "اختر الدول",
+        "excludedActivities": "الأنشطة المستثناة",
+        "excludedActivitiesPlaceholder": "أدخل الاستثناءات",
+        "normativeRequirements": "المتطلبات المرجعية",
+        "uploadRequirements": "رفع المتطلبات",
+        "scopeRules": "قواعد النطاق",
+        "publicScopeList": "نشر قائمة نطاق عامة",
+        "blockOutsideScope": "منع الطلبات خارج النطاق",
+        "requireEligibilityReview": "طلب مراجعة الأهلية"
+      },
+      "scopeClasses": {
+        "foodAgriculture": "المنتجات الغذائية والزراعية",
+        "manufacturedGoods": "السلع المصنعة",
+        "textiles": "المنسوجات والملابس",
+        "chemicals": "الكيماويات",
+        "construction": "الإنشاءات",
+        "energy": "الطاقة",
+        "services": "الخدمات",
+        "forestry": "الغابات والورق"
+      },
+      "applicants": {
+        "manufacturer": "المصنّعون",
+        "processor": "المعالِجون",
+        "serviceProvider": "مزودو الخدمات",
+        "farm": "المزارع والمنتجون",
+        "organization": "المنظمات",
+        "person": "الأفراد",
+        "cab": "جهات تقييم المطابقة",
+        "other": "أخرى"
+      },
+      "geography": {
+        "global": "عالمي",
+        "selectedCountries": "دول مختارة"
+      },
+      "approval": {
+        "title": "حدّد قواعد الاعتماد والترخيص",
+        "subtitle": "تحكّم في جهات التقييم التي يمكنها تشغيل المخطط وكيفية الحفاظ على الاعتمادات.",
+        "route": "مسار اعتماد جهة التقييم",
+        "routePlaceholder": "اختر المسار",
+        "validity": "صلاحية الاعتماد",
+        "validityPlaceholder": "اختر الصلاحية",
+        "surveillance": "تكرار المتابعة",
+        "surveillancePlaceholder": "اختر التكرار",
+        "licenceFormat": "صيغة رقم الترخيص",
+        "seqRequired": "يجب أن تتضمن الصيغة {SEQ} لضمان عدم تكرار التراخيص.",
+        "example": "مثال",
+        "renewalRule": "قاعدة التجديد",
+        "renewalRulePlaceholder": "إعادة التقييم قبل الانتهاء",
+        "suspensionRule": "قاعدة الإيقاف",
+        "suspensionRulePlaceholder": "تقييد فوري لاستخدام العلامة",
+        "licensingRules": "قواعد الترخيص",
+        "requireActiveAccreditation": "اشتراط اعتماد ساري",
+        "publishDirectory": "نشر دليل جهات التقييم المعتمدة",
+        "recognitionNote": "يعتمد مسار الاعتراف على دليل الاعتماد — أبقِ خيار \"اشتراط اعتماد ساري\" مفعّلاً."
+      },
+      "approvalRoutes": {
+        "documentReview": "مراجعة وثائق",
+        "assessment": "تقييم",
+        "applicationAndAssessment": "طلب + تقييم",
+        "recognitionOfAccreditation": "الاعتراف بالاعتماد",
+        "witness": "تقييم بالمعاينة",
+        "combined": "مشترك"
+      },
+      "surveillance": {
+        "semiannual": "كل 6 أشهر",
+        "annual": "سنوي",
+        "biennial": "كل سنتين",
+        "riskBased": "حسب المخاطر"
+      },
+      "marks": {
+        "title": "ارفع علامات المخطط وقواعد الاستخدام",
+        "subtitle": "احتفظ بعلامة المخطط وشروط الترخيص وإصدارات التصميم تحت السيطرة.",
+        "schemeMark": "علامة المخطط",
+        "schemeMarkCaption": "رفع SVG / PNG",
+        "upload": "رفع",
+        "artworkVersion": "إصدار التصميم",
+        "artworkVersionPlaceholder": "الإصدار 2.1",
+        "permittedUse": "الاستخدام المسموح",
+        "permittedUsePlaceholder": "اختر أين يمكن استخدام العلامة",
+        "approvalReference": "مرجع الاعتماد",
+        "approvalReferencePlaceholder": "أدخل المرجع",
+        "validFrom": "صالح من",
+        "validUntil": "صالح حتى",
+        "usageGuide": "دليل الاستخدام",
+        "uploadPdf": "رفع ملف PDF",
+        "usageRules": "قواعد الاستخدام",
+        "blockAfterSuspension": "منع الاستخدام بعد الإيقاف",
+        "keepAuditTrail": "الاحتفاظ بسجل تدقيق لاستخدام العلامة"
+      },
+      "markUse": {
+        "product": "المنتجات",
+        "packaging": "التغليف",
+        "certificate": "الشهادات",
+        "website": "المواقع الإلكترونية",
+        "marketing": "التسويق",
+        "digitalBadge": "الشارات الرقمية"
+      },
+      "roles": {
+        "title": "أضف أدوار المخطط الرئيسية",
+        "subtitle": "ادعُ الأدوار اللازمة فقط لتشغيل المخطط واعتماده.",
+        "workspaceOwner": "مالك مساحة العمل",
+        "schemeManager": "مدير المخطط",
+        "technicalCommitteeLead": "رئيس اللجنة الفنية",
+        "licensingAdministrator": "مسؤول التراخيص",
+        "complaintsManager": "مدير الشكاوى",
+        "documentController": "مراقب الوثائق",
+        "requirement": {
+          "OWNER": "نشط",
+          "REQUIRED": "مطلوب",
+          "RECOMMENDED": "موصى به",
+          "OPTIONAL": "اختياري"
+        },
+        "inviteByEmail": "دعوة عبر البريد الإلكتروني",
+        "addLater": "إضافة لاحقًا",
+        "emailPlaceholder": "name@example.com",
+        "ownerFallback": "مالك مساحة العمل",
+        "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
+        "sendInvitations": "إرسال الدعوات بعد التفعيل"
+      },
+      "review": {
+        "title": "راجع وفعّل مساحة عمل مالك المخطط",
+        "subtitle": "أكّد أساس المخطط قبل ترخيص جهات التقييم أو نشر المتطلبات.",
+        "activate": "تفعيل مساحة العمل",
+        "rows": {
+          "identity": "الهوية والمواقع",
+          "schemes": "سجلات المخططات",
+          "scope": "النطاق والأهلية",
+          "approval": "قواعد اعتماد جهات التقييم",
+          "marks": "العلامات والتراخيص",
+          "roles": "الأدوار الرئيسية"
+        },
+        "status": {
+          "READY": "جاهز",
+          "REVIEW": "للمراجعة",
+          "MISSING": "ناقص"
+        },
+        "notProvided": "لم يتم إدخاله بعد",
+        "activeSchemes_zero": "لا توجد مخططات نشطة",
+        "activeSchemes_one": "مخطط نشط واحد",
+        "activeSchemes_two": "مخططان نشطان",
+        "activeSchemes_few": "{{count}} مخططات نشطة",
+        "activeSchemes_many": "{{count}} مخططًا نشطًا",
+        "activeSchemes_other": "{{count}} مخطط نشط",
+        "configured": "تم الإعداد",
+        "ready": "جاهز",
+        "markMissing": "لم يتم رفع علامة المخطط",
+        "needsAttention": "يحتاج إلى مراجعة",
+        "rolesDetail_zero": "لا توجد دعوات معلقة",
+        "rolesDetail_one": "دعوة واحدة معلقة",
+        "rolesDetail_two": "دعوتان معلقتان",
+        "rolesDetail_few": "{{count}} دعوات معلقة",
+        "rolesDetail_many": "{{count}} دعوة معلقة",
+        "rolesDetail_other": "{{count}} دعوة معلقة",
+        "rolesNone": "لا توجد دعوات معلقة",
+        "nextStepNote": "التالي: استيراد جهات التقييم المعتمدة والتراخيص وإصدارات المخططات — أو البدء من جديد."
+      }
+    }
+  },
+  "sa": {
+    "setup": {
+      "badge": "إعداد تدقيق الموردين",
+      "profile": {
+        "title": "أكّد بيانات المنظمة المشترية",
+        "subtitle": "أضف الهوية المستخدمة في تأهيل الموردين وعمليات التدقيق وتقارير الأداء.",
+        "legalName": "الاسم القانوني للمنظمة",
+        "legalNamePlaceholder": "مجموعة ABC للتجزئة",
+        "industry": "القطاع",
+        "industryPlaceholder": "اختر القطاع",
+        "industryOther": "صف قطاعك",
+        "industryOtherPlaceholder": "أدخل القطاع",
+        "registrationNumber": "رقم التسجيل",
+        "registrationNumberPlaceholder": "أدخل الرقم",
+        "website": "الموقع الإلكتروني",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "البريد الإلكتروني الرئيسي",
+        "contactEmailPlaceholder": "supplier@example.com",
+        "supplierCount": "عدد الموردين السنوي",
+        "supplierCountPlaceholder": "اختر النطاق"
+      },
+      "industries": {
+        "retailDistribution": "التجزئة والتوزيع",
+        "foodBeverage": "الأغذية والمشروبات",
+        "manufacturing": "التصنيع",
+        "pharmaceuticals": "الأدوية",
+        "automotive": "السيارات",
+        "construction": "الإنشاءات",
+        "energyUtilities": "الطاقة والمرافق",
+        "healthcare": "الرعاية الصحية",
+        "technology": "التقنية",
+        "other": "أخرى"
+      },
+      "locations": {
+        "title": "أين تُدار علاقات الموردين؟",
+        "subtitle": "حدّد مواقع المشتريات ومواقع الاستلام وأسواق التشغيل.",
+        "headOfficeCountry": "دولة المقر الرئيسي",
+        "city": "المدينة",
+        "procurementOffices": "مكاتب المشتريات",
+        "receivingSites": "مواقع الاستلام",
+        "supplierCountries": "دول الموردين",
+        "approvalModel": "نموذج اعتماد الموردين",
+        "approvalModelPlaceholder": "اختر النموذج",
+        "languages": "لغات العمل",
+        "languagesPlaceholder": "اختر اللغات",
+        "centralizedApproval": "استخدام اعتماد مركزي للموردين",
+        "allowSiteSpecific": "السماح بموردين خاصين بالموقع",
+        "siteSpecificDisabledHint": "متاح فقط لنماذج الاعتماد اللامركزية أو المختلطة."
+      },
+      "approvalModels": {
+        "centralized": "مركزي",
+        "decentralized": "لامركزي",
+        "hybrid": "مختلط"
+      },
+      "categories": {
+        "title": "حدّد فئات الموردين",
+        "subtitle": "أنشئ هيكل الفئات المستخدم في التأهيل والمخاطر وتخطيط التدقيق.",
+        "categoryOwner": "مالك الفئة",
+        "categoryOwnerPlaceholder": "مدير المشتريات",
+        "customCategories": "فئات مخصصة",
+        "customCategoriesPlaceholder": "إضافة لاحقًا",
+        "keyCategories": "الفئات الرئيسية",
+        "rawMaterials": "المواد الخام",
+        "packaging": "التغليف",
+        "logistics": "الخدمات اللوجستية",
+        "cleaning": "النظافة",
+        "maintenance": "الصيانة",
+        "itServices": "خدمات تقنية المعلومات",
+        "contractors": "المقاولون",
+        "criticalEquipment": "المعدات الحرجة",
+        "professionalServices": "الخدمات المهنية",
+        "utilities": "المرافق"
+      },
+      "risk": {
+        "title": "حدّد معايير مخاطر الموردين",
+        "subtitle": "قيّم الموردين وفق الأهمية والإنفاق والدولة والأداء والتعرض للامتثال.",
+        "riskLevels": "مستويات المخاطر",
+        "riskLevelsPlaceholder": "اختر المقياس",
+        "riskFactors": "عوامل الأهمية",
+        "riskFactorsPlaceholder": "اختر العوامل",
+        "spendThreshold": "حد الإنفاق",
+        "spendThresholdPlaceholder": "أدخل القيمة السنوية",
+        "scoringRules": "قواعد التقييم",
+        "countryRisk": "تضمين مخاطر الدولة",
+        "regulatoryRisk": "تضمين المخاطر التنظيمية",
+        "automaticRiskScore": "احتساب المخاطر تلقائيًا",
+        "recalculateAfterIncidents": "إعادة الاحتساب بعد الحوادث",
+        "requireApprovalForCritical": "اشتراط اعتماد الموردين الحرجين"
+      },
+      "riskLevels": {
+        "lowMediumHigh": "منخفض / متوسط / مرتفع",
+        "lowMediumHighCritical": "منخفض / متوسط / مرتفع / حرج",
+        "numeric": "رقمي 1–5"
+      },
+      "riskFactors": {
+        "criticality": "الأهمية",
+        "spend": "الإنفاق",
+        "country": "الدولة",
+        "regulatory": "التنظيمي",
+        "performance": "الأداء",
+        "singleSource": "مصدر وحيد",
+        "incidentHistory": "سجل الحوادث"
+      },
+      "qualification": {
+        "title": "إعداد متطلبات التأهيل",
+        "subtitle": "اجمع فقط الأدلة اللازمة لكل فئة مورد ومستوى مخاطر.",
+        "route": "مسار التأهيل",
+        "routePlaceholder": "اختر المسار",
+        "approvalValidity": "صلاحية الاعتماد",
+        "approvalValidityPlaceholder": "اختر الصلاحية",
+        "requiredEvidence": "الأدلة المطلوبة",
+        "requiredEvidencePlaceholder": "اختر أنواع الأدلة",
+        "requiredLicences": "التراخيص المطلوبة",
+        "requiredLicencesPlaceholder": "حسب الفئة",
+        "managementCertificates": "شهادات أنظمة الإدارة",
+        "managementCertificatesPlaceholder": "ISO 9001 / 14001 / 45001",
+        "financialChecks": "الفحوصات المالية",
+        "financialChecksPlaceholder": "للموردين الحرجين",
+        "insuranceEvidence": "أدلة التأمين",
+        "insuranceEvidencePlaceholder": "حيثما ينطبق",
+        "documentRules": "قواعد المستندات",
+        "blockExpiredDocuments": "منع المستندات منتهية الصلاحية",
+        "applyConditionalApproval": "تطبيق الاعتماد المشروط"
+      },
+      "qualificationRoutes": {
+        "questionnaire": "استبيان فقط",
+        "questionnaireAndDocuments": "استبيان + مراجعة وثائق",
+        "documentReview": "مراجعة وثائق فقط",
+        "auditRequired": "تدقيق مطلوب"
+      },
+      "evidence": {
+        "licence": "ترخيص",
+        "isoCertificate": "شهادة ISO",
+        "insurance": "تأمين",
+        "financial": "مالي",
+        "productSpecs": "مواصفات المنتج",
+        "esg": "ESG",
+        "other": "أخرى"
+      },
+      "validity": {
+        "oneYear": "سنة واحدة",
+        "twoYears": "سنتان",
+        "threeYears": "3 سنوات",
+        "custom": "مخصص"
+      },
+      "auditTypes": {
+        "title": "حدّد أنواع التدقيق والمعايير",
+        "subtitle": "حدّد عمليات تدقيق الطرف الثاني للتأهيل والمتابعة والحوادث وإعادة الاعتماد.",
+        "typesLabel": "أنواع التدقيق",
+        "modesLabel": "أساليب التدقيق",
+        "criteria": "معايير التدقيق الافتراضية",
+        "criteriaPlaceholder": "اختر المعايير",
+        "frequency": "تكرار التدقيق",
+        "frequencyPlaceholder": "اختر التكرار",
+        "additionalStandards": "معايير إضافية",
+        "additionalStandardsPlaceholder": "اختر المعايير",
+        "initialQualification": "التأهيل الأولي",
+        "routineSurveillance": "المتابعة الدورية",
+        "reapproval": "إعادة الاعتماد",
+        "forCause": "لسبب محدد",
+        "incident": "حادثة",
+        "followUp": "متابعة"
+      },
+      "auditModes": {
+        "onSite": "تدقيق ميداني",
+        "remote": "تدقيق عن بُعد",
+        "hybrid": "مختلط",
+        "desktop": "مكتبي"
+      },
+      "auditCriteria": {
+        "supplierCode": "مدونة الموردين",
+        "contract": "العقد",
+        "standard": "معيار",
+        "legal": "قانوني",
+        "customerSpecific": "خاص بالعميل"
+      },
+      "auditFrequency": {
+        "annual": "سنوي",
+        "biennial": "كل سنتين",
+        "riskBased": "حسب المخاطر",
+        "byCategory": "حسب الفئة"
+      },
+      "scoring": {
+        "title": "حدّد التقييم وقرارات الاعتماد",
+        "subtitle": "حوّل نتائج التدقيق إلى حالة وإجراءات متسقة للموردين.",
+        "scoreScale": "مقياس درجة التدقيق",
+        "scoreScalePlaceholder": "اختر المقياس",
+        "approvalThreshold": "حد الاعتماد (%)",
+        "conditionalLowerBound": "الحد الأدنى المشروط (%)",
+        "rejectionThreshold": "حد الرفض (%)",
+        "bandsOverlap": "يجب ألا تتداخل الحدود: الرفض ≤ المشروط < الاعتماد.",
+        "criticalRule": "قاعدة النتيجة الحرجة",
+        "criticalRulePlaceholder": "اختر القاعدة",
+        "decisionAuthority": "صلاحية القرار",
+        "decisionAuthorityPlaceholder": "لجنة اعتماد الموردين",
+        "decisionRules": "قواعد القرار",
+        "requireActionPlan": "اشتراط خطة عمل للفجوات",
+        "recalculateStatus": "إعادة احتساب حالة المورد"
+      },
+      "scoreScales": {
+        "percentage": "0–100",
+        "oneToFive": "1–5",
+        "passFail": "ناجح / راسب",
+        "weighted": "مرجّح"
+      },
+      "criticalRules": {
+        "automaticHold": "تعليق تلقائي",
+        "automaticReject": "رفض تلقائي",
+        "conditionalOnly": "اعتماد مشروط فقط",
+        "scoreOnly": "التأثير على الدرجة فقط"
+      },
+      "findings": {
+        "title": "إعداد النتائج والمتابعة",
+        "subtitle": "وحّد التصحيح والإجراء التصحيحي والتحقق والتصعيد.",
+        "findingClasses": "فئات النتائج",
+        "findingClassesPlaceholder": "اختر مجموعة التصنيف",
+        "correctionDue": "استحقاق التصحيح (أيام)",
+        "correctiveActionDue": "استحقاق الإجراء التصحيحي (أيام)",
+        "followUpTrigger": "مُشغّل تدقيق المتابعة",
+        "followUpTriggerPlaceholder": "اختر المُشغّل",
+        "escalationOwner": "مسؤول التصعيد",
+        "escalationOwnerPlaceholder": "مدير المشتريات",
+        "workflowRules": "قواعد سير العمل",
+        "evidenceReview": "اشتراط مراجعة الأدلة",
+        "requireRootCause": "اشتراط تحليل السبب الجذري",
+        "trackEffectivenessReview": "تتبع مراجعة الفعالية"
+      },
+      "findingClasses": {
+        "criticalMajorMinor": "حرجة / كبرى / صغرى",
+        "criticalMajorMinorObs": "حرجة / كبرى / صغرى / ملاحظة",
+        "majorMinor": "كبرى / صغرى"
+      },
+      "followUpTriggers": {
+        "criticalOrRepeated": "مشكلة حرجة أو متكررة",
+        "criticalOnly": "الحرجة فقط",
+        "always": "دائمًا",
+        "never": "أبدًا"
+      },
+      "roles": {
+        "title": "أضف أدوار ضمان الموردين الرئيسية",
+        "subtitle": "ادعُ الأشخاص اللازمين لتأهيل الموردين وتدقيقهم واعتمادهم.",
+        "assuranceManager": "مدير ضمان الموردين",
+        "procurementManager": "مدير المشتريات",
+        "leadAuditor": "مدقق الموردين الرئيسي",
+        "categoryManagers": "مديرو الفئات",
+        "technicalExperts": "الخبراء الفنيون",
+        "approvalCommittee": "لجنة الاعتماد",
+        "requirement": {
+          "REQUIRED": "مطلوب",
+          "RECOMMENDED": "موصى به",
+          "OPTIONAL": "اختياري"
+        },
+        "inviteByEmail": "دعوة عبر البريد الإلكتروني",
+        "addLater": "إضافة لاحقًا",
+        "emailPlaceholder": "name@example.com",
+        "independenceNote": "افصل بين المدقق وصلاحية الاعتماد حيثما تتطلب السياسة ذلك.",
+        "separateAuditFromApproval": "الفصل بين التدقيق والاعتماد",
+        "categoryBasedAccess": "استخدام الوصول حسب الفئة"
+      },
+      "review": {
+        "title": "راجع وفعّل تدقيق الموردين",
+        "subtitle": "أكّد إطار ضمان الموردين قبل استيراد الموردين.",
+        "activate": "تفعيل مساحة العمل",
+        "rows": {
+          "profile": "ملف المنظمة",
+          "categories": "فئات الموردين",
+          "risk": "قواعد المخاطر والتأهيل",
+          "audits": "أنواع التدقيق والمعايير",
+          "scoring": "التقييم والإجراءات التصحيحية",
+          "roles": "الأدوار الرئيسية"
+        },
+        "status": {
+          "READY": "جاهز",
+          "REVIEW": "للمراجعة",
+          "MISSING": "ناقص"
+        },
+        "notProvided": "لم يتم إدخاله بعد",
+        "categoriesCount_zero": "لا توجد فئات",
+        "categoriesCount_one": "فئة واحدة",
+        "categoriesCount_two": "فئتان",
+        "categoriesCount_few": "{{count}} فئات",
+        "categoriesCount_many": "{{count}} فئة",
+        "categoriesCount_other": "{{count}} فئة",
+        "configured": "تم الإعداد",
+        "needsAttention": "يحتاج إلى مراجعة",
+        "rolesDetail_zero": "لا توجد دعوات معلقة",
+        "rolesDetail_one": "دعوة واحدة معلقة",
+        "rolesDetail_two": "دعوتان معلقتان",
+        "rolesDetail_few": "{{count}} دعوات معلقة",
+        "rolesDetail_many": "{{count}} دعوة معلقة",
+        "rolesDetail_other": "{{count}} دعوة معلقة",
+        "rolesNone": "لا توجد دعوات معلقة",
+        "nextStepNote": "التالي: استيراد قائمة الموردين والمستندات والدرجات وعمليات التدقيق السابقة — أو البدء من جديد."
       }
     }
   },
@@ -2994,6 +3811,9 @@
       "button": "بدء التنفيذ",
       "started": "بدأ تنفيذ التدقيق.",
       "gateTitle": "قبل أن تبدأ",
+      "earlyHint": "قبل الموعد المخطط: البدء الآن يحتاج إلى سبب.",
+      "earlyLabel": "التدقيق مخطط له في {{date}}. اكتب سبب البدء المبكر.",
+      "earlyRecorded": "بدأ قبل الموعد المخطط:",
       "openPlan": "فتح الخطة"
     },
     "blockers": {
@@ -3359,8 +4179,9 @@
     },
     "review": {
       "title": "المراجعة الفنية",
-      "hint": "يراجع التقرير فقط المدير الفني المسجل في الكفاءة وغير المشارك في فريق التدقيق.",
-      "noReviewer": "لا يوجد مدير فني يمكنه مراجعة هذا التقرير. أضف في الكفاءة مديرًا فنيًا نشطًا غير مشارك في فريق التدقيق.",
+      "hint": "يراجع التقرير فقط مراجع فني أو مدير فني نشط مسجل في الكفاءة وغير مشارك في فريق التدقيق.",
+      "noReviewer": "لا يوجد من يمكنه مراجعة هذا التقرير بعد. أضف في الكفاءة شخصًا بدور «مدير فني» من خارج فريق التدقيق، مع مستند مؤهل وإقرار سنوي، ثم فعّله.",
+      "addReviewer": "إضافة مدير فني",
       "reviewer": "المراجع الفني",
       "choose": "اختر مراجعاً",
       "onTeam": "فريق التدقيق",
@@ -3430,6 +4251,45 @@
     "fixBanner": "حددت جهة المنح هذه الحقول للتصحيح:"
   },
   "cab": {
+    "applicationPhase": {
+      "draft": "لم يتم إرسال الطلب بعد.",
+      "received": "بانتظار بدء المراجعة الفنية.",
+      "underReview": "الطلب قيد المراجعة الفنية.",
+      "informationNeeded": "بانتظار إرسال العميل للمعلومات المطلوبة.",
+      "rejected": "تم رفض الطلب.",
+      "offerPreparing": "بانتظار إرسال العرض إلى العميل.",
+      "offerSent": "بانتظار رد العميل على العرض.",
+      "offerExpired": "انتهت صلاحية العرض. يحتاج العميل إلى عرض جديد.",
+      "offerRejected": "رفض العميل العرض. يمكن إرسال عرض جديد.",
+      "receiptNeeded": "بانتظار إيصال الدفع من العميل.",
+      "receiptSent": "بانتظار التحقق من إيصال دفع العميل.",
+      "receiptRejected": "تم رفض إيصال الدفع. بانتظار إيصال جديد من العميل.",
+      "agreementPreparing": "بانتظار إرسال الاتفاقية إلى العميل.",
+      "agreementSent": "بانتظار توقيع العميل على الاتفاقية.",
+      "agreementSigned": "وقّع العميل الاتفاقية. بانتظار توقيعكم.",
+      "agreementEnded": "تم إنهاء الاتفاقية.",
+      "planPreparing": "بانتظار إرسال خطة تدقيق {{audit}} إلى العميل.",
+      "planSent": "بانتظار تأكيد العميل لخطة تدقيق {{audit}}.",
+      "planObjected": "اعترض العميل على خطة تدقيق {{audit}}. بانتظار خطة معدلة.",
+      "planConfirmed": "أكّد العميل الخطة. بانتظار بدء تدقيق {{audit}}.",
+      "auditRunning": "تدقيق {{audit}} جارٍ الآن.",
+      "reportPreparing": "بانتظار تقرير تدقيق {{audit}}.",
+      "reportInReview": "تقرير تدقيق {{audit}} قيد المراجعة الفنية.",
+      "reportReady": "بانتظار إرسال تقرير تدقيق {{audit}} إلى العميل.",
+      "findingsOpen": "بانتظار رد العميل على حالات عدم المطابقة.",
+      "decisionPending": "بانتظار قرار منح الشهادة.",
+      "certificatePreparing": "بانتظار إصدار الشهادة.",
+      "certificateIssued": "تم إصدار الشهادة.",
+      "certificateNotActive": "الشهادة غير سارية."
+    },
+    "certificationAgreements": {
+      "ready": {
+        "title": "جاهزة لإعداد الاتفاقية",
+        "hint": "تم اعتماد دفع هذه الطلبات. تُبنى المسودة من الطلب نفسه.",
+        "action": "إعداد الاتفاقية",
+        "next": "الخطوة التالية: إعداد اتفاقية منح الشهادة"
+      }
+    },
     "sidebar": {
       "groups": {
         "customerCommercial": "العملاء والتجارة",
@@ -3491,7 +4351,7 @@
       "informationRequired": "معلومات مطلوبة",
       "technicalFeasibility": "الجدوى الفنية",
       "quotation": "عرض السعر",
-      "quotationApproval": "اعتماد عرض السعر",
+      "quotationApproval": "كل عروض الأسعار",
       "quotationSent": "إرسال عرض السعر",
       "quotationAcceptance": "قبول عرض السعر",
       "contractSigning": "توقيع العقد",
@@ -3817,8 +4677,14 @@
       "newCycleDialog": {
         "created": "تم إنشاء دورة الشهادة {{code}}.",
         "title": "دورة شهادة جديدة",
-        "description": "تُفتح الدورات تلقائيًا عند إصدار الشهادة. سجّل دورة يدويًا لشهادة صادرة بلا دورة، أو لشهادة منقولة من نظام آخر.",
-        "allHaveCycle": "لكل شهادة صادرة دورة بالفعل.",
+        "description": "الشهادة الصادرة هنا تُفتح دورتها لثلاث سنوات تلقائيًا: اخترها لفتح دورتها. أما الشهادة من نظام آخر فأدخل بياناتها لبدء دورة لها.",
+        "noneIssued": "لم تصدر أي شهادة في iCASCO بعد.",
+        "certificate": "الشهادة",
+        "pickCertificate": "اختر شهادة",
+        "period": "مدة الدورة",
+        "nextAudit": "التدقيق القادم",
+        "open": "فتح الدورة",
+        "pastAudits": "تبدأ الدورة من تاريخ الإصدار. وتدقيقات المراقبة التي كان موعدها قبل اليوم تُحسب منجزة في النظام الآخر.",
         "existing": "شهادة صادرة",
         "migrated": "شهادة منقولة",
         "client": "العميل",
@@ -4657,6 +5523,8 @@
         "durationDays": "{{days}} يوم",
         "fix": "إصلاح ←",
         "noConflicts": "أقر جميع أعضاء الفريق بعدم وجود تضارب في المصالح.",
+        "declarationSigned": "إقرار الحياد موقّع من {{by}} بتاريخ {{at}} وساري حتى {{until}}",
+        "declarationMissing": "لا يوجد إقرار حياد ساري. أضفه في الكفاءة؛ لا يمكن إرسال الخطة بدونه.",
         "objectives": "أهداف التدقيق",
         "objectivesScope": "الأهداف والنطاق",
         "primaryContact": "جهة الاتصال الرئيسية",
@@ -5605,6 +6473,7 @@
       "country": "الدولة",
       "expiryPeriod": "فترة الانتهاء",
       "authorizationStatus": "حالة الاعتماد",
+      "notActiveYet": "الشخص محفوظ لكنه غير نشط بعد. أضف مستند مؤهل وإقرار حياد سنوي موقّع، ثم حوّله إلى «نشط».",
       "authStatus": "حالة الاعتماد",
       "allCountries": "جميع الدول",
       "allStatuses": "جميع الحالات",
@@ -5989,6 +6858,12 @@
         "separator": "، "
       },
       "tax": {
+        "bankTitle": "الحساب البنكي لمدفوعات العملاء",
+        "bankHint": "يظهر على فواتيرك ليعرف عملاؤك أين يدفعون، وتحتاجه قبل إصدار أي فاتورة.",
+        "bankName": "اسم البنك",
+        "bankAccountHolder": "اسم صاحب الحساب",
+        "bankAccountNumber": "رقم الحساب أو الآيبان",
+        "bankSwiftCode": "رمز السويفت (اختياري)",
         "title": "بيانات الفاتورة الضريبية (زاتكا)",
         "hint": "تظهر على فواتيرك الضريبية، ومطلوبة للفوترة الإلكترونية (زاتكا) عند تسجيل الجهة في المملكة العربية السعودية.",
         "hintRequired": "تظهر على كل فاتورة ضريبية، والرقم الضريبي مطلوب قبل إصدار الفواتير في المملكة العربية السعودية.",
@@ -6001,6 +6876,7 @@
         "cityNote": "تؤخذ المدينة والدولة من بيانات المقر الرئيسي في صفحة المواقع.",
         "fixErrors": "راجع بيانات الفاتورة الضريبية قبل الحفظ.",
         "errors": {
+          "swift": "يتكون رمز السويفت من 8 أو 11 حرفاً ورقماً.",
           "vat": "يجب أن يتكون الرقم الضريبي من 15 رقماً يبدأ وينتهي بالرقم 3.",
           "building": "يجب أن يتكون رقم المبنى من 1 إلى 4 أرقام.",
           "additional": "يجب أن يتكون الرقم الإضافي من 4 أرقام.",
@@ -6364,11 +7240,6 @@
         "arabic": "العربية",
         "bilingual": "الإنجليزية + العربية"
       },
-      "certificateTemplates": {
-        "default": "استخدام قالب iCASCO الافتراضي",
-        "uploaded": "رفع قالب خاص بنا",
-        "designLater": "التصميم لاحقًا"
-      },
       "roles": {
         "title": "أضف الأدوار الرئيسية — لا الفريق بالكامل",
         "subtitle": "ادعُ الحد الأدنى من الأشخاص اللازمين للبدء. يمكن استكمال سجلات الكفاءة لاحقًا.",
@@ -6612,7 +7483,7 @@
         "informationRequired": "طلب معلومات إضافية",
         "technicalFeasibility": "الجدوى الفنية",
         "quotation": "عروض الأسعار",
-        "quotationApproval": "اعتماد عروض الأسعار",
+        "quotationApproval": "كل عروض الأسعار",
         "salesHub": "مركز المبيعات",
         "agreementTerms": "شروط الاتفاقية",
         "certificationAgreements": "اتفاقيات منح الشهادة",
@@ -6645,7 +7516,7 @@
         "informationRequired": "طلب وتتبع المعلومات والمستندات الإضافية من المتقدمين.",
         "technicalFeasibility": "تقييم النطاق والموارد والكفاءة وجدوى تنفيذ التدقيق.",
         "quotation": "إعداد عرض السعر التجاري لطلب الشهادة.",
-        "quotationApproval": "مراجعة واعتماد عروض الأسعار قبل إصدارها للعميل.",
+        "quotationApproval": "تابع كل عروض الأسعار ورد العميل وحالة الدفع.",
         "salesHub": "تتبع كل عميل محتمل من تسجيل العميل حتى توقيع اتفاقية الاعتماد.",
         "agreementTerms": "قالب اتفاقية منح الشهادة ومتغيراته وبوابة خطة التدقيق.",
         "certificationAgreements": "إرسال اتفاقية منح الشهادة وجمع التوقيعات الإلكترونية وحفظ السجلات.",
@@ -6758,7 +7629,7 @@
         },
         "quick-actions": {
           "title": "الإجراءات السريعة",
-          "description": "بدء المهام الشائعة فوراً كإنشاء طلب جديد، تعيين مراجع، أو إصدار شهادة بنقرة واحدة."
+          "description": "بدء المهام الشائعة فوراً كإنشاء طلب جديد أو تعيين مراجع بنقرة واحدة."
         }
       },
       "sidebarAppReview": {
@@ -6822,8 +7693,7 @@
           "decisionCertification": "القرار والاعتماد",
           "auditReview": "التدقيق والمراجعة"
         },
-        "viewFullPipeline": "عرض كل المسار",
-        "exportData": "تصدير البيانات"
+        "viewFullPipeline": "عرض كل المسار"
       },
       "auditsOverview": {
         "title": "نظرة عامة على التدقيق",
@@ -6895,10 +7765,6 @@
         "assignReview": {
           "title": "تعيين مراجعة",
           "description": "تعيين لخبير فني"
-        },
-        "issueCertificate": {
-          "title": "إصدار شهادة",
-          "description": "إنشاء وإصدار شهادة"
         }
       },
       "auditCalendar": {
@@ -6933,8 +7799,7 @@
         "noAudits": "لا توجد تدقيقات مجدولة في هذا التاريخ.",
         "auditTeam": "فريق التدقيق",
         "time": "الوقت",
-        "timezoneNote": "كل الأوقات معروضة حسب منطقتك الزمنية (⁦{{zone}}⁩). اضغط على أي تدقيق لعرض خطة التدقيق والفريق والتفاصيل.",
-        "exportCalendar": "تصدير التقويم",
+        "timezoneNote": "كل الأوقات معروضة حسب منطقتك الزمنية (⁦{{zone}}⁩).",
         "viewFullCalendar": "عرض التقويم كامل",
         "full": {
           "title": "تقويم التدقيق الكامل",
@@ -7067,7 +7932,6 @@
         "title": "تقدم سير العمل",
         "inProgress": "قيد التنفيذ",
         "pending": "قيد الانتظار",
-        "viewFull": "عرض سير العمل كاملاً",
         "steps": {
           "application": {
             "title": "الطلب",
@@ -7425,6 +8289,8 @@
       "rationale": "المبررات والأسباب",
       "rationalePlaceholder": "وضح مبررات القرار بالتفصيل. الملاحظات والمسوغات المكتوبة لها الأولوية المعيارية.",
       "decisionMaker": "متخذ القرار",
+      "noMaker": "لا يوجد من يمكنه اتخاذ هذا القرار بعد. أضف في الكفاءة شخصًا بدور «مدير منح الشهادات» من خارج فريق التدقيق، مع مستند مؤهل وإقرار سنوي، ثم فعّله.",
+      "addMaker": "إضافة مدير منح الشهادات",
       "authorizedMaker": "متخذ قرار معتمد",
       "notAuthorizedMaker": "غير مخول باتخاذ القرار",
       "independentMaker": "مستقل عن فريق التدقيق",
@@ -7791,7 +8657,7 @@
         "primaryStandard": "المعيار / اللائحة الأساسية",
         "primaryStandardPlaceholder": "اختر المعيار الأساسي",
         "applicationDate": "تاريخ الطلب",
-        "certificationBody": "جهة إصدار الشهادة",
+        "certificationBody": "جهة منح الشهادة (CAB)",
         "certificationBodyPlaceholder": "مثال: ICASCO International",
         "additionalStandards": "معايير إضافية (اختياري)",
         "additionalStandardsPlaceholder": "اختر معايير إضافية",
@@ -8245,7 +9111,6 @@
       "review": {
         "title": "المراجعة والتأكيد",
         "subtitle": "راجع كل المعلومات قبل إرسال الطلب. يمكنك العودة لأي قسم للتعديل.",
-        "preview": "معاينة",
         "submitApplication": "إرسال الطلب",
         "checklist": {
           "title": "قائمة المراجعة",
@@ -8445,7 +9310,6 @@
         "selectApplicationHint": "ابحث واختر طلبًا مقدَّمًا لعرض إيصاله.",
         "openSelected": "عرض الإيصال",
         "help": "مساعدة",
-        "chat": "دعم المحادثة",
         "tour": {
           "header": {
             "title": "الهيدر الرئيسي والتحكم",
@@ -8487,14 +9351,14 @@
         "summary": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "receivedBy": "استلم بواسطة",
           "receivedOn": "تاريخ الاستلام",
           "referenceNo": "الرقم المرجعي",
           "applicationDate": "تاريخ الطلب"
         },
         "successTitle": "تم استلام الطلب بنجاح.",
-        "successDescription": "تم تسجيل الطلب في نظامنا وإرسال بريد تأكيد إلى العميل.",
+        "successDescription": "تم تسجيل الطلب في نظامنا.",
         "sections": {
           "applicationDetails": "تفاصيل الطلب",
           "clientSummary": "ملخص العميل",
@@ -8507,7 +9371,7 @@
           "applicationType": "نوع الطلب",
           "primaryStandard": "المعيار / المخطط الأساسي",
           "requestedCertificationDate": "تاريخ الاعتماد المطلوب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "accreditationBody": "جهة التقييس",
           "numberOfSites": "عدد المواقع",
           "auditLanguage": "لغة التدقيق",
@@ -8541,7 +9405,7 @@
           "applicationReview": "مراجعة الطلب",
           "quotation": "عرض السعر",
           "applicationReceipt": "استلام الطلب",
-          "quotationApproval": "اعتماد عرض السعر",
+          "quotationApproval": "موافقة العميل",
           "payment": "الدفع",
           "invoicing": "الفوترة",
           "contracting": "التعاقد",
@@ -8557,7 +9421,7 @@
           "applicationReview": "الاكتمال والأهلية والجدوى",
           "quotation": "إعداد وإرسال عرض السعر",
           "applicationReceipt": "تم استلام الطلب وتسجيله",
-          "quotationApproval": "مراجعة واعتماد عرض السعر",
+          "quotationApproval": "يقبل العميل عرض السعر أو يرفضه",
           "payment": "دفع الرسوم",
           "invoicing": "إنشاء وإرسال الفاتورة",
           "contracting": "الاتفاق والتوقيع",
@@ -8578,13 +9442,11 @@
           "downloadReceipt": "تحميل الإيصال",
           "printReceipt": "طباعة الإيصال",
           "moreActions": "المزيد من الإجراءات",
-          "viewFullScope": "عرض النطاق الكامل",
-          "viewFullWorkflow": "عرض سير العمل الكامل",
           "viewAllDocuments": "عرض جميع المستندات"
         },
-        "emailConfirmation": "تم إرسال بريد تأكيد يتضمن تفاصيل الإيصال إلى {{email1}} و {{email2}}.",
+        "emailConfirmation": "يصل إلى العميل بريد تأكيد عند تقديم الطلب.",
         "footer": {
-          "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
+          "copyright": "© iCASCO. جميع الحقوق محفوظة.",
           "privacyPolicy": "سياسة الخصوصية",
           "termsOfUse": "شروط الاستخدام"
         }
@@ -8690,7 +9552,7 @@
         "summary": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "primaryStandard": "المعيار الأساسي",
           "receivedOn": "تاريخ الاستلام",
           "assignedReviewer": "المراجع المعيّن"
@@ -8705,7 +9567,6 @@
           "viewAllComments": "عرض جميع التعليقات",
           "viewAllInternalComments": "عرض جميع التعليقات الداخلية",
           "viewFullHistory": "عرض السجل الكامل",
-          "viewFullWorkflow": "عرض سير العمل الكامل",
           "editScope": "تعديل النطاق"
         },
         "tabs": {
@@ -8792,7 +9653,7 @@
             "numberOfSites": "عدد المواقع",
             "applicableScheme": "المخطط / البرنامج المطبق (إن وجد)",
             "auditLanguage": "لغة التدقيق",
-            "certificationBody": "جهة الاعتماد",
+            "certificationBody": "جهة منح الشهادة (CAB)",
             "referenceNo": "رقم المرجع"
           }
         },
@@ -8865,7 +9726,7 @@
           "confirmReject": "رفض الطلب"
         },
         "footer": {
-          "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
+          "copyright": "© iCASCO. جميع الحقوق محفوظة.",
           "privacyPolicy": "سياسة الخصوصية",
           "termsOfUse": "شروط الاستخدام"
         }
@@ -8923,7 +9784,7 @@
         "summary": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "primaryStandard": "المعيار الأساسي",
           "requestedOn": "تاريخ الطلب",
           "requestedBy": "طلب بواسطة"
@@ -8998,7 +9859,7 @@
           "informationRequired": "المعلومات المطلوبة",
           "technicalFeasibility": "الجدوى الفنية",
           "quotation": "عرض السعر",
-          "quotationApproval": "الموافقة على عرض السعر",
+          "quotationApproval": "موافقة العميل",
           "payment": "الدفع",
           "invoicing": "الفوترة",
           "contracting": "التعاقد",
@@ -9010,7 +9871,7 @@
           "informationRequired": "معلومات إضافية من العميل",
           "technicalFeasibility": "تقييم الجدوى الفنية",
           "quotation": "إعداد وإرسال عرض السعر",
-          "quotationApproval": "مراجعة والموافقة على عرض السعر",
+          "quotationApproval": "يقبل العميل عرض السعر أو يرفضه",
           "payment": "دفع الرسوم",
           "invoicing": "إنشاء وإرسال الفاتورة",
           "contracting": "الاتفاق والتوقيع",
@@ -9018,7 +9879,7 @@
         },
         "tabPlaceholder": "محتوى هذا التبويب متاح في صفحة مراجعة الطلب.",
         "footer": {
-          "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
+          "copyright": "© iCASCO. جميع الحقوق محفوظة.",
           "privacyPolicy": "سياسة الخصوصية",
           "termsOfUse": "شروط الاستخدام"
         },
@@ -9060,10 +9921,6 @@
             "title": "جدول تقييم الجدوى الفنية",
             "description": "تقييم تفصيلي للكفاءة الفنية والمواصفات والموارد ونطاق الاعتماد."
           },
-          "commentsSection": {
-            "title": "التعليقات والتبريرات الفنية",
-            "description": "استعراض الملاحظات وتبريرات التقييم المكتوبة بواسطة المدقق الرئيسي والمراجع الفني وإضافة تعليق داخلي جديد."
-          },
           "reviewSummary": {
             "title": "مؤشر ملخص المراجعة",
             "description": "عرض نسبة اكتمال التقييم الفني وعدد المجالات التي تم تعليمها كمجدية بالنسبة الإجمالية."
@@ -9088,7 +9945,7 @@
         "summary": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "standardScheme": "المعيار / المخطط",
           "sites": "المواقع",
           "requestedOn": "تاريخ الطلب",
@@ -9097,8 +9954,7 @@
         "actions": {
           "downloadAssessment": "تنزيل التقييم",
           "moreActions": "المزيد من الإجراءات",
-          "proceedToQuotation": "المتابعة إلى عرض السعر",
-          "addInternalComment": "إضافة تعليق داخلي"
+          "proceedToQuotation": "المتابعة إلى عرض السعر"
         },
         "assessment": {
           "title": "تقييم الجدوى الفنية",
@@ -9130,7 +9986,6 @@
           }
         },
         "comments": {
-          "title": "التعليقات والتبرير",
           "empty": "لا توجد تعليقات داخلية مسجلة حتى الآن.",
           "placeholder": "اكتب ملاحظة فنية داخلية..."
         },
@@ -9193,7 +10048,7 @@
           "informationRequired": "المعلومات المطلوبة",
           "technicalFeasibility": "الجدوى الفنية",
           "quotation": "عرض السعر",
-          "quotationApproval": "اعتماد عرض السعر",
+          "quotationApproval": "موافقة العميل",
           "payment": "الدفع",
           "invoicing": "الفوترة",
           "contracting": "التعاقد",
@@ -9205,7 +10060,7 @@
           "informationRequired": "معلومات إضافية من العميل",
           "technicalFeasibility": "تقييم الجدوى الفنية",
           "quotation": "إعداد وإرسال عرض السعر",
-          "quotationApproval": "مراجعة والموافقة على عرض السعر",
+          "quotationApproval": "يقبل العميل عرض السعر أو يرفضه",
           "payment": "دفع الرسوم",
           "invoicing": "إنشاء وإرسال الفاتورة",
           "contracting": "الاتفاق والتوقيع",
@@ -9213,8 +10068,7 @@
         },
         "tabPlaceholder": "محتوى هذا التبويب متاح في صفحة مراجعة الطلب.",
         "footer": {
-          "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
-          "privacyPolicy": "سياسة الخصوصية",
+          "copyright": "© iCASCO. جميع الحقوق محفوظة.",
           "termsOfUse": "شروط الاستخدام"
         }
       },
@@ -9271,7 +10125,7 @@
         "summary": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة الاعتماد",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "standardScheme": "المعيار / المخطط",
           "sites": "المواقع",
           "requestedOn": "تاريخ الطلب",
@@ -9370,7 +10224,7 @@
           "informationRequired": "المعلومات المطلوبة",
           "technicalFeasibility": "الجدوى الفنية",
           "quotation": "عرض السعر",
-          "quotationApproval": "اعتماد عرض السعر",
+          "quotationApproval": "موافقة العميل",
           "payment": "الدفع",
           "invoicing": "الفوترة",
           "contracting": "التعاقد",
@@ -9382,7 +10236,7 @@
           "informationRequired": "معلومات إضافية من العميل",
           "technicalFeasibility": "تقييم الجدوى الفنية",
           "quotation": "إعداد وإرسال عرض السعر",
-          "quotationApproval": "مراجعة والموافقة على عرض السعر",
+          "quotationApproval": "يقبل العميل عرض السعر أو يرفضه",
           "payment": "دفع الرسوم",
           "invoicing": "إنشاء وإرسال الفاتورة",
           "contracting": "الاتفاق والتوقيع",
@@ -9390,7 +10244,7 @@
         },
         "tabPlaceholder": "محتوى هذا التبويب متاح في صفحة مراجعة الطلب.",
         "footer": {
-          "copyright": "© 2025 جهة اعتماد CASCO. جميع الحقوق محفوظة.",
+          "copyright": "© iCASCO. جميع الحقوق محفوظة.",
           "privacyPolicy": "سياسة الخصوصية",
           "termsOfUse": "شروط الاستخدام"
         }
@@ -9435,10 +10289,6 @@
             "title": "معلومات واعتماد الطلب",
             "description": "عرض حالة مراجعة عرض السعر وملاحظات المدقق الرئيسي وتاريخ الاعتماد."
           },
-          "internalComments": {
-            "title": "التعليقات الداخلية وسجل الاعتماد",
-            "description": "متابعة الملاحظات والتعليقات الداخلية بين فريق العمل وسجل التعديلات والقرارات المعتمدة."
-          },
           "approvalNote": {
             "title": "تنبيهات وملاحظات الاعتماد",
             "description": "ملاحظات هامة حول آلية إرسال عرض السعر للعميل والسياسات والشروط المعتمدة."
@@ -9446,6 +10296,10 @@
           "footerActions": {
             "title": "إجراءات وحفظ الاعتماد",
             "description": "حفظ التغييرات كمسودة أو اعتماد وإرسال عرض السعر النهائي فوراً للعميل."
+          },
+          "approvalHistory": {
+            "title": "سجل الاعتماد",
+            "description": "سجل التعديلات والقرارات المعتمدة."
           }
         },
         "status": {
@@ -9460,7 +10314,7 @@
         "summaryBar": {
           "client": "العميل",
           "applicationType": "نوع الطلب",
-          "certificationBody": "جهة التصديق",
+          "certificationBody": "جهة منح الشهادة (CAB)",
           "standardScheme": "المعيار/المخطط",
           "sites": "المواقع",
           "sitesValue": "{{count}} مواقع",
@@ -9513,10 +10367,6 @@
           "reviewedBy": "راجعه",
           "reviewedOn": "تاريخ المراجعة",
           "comments": "ملاحظات"
-        },
-        "internalComments": {
-          "title": "التعليقات الداخلية",
-          "addComment": "إضافة تعليق داخلي"
         },
         "approvalHistory": {
           "title": "سجل الاعتماد"
@@ -9609,7 +10459,7 @@
       },
       "status": {
         "draft": "مسودة",
-        "submitted": "مُقدَّم",
+        "submitted": "تم الاستلام - في انتظار المراجعة",
         "underReview": "قيد المراجعة",
         "assessment": "قيد التقييم",
         "approved": "معتمد",
@@ -10027,6 +10877,7 @@
         "downloadFile": "تحميل الملف"
       },
       "confirm": {
+        "issue": "إرسال عرض السعر إلى {{client}} بقيمة {{total}}؟ لا يمكن تعديله بعد ذلك.",
         "accept": "تسجيل أن العميل وافق على عرض السعر؟",
         "reject": "تسجيل أن العميل رفض عرض السعر؟",
         "cancel": "إلغاء عرض السعر؟ لا يمكن التراجع عن ذلك."
@@ -10113,6 +10964,8 @@
       "changeApplication": "تغيير الطلب",
       "loadError": "تعذر تحميل الطلب أو المراجعة أو إعدادات التسعير. يرجى المحاولة مجددًا.",
       "retry": "إعادة المحاولة",
+      "feasibilityIncomplete": "أكمل الجدوى الفنية قبل إعداد عرض السعر. يجب تقييم كل البنود دون وجود بند غير قابل للتنفيذ، مع اقتراح فريق تدقيق.",
+      "openFeasibility": "فتح الجدوى الفنية",
       "reviewIncomplete": "أكمل مراجعة الطلب قبل إعداد عرض السعر. يجب أن تكون جميع الأقسام مكتملة أو غير منطبقة، وألا يكون الطلب مسودة أو مرفوضًا.",
       "openReview": "فتح مراجعة الطلب",
       "reviewComplete": "اكتملت المراجعة",
@@ -11047,887 +11900,6 @@
         "title": "اتفاقيات منح الشهادة"
       }
     },
-    "ia": {
-      "setup": {
-        "badge": "إعداد التدقيق الداخلي",
-        "profile": {
-          "title": "أكّد بيانات منظمتك",
-          "subtitle": "أضف الهوية المستخدمة في خطط وتقارير ولوحات التدقيق الداخلي.",
-          "legalName": "الاسم القانوني للمنظمة",
-          "legalNamePlaceholder": "شركة ABC للتصنيع",
-          "industry": "القطاع",
-          "industryPlaceholder": "اختر القطاع",
-          "industryOther": "صف قطاعك",
-          "industryOtherPlaceholder": "أدخل القطاع",
-          "registrationNumber": "رقم التسجيل",
-          "registrationNumberPlaceholder": "أدخل الرقم",
-          "website": "الموقع الإلكتروني",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "البريد الإلكتروني الرئيسي",
-          "contactEmailPlaceholder": "audit@example.com",
-          "employeeRange": "عدد الموظفين",
-          "employeeRangePlaceholder": "اختر النطاق"
-        },
-        "industries": {
-          "foodManufacturing": "تصنيع الأغذية",
-          "manufacturing": "التصنيع",
-          "construction": "الإنشاءات",
-          "healthcare": "الرعاية الصحية",
-          "energyUtilities": "الطاقة والمرافق",
-          "transportLogistics": "النقل والخدمات اللوجستية",
-          "informationTechnology": "تقنية المعلومات",
-          "financialServices": "الخدمات المالية",
-          "education": "التعليم",
-          "publicSector": "القطاع العام",
-          "other": "أخرى"
-        },
-        "structure": {
-          "title": "حدّد هيكل المنظمة",
-          "subtitle": "ابدأ بالمقر الرئيسي، ثم أضف المواقع والإدارات المشمولة في نطاق التدقيق.",
-          "headOfficeCountry": "دولة المقر الرئيسي",
-          "city": "المدينة",
-          "address": "عنوان المقر الرئيسي",
-          "addressPlaceholder": "أدخل العنوان",
-          "siteCount": "عدد المواقع",
-          "departmentCount": "عدد الإدارات",
-          "languages": "لغات العمل",
-          "languagesPlaceholder": "اختر اللغات",
-          "singleManagementSystem": "تعمل المواقع تحت نظام إدارة واحد",
-          "includeRemoteFunctions": "تضمين الوظائف عن بُعد"
-        },
-        "locationTypes": {
-          "hq": "المقر الرئيسي",
-          "plant": "مصنع",
-          "branch": "فرع",
-          "warehouse": "مستودع",
-          "project": "مشروع",
-          "remote": "عن بُعد"
-        },
-        "universe": {
-          "title": "ما الذي سيغطيه التدقيق الداخلي؟",
-          "subtitle": "اختر أنظمة الإدارة والعمليات المؤسسية ومجالات الضمان الأخرى.",
-          "standardsLabel": "معايير أنظمة الإدارة",
-          "processesLabel": "العمليات المؤسسية",
-          "note": "يمكن دمج المعايير والعمليات في برنامج متكامل واحد."
-        },
-        "processes": {
-          "leadership": "القيادة",
-          "sales": "المبيعات",
-          "procurement": "المشتريات",
-          "hr": "الموارد البشرية",
-          "it": "تقنية المعلومات",
-          "operations": "العمليات",
-          "finance": "المالية",
-          "compliance": "الالتزام",
-          "support": "الدعم"
-        },
-        "criteria": {
-          "title": "حدّد معايير التدقيق",
-          "subtitle": "اربط كل برنامج بالسياسات والإجراءات والمعايير والمتطلبات القانونية.",
-          "programmeName": "اسم البرنامج",
-          "programmeNamePlaceholder": "نظام الإدارة المتكامل",
-          "primaryCriteria": "المعايير الأساسية",
-          "primaryCriteriaPlaceholder": "اختر المعايير",
-          "noUniverseSelected": "اختر مجالات التدقيق أولاً",
-          "internalPolicies": "السياسات الداخلية",
-          "uploadOrSelect": "رفع أو اختيار",
-          "legalRegister": "السجل القانوني",
-          "legalRegisterPlaceholder": "اختر السجل",
-          "auditCycle": "دورة التدقيق",
-          "auditCyclePlaceholder": "اختر الدورة",
-          "programmeOwner": "مالك البرنامج",
-          "programmeOwnerPlaceholder": "مدير الجودة",
-          "allowMultipleCriteria": "السماح بمعايير متعددة لكل تدقيق",
-          "trackClauseFindings": "تتبع النتائج على مستوى البند"
-        },
-        "criteriaTypes": {
-          "standard": "معيار",
-          "policy": "سياسة",
-          "procedure": "إجراء",
-          "law": "قانون",
-          "contract": "عقد",
-          "customerRequirement": "متطلب عميل",
-          "other": "أخرى"
-        },
-        "frequency": {
-          "monthly": "شهري",
-          "quarterly": "ربع سنوي",
-          "semiannual": "كل 6 أشهر",
-          "annual": "سنوي",
-          "biennial": "كل سنتين",
-          "riskBased": "حسب المخاطر"
-        },
-        "risk": {
-          "title": "حدّد نطاق التدقيق وتقييم المخاطر",
-          "subtitle": "رتّب أولويات المواقع والعمليات وفق المخاطر والأداء والنتائج السابقة.",
-          "riskScale": "مقياس المخاطر",
-          "riskScalePlaceholder": "اختر المقياس",
-          "riskFactors": "عوامل المخاطر الكامنة",
-          "riskFactorsPlaceholder": "اختر العوامل",
-          "previousFindings": "النتائج السابقة",
-          "previousFindingsPlaceholder": "اختر طريقة الاحتساب",
-          "performanceIndicators": "مؤشرات الأداء",
-          "performanceIndicatorsPlaceholder": "اختر المؤشرات",
-          "scoringRules": "قواعد التقييم",
-          "useHistoricalLastAuditDate": "استخدام تاريخ آخر تدقيق",
-          "automaticPriorityScore": "احتساب أولوية تلقائي",
-          "prioritizeOverdue": "إعطاء أولوية للمجالات المتأخرة",
-          "increaseFrequencyAfterMajorNc": "زيادة التكرار بعد حالات عدم مطابقة كبرى"
-        },
-        "riskScales": {
-          "lowMediumHigh": "منخفض / متوسط / مرتفع",
-          "lowMediumHighCritical": "منخفض / متوسط / مرتفع / حرج",
-          "numeric": "رقمي 1–5"
-        },
-        "riskFactors": {
-          "impact": "الأثر",
-          "change": "التغيير",
-          "complexity": "التعقيد",
-          "previousFindings": "النتائج السابقة",
-          "kpiPerformance": "أداء المؤشرات",
-          "regulatoryExposure": "التعرض التنظيمي"
-        },
-        "previousFindings": {
-          "openAndOverdue": "تضمين المفتوحة والمتأخرة",
-          "all": "تضمين جميع النتائج",
-          "majorOnly": "حالات عدم المطابقة الكبرى فقط",
-          "ignore": "عدم استخدام النتائج السابقة"
-        },
-        "programme": {
-          "title": "إعداد برنامج التدقيق السنوي",
-          "subtitle": "حدّد التكرار والتوقيت وقواعد التدقيق المتكامل.",
-          "periodStart": "بداية فترة البرنامج",
-          "periodEnd": "نهاية فترة البرنامج",
-          "endAfterStart": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
-          "defaultFrequency": "التكرار الافتراضي",
-          "highRiskFrequency": "تكرار المخاطر المرتفعة",
-          "frequencyPlaceholder": "اختر التكرار",
-          "planningOwner": "مسؤول التخطيط",
-          "planningOwnerPlaceholder": "مدير التدقيق الداخلي",
-          "approvalAuthority": "جهة الاعتماد",
-          "approvalAuthorityPlaceholder": "لجنة التدقيق",
-          "planningRules": "قواعد التخطيط",
-          "integratedAudits": "تفعيل التدقيق المتكامل",
-          "avoidPeakPeriods": "تجنب فترات الذروة التشغيلية",
-          "notifyProcessOwners": "إشعار مالكي العمليات تلقائيًا"
-        },
-        "findings": {
-          "title": "حدّد قواعد النتائج والمتابعة",
-          "subtitle": "وحّد التصنيفات وتواريخ الاستحقاق والتصعيد.",
-          "findingTypes": "أنواع النتائج",
-          "findingTypesPlaceholder": "اختر مجموعة التصنيف",
-          "correctionDue": "استحقاق التصحيح الافتراضي (أيام)",
-          "correctiveActionDue": "استحقاق الإجراء التصحيحي (أيام)",
-          "verificationMethod": "طريقة التحقق",
-          "verificationMethodPlaceholder": "اختر الطريقة",
-          "escalationAfter": "التصعيد بعد (أيام تأخير)",
-          "closureAuthority": "صلاحية الإغلاق",
-          "closureAuthorityPlaceholder": "المدقق الرئيسي",
-          "workflowRules": "قواعد سير العمل",
-          "requireRootCause": "اشتراط تحليل السبب الجذري",
-          "trackEffectivenessReview": "تتبع مراجعة الفعالية"
-        },
-        "findingTypes": {
-          "majorMinorOfi": "كبرى / صغرى / فرصة تحسين",
-          "majorMinorObsOfi": "كبرى / صغرى / ملاحظة / فرصة تحسين",
-          "ncObservation": "عدم مطابقة / ملاحظة"
-        },
-        "verification": {
-          "evidenceAndFollowUp": "أدلة + متابعة",
-          "evidenceOnly": "أدلة فقط",
-          "followUpAudit": "تدقيق متابعة"
-        },
-        "templates": {
-          "title": "إعداد القوالب والترقيم",
-          "subtitle": "حدّد صيغ مراجع التقارير والنتائج وعمليات التدقيق.",
-          "auditNumberFormat": "صيغة رقم التدقيق",
-          "findingNumberFormat": "صيغة رقم النتيجة",
-          "seqRequired": "يجب أن تتضمن الصيغة {SEQ} لضمان عدم تكرار المعرفات.",
-          "example": "مثال",
-          "auditPlanTemplate": "قالب خطة التدقيق",
-          "checklistTemplate": "قالب قائمة الفحص",
-          "templatePlaceholder": "اختر القالب",
-          "reportLanguage": "لغة التقرير",
-          "reportLanguagePlaceholder": "اختر اللغة",
-          "documentRules": "قواعد المستندات",
-          "electronicApproval": "تفعيل الاعتماد الإلكتروني",
-          "useControlledTemplates": "استخدام قوالب محكومة",
-          "showRevisionHistory": "إظهار سجل المراجعات",
-          "default": "استخدام قالب iCASCO الافتراضي",
-          "upload": "رفع قالب خاص بنا",
-          "createLater": "الإنشاء لاحقًا"
-        },
-        "reportLanguages": {
-          "english": "الإنجليزية",
-          "arabic": "العربية",
-          "bilingual": "الإنجليزية + العربية"
-        },
-        "roles": {
-          "title": "أضف أدوار التدقيق الرئيسية",
-          "subtitle": "ادعُ فريق التدقيق الداخلي الأساسي؛ يمكن استكمال سجلات الكفاءة لاحقًا.",
-          "programmeManager": "مدير برنامج التدقيق",
-          "leadAuditor": "المدقق الرئيسي",
-          "auditors": "المدققون",
-          "technicalExperts": "الخبراء الفنيون",
-          "committeeViewer": "مطّلع لجنة التدقيق",
-          "processOwners": "مالكو العمليات",
-          "requirement": {
-            "REQUIRED": "مطلوب",
-            "RECOMMENDED": "موصى به",
-            "OPTIONAL": "اختياري"
-          },
-          "inviteByEmail": "دعوة عبر البريد الإلكتروني",
-          "addLater": "إضافة لاحقًا",
-          "importLater": "استيراد لاحقًا",
-          "emailPlaceholder": "name@example.com",
-          "enforceIndependence": "فرض استقلالية المدقق",
-          "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
-          "independenceNote": "لا يمكن للمدقق تدقيق العملية التي يشرف عليها دون تحذير اعتماد."
-        },
-        "review": {
-          "title": "راجع وفعّل التدقيق الداخلي",
-          "subtitle": "أكّد أساس البرنامج قبل جدولة أول تدقيق.",
-          "activate": "تفعيل مساحة العمل",
-          "rows": {
-            "structure": "هيكل المنظمة",
-            "universe": "نطاق التدقيق",
-            "criteria": "المعايير وقواعد المخاطر",
-            "programme": "البرنامج السنوي",
-            "findings": "سير عمل النتائج",
-            "roles": "أدوار التدقيق"
-          },
-          "status": {
-            "READY": "جاهز",
-            "REVIEW": "للمراجعة",
-            "MISSING": "ناقص"
-          },
-          "sitesCount_zero": "لا توجد مواقع",
-          "sitesCount_one": "موقع واحد",
-          "sitesCount_two": "موقعان",
-          "sitesCount_few": "{{count}} مواقع",
-          "sitesCount_many": "{{count}} موقعًا",
-          "sitesCount_other": "{{count}} موقع",
-          "departmentsCount_zero": "لا توجد إدارات",
-          "departmentsCount_one": "إدارة واحدة",
-          "departmentsCount_two": "إدارتان",
-          "departmentsCount_few": "{{count}} إدارات",
-          "departmentsCount_many": "{{count}} إدارة",
-          "departmentsCount_other": "{{count}} إدارة",
-          "areasCount_zero": "لا توجد مجالات",
-          "areasCount_one": "مجال واحد",
-          "areasCount_two": "مجالان",
-          "areasCount_few": "{{count}} مجالات",
-          "areasCount_many": "{{count}} مجالًا",
-          "areasCount_other": "{{count}} مجال",
-          "configured": "تم الإعداد",
-          "draftReady": "المسودة جاهزة",
-          "needsAttention": "يحتاج إلى مراجعة",
-          "rolesDetail_zero": "لا توجد دعوات معلقة",
-          "rolesDetail_one": "دعوة واحدة معلقة",
-          "rolesDetail_two": "دعوتان معلقتان",
-          "rolesDetail_few": "{{count}} دعوات معلقة",
-          "rolesDetail_many": "{{count}} دعوة معلقة",
-          "rolesDetail_other": "{{count}} دعوة معلقة",
-          "rolesNone": "لا توجد دعوات معلقة",
-          "nextStepNote": "التالي: استيراد عمليات التدقيق السابقة والنتائج المفتوحة، أو بناء البرنامج السنوي الجديد."
-        }
-      }
-    },
-    "so": {
-      "setup": {
-        "badge": "إعداد مالك المخطط",
-        "profile": {
-          "title": "أكّد بيانات مالك المخطط",
-          "subtitle": "أضف الهوية القانونية ونموذج الملكية المستخدم في وثائق وتراخيص المخطط.",
-          "legalName": "الاسم القانوني للمنظمة",
-          "legalNamePlaceholder": "شركة المخطط العالمي للاستدامة",
-          "ownerType": "نوع مالك المخطط",
-          "ownerTypePlaceholder": "اختر نوع المالك",
-          "ownerTypeOther": "صف نموذج الملكية",
-          "ownerTypeOtherPlaceholder": "أدخل نموذج الملكية والأساس القانوني",
-          "registrationNumber": "رقم التسجيل",
-          "registrationNumberPlaceholder": "أدخل رقم التسجيل",
-          "website": "الموقع الإلكتروني",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "البريد الإلكتروني الرئيسي",
-          "contactEmailPlaceholder": "scheme@example.com",
-          "yearEstablished": "سنة التأسيس",
-          "yearEstablishedPlaceholder": "اختر السنة"
-        },
-        "ownerTypes": {
-          "regulatory": "مالك مخطط تنظيمي",
-          "government": "مالك مخطط حكومي",
-          "industryAssociation": "مالك مخطط صناعي / جمعية",
-          "privateCertification": "مالك مخطط تصديق خاص",
-          "sustainabilityEsg": "مالك مخطط استدامة / ESG",
-          "retailerBrand": "مالك مخطط تجزئة / علامة تجارية",
-          "other": "أخرى"
-        },
-        "location": {
-          "title": "أين تتم حوكمة المخطط؟",
-          "subtitle": "حدّد المقر الرئيسي والأسواق واللغات التي يغطيها المخطط.",
-          "country": "الدولة",
-          "city": "المدينة",
-          "address": "عنوان المقر الرئيسي",
-          "addressPlaceholder": "أدخل العنوان",
-          "coverage": "نطاق تغطية المخطط",
-          "coveragePlaceholder": "اختر النطاق",
-          "coverageCountries": "الدول المغطاة",
-          "coverageCountriesPlaceholder": "اختر الدول",
-          "languages": "لغات العمل",
-          "languagesPlaceholder": "اختر اللغات",
-          "timeZone": "المنطقة الزمنية",
-          "timeZonePlaceholder": "اختر الدولة أولاً",
-          "hasRegionalOffices": "لدينا مكاتب إقليمية",
-          "offeredCrossBorder": "يُقدَّم المخطط عبر الحدود"
-        },
-        "coverage": {
-          "national": "وطني",
-          "regional": "إقليمي",
-          "international": "دولي",
-          "sectorSpecific": "متخصص بقطاع"
-        },
-        "families": {
-          "title": "ما نوع المخططات التي تملكها؟",
-          "subtitle": "اختر عائلة أو أكثر من عائلات المخططات لضبط الضوابط الصحيحة.",
-          "schemeCount": "عدد المخططات النشطة",
-          "familiesLabel": "عائلات المخططات",
-          "note": "سيتم إنشاء كل مخطط كسجل محكوم منفصل."
-        },
-        "familyOptions": {
-          "regulatory": "تنظيمي",
-          "government": "حكومي",
-          "industryAssociation": "صناعي / جمعية",
-          "privateCertification": "تصديق خاص",
-          "sustainabilityEsg": "استدامة / ESG",
-          "productProcess": "منتج / عملية",
-          "service": "خدمة",
-          "personnel": "أفراد",
-          "auditRating": "تدقيق / تصنيف"
-        },
-        "schemes": {
-          "title": "أضف سجلات المخططات",
-          "subtitle": "سجّل الهوية والإصدار والحالة والغرض من المخطط.",
-          "schemeTab": "مخطط {{index}}",
-          "addAnother": "+ إضافة مخطط آخر",
-          "name": "اسم المخطط",
-          "namePlaceholder": "معيار التوريد المستدام",
-          "code": "رمز المخطط",
-          "codePlaceholder": "SSS",
-          "version": "الإصدار الحالي",
-          "versionPlaceholder": "الإصدار 3.0",
-          "effectiveDate": "تاريخ السريان",
-          "status": "حالة المخطط",
-          "statusPlaceholder": "اختر الحالة",
-          "document": "وثيقة المخطط",
-          "uploadPdf": "رفع ملف PDF",
-          "reviewReminders": "تفعيل تذكيرات تاريخ المراجعة",
-          "keepPreviousVersions": "الاحتفاظ بإمكانية الوصول للإصدارات السابقة"
-        },
-        "schemeStatus": {
-          "draft": "مسودة",
-          "active": "نشط",
-          "underReview": "قيد المراجعة",
-          "suspended": "موقوف",
-          "withdrawn": "مسحوب",
-          "retired": "متقاعد"
-        },
-        "activities": {
-          "title": "حدّد أنشطة تقييم المطابقة",
-          "subtitle": "حدّد ما يصرّح به المخطط والمعايير التي تحكم جهات التقييم.",
-          "activitiesLabel": "أنشطة التقييم",
-          "cabStandard": "معيار متطلبات جهة التقييم",
-          "cabStandardPlaceholder": "اختر المعيار",
-          "outcome": "ناتج التقييم",
-          "outcomePlaceholder": "اختر الناتج",
-          "certificationCycle": "دورة التصديق",
-          "certificationCyclePlaceholder": "اختر الدورة",
-          "certification": "تصديق",
-          "inspection": "فحص",
-          "testing": "اختبار",
-          "validationVerification": "تحقق / تصديق",
-          "auditRating": "تدقيق / تصنيف"
-        },
-        "outcomes": {
-          "certificate": "شهادة",
-          "licence": "ترخيص",
-          "certificateAndLicence": "شهادة + ترخيص",
-          "mark": "علامة",
-          "rating": "تصنيف",
-          "report": "تقرير"
-        },
-        "cycle": {
-          "oneYear": "سنة واحدة",
-          "twoYears": "سنتان",
-          "threeYears": "3 سنوات",
-          "fourYears": "4 سنوات",
-          "fiveYears": "5 سنوات",
-          "custom": "مخصص"
-        },
-        "scope": {
-          "title": "حدّد نطاق المخطط والأهلية",
-          "subtitle": "حدّد المنتجات والقطاعات والنطاقات الجغرافية وأهلية المتقدمين.",
-          "classification": "تصنيف النطاق",
-          "classificationPlaceholder": "اختر التصنيفات",
-          "eligibleApplicants": "المتقدمون المؤهلون",
-          "eligibleApplicantsPlaceholder": "اختر أنواع المتقدمين",
-          "geographicLimits": "الحدود الجغرافية",
-          "geographicLimitsPlaceholder": "اختر الحدود",
-          "geographicCountries": "الدول المختارة",
-          "geographicCountriesPlaceholder": "اختر الدول",
-          "excludedActivities": "الأنشطة المستثناة",
-          "excludedActivitiesPlaceholder": "أدخل الاستثناءات",
-          "normativeRequirements": "المتطلبات المرجعية",
-          "uploadRequirements": "رفع المتطلبات",
-          "scopeRules": "قواعد النطاق",
-          "publicScopeList": "نشر قائمة نطاق عامة",
-          "blockOutsideScope": "منع الطلبات خارج النطاق",
-          "requireEligibilityReview": "طلب مراجعة الأهلية"
-        },
-        "scopeClasses": {
-          "foodAgriculture": "المنتجات الغذائية والزراعية",
-          "manufacturedGoods": "السلع المصنعة",
-          "textiles": "المنسوجات والملابس",
-          "chemicals": "الكيماويات",
-          "construction": "الإنشاءات",
-          "energy": "الطاقة",
-          "services": "الخدمات",
-          "forestry": "الغابات والورق"
-        },
-        "applicants": {
-          "manufacturer": "المصنّعون",
-          "processor": "المعالِجون",
-          "serviceProvider": "مزودو الخدمات",
-          "farm": "المزارع والمنتجون",
-          "organization": "المنظمات",
-          "person": "الأفراد",
-          "cab": "جهات تقييم المطابقة",
-          "other": "أخرى"
-        },
-        "geography": {
-          "global": "عالمي",
-          "selectedCountries": "دول مختارة"
-        },
-        "approval": {
-          "title": "حدّد قواعد الاعتماد والترخيص",
-          "subtitle": "تحكّم في جهات التقييم التي يمكنها تشغيل المخطط وكيفية الحفاظ على الاعتمادات.",
-          "route": "مسار اعتماد جهة التقييم",
-          "routePlaceholder": "اختر المسار",
-          "validity": "صلاحية الاعتماد",
-          "validityPlaceholder": "اختر الصلاحية",
-          "surveillance": "تكرار المتابعة",
-          "surveillancePlaceholder": "اختر التكرار",
-          "licenceFormat": "صيغة رقم الترخيص",
-          "seqRequired": "يجب أن تتضمن الصيغة {SEQ} لضمان عدم تكرار التراخيص.",
-          "example": "مثال",
-          "renewalRule": "قاعدة التجديد",
-          "renewalRulePlaceholder": "إعادة التقييم قبل الانتهاء",
-          "suspensionRule": "قاعدة الإيقاف",
-          "suspensionRulePlaceholder": "تقييد فوري لاستخدام العلامة",
-          "licensingRules": "قواعد الترخيص",
-          "requireActiveAccreditation": "اشتراط اعتماد ساري",
-          "publishDirectory": "نشر دليل جهات التقييم المعتمدة",
-          "recognitionNote": "يعتمد مسار الاعتراف على دليل الاعتماد — أبقِ خيار \"اشتراط اعتماد ساري\" مفعّلاً."
-        },
-        "approvalRoutes": {
-          "documentReview": "مراجعة وثائق",
-          "assessment": "تقييم",
-          "applicationAndAssessment": "طلب + تقييم",
-          "recognitionOfAccreditation": "الاعتراف بالاعتماد",
-          "witness": "تقييم بالمعاينة",
-          "combined": "مشترك"
-        },
-        "surveillance": {
-          "semiannual": "كل 6 أشهر",
-          "annual": "سنوي",
-          "biennial": "كل سنتين",
-          "riskBased": "حسب المخاطر"
-        },
-        "marks": {
-          "title": "ارفع علامات المخطط وقواعد الاستخدام",
-          "subtitle": "احتفظ بعلامة المخطط وشروط الترخيص وإصدارات التصميم تحت السيطرة.",
-          "schemeMark": "علامة المخطط",
-          "schemeMarkCaption": "رفع SVG / PNG",
-          "upload": "رفع",
-          "artworkVersion": "إصدار التصميم",
-          "artworkVersionPlaceholder": "الإصدار 2.1",
-          "permittedUse": "الاستخدام المسموح",
-          "permittedUsePlaceholder": "اختر أين يمكن استخدام العلامة",
-          "approvalReference": "مرجع الاعتماد",
-          "approvalReferencePlaceholder": "أدخل المرجع",
-          "validFrom": "صالح من",
-          "validUntil": "صالح حتى",
-          "usageGuide": "دليل الاستخدام",
-          "uploadPdf": "رفع ملف PDF",
-          "usageRules": "قواعد الاستخدام",
-          "blockAfterSuspension": "منع الاستخدام بعد الإيقاف",
-          "keepAuditTrail": "الاحتفاظ بسجل تدقيق لاستخدام العلامة"
-        },
-        "markUse": {
-          "product": "المنتجات",
-          "packaging": "التغليف",
-          "certificate": "الشهادات",
-          "website": "المواقع الإلكترونية",
-          "marketing": "التسويق",
-          "digitalBadge": "الشارات الرقمية"
-        },
-        "roles": {
-          "title": "أضف أدوار المخطط الرئيسية",
-          "subtitle": "ادعُ الأدوار اللازمة فقط لتشغيل المخطط واعتماده.",
-          "workspaceOwner": "مالك مساحة العمل",
-          "schemeManager": "مدير المخطط",
-          "technicalCommitteeLead": "رئيس اللجنة الفنية",
-          "licensingAdministrator": "مسؤول التراخيص",
-          "complaintsManager": "مدير الشكاوى",
-          "documentController": "مراقب الوثائق",
-          "requirement": {
-            "OWNER": "نشط",
-            "REQUIRED": "مطلوب",
-            "RECOMMENDED": "موصى به",
-            "OPTIONAL": "اختياري"
-          },
-          "inviteByEmail": "دعوة عبر البريد الإلكتروني",
-          "addLater": "إضافة لاحقًا",
-          "emailPlaceholder": "name@example.com",
-          "ownerFallback": "مالك مساحة العمل",
-          "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
-          "sendInvitations": "إرسال الدعوات بعد التفعيل"
-        },
-        "review": {
-          "title": "راجع وفعّل مساحة عمل مالك المخطط",
-          "subtitle": "أكّد أساس المخطط قبل ترخيص جهات التقييم أو نشر المتطلبات.",
-          "activate": "تفعيل مساحة العمل",
-          "rows": {
-            "identity": "الهوية والمواقع",
-            "schemes": "سجلات المخططات",
-            "scope": "النطاق والأهلية",
-            "approval": "قواعد اعتماد جهات التقييم",
-            "marks": "العلامات والتراخيص",
-            "roles": "الأدوار الرئيسية"
-          },
-          "status": {
-            "READY": "جاهز",
-            "REVIEW": "للمراجعة",
-            "MISSING": "ناقص"
-          },
-          "notProvided": "لم يتم إدخاله بعد",
-          "activeSchemes_zero": "لا توجد مخططات نشطة",
-          "activeSchemes_one": "مخطط نشط واحد",
-          "activeSchemes_two": "مخططان نشطان",
-          "activeSchemes_few": "{{count}} مخططات نشطة",
-          "activeSchemes_many": "{{count}} مخططًا نشطًا",
-          "activeSchemes_other": "{{count}} مخطط نشط",
-          "configured": "تم الإعداد",
-          "ready": "جاهز",
-          "markMissing": "لم يتم رفع علامة المخطط",
-          "needsAttention": "يحتاج إلى مراجعة",
-          "rolesDetail_zero": "لا توجد دعوات معلقة",
-          "rolesDetail_one": "دعوة واحدة معلقة",
-          "rolesDetail_two": "دعوتان معلقتان",
-          "rolesDetail_few": "{{count}} دعوات معلقة",
-          "rolesDetail_many": "{{count}} دعوة معلقة",
-          "rolesDetail_other": "{{count}} دعوة معلقة",
-          "rolesNone": "لا توجد دعوات معلقة",
-          "nextStepNote": "التالي: استيراد جهات التقييم المعتمدة والتراخيص وإصدارات المخططات — أو البدء من جديد."
-        }
-      }
-    },
-    "sa": {
-      "setup": {
-        "badge": "إعداد تدقيق الموردين",
-        "profile": {
-          "title": "أكّد بيانات المنظمة المشترية",
-          "subtitle": "أضف الهوية المستخدمة في تأهيل الموردين وعمليات التدقيق وتقارير الأداء.",
-          "legalName": "الاسم القانوني للمنظمة",
-          "legalNamePlaceholder": "مجموعة ABC للتجزئة",
-          "industry": "القطاع",
-          "industryPlaceholder": "اختر القطاع",
-          "industryOther": "صف قطاعك",
-          "industryOtherPlaceholder": "أدخل القطاع",
-          "registrationNumber": "رقم التسجيل",
-          "registrationNumberPlaceholder": "أدخل الرقم",
-          "website": "الموقع الإلكتروني",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "البريد الإلكتروني الرئيسي",
-          "contactEmailPlaceholder": "supplier@example.com",
-          "supplierCount": "عدد الموردين السنوي",
-          "supplierCountPlaceholder": "اختر النطاق"
-        },
-        "industries": {
-          "retailDistribution": "التجزئة والتوزيع",
-          "foodBeverage": "الأغذية والمشروبات",
-          "manufacturing": "التصنيع",
-          "pharmaceuticals": "الأدوية",
-          "automotive": "السيارات",
-          "construction": "الإنشاءات",
-          "energyUtilities": "الطاقة والمرافق",
-          "healthcare": "الرعاية الصحية",
-          "technology": "التقنية",
-          "other": "أخرى"
-        },
-        "locations": {
-          "title": "أين تُدار علاقات الموردين؟",
-          "subtitle": "حدّد مواقع المشتريات ومواقع الاستلام وأسواق التشغيل.",
-          "headOfficeCountry": "دولة المقر الرئيسي",
-          "city": "المدينة",
-          "procurementOffices": "مكاتب المشتريات",
-          "receivingSites": "مواقع الاستلام",
-          "supplierCountries": "دول الموردين",
-          "approvalModel": "نموذج اعتماد الموردين",
-          "approvalModelPlaceholder": "اختر النموذج",
-          "languages": "لغات العمل",
-          "languagesPlaceholder": "اختر اللغات",
-          "centralizedApproval": "استخدام اعتماد مركزي للموردين",
-          "allowSiteSpecific": "السماح بموردين خاصين بالموقع",
-          "siteSpecificDisabledHint": "متاح فقط لنماذج الاعتماد اللامركزية أو المختلطة."
-        },
-        "approvalModels": {
-          "centralized": "مركزي",
-          "decentralized": "لامركزي",
-          "hybrid": "مختلط"
-        },
-        "categories": {
-          "title": "حدّد فئات الموردين",
-          "subtitle": "أنشئ هيكل الفئات المستخدم في التأهيل والمخاطر وتخطيط التدقيق.",
-          "categoryOwner": "مالك الفئة",
-          "categoryOwnerPlaceholder": "مدير المشتريات",
-          "customCategories": "فئات مخصصة",
-          "customCategoriesPlaceholder": "إضافة لاحقًا",
-          "keyCategories": "الفئات الرئيسية",
-          "rawMaterials": "المواد الخام",
-          "packaging": "التغليف",
-          "logistics": "الخدمات اللوجستية",
-          "cleaning": "النظافة",
-          "maintenance": "الصيانة",
-          "itServices": "خدمات تقنية المعلومات",
-          "contractors": "المقاولون",
-          "criticalEquipment": "المعدات الحرجة",
-          "professionalServices": "الخدمات المهنية",
-          "utilities": "المرافق"
-        },
-        "risk": {
-          "title": "حدّد معايير مخاطر الموردين",
-          "subtitle": "قيّم الموردين وفق الأهمية والإنفاق والدولة والأداء والتعرض للامتثال.",
-          "riskLevels": "مستويات المخاطر",
-          "riskLevelsPlaceholder": "اختر المقياس",
-          "riskFactors": "عوامل الأهمية",
-          "riskFactorsPlaceholder": "اختر العوامل",
-          "spendThreshold": "حد الإنفاق",
-          "spendThresholdPlaceholder": "أدخل القيمة السنوية",
-          "scoringRules": "قواعد التقييم",
-          "countryRisk": "تضمين مخاطر الدولة",
-          "regulatoryRisk": "تضمين المخاطر التنظيمية",
-          "automaticRiskScore": "احتساب المخاطر تلقائيًا",
-          "recalculateAfterIncidents": "إعادة الاحتساب بعد الحوادث",
-          "requireApprovalForCritical": "اشتراط اعتماد الموردين الحرجين"
-        },
-        "riskLevels": {
-          "lowMediumHigh": "منخفض / متوسط / مرتفع",
-          "lowMediumHighCritical": "منخفض / متوسط / مرتفع / حرج",
-          "numeric": "رقمي 1–5"
-        },
-        "riskFactors": {
-          "criticality": "الأهمية",
-          "spend": "الإنفاق",
-          "country": "الدولة",
-          "regulatory": "التنظيمي",
-          "performance": "الأداء",
-          "singleSource": "مصدر وحيد",
-          "incidentHistory": "سجل الحوادث"
-        },
-        "qualification": {
-          "title": "إعداد متطلبات التأهيل",
-          "subtitle": "اجمع فقط الأدلة اللازمة لكل فئة مورد ومستوى مخاطر.",
-          "route": "مسار التأهيل",
-          "routePlaceholder": "اختر المسار",
-          "approvalValidity": "صلاحية الاعتماد",
-          "approvalValidityPlaceholder": "اختر الصلاحية",
-          "requiredEvidence": "الأدلة المطلوبة",
-          "requiredEvidencePlaceholder": "اختر أنواع الأدلة",
-          "requiredLicences": "التراخيص المطلوبة",
-          "requiredLicencesPlaceholder": "حسب الفئة",
-          "managementCertificates": "شهادات أنظمة الإدارة",
-          "managementCertificatesPlaceholder": "ISO 9001 / 14001 / 45001",
-          "financialChecks": "الفحوصات المالية",
-          "financialChecksPlaceholder": "للموردين الحرجين",
-          "insuranceEvidence": "أدلة التأمين",
-          "insuranceEvidencePlaceholder": "حيثما ينطبق",
-          "documentRules": "قواعد المستندات",
-          "blockExpiredDocuments": "منع المستندات منتهية الصلاحية",
-          "applyConditionalApproval": "تطبيق الاعتماد المشروط"
-        },
-        "qualificationRoutes": {
-          "questionnaire": "استبيان فقط",
-          "questionnaireAndDocuments": "استبيان + مراجعة وثائق",
-          "documentReview": "مراجعة وثائق فقط",
-          "auditRequired": "تدقيق مطلوب"
-        },
-        "evidence": {
-          "licence": "ترخيص",
-          "isoCertificate": "شهادة ISO",
-          "insurance": "تأمين",
-          "financial": "مالي",
-          "productSpecs": "مواصفات المنتج",
-          "esg": "ESG",
-          "other": "أخرى"
-        },
-        "validity": {
-          "oneYear": "سنة واحدة",
-          "twoYears": "سنتان",
-          "threeYears": "3 سنوات",
-          "custom": "مخصص"
-        },
-        "auditTypes": {
-          "title": "حدّد أنواع التدقيق والمعايير",
-          "subtitle": "حدّد عمليات تدقيق الطرف الثاني للتأهيل والمتابعة والحوادث وإعادة الاعتماد.",
-          "typesLabel": "أنواع التدقيق",
-          "modesLabel": "أساليب التدقيق",
-          "criteria": "معايير التدقيق الافتراضية",
-          "criteriaPlaceholder": "اختر المعايير",
-          "frequency": "تكرار التدقيق",
-          "frequencyPlaceholder": "اختر التكرار",
-          "additionalStandards": "معايير إضافية",
-          "additionalStandardsPlaceholder": "اختر المعايير",
-          "initialQualification": "التأهيل الأولي",
-          "routineSurveillance": "المتابعة الدورية",
-          "reapproval": "إعادة الاعتماد",
-          "forCause": "لسبب محدد",
-          "incident": "حادثة",
-          "followUp": "متابعة"
-        },
-        "auditModes": {
-          "onSite": "تدقيق ميداني",
-          "remote": "تدقيق عن بُعد",
-          "hybrid": "مختلط",
-          "desktop": "مكتبي"
-        },
-        "auditCriteria": {
-          "supplierCode": "مدونة الموردين",
-          "contract": "العقد",
-          "standard": "معيار",
-          "legal": "قانوني",
-          "customerSpecific": "خاص بالعميل"
-        },
-        "auditFrequency": {
-          "annual": "سنوي",
-          "biennial": "كل سنتين",
-          "riskBased": "حسب المخاطر",
-          "byCategory": "حسب الفئة"
-        },
-        "scoring": {
-          "title": "حدّد التقييم وقرارات الاعتماد",
-          "subtitle": "حوّل نتائج التدقيق إلى حالة وإجراءات متسقة للموردين.",
-          "scoreScale": "مقياس درجة التدقيق",
-          "scoreScalePlaceholder": "اختر المقياس",
-          "approvalThreshold": "حد الاعتماد (%)",
-          "conditionalLowerBound": "الحد الأدنى المشروط (%)",
-          "rejectionThreshold": "حد الرفض (%)",
-          "bandsOverlap": "يجب ألا تتداخل الحدود: الرفض ≤ المشروط < الاعتماد.",
-          "criticalRule": "قاعدة النتيجة الحرجة",
-          "criticalRulePlaceholder": "اختر القاعدة",
-          "decisionAuthority": "صلاحية القرار",
-          "decisionAuthorityPlaceholder": "لجنة اعتماد الموردين",
-          "decisionRules": "قواعد القرار",
-          "requireActionPlan": "اشتراط خطة عمل للفجوات",
-          "recalculateStatus": "إعادة احتساب حالة المورد"
-        },
-        "scoreScales": {
-          "percentage": "0–100",
-          "oneToFive": "1–5",
-          "passFail": "ناجح / راسب",
-          "weighted": "مرجّح"
-        },
-        "criticalRules": {
-          "automaticHold": "تعليق تلقائي",
-          "automaticReject": "رفض تلقائي",
-          "conditionalOnly": "اعتماد مشروط فقط",
-          "scoreOnly": "التأثير على الدرجة فقط"
-        },
-        "findings": {
-          "title": "إعداد النتائج والمتابعة",
-          "subtitle": "وحّد التصحيح والإجراء التصحيحي والتحقق والتصعيد.",
-          "findingClasses": "فئات النتائج",
-          "findingClassesPlaceholder": "اختر مجموعة التصنيف",
-          "correctionDue": "استحقاق التصحيح (أيام)",
-          "correctiveActionDue": "استحقاق الإجراء التصحيحي (أيام)",
-          "followUpTrigger": "مُشغّل تدقيق المتابعة",
-          "followUpTriggerPlaceholder": "اختر المُشغّل",
-          "escalationOwner": "مسؤول التصعيد",
-          "escalationOwnerPlaceholder": "مدير المشتريات",
-          "workflowRules": "قواعد سير العمل",
-          "evidenceReview": "اشتراط مراجعة الأدلة",
-          "requireRootCause": "اشتراط تحليل السبب الجذري",
-          "trackEffectivenessReview": "تتبع مراجعة الفعالية"
-        },
-        "findingClasses": {
-          "criticalMajorMinor": "حرجة / كبرى / صغرى",
-          "criticalMajorMinorObs": "حرجة / كبرى / صغرى / ملاحظة",
-          "majorMinor": "كبرى / صغرى"
-        },
-        "followUpTriggers": {
-          "criticalOrRepeated": "مشكلة حرجة أو متكررة",
-          "criticalOnly": "الحرجة فقط",
-          "always": "دائمًا",
-          "never": "أبدًا"
-        },
-        "roles": {
-          "title": "أضف أدوار ضمان الموردين الرئيسية",
-          "subtitle": "ادعُ الأشخاص اللازمين لتأهيل الموردين وتدقيقهم واعتمادهم.",
-          "assuranceManager": "مدير ضمان الموردين",
-          "procurementManager": "مدير المشتريات",
-          "leadAuditor": "مدقق الموردين الرئيسي",
-          "categoryManagers": "مديرو الفئات",
-          "technicalExperts": "الخبراء الفنيون",
-          "approvalCommittee": "لجنة الاعتماد",
-          "requirement": {
-            "REQUIRED": "مطلوب",
-            "RECOMMENDED": "موصى به",
-            "OPTIONAL": "اختياري"
-          },
-          "inviteByEmail": "دعوة عبر البريد الإلكتروني",
-          "addLater": "إضافة لاحقًا",
-          "emailPlaceholder": "name@example.com",
-          "independenceNote": "افصل بين المدقق وصلاحية الاعتماد حيثما تتطلب السياسة ذلك.",
-          "separateAuditFromApproval": "الفصل بين التدقيق والاعتماد",
-          "categoryBasedAccess": "استخدام الوصول حسب الفئة"
-        },
-        "review": {
-          "title": "راجع وفعّل تدقيق الموردين",
-          "subtitle": "أكّد إطار ضمان الموردين قبل استيراد الموردين.",
-          "activate": "تفعيل مساحة العمل",
-          "rows": {
-            "profile": "ملف المنظمة",
-            "categories": "فئات الموردين",
-            "risk": "قواعد المخاطر والتأهيل",
-            "audits": "أنواع التدقيق والمعايير",
-            "scoring": "التقييم والإجراءات التصحيحية",
-            "roles": "الأدوار الرئيسية"
-          },
-          "status": {
-            "READY": "جاهز",
-            "REVIEW": "للمراجعة",
-            "MISSING": "ناقص"
-          },
-          "notProvided": "لم يتم إدخاله بعد",
-          "categoriesCount_zero": "لا توجد فئات",
-          "categoriesCount_one": "فئة واحدة",
-          "categoriesCount_two": "فئتان",
-          "categoriesCount_few": "{{count}} فئات",
-          "categoriesCount_many": "{{count}} فئة",
-          "categoriesCount_other": "{{count}} فئة",
-          "configured": "تم الإعداد",
-          "needsAttention": "يحتاج إلى مراجعة",
-          "rolesDetail_zero": "لا توجد دعوات معلقة",
-          "rolesDetail_one": "دعوة واحدة معلقة",
-          "rolesDetail_two": "دعوتان معلقتان",
-          "rolesDetail_few": "{{count}} دعوات معلقة",
-          "rolesDetail_many": "{{count}} دعوة معلقة",
-          "rolesDetail_other": "{{count}} دعوة معلقة",
-          "rolesNone": "لا توجد دعوات معلقة",
-          "nextStepNote": "التالي: استيراد قائمة الموردين والمستندات والدرجات وعمليات التدقيق السابقة — أو البدء من جديد."
-        }
-      }
-    },
     "invoices": {
       "pageTitle": "الفواتير",
       "searchPlaceholder": "بحث...",
@@ -12117,6 +12089,7 @@
         "cancelledHint": "أُلغيت هذه الفاتورة بإشعاراتها الدائنة، وبدأت مسودة جديدة لعرض السعر نفسه.",
         "colItem": "الخدمة",
         "creditNumber": "الإشعار الدائن",
+        "receiptNumber": "الإيصال",
         "credited": "الإشعارات الدائنة",
         "days": "{{days}} يوم",
         "draftHint": "هذه مسودة. حدد تاريخ الاستحقاق وراجع البيانات ثم أصدرها، وستصل إلى العميل بالبريد الإلكتروني مع ملف PDF.",
@@ -12155,6 +12128,7 @@
         "DUE_DATE_REQUIRED": "اختر تاريخ استحقاق من اليوم فصاعداً.",
         "BILLING_REQUIRED": "اكتب عنوان الفوترة للعميل.",
         "VAT_NUMBER_REQUIRED": "أضف رقمك الضريبي في ملف الشركة أولاً، فالفاتورة في السعودية تحتاجه.",
+        "BANK_ACCOUNT_REQUIRED": "أضف حسابك البنكي في ملف الشركة أولاً، فالفاتورة توضح للعميل أين يدفع.",
         "INVOICE_ISSUED": "صدرت هذه الفاتورة بالفعل ولا يمكن تغييرها.",
         "INVOICE_DRAFT": "أصدر الفاتورة أولاً.",
         "INVOICE_CANCELLED": "هذه الفاتورة ملغاة.",
@@ -12527,8 +12501,8 @@
   },
   "settingsPage": {
     "title": "الإعدادات",
-    "cabSubtitle": "إدارة الحساب واللغة والإشعارات وإعدادات جهة منح الشهادات.",
-    "clientSubtitle": "إدارة تفضيلات الحساب واللغة والإشعارات وروابط المنشأة.",
+    "cabSubtitle": "إدارة الحساب واللغة وإعدادات جهة منح الشهادات.",
+    "clientSubtitle": "إدارة تفضيلات الحساب واللغة وروابط المنشأة.",
     "cabDefaultName": "جهة منح الشهادات",
     "clientDefaultName": "حساب المنشأة",
     "accountSectionTitle": "الحساب والأمان",
@@ -12540,52 +12514,24 @@
     "languageSectionDesc": "اختر لغة الواجهة المفضّلة واتجاه العرض.",
     "languageUpdated": "تم تحديث لغة الواجهة.",
     "workspaceConfigTitle": "إعدادات الإدارة ومساحة العمل",
-    "workspaceConfigDesc": "ضبط السياسات والدخول الموحّد وشروط الاتفاقيات وقوائم التدقيق واستيراد البيانات.",
+    "workspaceConfigDesc": "ضبط السياسات وشروط الاتفاقيات وقوائم التدقيق.",
     "clientQuickLinksTitle": "اختصارات المنشأة والفوترة",
-    "clientQuickLinksDesc": "وصول سريع إلى ملف الشركة والفروع والاتفاقيات ومحفظة المدفوعات.",
-    "notificationsTitle": "تفضيلات الإشعارات",
-    "notificationsDesc": "حدّد التنبيهات والتحديثات التي ترغب في استلامها عبر المنصة.",
-    "savePreferences": "حفظ التفضيلات",
-    "preferencesSaved": "تم حفظ تفضيلات الإشعارات.",
+    "clientQuickLinksDesc": "وصول سريع إلى ملف الشركة والفروع والاتفاقيات.",
     "modules": {
       "companyProfileTitle": "ملف الشركة",
       "companyProfileDesc": "الهوية والمواقع ونطاق الاعتماد والمخططات والتسعير.",
       "travelPolicyTitle": "سياسة وأسعار السفر",
       "travelPolicyDesc": "قواعد احتساب تكاليف السفر والبدلات اليومية وسقوف الفنادق والقطارات.",
-      "ssoTitle": "الدخول الموحّد (SSO)",
-      "ssoDesc": "ربط Microsoft Entra ID أو Google Workspace أو Okta أو SAML 2.0.",
       "agreementTermsTitle": "شروط الاتفاقيات",
       "agreementTermsDesc": "قالب اتفاقية منح الشهادة والمتغيرات وقواعد التوقيع.",
       "auditChecklistsTitle": "قوائم التحقق للتدقيق",
-      "auditChecklistsDesc": "قوائم البنود القياسية لكل مواصفة أثناء تنفيذ التدقيق.",
-      "dataMigrationTitle": "ترحيل واستيراد البيانات",
-      "dataMigrationDesc": "استيراد العملاء الحاليين والشهادات والسجلات السابقة."
+      "auditChecklistsDesc": "قوائم البنود القياسية لكل مواصفة أثناء تنفيذ التدقيق."
     },
     "clientLinks": {
       "companyProfileTitle": "ملف الشركة والفروع",
       "companyProfileDesc": "تحديث البيانات القانونية وموقع المقر على الخريطة والفروع والمستندات.",
       "agreementsTitle": "اتفاقيات منح الشهادات",
-      "agreementsDesc": "مراجعة الاتفاقيات وتوقيعها إلكترونياً.",
-      "walletTitle": "المدفوعات والمحفظة الرقمية",
-      "walletDesc": "متابعة إيصالات الدفع والأرصدة وسجل الفواتير."
-    },
-    "notifications": {
-      "cabApplicationsTitle": "تقديم طلبات منح شهادات جديدة",
-      "cabApplicationsDesc": "تنبيه عند قيام عميل بتقديم طلب منح شهادة جديد.",
-      "cabResponsesTitle": "ردود العملاء واستكمال المعلومات",
-      "cabResponsesDesc": "تنبيه عند رد العميل على طلب معلومات أو إجراء تصحيحي.",
-      "cabQuotationsTitle": "قرارات العروض والاتفاقيات",
-      "cabQuotationsDesc": "تنبيه عند قبول أو رفض العرض أو توقيع الاتفاقية من قِبل العميل.",
-      "cabAuditsTitle": "تنبيهات خطط وتنفيذ التدقيق",
-      "cabAuditsDesc": "تنبيه عند تأكيد خطط التدقيق أو الاعتراض عليها وإصدار تقارير المراحل.",
-      "clientApplicationsTitle": "تحديثات الطلبات والمراجعة",
-      "clientApplicationsDesc": "تنبيه عند مراجعة طلبك أو طلب معلومات إضافية.",
-      "clientOffersTitle": "العروض وعروض الأسعار والفواتير",
-      "clientOffersDesc": "تنبيه عند إصدار عرض جديد أو فاتورة أو اعتماد إيصال الدفع.",
-      "clientAuditsTitle": "خطط التدقيق وعدم المطابقة",
-      "clientAuditsDesc": "تنبيه عند جدولة خطة تدقيق أو تسجيل حالة عدم مطابقة تتطلب إجراءً.",
-      "clientCertificatesTitle": "الشهادات وتذكيرات التجديد",
-      "clientCertificatesDesc": "تنبيه عند إصدار الشهادات أو اقتراب مواعيد زيارات المتابعة الدورية."
+      "agreementsDesc": "مراجعة الاتفاقيات وتوقيعها إلكترونياً."
     }
   },
   "clientRequestStages": {
@@ -12594,11 +12540,11 @@
     "quotation": "العرض",
     "contracting": "الاتفاقية",
     "financial": "الدفع",
-    "auditPlanning": "التخطيط للتدقيق",
+    "auditPlanning": "خطة التدقيق",
     "auditExecution": "التدقيق",
     "auditReporting": "تقرير التدقيق",
     "certificationDecision": "القرار",
-    "surveillanceProgramme": "المتابعة"
+    "surveillanceProgramme": "الشهادة"
   },
   "memberAccess": {
     "viewOnly": "للعرض فقط. دورك يتيح لك فتح هذه الصفحة دون تعديلها.",

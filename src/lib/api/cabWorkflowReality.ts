@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { cabWorkflowStepsForStatus, type CabWorkflowOptions, type WorkflowStep } from '@/lib/workflowSteps'
+import { isStoredFeasibilityComplete } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
+import { getCabCertificationApplication } from '@/lib/api/cabCertificationApplicationApi'
 import { listQuotations } from '@/lib/api/cabQuotationApi'
 import { listCertificationAgreements } from '@/lib/api/cabCertificationAgreementsApi'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
@@ -33,7 +35,8 @@ export async function loadCabWorkflowReality(
   const hit = realityCache.get(cacheKey)
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data
 
-  const [quotationsRes, agreementsRes, plansRes, cyclesRes] = await Promise.all([
+  const [application, quotationsRes, agreementsRes, plansRes, cyclesRes] = await Promise.all([
+    getCabCertificationApplication(applicationId).catch(() => null),
     listQuotations({ applicationId, limit: 20 }).catch(() => null),
     listCertificationAgreements().catch(() => []),
     fetchAuditPlans().catch(() => []),
@@ -95,6 +98,7 @@ export async function loadCabWorkflowReality(
   )
 
   const data: CabWorkflowOptions = {
+    feasibilityComplete: application ? isStoredFeasibilityComplete(application.technicalFeasibility) : undefined,
     quotationStatus: liveQuotation?.status ?? null,
     paymentReceiptStatus: receiptStatus,
     hasInvoice: receiptStatus === 'APPROVED',

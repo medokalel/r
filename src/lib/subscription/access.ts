@@ -151,9 +151,8 @@ export interface CatalogueModule {
 
 export const allModules = (catalogue: CatalogueModule[]): string[] => catalogue.flatMap((m) => [m.code, ...m.features])
 
-const NOT_READY = ['CONTACTS', 'OFFERS', 'CLIENT_PORTAL', 'SSO', 'DATA_MIGRATION']
-/** In the menu but not ready yet, or added by the Super Admin for later. */
-export const isSoon = (code: string): boolean => NOT_READY.includes(code) || code.startsWith('EXTRA_')
+/** Added by the Super Admin for later. */
+export const isSoon = (code: string): boolean => code.startsWith('EXTRA_')
 
 /** The groups of the CAB's menu (cab.sidebar.groups); `extra` holds what the Super Admin added. */
 const GROUPS: [string, string[]][] = [

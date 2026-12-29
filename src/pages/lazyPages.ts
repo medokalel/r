@@ -198,7 +198,6 @@ export const ClientSettingsPage = lazyNamed(() => import('@/pages/ClientSettings
 export const DashboardPage = lazyNamed(() => import('@/pages/DashboardPage'), 'DashboardPage')
 export const DashboardTasksPage = lazyNamed(() => import('@/pages/DashboardTasksPage'), 'DashboardTasksPage')
 export const UsersPage = lazyNamed(() => import('@/pages/UsersPage'), 'UsersPage')
-export const DigitalWalletPage = lazyNamed(() => import('@/pages/DigitalWalletPage'), 'DigitalWalletPage')
 export const PeriodicVisitsPage = lazyNamed(() => import('@/pages/PeriodicVisitsPage'), 'PeriodicVisitsPage')
 export const InvoicesPage = lazyNamed(() => import('@/pages/InvoicesPage'), 'InvoicesPage')
 export const ClientAgreementDetailsPage = lazyNamed(

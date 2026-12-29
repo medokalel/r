@@ -2,6 +2,8 @@ import { getCabProfile } from '@/lib/api/cabApi'
 import { getCabCertificationApplication } from '@/lib/api/cabCertificationApplicationApi'
 import { listCabApplications } from '@/lib/api/cabApplicationRegisterApi'
 import { listSectionReviews, REVIEW_SECTIONS, type ReviewSectionKey, type SectionStatus } from '@/lib/api/cabApplicationReviewApi'
+import { isStoredFeasibilityComplete } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
+import { inPlan } from '@/lib/subscription/store'
 import { listPricingConfigs, listQuotations } from '@/lib/api/cabQuotationApi'
 
 export function isQuotationReviewComplete(
@@ -37,6 +39,8 @@ export async function getCabApplicationQuotation(applicationId: string) {
     application,
     cab,
     reviewComplete: isQuotationReviewComplete(application.status, sections),
+    // a replacement of an earlier quotation passed the feasibility already, and some plans have no feasibility
+    feasible: !inPlan('APPLICATIONS_FEASIBILITY') || application.status.startsWith('QUOTATION_') || isStoredFeasibilityComplete(application.technicalFeasibility),
     pricing: configs.find((config) => config.isActive && config.standardId === null) ?? null,
     quotation,
   }

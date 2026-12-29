@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { CabProfile, CabProfileUpdatePayload } from '@/lib/api/cabApi'
 
-/** Tax invoice (ZATCA) details of the CAB. They are saved with PATCH /cab-profile. */
+/** Tax invoice (ZATCA) details of the CAB and the bank account its clients pay to. They are saved with PATCH /cab-profile. */
 export interface CabTaxForm {
   vatNumber: string
   addressStreet: string
@@ -9,6 +9,10 @@ export interface CabTaxForm {
   addressAdditionalNumber: string
   addressDistrict: string
   addressPostalCode: string
+  bankName: string
+  bankAccountHolder: string
+  bankAccountNumber: string
+  bankSwiftCode: string
 }
 
 export type CabTaxField = keyof CabTaxForm
@@ -20,6 +24,10 @@ export const emptyCabTaxForm: CabTaxForm = {
   addressAdditionalNumber: '',
   addressDistrict: '',
   addressPostalCode: '',
+  bankName: '',
+  bankAccountHolder: '',
+  bankAccountNumber: '',
+  bankSwiftCode: '',
 }
 
 export const CAB_TAX_FIELDS = Object.keys(emptyCabTaxForm) as CabTaxField[]
@@ -32,6 +40,10 @@ export const CAB_TAX_FIELD_IDS: Record<CabTaxField, string> = {
   addressAdditionalNumber: 'cab-tax-additional',
   addressDistrict: 'cab-tax-district',
   addressPostalCode: 'cab-tax-postal',
+  bankName: 'cab-bank-name',
+  bankAccountHolder: 'cab-bank-holder',
+  bankAccountNumber: 'cab-bank-number',
+  bankSwiftCode: 'cab-bank-swift',
 }
 
 export function mapCabProfileToTaxForm(cab: CabProfile | null): CabTaxForm {
@@ -42,6 +54,10 @@ export function mapCabProfileToTaxForm(cab: CabProfile | null): CabTaxForm {
     addressAdditionalNumber: cab?.addressAdditionalNumber ?? '',
     addressDistrict: cab?.addressDistrict ?? '',
     addressPostalCode: cab?.addressPostalCode ?? '',
+    bankName: cab?.bankName ?? '',
+    bankAccountHolder: cab?.bankAccountHolder ?? '',
+    bankAccountNumber: cab?.bankAccountNumber ?? '',
+    bankSwiftCode: cab?.bankSwiftCode ?? '',
   }
 }
 
@@ -54,6 +70,10 @@ export function mapTaxFormToPayload(form: CabTaxForm): CabProfileUpdatePayload {
     addressAdditionalNumber: orNull(form.addressAdditionalNumber),
     addressDistrict: orNull(form.addressDistrict),
     addressPostalCode: orNull(form.addressPostalCode),
+    bankName: orNull(form.bankName),
+    bankAccountHolder: orNull(form.bankAccountHolder),
+    bankAccountNumber: orNull(form.bankAccountNumber),
+    bankSwiftCode: orNull(form.bankSwiftCode),
   }
 }
 
@@ -98,6 +118,14 @@ export function validateCabTaxForm(
   )
   check('addressStreet', form.addressStreet.trim().length <= 200, t('cab.companyProfile.tax.errors.tooLong'))
   check('addressDistrict', form.addressDistrict.trim().length <= 120, t('cab.companyProfile.tax.errors.tooLong'))
+
+  // the same rules as the backend; an account is only useful to a client when it is complete
+  check('bankAccountNumber', /^[A-Z0-9](?:[ -]?[A-Z0-9]){4,33}$/i.test(form.bankAccountNumber.trim()), t('clientQuotations.receipt.bank.accountNumberInvalid'))
+  check('bankSwiftCode', /^[A-Z0-9]{8}(?:[A-Z0-9]{3})?$/i.test(form.bankSwiftCode.trim()), t('cab.companyProfile.tax.errors.swift'))
+  const account = ['bankName', 'bankAccountHolder', 'bankAccountNumber'] as const
+  if ([...account, 'bankSwiftCode' as const].some((field) => form[field].trim())) {
+    for (const field of account) if (!form[field].trim()) errors[field] = t('validation.required')
+  }
 
   return errors
 }

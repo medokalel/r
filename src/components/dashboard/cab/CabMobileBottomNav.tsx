@@ -8,10 +8,8 @@ import {
   CorrectiveActionIcon,
   CrownIcon,
   DashboardIcon,
-  ExportIcon,
   FileTextIcon,
   LogoutIcon,
-  MailIcon,
   MoreIcon,
   ReceiptIcon,
   ReportIcon,
@@ -19,7 +17,6 @@ import {
   ShieldIcon,
   SuccessCircleIcon,
   TaskSquareIcon,
-  UserIcon,
   UsersIcon,
   WalletIcon,
 } from '@/components/icons'
@@ -34,14 +31,12 @@ import { useScrollLock } from '@/components/ui/ScrollLock'
 const primaryItems = [
   { icon: DashboardIcon, labelKey: 'nav.home', href: ROUTES.cabWorkspace },
   { icon: FileTextIcon, labelKey: 'cab.sidebar.applications', href: ROUTES.cabApplicationRegister },
-  { icon: ExportIcon, labelKey: 'cab.sidebar.offers', href: ROUTES.cabOffers },
   { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices },
 ]
 
 const moreItems = [
   { icon: ReportIcon, labelKey: 'cab.sidebar.salesHub', href: ROUTES.cabSalesHub },
   { icon: UsersIcon, labelKey: 'cab.sidebar.auditClients', href: ROUTES.cabAuditClients },
-  { icon: MailIcon, labelKey: 'cab.sidebar.contacts', href: ROUTES.cabContacts },
   { icon: TaskSquareIcon, labelKey: 'cab.sidebar.auditPlanning', href: ROUTES.cabAuditPlanning },
   { icon: FileTextIcon, labelKey: 'cab.sidebar.auditExecution', href: ROUTES.cabAuditExecutionList },
   { icon: ReportIcon, labelKey: 'cab.sidebar.auditReporting', href: ROUTES.cabAuditReporting },
@@ -70,7 +65,6 @@ const moreItems = [
   { icon: CertificateBadgeIcon, labelKey: 'cab.sidebar.certificates', href: ROUTES.cabCertificates },
   { icon: ShieldIcon, labelKey: 'cab.sidebar.impartialityRegister', href: ROUTES.cabImpartiality },
   { icon: CalendarIcon, labelKey: 'cab.sidebar.teamAvailability', href: ROUTES.cabTeamAvailability },
-  { icon: UserIcon, labelKey: 'cab.sidebar.clientPortal', href: ROUTES.portal },
   { icon: DashboardIcon, labelKey: 'cab.sidebar.reportsAnalytics', href: ROUTES.cabDashboard },
   { icon: SettingsIcon, labelKey: 'cab.sidebar.settings', href: ROUTES.cabSettings },
 ]

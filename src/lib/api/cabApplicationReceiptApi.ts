@@ -74,7 +74,6 @@ export interface CabApplicationReceipt {
     pending: number
     rejected: number
   }
-  confirmationEmails: string[]
 }
 
 /** Empty receipt: only real application data is ever shown; nothing is invented. */
@@ -121,7 +120,6 @@ const MOCK_RECEIPT: CabApplicationReceipt = {
     { key: 'surveillance', status: 'pending' },
   ],
   documents: { total: 0, uploaded: 0, pending: 0, rejected: 0 },
-  confirmationEmails: [],
 }
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -190,6 +188,5 @@ export async function getCabApplicationReceipt(
       pending: 0,
       rejected: 0,
     },
-    confirmationEmails: [application.legalInfo?.email].filter(Boolean) as string[],
   }
 }

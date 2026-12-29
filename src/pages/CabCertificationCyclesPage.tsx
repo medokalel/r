@@ -19,7 +19,6 @@ import {
   AddCircleIcon,
   AppIcon,
   CalendarIcon,
-  EditIcon,
   ExcelFileIcon,
   MailIcon,
   MapPinIcon,
@@ -553,20 +552,9 @@ export function CabCertificationCyclesPage() {
                       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         {/* Client details */}
                         <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
-                          <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-[16px] font-semibold text-neutral-900">
-                              {t('cab.certification.clientDetailsTitle', 'Client details')}
-                            </h2>
-                            <Button
-                              type="button"
-                              variant="tertiary"
-                              size="sm"
-                              icon={<AppIcon icon={EditIcon} size={14} />}
-                              className="h-auto p-0 text-[13px]"
-                            >
-                              {t('common.edit', 'Edit')}
-                            </Button>
-                          </div>
+                          <h2 className="mb-4 text-[16px] font-semibold text-neutral-900">
+                            {t('cab.certification.clientDetailsTitle', 'Client details')}
+                          </h2>
                           <div className="grid grid-cols-2 gap-4">
                             <Field label={t('cab.certification.fields.clientId', 'Client ID')}>{selected.clientId}</Field>
                             <Field label={t('cab.certification.fields.clientName', 'Client name')}>{selected.clientName}</Field>
@@ -578,14 +566,9 @@ export function CabCertificationCyclesPage() {
 
                         {/* Upcoming activities */}
                         <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
-                          <div className="mb-3 flex items-center justify-between">
-                            <h2 className="text-[16px] font-semibold text-neutral-900">
-                              {t('cab.certification.upcomingActivitiesTitle', 'Upcoming activities')}
-                            </h2>
-                            <Button type="button" variant="tertiary" size="sm" className="h-auto p-0 text-[13px]">
-                              {t('common.viewAll', 'View all')}
-                            </Button>
-                          </div>
+                          <h2 className="mb-3 text-[16px] font-semibold text-neutral-900">
+                            {t('cab.certification.upcomingActivitiesTitle', 'Upcoming activities')}
+                          </h2>
                           {selected.upcomingActivities.length === 0 ? (
                             <p className="py-4 text-center text-[13px] text-neutral-400">
                               {t('cab.certification.noActivities', 'No upcoming activities.')}

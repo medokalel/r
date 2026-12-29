@@ -10,10 +10,10 @@ import type { ApplicationDocumentType } from '@/lib/api/certificationApplication
  * slots were stored under one shared API type, so the CAB file showed a row of
  * documents under one repeated label.
  *
- * The server's document type is an enum of five values (`OrgDocumentInput` in the
- * API spec: NATIONAL_ADDRESS_CERTIFICATE, ACTIVITY_LICENSE, TAX_CARD,
- * COMMERCIAL_REGISTER, OTHER). Inventing a type per slot would be rejected at
- * submit, so a slot names the document it asks for (`group`), the closest type the
+ * A request's document type is an enum on the server (`DocumentType`:
+ * COMMERCIAL_REGISTER, AUTHORIZATION_LETTER, ORGANIZATION_CHART, QUALITY_MANUAL,
+ * CONSULTANT_CV, OTHER). It is not the list the company profile uses: a request that
+ * carries TAX_CARD or NATIONAL_ADDRESS_CERTIFICATE is refused as a whole. So a slot names the document it asks for (`group`), the closest type the
  * server accepts (`documentType`), and the label the CAB file shows (`label`). The
  * file's own name is stored by the server and travels with it, so the CAB file can
  * show each document once, under its real name, whatever type it was filed as.
@@ -34,6 +34,8 @@ export interface DocumentSlotDefinition {
    * other slot asks for one named document and a new upload replaces the old.
    */
   repeatable?: boolean
+  /** The standards that ask for this document; left out when every request asks for it. */
+  standards?: string[]
 }
 
 export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
@@ -42,10 +44,21 @@ export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
   // The legal identity step and the documents step both ask for the commercial register.
   { id: 'commercialRegister', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER', label: 'Commercial register' },
   { id: 'commercialRegistry', group: 'commercialRegister', documentType: 'COMMERCIAL_REGISTER', label: 'Commercial register' },
-  { id: 'vatCertificate', group: 'vatCertificate', documentType: 'TAX_CARD', label: 'VAT registration certificate' },
+  { id: 'vatCertificate', group: 'vatCertificate', documentType: 'OTHER', label: 'VAT registration certificate' },
   { id: 'brandImage', group: 'brandImage', documentType: 'OTHER', label: 'Brand image' },
-  { id: 'nationalAddress', group: 'nationalAddress', documentType: 'NATIONAL_ADDRESS_CERTIFICATE', label: 'National address' },
-  { id: 'qualityPolicy', group: 'qualityPolicy', documentType: 'OTHER', label: 'Quality policy' },
+  { id: 'nationalAddress', group: 'nationalAddress', documentType: 'OTHER', label: 'National address' },
+  { id: 'qualityPolicy', group: 'qualityPolicy', documentType: 'OTHER', label: 'Quality policy', standards: ['iso9001', 'iso13485'] },
+  { id: 'environmentalPolicy', group: 'environmentalPolicy', documentType: 'OTHER', label: 'Environmental policy', standards: ['iso14001'] },
+  { id: 'environmentalAspects', group: 'environmentalAspects', documentType: 'OTHER', label: 'Environmental aspects register', standards: ['iso14001'] },
+  { id: 'complianceObligations', group: 'complianceObligations', documentType: 'OTHER', label: 'Compliance obligations', standards: ['iso14001'] },
+  { id: 'ohsPolicy', group: 'ohsPolicy', documentType: 'OTHER', label: 'Occupational health and safety policy', standards: ['iso45001'] },
+  { id: 'hazardRegister', group: 'hazardRegister', documentType: 'OTHER', label: 'Hazard and risk register', standards: ['iso45001'] },
+  { id: 'foodSafetyPolicy', group: 'foodSafetyPolicy', documentType: 'OTHER', label: 'Food safety policy', standards: ['iso22000'] },
+  { id: 'haccpPlan', group: 'haccpPlan', documentType: 'OTHER', label: 'HACCP plan', standards: ['iso22000'] },
+  { id: 'informationSecurityPolicy', group: 'informationSecurityPolicy', documentType: 'OTHER', label: 'Information security policy', standards: ['iso27001'] },
+  { id: 'statementOfApplicability', group: 'statementOfApplicability', documentType: 'OTHER', label: 'Statement of applicability', standards: ['iso27001'] },
+  { id: 'energyPolicy', group: 'energyPolicy', documentType: 'OTHER', label: 'Energy policy', standards: ['iso50001'] },
+  { id: 'continuityPolicy', group: 'continuityPolicy', documentType: 'OTHER', label: 'Business continuity policy', standards: ['iso22301'] },
   { id: 'consultantCv', group: 'consultantCv', documentType: 'OTHER', label: 'Consultant CV' },
   { id: 'other', group: 'other', documentType: 'OTHER', label: 'Other document', repeatable: true },
 ]
@@ -164,6 +177,12 @@ export const NATIONAL_ADDRESS_COUNTRY = 'SA'
 export function slotAppliesToCountry(slotId: string, country: string | null | undefined): boolean {
   if (slotId !== 'nationalAddress') return true
   return (country ?? '').trim().toUpperCase() === NATIONAL_ADDRESS_COUNTRY
+}
+
+/** Whether one of the chosen standards asks for this document. */
+export function slotAppliesToStandards(slotId: string, standards: readonly string[]): boolean {
+  const wanted = slotFor(slotId)?.standards
+  return !wanted || wanted.some((standard) => standards.includes(standard))
 }
 
 /**

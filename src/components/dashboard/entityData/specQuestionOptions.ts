@@ -1,9 +1,7 @@
 import { FSMS_CATEGORIES_LIST } from '@/lib/api/fsmsDurationApi'
-import { IAF_CODES_LIST } from '@/lib/iafCodes'
 
 export type SpecQuestionWidget =
   | 'DEFAULT'
-  | 'IAF_SELECT'
   | 'FSMS_CATEGORY_SUBCATEGORY'
   | 'SELECT'
   | 'MULTI_SELECT'
@@ -114,13 +112,6 @@ export function getSelectOptionsForQuestion(questionKey: string): LocalizedOptio
   }
 }
 
-export function getIafSingleSelectOptions(isAr: boolean): { value: string; label: string }[] {
-  return IAF_CODES_LIST.map((item) => ({
-    value: `IAF ${item.code} — ${item.en}`,
-    label: `IAF ${item.code} — ${isAr ? item.ar : item.en}`,
-  }))
-}
-
 /** Format ISO 22003-1 option with Category -> Subcategory hierarchy. */
 export function formatFsmsHierarchyLabel(code: string, isAr: boolean): string {
   const item = FSMS_CATEGORIES_LIST.find((c) => c.code === code)
@@ -205,16 +196,6 @@ export function normalizeLoadedSpecAnswer(questionKey: string, rawValue: unknown
     if (low === 'true' || low === 'yes' || low === '1') return 'In-house'
     if (low === 'false' || low === 'no' || low === '0') return 'No sterilization'
     return str
-  }
-
-  if (questionKey === 'iso9001.mainIafSectorCode') {
-    const match = IAF_CODES_LIST.find(
-      (item) =>
-        item.value === str ||
-        item.code === str.padStart(2, '0') ||
-        `IAF ${item.code} — ${item.en}` === str,
-    )
-    if (match) return `IAF ${match.code} — ${match.en}`
   }
 
   return str

@@ -8,7 +8,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'sidebar-app-feasibility',
       step: 1,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t('cab.tour.sidebarAppFeasibility.title', 'Technical Feasibility Icon'),
       description: t(
         'cab.tour.sidebarAppFeasibility.description',
@@ -20,7 +20,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'header',
       step: 2,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t('cab.applications.technicalFeasibility.tour.header.title', 'Header & Control Bar'),
       description: t(
         'cab.applications.technicalFeasibility.tour.header.description',
@@ -32,7 +32,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'page-header',
       step: 3,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t(
         'cab.applications.technicalFeasibility.tour.pageHeader.title',
         'Technical Feasibility Title & Actions'
@@ -47,7 +47,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'summary-card',
       step: 4,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t('cab.applications.technicalFeasibility.tour.summaryCard.title', 'Feasibility Summary'),
       description: t(
         'cab.applications.technicalFeasibility.tour.summaryCard.description',
@@ -59,7 +59,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'tabs',
       step: 5,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t('cab.applications.technicalFeasibility.tour.tabs.title', 'Feasibility Sections & Tabs'),
       description: t(
         'cab.applications.technicalFeasibility.tour.tabs.description',
@@ -71,7 +71,7 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     {
       id: 'assessment-table',
       step: 6,
-      totalSteps: 10,
+      totalSteps: 9,
       title: t(
         'cab.applications.technicalFeasibility.tour.assessmentTable.title',
         'Technical Feasibility Assessment Table'
@@ -84,24 +84,9 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
       align: 'start',
     },
     {
-      id: 'comments-section',
-      step: 7,
-      totalSteps: 10,
-      title: t(
-        'cab.applications.technicalFeasibility.tour.commentsSection.title',
-        'Technical Comments & Justifications'
-      ),
-      description: t(
-        'cab.applications.technicalFeasibility.tour.commentsSection.description',
-        'Review assessment notes, lead auditor justifications, and add internal evaluation comments.'
-      ),
-      side: 'top',
-      align: 'start',
-    },
-    {
       id: 'review-summary',
-      step: 8,
-      totalSteps: 10,
+      step: 7,
+      totalSteps: 9,
       title: t(
         'cab.applications.technicalFeasibility.tour.reviewSummary.title',
         'Feasibility Completion Indicator'
@@ -115,8 +100,8 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     },
     {
       id: 'audit-team',
-      step: 9,
-      totalSteps: 10,
+      step: 8,
+      totalSteps: 9,
       title: t(
         'cab.applications.technicalFeasibility.tour.auditTeam.title',
         'Audit Team, Resources & Recommendation'
@@ -130,8 +115,8 @@ export function useApplicationTechnicalFeasibilityTourSteps(): TourStepConfig[] 
     },
     {
       id: 'workflow-progress',
-      step: 10,
-      totalSteps: 10,
+      step: 9,
+      totalSteps: 9,
       title: t('cab.applications.technicalFeasibility.tour.workflowProgress.title', 'Workflow Progress'),
       description: t(
         'cab.applications.technicalFeasibility.tour.workflowProgress.description',

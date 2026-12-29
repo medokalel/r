@@ -192,6 +192,8 @@ export interface AuditExecutionData {
   timeSpent: TimeSpentEntry[]
   /** Why the recorded days differ from the planned ones; required to complete the step when they do. */
   timeDifferenceReason?: string
+  /** Why the audit started before its planned first day; required then. */
+  earlyStartReason?: string
   teamReview: {
     dailyWrapUps: DailyWrapUp[]
     gradingConsensus: boolean
@@ -308,6 +310,8 @@ export interface ClientApplicationOption {
   siteCode: string
   siteName: string
   siteAddress: string
+  /** The certification scope of the application: the one scope used in the plan, report, decision and certificate. */
+  scope: string
 }
 
 export interface AuditPlanningClient {
@@ -405,10 +409,11 @@ async function loadPlans(): Promise<AuditPlan[]> {
     const [list, , workspaces] = await Promise.all([
       authorizedRequest<BackendPlanList>(`${path}?limit=100&details=true`),
       hydrateAuditStore(),
-      fetchExecutionWorkspaces(),
+      // the audit client reads its progress from the plan itself; the workspaces are the CAB's
+      isAuditClientSession() ? {} : fetchExecutionWorkspaces(),
     ])
     const plans = list.items.map((plan) => {
-      const workspaceExecution = executionFromWorkspace(workspaces[plan.id])
+      const workspaceExecution = executionFromWorkspace((workspaces as Record<string, unknown>)[plan.id])
       return planFromBackend(plan, workspaceExecution ? { execution: workspaceExecution } : {}, planContext)
     })
     cache = { path, at: Date.now(), plans }

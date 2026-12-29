@@ -90,7 +90,9 @@
         "accountNumber": "Account number or IBAN",
         "accountNumberInvalid": "Enter 5 to 34 letters and numbers, without symbols",
         "transferDate": "Transfer date",
-        "transferReference": "Transfer reference number"
+        "transferReference": "Transfer reference number",
+        "swift": "SWIFT code",
+        "yours": "The transfer you made, and the account it came from"
       },
       "status": {
         "NONE": "Not uploaded yet",
@@ -104,6 +106,8 @@
         "APPROVED": "Your payment receipt has been verified and approved by the certification body.",
         "REJECTED": "Your payment receipt was rejected by the certification body. Please check the reason below and upload a corrected receipt."
       },
+      "transferTo": "Transfer the amount to this account",
+      "noAccount": "The certification body has not added its bank account yet. Ask for it in the comments below before you transfer.",
       "youPay": "You pay",
       "rejectionReason": "Rejection note from CAB",
       "uploadedAt": "Uploaded on",
@@ -821,15 +825,6 @@
     "invalidCode": "The verification code is incorrect or has expired. Please check it or request a new code.",
     "tooManyAttempts": "You've exceeded the allowed number of attempts. Please request a new code."
   },
-  "clientStages": {
-    "request": "Request",
-    "review": "Review",
-    "offer": "Offer",
-    "agreement": "Agreement",
-    "audit": "Audit",
-    "decision": "Decision",
-    "certificate": "Certificate"
-  },
   "accreditation": {
     "title": "Certification Request",
     "messages": {
@@ -854,22 +849,11 @@
       "audits": "Audits",
       "clients": "Clients",
       "users": "Users",
-      "payments": "Payments",
       "documents": "Documents",
       "accreditation": "Accreditation",
       "renewals": "Renewals",
       "invoices": "Invoices",
       "companyProfile": "Company profile"
-    },
-    "steps": {
-      "grantApplication": "Certification application",
-      "accreditationField": "Accreditation Field",
-      "checklists": "Checklists",
-      "fileReview": "File Review",
-      "documentReview": "Document Review",
-      "assessmentVisit": "Assessment Visit",
-      "correctiveAction": "Corrective Action",
-      "finalReport": "Final Report"
     },
     "entityData": {
       "title": "Entity data",
@@ -1062,7 +1046,18 @@
           "brandImage": "Brand image",
           "brandImageNote": "If the mark differs from the name mentioned in the commercial registry, please send the intellectual property certificate.",
           "nationalAddress": "National address",
-          "qualityPolicy": "Quality policy and objectives."
+          "qualityPolicy": "Quality policy and objectives.",
+          "environmentalPolicy": "Environmental policy and objectives",
+          "environmentalAspects": "Environmental aspects and impacts register",
+          "complianceObligations": "Compliance obligations (environmental laws and permits)",
+          "ohsPolicy": "Occupational health and safety policy and objectives",
+          "hazardRegister": "Hazard identification and risk assessment register",
+          "foodSafetyPolicy": "Food safety policy and objectives",
+          "haccpPlan": "HACCP plan",
+          "informationSecurityPolicy": "Information security policy and objectives",
+          "statementOfApplicability": "Statement of applicability (SoA)",
+          "energyPolicy": "Energy policy and objectives",
+          "continuityPolicy": "Business continuity policy and objectives"
         }
       },
       "feedback": {
@@ -1099,7 +1094,8 @@
           "operationalData": "Operational data of the facility",
           "scopeOfWork": "The scope of work of the organization according to the commercial registration / license",
           "scopeOfWorkPlaceholder": "Enter the field of work",
-          "economicField": "The economic field of activity of the enterprise",
+          "economicField": "The economic field of activity of the enterprise (IAF code)",
+          "criticalSector": "{{sector}} (critical activity)",
           "productsServicesNature": "The nature of the products / services provided by the establishment :",
           "annualProductionCapacity": "Annual production capacity of the organization :",
           "technicalSpecifications": "Technical specifications used in production :",
@@ -1109,6 +1105,7 @@
           "removeBranch": "Remove branch",
           "branchNumber": "Branch {{number}}",
           "branchEmployees": "No. of employees in the branch",
+          "totalEmployees": "Total number of employees",
           "auditScopeEmployees": "No. of employees within the scope of the audit",
           "shiftCount": "No. of shift/shifts",
           "openingHours": "Opening Hours",
@@ -1264,14 +1261,14 @@
           "confidentialityItem1": "Any information that [CB Name] had prior to the client providing it.",
           "confidentialityItem2": "Any information that is public or will legally enter the public domain, or that the company obtained from an independent source other than the client.",
           "confidentialityItem3": "Any information that may be required to be disclosed to any court or financial or regulatory authority",
-          "certificateNameAr": "The name as it will appear on the accreditation certificate in Arabic",
+          "certificateNameAr": "The name as it will appear on the certificate in Arabic",
           "certificateNameArPlaceholder": "Example: Standard Arabia Company for Commercial Services",
-          "certificateNameEn": "Name as it will appear on the accreditation certificate in English",
-          "certificateAddressAr": "The address as it will appear on the accreditation certificate in Arabic",
-          "certificateAddressEn": "The address as it will appear on the accreditation certificate in English",
-          "certificateFieldAr": "The field as it will appear on the accreditation certificate in Arabic",
+          "certificateNameEn": "Name as it will appear on the certificate in English",
+          "certificateAddressAr": "The address as it will appear on the certificate in Arabic",
+          "certificateAddressEn": "The address as it will appear on the certificate in English",
+          "certificateFieldAr": "The field as it will appear on the certificate in Arabic",
           "certificateFieldArPlaceholder": "Example: chemical industries",
-          "certificateFieldEn": "The field as it will appear on the accreditation certificate in English",
+          "certificateFieldEn": "The field as it will appear on the certificate in English",
           "submissionWarning": "The order cannot be modified after submission. Please be sure to review all data and attachments before final submission.",
           "certificateNameEnPlaceholder": "Example: Standard Arabia Company for Commercial Services",
           "certificateAddressArPlaceholder": "Example: King Fahd Road, Riyadh",
@@ -1330,14 +1327,6 @@
       "newGranted": "New (granted)"
     },
     "status": {
-      "approved": {
-        "title": "The Request Has Been Approved",
-        "subtitle": "You’ll receive updates as the certification process progresses."
-      },
-      "underReview": {
-        "title": "The Application Is Currently Under Technical Review",
-        "subtitle": "Your application is under technical review. You’ll be notified once the review is complete."
-      },
       "rejected": {
         "title": "Your request has been rejected",
         "subtitle": "We apologize that your file has not passed the technical review stage.",
@@ -1357,67 +1346,125 @@
         "noReasonTitle": "No reason was recorded",
         "noReasonRecorded": "The certification body did not attach a reason to this decision. Contact them for the details.",
         "reasonTag": "Reviewer's reason"
-      },
-      "quotation": {
-        "created": {
-          "title": "Your application is being priced",
-          "subtitle": "The certification body is preparing your offer. It appears here and in your offers once it is issued."
-        },
-        "issued": {
-          "title": "Your offer is ready",
-          "subtitle": "Review the offer and accept or reject it from your offers."
-        },
-        "accepted": {
-          "title": "You accepted the offer",
-          "subtitle": "The next step is the payment receipt, then the certification agreement."
-        },
-        "rejected": {
-          "title": "You rejected the offer",
-          "subtitle": "The certification body has your reason and can issue a revised offer."
-        },
-        "openOffers": "Open my offers"
       }
     },
-    "requestStageCopy": {
-      "application": {
+    "phase": {
+      "openOffers": "Open my offers",
+      "draft": {
         "title": "Your application is being filled in",
         "subtitle": "Complete the sections and submit it to the certification body."
       },
-      "applicationReview": {
+      "received": {
+        "title": "Waiting for the technical review",
+        "subtitle": "The certification body has your application. The review has not started yet."
+      },
+      "underReview": {
         "title": "Your application is under technical review",
-        "subtitle": "The certification body is reviewing what you submitted. Any request for changes appears here."
+        "subtitle": "The certification body is reviewing what you submitted. You see the next step here once it is done."
       },
-      "quotation": {
-        "title": "Your offer is being prepared",
-        "subtitle": "The certification body is pricing your application. The offer appears in your offers once it is issued."
+      "informationNeeded": {
+        "title": "Waiting for your information",
+        "subtitle": "The certification body asked for more information. Open Follow up in your requests to answer it."
       },
-      "financial": {
-        "title": "Your offer is accepted - payment is next",
-        "subtitle": "Pay by InstaPay or bank transfer and upload the receipt on the offer page. The certification body verifies it."
+      "rejected": {
+        "title": "Your application was rejected",
+        "subtitle": "Contact the certification body for the details."
       },
-      "contracting": {
-        "title": "The agreement is waiting for your signature",
-        "subtitle": "Review and sign the certification agreement. The certification body countersigns it after you."
+      "offerPreparing": {
+        "title": "Waiting for the offer to be sent",
+        "subtitle": "The certification body is preparing your offer. It appears in Offers once it is sent."
       },
-      "auditPlanning": {
-        "title": "The audit plan is with you",
-        "subtitle": "The certification body has planned the audit. Review the dates and the team, then get ready for Stage 1."
+      "offerSent": {
+        "title": "Waiting for your answer to the offer",
+        "subtitle": "Read the offer in Offers, then accept or reject it."
       },
-      "auditExecution": {
-        "title": "Your audit is under way",
-        "subtitle": "The audit team is carrying out the audit. Findings and requests appear here as they are raised."
+      "offerExpired": {
+        "title": "Your offer has expired",
+        "subtitle": "Ask the certification body for a new offer."
       },
-      "auditReporting": {
-        "title": "Your audit report is being prepared",
-        "subtitle": "The audit team is writing up its findings before the certification decision."
+      "offerRejected": {
+        "title": "You rejected the offer",
+        "subtitle": "The certification body has your reason and can send a new offer."
       },
-      "certificationDecision": {
-        "title": "Your certificate decision is being made",
-        "subtitle": "The certification body is deciding on your certificate from the audit report."
+      "receiptNeeded": {
+        "title": "Waiting for your payment receipt",
+        "subtitle": "Pay the offer, then upload the receipt on the offer page."
       },
-      "surveillanceProgramme": {
+      "receiptSent": {
+        "title": "Your payment receipt is being checked",
+        "subtitle": "The certification body checks the payment, then sends you the agreement."
+      },
+      "receiptRejected": {
+        "title": "Your payment receipt was not accepted",
+        "subtitle": "Read the reason on the offer page, then upload a new receipt."
+      },
+      "agreementPreparing": {
+        "title": "Waiting for the agreement to be sent",
+        "subtitle": "Your payment is confirmed. The agreement appears in Agreements once it is sent."
+      },
+      "agreementSent": {
+        "title": "Waiting for your signature on the agreement",
+        "subtitle": "Open Agreements, read the agreement and sign it."
+      },
+      "agreementSigned": {
+        "title": "Waiting for the certification body to sign the agreement",
+        "subtitle": "You signed it. The audit is planned once both sides have signed."
+      },
+      "agreementEnded": {
+        "title": "The agreement was ended",
+        "subtitle": "Contact the certification body for the next step."
+      },
+      "planPreparing": {
+        "title": "Waiting for the {{audit}} audit plan",
+        "subtitle": "The certification body is choosing the dates and the team. The plan appears in Audits once it is sent."
+      },
+      "planSent": {
+        "title": "Waiting for you to confirm the {{audit}} audit plan",
+        "subtitle": "Open Audits, check the dates and the team, then confirm the plan or object to it."
+      },
+      "planObjected": {
+        "title": "Waiting for a new {{audit}} audit plan",
+        "subtitle": "The certification body has your objection and will send you a changed plan."
+      },
+      "planConfirmed": {
+        "title": "Waiting for the {{audit}} audit to start",
+        "subtitle": "You confirmed the plan. Its dates are in Audits."
+      },
+      "auditRunning": {
+        "title": "The {{audit}} audit is under way",
+        "subtitle": "The audit team is carrying out the audit."
+      },
+      "reportPreparing": {
+        "title": "Waiting for the {{audit}} audit report",
+        "subtitle": "The audit team is writing the report."
+      },
+      "reportInReview": {
+        "title": "The {{audit}} audit report is under technical review",
+        "subtitle": "You receive the report once it is approved."
+      },
+      "reportReady": {
+        "title": "Waiting for the {{audit}} audit report to be sent",
+        "subtitle": "The report is approved. It appears in Audits once it is sent."
+      },
+      "findingsOpen": {
+        "title": "Waiting for your answer to the nonconformities",
+        "subtitle": "Open Findings, answer each one and send it. The decision comes after that."
+      },
+      "decisionPending": {
+        "title": "Waiting for the certification decision",
+        "subtitle": "The audits are finished. The certification body decides from the audit reports."
+      },
+      "certificatePreparing": {
+        "title": "Waiting for the certificate to be issued",
+        "subtitle": "The certification body is preparing your certificate. It appears in Certificates once it is issued."
+      },
+      "certificateIssued": {
         "title": "Your certificate is issued",
-        "subtitle": "Surveillance audits keep it valid. The next one appears here once it is scheduled."
+        "subtitle": "You find it in Certificates. The next surveillance audit appears here once its plan is sent."
+      },
+      "certificateNotActive": {
+        "title": "Your certificate is not active",
+        "subtitle": "Open Certificates to see its status, or contact the certification body."
       }
     }
   },
@@ -1727,7 +1774,6 @@
   "certificationRequests": {
     "title": "Certification Requests",
     "newRequest": "New Certification Request",
-    "interactiveInvoice": "Interactive invoice",
     "empty": "You have no certification requests yet.",
     "tour": {
       "header": {
@@ -1745,18 +1791,19 @@
     },
     "status": {
       "underConstruction": "Under construction",
-      "submitted": "Submitted",
+      "submitted": "Received - awaiting review",
       "underReview": "Under review",
       "closedByDirector": "Closed by director's decision",
       "issued": "The certificate has been issued",
-      "quotationIssued": "Offer issued",
-      "quotationAccepted": "Offer accepted",
-      "quotationRejected": "Offer rejected",
-      "quotationExpired": "Offer expired",
+      "quotationIssued": "Quotation issued",
+      "quotationAccepted": "Quotation accepted",
+      "quotationRejected": "Quotation rejected",
+      "quotationExpired": "Quotation expired",
       "approved": "Approved",
       "rejected": "Rejected"
     },
     "card": {
+      "stage": "Stage: {{stage}}",
       "orderNumber": "Order number",
       "authorizedPerson": "Name of the authorized person",
       "draftOrderNumber": "Draft — not submitted",
@@ -1856,18 +1903,23 @@
       "taskType": "Task type",
       "statusHeader": "Status",
       "procedures": "Procedures",
-      "companyCode": "Order no.",
+      "companyCode": "Reference no.",
       "openDocument": "Open the document",
       "viewRequest": "View request",
+      "viewAuditPlan": "Confirm the audit plan",
+      "respond": "Respond",
       "viewQuotation": "View quotation",
       "sendContract": "Send Contract",
       "sendMessage": "Send a message",
       "status": {
+        "received": "Received - awaiting review",
         "urgent": "urgent",
         "underReview": "Under review",
         "pending": "Pending"
       },
       "type": {
+        "nonconformity": "Nonconformity",
+        "auditPlan": "Audit plan",
         "documentReview": "Document review",
         "contractProcessing": "Contract processing",
         "feeCollection": "Collection of fees"
@@ -2008,137 +2060,17 @@
     }
   },
   "wallet": {
-    "pageTitle": "Digital Wallet",
-    "tour": {
-      "header": {
-        "title": "Your Digital Wallet",
-        "description": "Manage your balance and payments for all your certification services in one place."
-      },
-      "balance": {
-        "title": "Balance and Payments",
-        "description": "Check your available credit, recharge your balance, request a refund, or add a payment method here."
-      },
-      "transactions": {
-        "title": "Transaction History",
-        "description": "Every recharge, payment, and refund is listed here so you can track your wallet activity."
-      }
-    },
     "securityNotice": "Your financial data is encrypted and is not stored directly on our servers.",
     "balanceSection": {
-      "title": "Balance management and payments",
-      "subtitle": "Track your balance, top-up your wallet, and upload your tax invoices for all transactions.",
-      "addPaymentMethod": "Add a payment method",
-      "availableCredit": "Available Credit",
-      "availableCreditHint": "Available for use in audit and accreditation contracts.",
-      "toggleBalance": "Toggle balance visibility",
-      "rechargeBalance": "Recharge balance",
-      "requestRefund": "Request a refund",
-      "suspendedBalance": "Suspended balance",
-      "suspendedBalanceHint": "Funds in process and bank confirmation.",
-      "financialDues": "Financial dues",
-      "refundsUnderReview": "Refunds are under review",
-      "linkedBankAccount": "Linked bank account",
-      "bankName": "Bank name",
-      "accountHolder": "Name of the account holder",
-      "updateAccountInfo": "Update account information"
+      "toggleBalance": "Toggle balance visibility"
     },
     "transactions": {
-      "title": "History of financial transactions",
-      "subtitle": "All shipping, payment and refund operations associated with your account.",
-      "downloadPdf": "Download to PDF",
-      "exportExcel": "Export to Excel",
-      "searchPlaceholder": "Search by transaction number or contract number",
-      "allTypes": "All types",
-      "allDates": "All dates",
-      "dateFrom": "From",
-      "dateTo": "To",
-      "clearDates": "Clear dates",
-      "allCases": "All cases",
-      "allAmounts": "All amounts",
-      "amountMoreThan": "More than",
-      "amountLessThan": "Less than",
-      "amountPlaceholder": "Amount",
-      "statusSuccessful": "Successful",
-      "statusUnsuccessful": "Unsuccessful",
-      "preview": "Preview",
-      "printInvoice": "Print the invoice",
-      "columns": {
-        "index": "#",
-        "transactionNumber": "Transaction number",
-        "date": "Date",
-        "statement": "The associated statement/contract",
-        "paymentMethod": "Payment Method",
-        "amount": "Amount",
-        "status": "Status",
-        "procedure": "Procedure"
-      }
+      "allDates": "All dates"
     },
     "paymentMethods": {
       "visa": "Visa",
       "bankAccount": "Bank account",
-      "mada": "Mada card",
-      "bankTransfer": "Bank Transfer",
-      "bankPaymentMethod": "Bank payment method"
-    },
-    "toast": {
-      "successTitle": "Shipped successfully",
-      "successMessage": "The shipment was completed successfully and the balance was added to your wallet.",
-      "errorTitle": "Charging was not successful",
-      "errorMessage": "Sorry, please try again later."
-    },
-    "rechargeModal": {
-      "title": "Recharge Balance",
-      "subtitle": "Add a new balance to track your transactions.",
-      "amountLabel": "The amount to be shipped",
-      "choosePaymentMethod": "Choose the payment method",
-      "selectVisa": "Select a Visa card",
-      "selectBankAccount": "Select a bank account",
-      "noVisaCards": "No Visa cards available",
-      "noBankAccounts": "No bank accounts available",
-      "confirm": "Confirm Recharge"
-    },
-    "addPaymentModal": {
-      "title": "Add a payment method",
-      "subtitle": "Add a new Mada/Visa card or bank account",
-      "paymentMethodName": "Name of payment method",
-      "paymentMethodNamePlaceholder": "Example: Primary company account",
-      "bankPaymentNamePlaceholder": "Example: Jeddah branch account",
-      "cardHolderName": "Card Holder Name",
-      "cardHolderNamePlaceholder": "The name as it appears on the card",
-      "cardNumber": "Card Number",
-      "cvv": "CVV",
-      "cvvHint": "The CVV is the three digits on the back of the card",
-      "bankName": "Bank name",
-      "bankNamePlaceholder": "Choose your bank or enter the bank name",
-      "bankBranch": "Bank branch",
-      "accountHolderName": "Name of the bank account holder",
-      "accountHolderNamePlaceholder": "The name of the bank account holder as it appears on the account",
-      "iban": "IBAN number",
-      "accountNumber": "Bank account number",
-      "swiftCode": "SWIFT CODE",
-      "add": "Add",
-      "bankOptions": {
-        "national": "National Bank of Saudi Arabia",
-        "rajhi": "Al Rajhi Bank",
-        "riyad": "Riyad Bank"
-      }
-    },
-    "refundModal": {
-      "title": "Request a refund",
-      "orderNumber": "Order number",
-      "date": "The date",
-      "amount": "The amount to be refunded",
-      "reason": "The reason for the refund request",
-      "notes": "Additional notes",
-      "notesPlaceholder": "Write here any financial details for the finance department.",
-      "warning": "The order cannot be modified after submission. Please make sure to check all bank details before submitting.",
-      "authorization": "I declare that I wish to transfer the refund amount to the associated bank account and that I am authorized to make this request",
-      "submit": "Send a refund request"
-    },
-    "updateAccountModal": {
-      "title": "Update account",
-      "subtitle": "Please make sure the data is correct.",
-      "update": "Update"
+      "bankTransfer": "Bank Transfer"
     }
   },
   "invoicesLegacy": {
@@ -2188,26 +2120,30 @@
     }
   },
   "periodicVisits": {
-    "pageTitle": "Periodic visits",
+    "pageTitle": "Renewals",
     "searchPlaceholder": "Search by certificate or specification...",
     "downloadPdf": "Download to PDF",
     "exportExcel": "Export to Excel",
     "downloadOptions": "Download options",
-    "procedurePeriodic": "periodic",
-    "procedurePeriodicExpanding": "Periodic and expanding",
+    "empty": "Nothing here yet. The next audits of a certificate appear once it is issued.",
+    "procedure": {
+      "SURVEILLANCE_1": "Surveillance audit 1",
+      "SURVEILLANCE_2": "Surveillance audit 2",
+      "RECERTIFICATION": "Recertification"
+    },
     "filters": {
       "specification": "Specification",
-      "procedure": "Procedure",
+      "procedure": "Audit",
       "allSpecifications": "All specifications",
-      "allProcedures": "All procedures"
+      "allProcedures": "All audits"
     },
     "columns": {
       "index": "#",
       "certificateNumber": "Certificate number",
       "specificationName": "Specification name",
       "economicSector": "Economic sector",
-      "visitingDate": "Visiting date",
-      "procedures": "Procedures"
+      "visitingDate": "Due by",
+      "procedures": "Audit"
     },
     "tour": {
       "header": {
@@ -2397,6 +2333,855 @@
         "socialComplianceAudit": "Social Compliance Audit",
         "sustainabilityEsgAudit": "Sustainability/ESG Audit",
         "foodSafetySupplierAudit": "Food Safety Supplier Audit"
+      }
+    }
+  },
+  "ia": {
+    "setup": {
+      "badge": "Internal Audit Setup",
+      "profile": {
+        "title": "Confirm your organization profile",
+        "subtitle": "Add the identity used across internal audit plans, reports and dashboards.",
+        "legalName": "Legal organization name",
+        "legalNamePlaceholder": "ABC Manufacturing Ltd.",
+        "industry": "Industry",
+        "industryPlaceholder": "Select industry",
+        "industryOther": "Describe your industry",
+        "industryOtherPlaceholder": "Enter the industry",
+        "registrationNumber": "Registration number",
+        "registrationNumberPlaceholder": "Enter number",
+        "website": "Website",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "Primary contact email",
+        "contactEmailPlaceholder": "audit@example.com",
+        "employeeRange": "Employee range",
+        "employeeRangePlaceholder": "Select range"
+      },
+      "industries": {
+        "foodManufacturing": "Food manufacturing",
+        "manufacturing": "Manufacturing",
+        "construction": "Construction",
+        "healthcare": "Healthcare",
+        "energyUtilities": "Energy and utilities",
+        "transportLogistics": "Transport and logistics",
+        "informationTechnology": "Information technology",
+        "financialServices": "Financial services",
+        "education": "Education",
+        "publicSector": "Public sector",
+        "other": "Other"
+      },
+      "structure": {
+        "title": "Map the organization structure",
+        "subtitle": "Start with headquarters, then add sites and departments included in the audit universe.",
+        "headOfficeCountry": "Head office country",
+        "city": "City",
+        "address": "Main office address",
+        "addressPlaceholder": "Enter address",
+        "siteCount": "Number of sites",
+        "departmentCount": "Number of departments",
+        "languages": "Operating languages",
+        "languagesPlaceholder": "Select languages",
+        "singleManagementSystem": "Sites operate under one management system",
+        "includeRemoteFunctions": "Include remote functions"
+      },
+      "locationTypes": {
+        "hq": "Headquarters",
+        "plant": "Plant",
+        "branch": "Branch",
+        "warehouse": "Warehouse",
+        "project": "Project",
+        "remote": "Remote"
+      },
+      "universe": {
+        "title": "What will internal audit cover?",
+        "subtitle": "Select management systems, corporate processes and other assurance areas.",
+        "standardsLabel": "Management system standards",
+        "processesLabel": "Corporate processes",
+        "note": "Standards and processes can be combined in one integrated programme."
+      },
+      "processes": {
+        "leadership": "Leadership",
+        "sales": "Sales",
+        "procurement": "Procurement",
+        "hr": "HR",
+        "it": "IT",
+        "operations": "Operations",
+        "finance": "Finance",
+        "compliance": "Compliance",
+        "support": "Support"
+      },
+      "criteria": {
+        "title": "Define audit criteria",
+        "subtitle": "Link each programme to policies, procedures, standards and legal requirements.",
+        "programmeName": "Programme name",
+        "programmeNamePlaceholder": "Integrated Management System",
+        "primaryCriteria": "Primary criteria",
+        "primaryCriteriaPlaceholder": "Select criteria",
+        "noUniverseSelected": "Select audit areas first",
+        "internalPolicies": "Internal policies",
+        "uploadOrSelect": "Upload or select",
+        "legalRegister": "Legal register",
+        "legalRegisterPlaceholder": "Select register",
+        "auditCycle": "Audit cycle",
+        "auditCyclePlaceholder": "Select cycle",
+        "programmeOwner": "Programme owner",
+        "programmeOwnerPlaceholder": "Quality Manager",
+        "allowMultipleCriteria": "Allow multiple criteria per audit",
+        "trackClauseFindings": "Track clause-level findings"
+      },
+      "criteriaTypes": {
+        "standard": "Standard",
+        "policy": "Policy",
+        "procedure": "Procedure",
+        "law": "Law",
+        "contract": "Contract",
+        "customerRequirement": "Customer requirement",
+        "other": "Other"
+      },
+      "frequency": {
+        "monthly": "Monthly",
+        "quarterly": "Quarterly",
+        "semiannual": "Every 6 months",
+        "annual": "Annual",
+        "biennial": "Biennial",
+        "riskBased": "Risk-based"
+      },
+      "risk": {
+        "title": "Set the audit universe and risk rating",
+        "subtitle": "Prioritize sites and processes using risk, performance and previous results.",
+        "riskScale": "Risk scale",
+        "riskScalePlaceholder": "Select scale",
+        "riskFactors": "Inherent risk factors",
+        "riskFactorsPlaceholder": "Select factors",
+        "previousFindings": "Previous findings",
+        "previousFindingsPlaceholder": "Select handling",
+        "performanceIndicators": "Performance indicators",
+        "performanceIndicatorsPlaceholder": "Select KPIs",
+        "scoringRules": "Scoring rules",
+        "useHistoricalLastAuditDate": "Use historical last audit date",
+        "automaticPriorityScore": "Automatic priority score",
+        "prioritizeOverdue": "Prioritize overdue areas",
+        "increaseFrequencyAfterMajorNc": "Increase frequency after major NCs"
+      },
+      "riskScales": {
+        "lowMediumHigh": "Low / Medium / High",
+        "lowMediumHighCritical": "Low / Medium / High / Critical",
+        "numeric": "Numeric 1–5"
+      },
+      "riskFactors": {
+        "impact": "Impact",
+        "change": "Change",
+        "complexity": "Complexity",
+        "previousFindings": "Previous findings",
+        "kpiPerformance": "KPI performance",
+        "regulatoryExposure": "Regulatory exposure"
+      },
+      "previousFindings": {
+        "openAndOverdue": "Include open and overdue",
+        "all": "Include all findings",
+        "majorOnly": "Major nonconformities only",
+        "ignore": "Do not use previous findings"
+      },
+      "programme": {
+        "title": "Configure the annual audit programme",
+        "subtitle": "Define frequency, timing and integrated audit rules.",
+        "periodStart": "Programme period start",
+        "periodEnd": "Programme period end",
+        "endAfterStart": "The end date must be after the start date.",
+        "defaultFrequency": "Default frequency",
+        "highRiskFrequency": "High-risk frequency",
+        "frequencyPlaceholder": "Select frequency",
+        "planningOwner": "Planning owner",
+        "planningOwnerPlaceholder": "Internal Audit Manager",
+        "approvalAuthority": "Approval authority",
+        "approvalAuthorityPlaceholder": "Audit Committee",
+        "planningRules": "Planning rules",
+        "integratedAudits": "Enable integrated audits",
+        "avoidPeakPeriods": "Avoid peak operational periods",
+        "notifyProcessOwners": "Notify process owners automatically"
+      },
+      "findings": {
+        "title": "Set finding and follow-up rules",
+        "subtitle": "Standardize classifications, due dates and escalation.",
+        "findingTypes": "Finding types",
+        "findingTypesPlaceholder": "Select classification set",
+        "correctionDue": "Default correction due (days)",
+        "correctiveActionDue": "Corrective action due (days)",
+        "verificationMethod": "Verification method",
+        "verificationMethodPlaceholder": "Select method",
+        "escalationAfter": "Escalation after (overdue days)",
+        "closureAuthority": "Closure authority",
+        "closureAuthorityPlaceholder": "Lead Auditor",
+        "workflowRules": "Workflow rules",
+        "requireRootCause": "Require root cause for NCs",
+        "trackEffectivenessReview": "Track effectiveness review"
+      },
+      "findingTypes": {
+        "majorMinorOfi": "Major / Minor / OFI",
+        "majorMinorObsOfi": "Major / Minor / Observation / OFI",
+        "ncObservation": "Nonconformity / Observation"
+      },
+      "verification": {
+        "evidenceAndFollowUp": "Evidence + follow-up",
+        "evidenceOnly": "Evidence only",
+        "followUpAudit": "Follow-up audit"
+      },
+      "templates": {
+        "title": "Prepare templates and numbering",
+        "subtitle": "Set report, finding and audit reference formats.",
+        "auditNumberFormat": "Audit number format",
+        "findingNumberFormat": "Finding number format",
+        "seqRequired": "The format must include {SEQ} so identifiers stay unique.",
+        "example": "Example",
+        "auditPlanTemplate": "Audit plan template",
+        "checklistTemplate": "Checklist template",
+        "templatePlaceholder": "Select template",
+        "reportLanguage": "Report language",
+        "reportLanguagePlaceholder": "Select language",
+        "documentRules": "Document rules",
+        "electronicApproval": "Enable electronic approval",
+        "useControlledTemplates": "Use controlled templates",
+        "showRevisionHistory": "Show revision history",
+        "default": "Use iCASCO default",
+        "upload": "Upload our own",
+        "createLater": "Create later"
+      },
+      "reportLanguages": {
+        "english": "English",
+        "arabic": "Arabic",
+        "bilingual": "English + Arabic"
+      },
+      "roles": {
+        "title": "Add key audit roles",
+        "subtitle": "Invite the core internal audit team; full competence records can follow.",
+        "programmeManager": "Audit programme manager",
+        "leadAuditor": "Lead auditor",
+        "auditors": "Auditors",
+        "technicalExperts": "Technical experts",
+        "committeeViewer": "Audit committee viewer",
+        "processOwners": "Process owners",
+        "requirement": {
+          "REQUIRED": "Required",
+          "RECOMMENDED": "Recommended",
+          "OPTIONAL": "Optional"
+        },
+        "inviteByEmail": "Invite by email",
+        "addLater": "Add later",
+        "importLater": "Import later",
+        "emailPlaceholder": "name@example.com",
+        "enforceIndependence": "Enforce auditor independence",
+        "roleBasedPermissions": "Use role-based permissions",
+        "independenceNote": "An auditor cannot audit their own process without an approval warning."
+      },
+      "review": {
+        "title": "Review and activate internal audits",
+        "subtitle": "Confirm the programme foundation before scheduling the first audit.",
+        "activate": "Activate Workspace",
+        "rows": {
+          "structure": "Organization structure",
+          "universe": "Audit universe",
+          "criteria": "Criteria & risk rules",
+          "programme": "Annual programme",
+          "findings": "Finding workflow",
+          "roles": "Audit roles"
+        },
+        "status": {
+          "READY": "Ready",
+          "REVIEW": "Review",
+          "MISSING": "Missing"
+        },
+        "sitesCount_one": "{{count}} site",
+        "sitesCount_other": "{{count}} sites",
+        "departmentsCount_one": "{{count}} department",
+        "departmentsCount_other": "{{count}} departments",
+        "areasCount_one": "{{count}} area",
+        "areasCount_other": "{{count}} areas",
+        "configured": "Configured",
+        "draftReady": "Draft ready",
+        "needsAttention": "Needs attention",
+        "rolesDetail_one": "{{count}} invitation pending",
+        "rolesDetail_other": "{{count}} invitations pending",
+        "rolesNone": "No pending invitations",
+        "nextStepNote": "Next: import previous audits and open findings, or build the new annual programme."
+      }
+    }
+  },
+  "so": {
+    "setup": {
+      "badge": "Scheme Owner Setup",
+      "profile": {
+        "title": "Confirm the scheme owner profile",
+        "subtitle": "Add the legal identity and ownership model used in scheme documents and licences.",
+        "legalName": "Legal organization name",
+        "legalNamePlaceholder": "Global Sustainable Scheme Ltd.",
+        "ownerType": "Scheme owner type",
+        "ownerTypePlaceholder": "Select owner type",
+        "ownerTypeOther": "Describe the ownership model",
+        "ownerTypeOtherPlaceholder": "Enter the ownership model and legal basis",
+        "registrationNumber": "Registration number",
+        "registrationNumberPlaceholder": "Enter registration number",
+        "website": "Website",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "Primary contact email",
+        "contactEmailPlaceholder": "scheme@example.com",
+        "yearEstablished": "Year established",
+        "yearEstablishedPlaceholder": "Select year"
+      },
+      "ownerTypes": {
+        "regulatory": "Regulatory scheme owner",
+        "government": "Government scheme owner",
+        "industryAssociation": "Industry / association scheme owner",
+        "privateCertification": "Private certification scheme owner",
+        "sustainabilityEsg": "Sustainability / ESG scheme owner",
+        "retailerBrand": "Retailer / brand scheme owner",
+        "other": "Other"
+      },
+      "location": {
+        "title": "Where is the scheme governed?",
+        "subtitle": "Identify the headquarters, markets and languages covered by the scheme.",
+        "country": "Country",
+        "city": "City",
+        "address": "Head office address",
+        "addressPlaceholder": "Enter address",
+        "coverage": "Scheme coverage",
+        "coveragePlaceholder": "Select coverage",
+        "coverageCountries": "Countries covered",
+        "coverageCountriesPlaceholder": "Select countries",
+        "languages": "Operating languages",
+        "languagesPlaceholder": "Select languages",
+        "timeZone": "Time zone",
+        "timeZonePlaceholder": "Select a country first",
+        "hasRegionalOffices": "We have regional offices",
+        "offeredCrossBorder": "The scheme is offered cross-border"
+      },
+      "coverage": {
+        "national": "National",
+        "regional": "Regional",
+        "international": "International",
+        "sectorSpecific": "Sector-specific"
+      },
+      "families": {
+        "title": "What kind of schemes do you own?",
+        "subtitle": "Choose one or more scheme families to configure the correct controls.",
+        "schemeCount": "Number of active schemes",
+        "familiesLabel": "Scheme families",
+        "note": "Each scheme will be created as a separate controlled record."
+      },
+      "familyOptions": {
+        "regulatory": "Regulatory",
+        "government": "Government",
+        "industryAssociation": "Industry / Association",
+        "privateCertification": "Private Certification",
+        "sustainabilityEsg": "Sustainability / ESG",
+        "productProcess": "Product / Process",
+        "service": "Service",
+        "personnel": "Personnel",
+        "auditRating": "Audit / Rating"
+      },
+      "schemes": {
+        "title": "Add your scheme records",
+        "subtitle": "Capture identity, version, status and scheme purpose.",
+        "schemeTab": "Scheme {{index}}",
+        "addAnother": "+ Add another",
+        "name": "Scheme name",
+        "namePlaceholder": "Sustainable Supply Standard",
+        "code": "Scheme code",
+        "codePlaceholder": "SSS",
+        "version": "Current version",
+        "versionPlaceholder": "Version 3.0",
+        "effectiveDate": "Effective date",
+        "status": "Scheme status",
+        "statusPlaceholder": "Select status",
+        "document": "Scheme document",
+        "uploadPdf": "Upload PDF",
+        "reviewReminders": "Set review-date reminders",
+        "keepPreviousVersions": "Keep previous versions accessible"
+      },
+      "schemeStatus": {
+        "draft": "Draft",
+        "active": "Active",
+        "underReview": "Under review",
+        "suspended": "Suspended",
+        "withdrawn": "Withdrawn",
+        "retired": "Retired"
+      },
+      "activities": {
+        "title": "Define conformity assessment activities",
+        "subtitle": "Specify what the scheme authorizes and which standards govern the assessment bodies.",
+        "activitiesLabel": "Assessment activities",
+        "cabStandard": "CAB requirement standard",
+        "cabStandardPlaceholder": "Select standard",
+        "outcome": "Assessment outcome",
+        "outcomePlaceholder": "Select outcome",
+        "certificationCycle": "Certification cycle",
+        "certificationCyclePlaceholder": "Select cycle",
+        "certification": "Certification",
+        "inspection": "Inspection",
+        "testing": "Testing",
+        "validationVerification": "Validation / Verification",
+        "auditRating": "Audit / Rating"
+      },
+      "outcomes": {
+        "certificate": "Certificate",
+        "licence": "Licence",
+        "certificateAndLicence": "Certificate + licence",
+        "mark": "Mark",
+        "rating": "Rating",
+        "report": "Report"
+      },
+      "cycle": {
+        "oneYear": "1 year",
+        "twoYears": "2 years",
+        "threeYears": "3 years",
+        "fourYears": "4 years",
+        "fiveYears": "5 years",
+        "custom": "Custom"
+      },
+      "scope": {
+        "title": "Define scheme scope and eligibility",
+        "subtitle": "Set products, sectors, geographies and applicant eligibility.",
+        "classification": "Scope classification",
+        "classificationPlaceholder": "Select classifications",
+        "eligibleApplicants": "Eligible applicants",
+        "eligibleApplicantsPlaceholder": "Select applicant types",
+        "geographicLimits": "Geographic limits",
+        "geographicLimitsPlaceholder": "Select limits",
+        "geographicCountries": "Selected countries",
+        "geographicCountriesPlaceholder": "Select countries",
+        "excludedActivities": "Excluded activities",
+        "excludedActivitiesPlaceholder": "Enter exclusions",
+        "normativeRequirements": "Normative requirements",
+        "uploadRequirements": "Upload requirements",
+        "scopeRules": "Scope rules",
+        "publicScopeList": "Publish a public scope list",
+        "blockOutsideScope": "Block applications outside scope",
+        "requireEligibilityReview": "Require eligibility review"
+      },
+      "scopeClasses": {
+        "foodAgriculture": "Food and agricultural products",
+        "manufacturedGoods": "Manufactured goods",
+        "textiles": "Textiles and apparel",
+        "chemicals": "Chemicals",
+        "construction": "Construction",
+        "energy": "Energy",
+        "services": "Services",
+        "forestry": "Forestry and paper"
+      },
+      "applicants": {
+        "manufacturer": "Manufacturers",
+        "processor": "Processors",
+        "serviceProvider": "Service providers",
+        "farm": "Farms and growers",
+        "organization": "Organizations",
+        "person": "Persons",
+        "cab": "Conformity assessment bodies",
+        "other": "Other"
+      },
+      "geography": {
+        "global": "Global",
+        "selectedCountries": "Selected countries"
+      },
+      "approval": {
+        "title": "Set approval and licensing rules",
+        "subtitle": "Control which CABs may operate the scheme and how approvals are maintained.",
+        "route": "CAB approval route",
+        "routePlaceholder": "Select route",
+        "validity": "Approval validity",
+        "validityPlaceholder": "Select validity",
+        "surveillance": "Surveillance frequency",
+        "surveillancePlaceholder": "Select frequency",
+        "licenceFormat": "Licence number format",
+        "seqRequired": "The format must include {SEQ} so licences stay unique.",
+        "example": "Example",
+        "renewalRule": "Renewal rule",
+        "renewalRulePlaceholder": "Reassessment before expiry",
+        "suspensionRule": "Suspension rule",
+        "suspensionRulePlaceholder": "Immediate mark restriction",
+        "licensingRules": "Licensing rules",
+        "requireActiveAccreditation": "Require active accreditation",
+        "publishDirectory": "Publish approved CAB directory",
+        "recognitionNote": "The recognition route relies on accreditation evidence — keep \"Require active accreditation\" on."
+      },
+      "approvalRoutes": {
+        "documentReview": "Document review",
+        "assessment": "Assessment",
+        "applicationAndAssessment": "Application + assessment",
+        "recognitionOfAccreditation": "Recognition of accreditation",
+        "witness": "Witness assessment",
+        "combined": "Combined"
+      },
+      "surveillance": {
+        "semiannual": "Every 6 months",
+        "annual": "Annual",
+        "biennial": "Biennial",
+        "riskBased": "Risk-based"
+      },
+      "marks": {
+        "title": "Upload scheme marks and usage rules",
+        "subtitle": "Keep the scheme mark, licence conditions and artwork versions under control.",
+        "schemeMark": "Scheme mark",
+        "schemeMarkCaption": "Upload SVG / PNG",
+        "upload": "Upload",
+        "artworkVersion": "Artwork version",
+        "artworkVersionPlaceholder": "Version 2.1",
+        "permittedUse": "Permitted use",
+        "permittedUsePlaceholder": "Select where the mark may be used",
+        "approvalReference": "Approval reference",
+        "approvalReferencePlaceholder": "Enter reference",
+        "validFrom": "Valid from",
+        "validUntil": "Valid until",
+        "usageGuide": "Usage guide",
+        "uploadPdf": "Upload PDF",
+        "usageRules": "Usage rules",
+        "blockAfterSuspension": "Block use after suspension",
+        "keepAuditTrail": "Keep mark-use audit trail"
+      },
+      "markUse": {
+        "product": "Products",
+        "packaging": "Packaging",
+        "certificate": "Certificates",
+        "website": "Websites",
+        "marketing": "Marketing",
+        "digitalBadge": "Digital badges"
+      },
+      "roles": {
+        "title": "Add the key scheme roles",
+        "subtitle": "Invite only the roles needed to operate and approve the scheme.",
+        "workspaceOwner": "Workspace owner",
+        "schemeManager": "Scheme manager",
+        "technicalCommitteeLead": "Technical committee lead",
+        "licensingAdministrator": "Licensing administrator",
+        "complaintsManager": "Complaints manager",
+        "documentController": "Document controller",
+        "requirement": {
+          "OWNER": "Active",
+          "REQUIRED": "Required",
+          "RECOMMENDED": "Recommended",
+          "OPTIONAL": "Optional"
+        },
+        "inviteByEmail": "Invite by email",
+        "addLater": "Add later",
+        "emailPlaceholder": "name@example.com",
+        "ownerFallback": "Workspace owner",
+        "roleBasedPermissions": "Use role-based permissions",
+        "sendInvitations": "Send invitations after activation"
+      },
+      "review": {
+        "title": "Review and activate the scheme owner workspace",
+        "subtitle": "Confirm the scheme foundation before licensing CABs or publishing requirements.",
+        "activate": "Activate Workspace",
+        "rows": {
+          "identity": "Identity & locations",
+          "schemes": "Scheme records",
+          "scope": "Scope & eligibility",
+          "approval": "CAB approval rules",
+          "marks": "Marks & licences",
+          "roles": "Key roles"
+        },
+        "status": {
+          "READY": "Ready",
+          "REVIEW": "Review",
+          "MISSING": "Missing"
+        },
+        "notProvided": "Not provided yet",
+        "activeSchemes_one": "{{count}} active scheme",
+        "activeSchemes_other": "{{count}} active schemes",
+        "configured": "Configured",
+        "ready": "Ready",
+        "markMissing": "Scheme mark not uploaded",
+        "needsAttention": "Needs attention",
+        "rolesDetail_one": "{{count}} invitation pending",
+        "rolesDetail_other": "{{count}} invitations pending",
+        "rolesNone": "No pending invitations",
+        "nextStepNote": "Next: import existing approved CABs, licences and scheme versions — or start clean."
+      }
+    }
+  },
+  "sa": {
+    "setup": {
+      "badge": "Supplier Audit Setup",
+      "profile": {
+        "title": "Confirm the buying organization profile",
+        "subtitle": "Add the identity used across supplier qualification, audits and performance reports.",
+        "legalName": "Legal organization name",
+        "legalNamePlaceholder": "ABC Retail Group",
+        "industry": "Industry",
+        "industryPlaceholder": "Select industry",
+        "industryOther": "Describe your industry",
+        "industryOtherPlaceholder": "Enter the industry",
+        "registrationNumber": "Registration number",
+        "registrationNumberPlaceholder": "Enter number",
+        "website": "Website",
+        "websitePlaceholder": "https://example.com",
+        "contactEmail": "Primary contact email",
+        "contactEmailPlaceholder": "supplier@example.com",
+        "supplierCount": "Annual supplier count",
+        "supplierCountPlaceholder": "Select range"
+      },
+      "industries": {
+        "retailDistribution": "Retail and distribution",
+        "foodBeverage": "Food and beverage",
+        "manufacturing": "Manufacturing",
+        "pharmaceuticals": "Pharmaceuticals",
+        "automotive": "Automotive",
+        "construction": "Construction",
+        "energyUtilities": "Energy and utilities",
+        "healthcare": "Healthcare",
+        "technology": "Technology",
+        "other": "Other"
+      },
+      "locations": {
+        "title": "Where are suppliers managed?",
+        "subtitle": "Identify procurement locations, receiving sites and operating markets.",
+        "headOfficeCountry": "Head office country",
+        "city": "City",
+        "procurementOffices": "Procurement offices",
+        "receivingSites": "Receiving sites",
+        "supplierCountries": "Supplier countries",
+        "approvalModel": "Supplier approval model",
+        "approvalModelPlaceholder": "Select model",
+        "languages": "Operating languages",
+        "languagesPlaceholder": "Select languages",
+        "centralizedApproval": "Use centralized supplier approval",
+        "allowSiteSpecific": "Allow site-specific suppliers",
+        "siteSpecificDisabledHint": "Available only for decentralized or hybrid approval models."
+      },
+      "approvalModels": {
+        "centralized": "Centralized",
+        "decentralized": "Decentralized",
+        "hybrid": "Hybrid"
+      },
+      "categories": {
+        "title": "Define supplier categories",
+        "subtitle": "Create the category structure used for qualification, risk and audit planning.",
+        "categoryOwner": "Category owner",
+        "categoryOwnerPlaceholder": "Procurement Manager",
+        "customCategories": "Custom categories",
+        "customCategoriesPlaceholder": "Add later",
+        "keyCategories": "Key categories",
+        "rawMaterials": "Raw materials",
+        "packaging": "Packaging",
+        "logistics": "Logistics",
+        "cleaning": "Cleaning",
+        "maintenance": "Maintenance",
+        "itServices": "IT Services",
+        "contractors": "Contractors",
+        "criticalEquipment": "Critical Equipment",
+        "professionalServices": "Professional Services",
+        "utilities": "Utilities"
+      },
+      "risk": {
+        "title": "Set supplier risk criteria",
+        "subtitle": "Score suppliers using criticality, spend, country, performance and compliance exposure.",
+        "riskLevels": "Risk levels",
+        "riskLevelsPlaceholder": "Select scale",
+        "riskFactors": "Criticality factors",
+        "riskFactorsPlaceholder": "Select factors",
+        "spendThreshold": "Spend threshold",
+        "spendThresholdPlaceholder": "Enter annual value",
+        "scoringRules": "Scoring rules",
+        "countryRisk": "Include country risk",
+        "regulatoryRisk": "Include regulatory risk",
+        "automaticRiskScore": "Automatic risk score",
+        "recalculateAfterIncidents": "Recalculate after incidents",
+        "requireApprovalForCritical": "Require approval for critical suppliers"
+      },
+      "riskLevels": {
+        "lowMediumHigh": "Low / Medium / High",
+        "lowMediumHighCritical": "Low / Medium / High / Critical",
+        "numeric": "Numeric 1–5"
+      },
+      "riskFactors": {
+        "criticality": "Criticality",
+        "spend": "Spend",
+        "country": "Country",
+        "regulatory": "Regulatory",
+        "performance": "Performance",
+        "singleSource": "Single source",
+        "incidentHistory": "Incident history"
+      },
+      "qualification": {
+        "title": "Configure qualification requirements",
+        "subtitle": "Collect only the evidence needed for each supplier category and risk level.",
+        "route": "Qualification route",
+        "routePlaceholder": "Select route",
+        "approvalValidity": "Approval validity",
+        "approvalValidityPlaceholder": "Select validity",
+        "requiredEvidence": "Required evidence",
+        "requiredEvidencePlaceholder": "Select evidence types",
+        "requiredLicences": "Required licences",
+        "requiredLicencesPlaceholder": "By category",
+        "managementCertificates": "Management certificates",
+        "managementCertificatesPlaceholder": "ISO 9001 / 14001 / 45001",
+        "financialChecks": "Financial checks",
+        "financialChecksPlaceholder": "For critical suppliers",
+        "insuranceEvidence": "Insurance evidence",
+        "insuranceEvidencePlaceholder": "Where applicable",
+        "documentRules": "Document rules",
+        "blockExpiredDocuments": "Block expired documents",
+        "applyConditionalApproval": "Apply conditional approval"
+      },
+      "qualificationRoutes": {
+        "questionnaire": "Questionnaire only",
+        "questionnaireAndDocuments": "Questionnaire + document review",
+        "documentReview": "Document review only",
+        "auditRequired": "Audit required"
+      },
+      "evidence": {
+        "licence": "Licence",
+        "isoCertificate": "ISO certificate",
+        "insurance": "Insurance",
+        "financial": "Financial",
+        "productSpecs": "Product specifications",
+        "esg": "ESG",
+        "other": "Other"
+      },
+      "validity": {
+        "oneYear": "1 year",
+        "twoYears": "2 years",
+        "threeYears": "3 years",
+        "custom": "Custom"
+      },
+      "auditTypes": {
+        "title": "Define audit types and criteria",
+        "subtitle": "Set second-party audits for qualification, surveillance, incidents and reapproval.",
+        "typesLabel": "Audit types",
+        "modesLabel": "Audit modes",
+        "criteria": "Default audit criteria",
+        "criteriaPlaceholder": "Select criteria",
+        "frequency": "Audit frequency",
+        "frequencyPlaceholder": "Select frequency",
+        "additionalStandards": "Additional standards",
+        "additionalStandardsPlaceholder": "Select standards",
+        "initialQualification": "Initial qualification",
+        "routineSurveillance": "Routine surveillance",
+        "reapproval": "Reapproval",
+        "forCause": "For-cause",
+        "incident": "Incident",
+        "followUp": "Follow-up"
+      },
+      "auditModes": {
+        "onSite": "On-site audit",
+        "remote": "Remote audit",
+        "hybrid": "Hybrid",
+        "desktop": "Desktop"
+      },
+      "auditCriteria": {
+        "supplierCode": "Supplier code",
+        "contract": "Contract",
+        "standard": "Standard",
+        "legal": "Legal",
+        "customerSpecific": "Customer-specific"
+      },
+      "auditFrequency": {
+        "annual": "Annual",
+        "biennial": "Biennial",
+        "riskBased": "Risk-based",
+        "byCategory": "By category"
+      },
+      "scoring": {
+        "title": "Set scoring and approval decisions",
+        "subtitle": "Translate audit results into consistent supplier status and actions.",
+        "scoreScale": "Audit score scale",
+        "scoreScalePlaceholder": "Select scale",
+        "approvalThreshold": "Approval threshold (%)",
+        "conditionalLowerBound": "Conditional lower bound (%)",
+        "rejectionThreshold": "Rejection threshold (%)",
+        "bandsOverlap": "Thresholds must not overlap: rejection ≤ conditional < approval.",
+        "criticalRule": "Critical finding rule",
+        "criticalRulePlaceholder": "Select rule",
+        "decisionAuthority": "Decision authority",
+        "decisionAuthorityPlaceholder": "Supplier Approval Committee",
+        "decisionRules": "Decision rules",
+        "requireActionPlan": "Require action plan for gaps",
+        "recalculateStatus": "Recalculate supplier status"
+      },
+      "scoreScales": {
+        "percentage": "0–100",
+        "oneToFive": "1–5",
+        "passFail": "Pass / Fail",
+        "weighted": "Weighted"
+      },
+      "criticalRules": {
+        "automaticHold": "Automatic hold",
+        "automaticReject": "Automatic reject",
+        "conditionalOnly": "Conditional approval only",
+        "scoreOnly": "Affect score only"
+      },
+      "findings": {
+        "title": "Configure findings and follow-up",
+        "subtitle": "Standardize correction, corrective action, verification and escalation.",
+        "findingClasses": "Finding classes",
+        "findingClassesPlaceholder": "Select classification set",
+        "correctionDue": "Correction due (days)",
+        "correctiveActionDue": "Corrective action due (days)",
+        "followUpTrigger": "Follow-up audit trigger",
+        "followUpTriggerPlaceholder": "Select trigger",
+        "escalationOwner": "Escalation owner",
+        "escalationOwnerPlaceholder": "Procurement Director",
+        "workflowRules": "Workflow rules",
+        "evidenceReview": "Require evidence review",
+        "requireRootCause": "Require root cause analysis",
+        "trackEffectivenessReview": "Track effectiveness review"
+      },
+      "findingClasses": {
+        "criticalMajorMinor": "Critical / Major / Minor",
+        "criticalMajorMinorObs": "Critical / Major / Minor / Observation",
+        "majorMinor": "Major / Minor"
+      },
+      "followUpTriggers": {
+        "criticalOrRepeated": "Critical or repeated issue",
+        "criticalOnly": "Critical only",
+        "always": "Always",
+        "never": "Never"
+      },
+      "roles": {
+        "title": "Add key supplier assurance roles",
+        "subtitle": "Invite the people needed to qualify, audit and approve suppliers.",
+        "assuranceManager": "Supplier assurance manager",
+        "procurementManager": "Procurement manager",
+        "leadAuditor": "Lead supplier auditor",
+        "categoryManagers": "Category managers",
+        "technicalExperts": "Technical experts",
+        "approvalCommittee": "Approval committee",
+        "requirement": {
+          "REQUIRED": "Required",
+          "RECOMMENDED": "Recommended",
+          "OPTIONAL": "Optional"
+        },
+        "inviteByEmail": "Invite by email",
+        "addLater": "Add later",
+        "emailPlaceholder": "name@example.com",
+        "independenceNote": "Keep the auditor and the approval authority separate where policy requires it.",
+        "separateAuditFromApproval": "Separate audit from approval",
+        "categoryBasedAccess": "Use category-based access"
+      },
+      "review": {
+        "title": "Review and activate supplier audits",
+        "subtitle": "Confirm the supplier assurance framework before importing suppliers.",
+        "activate": "Activate Workspace",
+        "rows": {
+          "profile": "Organization profile",
+          "categories": "Supplier categories",
+          "risk": "Risk & qualification rules",
+          "audits": "Audit types & criteria",
+          "scoring": "Scoring & CAPA",
+          "roles": "Key roles"
+        },
+        "status": {
+          "READY": "Ready",
+          "REVIEW": "Review",
+          "MISSING": "Missing"
+        },
+        "notProvided": "Not provided yet",
+        "categoriesCount_one": "{{count}} category",
+        "categoriesCount_other": "{{count}} categories",
+        "configured": "Configured",
+        "needsAttention": "Needs attention",
+        "rolesDetail_one": "{{count}} invitation pending",
+        "rolesDetail_other": "{{count}} invitations pending",
+        "rolesNone": "No pending invitations",
+        "nextStepNote": "Next: import the supplier master list, documents, scores and previous audits — or start clean."
       }
     }
   },
@@ -2969,6 +3754,9 @@
       "button": "Start execution",
       "started": "Audit execution started.",
       "gateTitle": "Before you start",
+      "earlyHint": "Before the planned date: starting now needs a reason.",
+      "earlyLabel": "The audit is planned for {{date}}. Write the reason for starting early.",
+      "earlyRecorded": "Started before the planned date:",
       "openPlan": "Open plan"
     },
     "blockers": {
@@ -3334,8 +4122,9 @@
     },
     "review": {
       "title": "Technical review",
-      "hint": "Only Technical Managers from Competence who are not on the audit team can review.",
-      "noReviewer": "No Technical Manager can review this report. In Competence, add an active Technical Manager who is not on this audit team.",
+      "hint": "Only active Technical Reviewers and Technical Managers from Competence who are not on the audit team can review.",
+      "noReviewer": "Nobody can review this report yet. In Competence, add a person with the role Technical Manager who is not on this audit team, with a qualification document and an annual declaration, then make them active.",
+      "addReviewer": "Add a technical manager",
       "reviewer": "Technical reviewer",
       "choose": "Choose a reviewer",
       "onTeam": "audit team",
@@ -3405,6 +4194,37 @@
     "fixBanner": "Your certification body marked these fields for correction:"
   },
   "cab": {
+    "applicationPhase": {
+      "draft": "The application is not submitted yet.",
+      "received": "Waiting for the technical review to start.",
+      "underReview": "The application is under technical review.",
+      "informationNeeded": "Waiting for the client to send the requested information.",
+      "rejected": "The application was rejected.",
+      "offerPreparing": "Waiting for the offer to be sent to the client.",
+      "offerSent": "Waiting for the client's answer to the offer.",
+      "offerExpired": "The offer has expired. The client needs a new one.",
+      "offerRejected": "The client rejected the offer. A new one can be sent.",
+      "receiptNeeded": "Waiting for the client's payment receipt.",
+      "receiptSent": "Waiting for the client's payment receipt to be checked.",
+      "receiptRejected": "The payment receipt was rejected. Waiting for a new one from the client.",
+      "agreementPreparing": "Waiting for the agreement to be sent to the client.",
+      "agreementSent": "Waiting for the client to sign the agreement.",
+      "agreementSigned": "The client signed the agreement. Waiting for your signature.",
+      "agreementEnded": "The agreement was ended.",
+      "planPreparing": "Waiting for the {{audit}} audit plan to be sent to the client.",
+      "planSent": "Waiting for the client to confirm the {{audit}} audit plan.",
+      "planObjected": "The client objected to the {{audit}} audit plan. Waiting for a changed plan.",
+      "planConfirmed": "The client confirmed the plan. Waiting for the {{audit}} audit to start.",
+      "auditRunning": "The {{audit}} audit is under way.",
+      "reportPreparing": "Waiting for the {{audit}} audit report.",
+      "reportInReview": "The {{audit}} audit report is under technical review.",
+      "reportReady": "Waiting for the {{audit}} audit report to be sent to the client.",
+      "findingsOpen": "Waiting for the client's answer to the nonconformities.",
+      "decisionPending": "Waiting for the certification decision.",
+      "certificatePreparing": "Waiting for the certificate to be issued.",
+      "certificateIssued": "The certificate is issued.",
+      "certificateNotActive": "The certificate is not active."
+    },
     "sidebar": {
       "groups": {
         "customerCommercial": "Customer & Commercial",
@@ -3466,7 +4286,7 @@
       "informationRequired": "Information Required",
       "technicalFeasibility": "Technical Feasibility",
       "quotation": "Quotation",
-      "quotationApproval": "Quotation Approval",
+      "quotationApproval": "All quotations",
       "quotationSent": "Quotation Sent",
       "quotationAcceptance": "Quotation Acceptance",
       "contractSigning": "Contract Signing",
@@ -4510,6 +5330,8 @@
         "durationDays": "{{days}} day(s)",
         "fix": "Fix →",
         "noConflicts": "All team members have declared no conflicts of interest.",
+        "declarationSigned": "impartiality declaration signed by {{by}} on {{at}}, valid until {{until}}",
+        "declarationMissing": "no valid impartiality declaration. Add it in Competence; the plan cannot be sent without it.",
         "objectives": "Audit objectives",
         "objectivesScope": "Objectives and scope",
         "primaryContact": "Primary contact",
@@ -5458,6 +6280,7 @@
       "country": "Country",
       "expiryPeriod": "Expiry period",
       "authorizationStatus": "Authorization status",
+      "notActiveYet": "Saved, but not active yet. Add a qualification document and a signed annual impartiality declaration, then switch the person to Active.",
       "authStatus": "Status",
       "allCountries": "All countries",
       "allStatuses": "All statuses",
@@ -5842,6 +6665,12 @@
         "separator": ", "
       },
       "tax": {
+        "bankTitle": "Bank account for client payments",
+        "bankHint": "Printed on your invoices, so your clients know where to pay. You need it before you can issue an invoice.",
+        "bankName": "Bank name",
+        "bankAccountHolder": "Account holder name",
+        "bankAccountNumber": "Account number or IBAN",
+        "bankSwiftCode": "SWIFT code (optional)",
         "title": "Tax invoice details (ZATCA)",
         "hint": "Printed on your tax invoices. Needed for ZATCA e-invoicing when the CAB is registered in Saudi Arabia.",
         "hintRequired": "Printed on every tax invoice. The VAT number is required before you can issue invoices in Saudi Arabia.",
@@ -5854,6 +6683,7 @@
         "cityNote": "City and country come from the main office on the Locations page.",
         "fixErrors": "Check the tax invoice details before saving.",
         "errors": {
+          "swift": "A SWIFT code has 8 or 11 letters and numbers.",
           "vat": "VAT number must be 15 digits starting and ending with 3.",
           "building": "Building number must be 1 to 4 digits.",
           "additional": "Additional number must be 4 digits.",
@@ -6217,11 +7047,6 @@
         "arabic": "Arabic",
         "bilingual": "English + Arabic"
       },
-      "certificateTemplates": {
-        "default": "Use iCASCO default",
-        "uploaded": "Upload our own template",
-        "designLater": "Design later"
-      },
       "roles": {
         "title": "Add key roles — not the whole team",
         "subtitle": "Invite the minimum people needed to start. Full competence records can be completed later.",
@@ -6445,7 +7270,7 @@
         "informationRequired": "Information Required",
         "technicalFeasibility": "Technical Feasibility",
         "quotation": "Quotation",
-        "quotationApproval": "Quotation Approval",
+        "quotationApproval": "All quotations",
         "salesHub": "Sales Hub",
         "agreementTerms": "Agreement terms",
         "certificationAgreements": "Certification agreements",
@@ -6478,7 +7303,7 @@
         "informationRequired": "Request and track additional information from applicants.",
         "technicalFeasibility": "Assess scope, resources, competence, and delivery feasibility.",
         "quotation": "Prepare the commercial quotation for an application.",
-        "quotationApproval": "Review and approve quotations before they are issued.",
+        "quotationApproval": "See every quotation, the client’s answer and its payment.",
         "salesHub": "Track every lead from client registration to a signed agreement.",
         "agreementTerms": "Your agreement template, its variables and the audit plan gate.",
         "certificationAgreements": "Send the certification agreement, collect e-signatures and keep everything together.",
@@ -6591,7 +7416,7 @@
         },
         "quick-actions": {
           "title": "Quick Actions",
-          "description": "Perform common tasks immediately like creating applications, assigning reviewers, or issuing certificates."
+          "description": "Perform common tasks immediately like creating applications or assigning reviewers."
         }
       },
       "sidebarAppReview": {
@@ -6655,8 +7480,7 @@
           "decisionCertification": "Decision & Certification",
           "auditReview": "Audit & Review"
         },
-        "viewFullPipeline": "View full pipeline",
-        "exportData": "Export Data"
+        "viewFullPipeline": "View full pipeline"
       },
       "auditsOverview": {
         "title": "Audits Overview",
@@ -6728,10 +7552,6 @@
         "assignReview": {
           "title": "Assign Review",
           "description": "Assign to technical expert"
-        },
-        "issueCertificate": {
-          "title": "Issue Certificate",
-          "description": "Create & issue certificate"
         }
       },
       "auditCalendar": {
@@ -6766,8 +7586,7 @@
         "noAudits": "No audits scheduled on this date.",
         "auditTeam": "Audit Team",
         "time": "Time",
-        "timezoneNote": "All times are shown in your time zone ({{zone}}). Click on any audit to view audit plan, team, and details.",
-        "exportCalendar": "Export Calendar",
+        "timezoneNote": "All times are shown in your time zone ({{zone}}).",
         "viewFullCalendar": "View Full Calendar",
         "full": {
           "title": "Full Audit Calendar",
@@ -6900,7 +7719,6 @@
         "title": "Workflow Progress",
         "inProgress": "In Progress",
         "pending": "Pending",
-        "viewFull": "View Full Workflow",
         "steps": {
           "application": {
             "title": "Application",
@@ -7258,6 +8076,8 @@
       "rationale": "Rationale",
       "rationalePlaceholder": "Explain your decision. Written notes take precedence over any generated microcopy shown to the client.",
       "decisionMaker": "Decision maker",
+      "noMaker": "Nobody can take this decision yet. In Competence, add a person with the role Certification Manager who is not on the audit team, with a qualification document and an annual declaration, then make them active.",
+      "addMaker": "Add a certification manager",
       "authorizedMaker": "Authorized decision maker",
       "notAuthorizedMaker": "Not in decision authority",
       "independentMaker": "Independent from audit",
@@ -7625,7 +8445,7 @@
         "primaryStandard": "Primary Standard / Regulation",
         "primaryStandardPlaceholder": "Select primary standard",
         "applicationDate": "Application Date",
-        "certificationBody": "Certification Body",
+        "certificationBody": "CAB",
         "certificationBodyPlaceholder": "e.g. ICASCO International",
         "additionalStandards": "Additional Standards (Optional)",
         "additionalStandardsPlaceholder": "Select additional standards",
@@ -8079,7 +8899,6 @@
       "review": {
         "title": "Review & Confirm",
         "subtitle": "Review all information before submitting your application. You can go back to any section to edit.",
-        "preview": "Preview",
         "submitApplication": "Submit Application",
         "checklist": {
           "title": "Review Checklist",
@@ -8279,7 +9098,6 @@
         "selectApplicationHint": "Search and select a submitted application to view its receipt.",
         "openSelected": "View receipt",
         "help": "Help",
-        "chat": "Chat support",
         "tour": {
           "header": {
             "title": "Header & Control Bar",
@@ -8321,14 +9139,14 @@
         "summary": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "receivedBy": "Received By",
           "receivedOn": "Received On",
           "referenceNo": "Reference no.",
           "applicationDate": "Application date"
         },
         "successTitle": "Application received successfully.",
-        "successDescription": "Your application has been logged in our system and a confirmation email has been sent to the client.",
+        "successDescription": "The application has been logged in our system.",
         "sections": {
           "applicationDetails": "Application Details",
           "clientSummary": "Client Summary",
@@ -8341,7 +9159,7 @@
           "applicationType": "Application Type",
           "primaryStandard": "Primary Standard / Scheme",
           "requestedCertificationDate": "Requested Certification Date",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "accreditationBody": "Accreditation Body",
           "numberOfSites": "Number of Sites",
           "auditLanguage": "Audit Language",
@@ -8375,7 +9193,7 @@
           "applicationReview": "Application Review",
           "quotation": "Quotation",
           "applicationReceipt": "Application Receipt",
-          "quotationApproval": "Quotation Approval",
+          "quotationApproval": "Client Approval",
           "payment": "Payment",
           "invoicing": "Invoicing",
           "contracting": "Contracting",
@@ -8391,7 +9209,7 @@
           "applicationReview": "Completeness, eligibility & feasibility",
           "quotation": "Prepare & send quotation",
           "applicationReceipt": "Application received & logged",
-          "quotationApproval": "Review & approve quotation",
+          "quotationApproval": "The client accepts or rejects the quotation",
           "payment": "Payment of fees",
           "invoicing": "Generate & send invoice",
           "contracting": "Agreement & signature",
@@ -8412,13 +9230,11 @@
           "downloadReceipt": "Download Receipt",
           "printReceipt": "Print Receipt",
           "moreActions": "More Actions",
-          "viewFullScope": "View Full Scope",
-          "viewFullWorkflow": "View Full Workflow",
           "viewAllDocuments": "View All Documents"
         },
-        "emailConfirmation": "A confirmation email with receipt details has been sent to {{email1}} and {{email2}}.",
+        "emailConfirmation": "The client gets a confirmation email when an application is submitted.",
         "footer": {
-          "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
+          "copyright": "© iCASCO. All rights reserved.",
           "privacyPolicy": "Privacy Policy",
           "termsOfUse": "Terms of Use"
         }
@@ -8524,7 +9340,7 @@
         "summary": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "primaryStandard": "Primary Standard",
           "receivedOn": "Received On",
           "assignedReviewer": "Assigned Reviewer"
@@ -8539,7 +9355,6 @@
           "viewAllComments": "View All Comments",
           "viewAllInternalComments": "View All Internal Comments",
           "viewFullHistory": "View Full History",
-          "viewFullWorkflow": "View Full Workflow",
           "editScope": "Edit Scope"
         },
         "tabs": {
@@ -8626,7 +9441,7 @@
             "numberOfSites": "Number of Sites",
             "applicableScheme": "Applicable Scheme / Program (if any)",
             "auditLanguage": "Audit Language",
-            "certificationBody": "Certification Body",
+            "certificationBody": "CAB",
             "referenceNo": "Reference No."
           }
         },
@@ -8699,7 +9514,7 @@
           "confirmReject": "Reject application"
         },
         "footer": {
-          "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
+          "copyright": "© iCASCO. All rights reserved.",
           "privacyPolicy": "Privacy Policy",
           "termsOfUse": "Terms of Use"
         }
@@ -8757,7 +9572,7 @@
         "summary": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "primaryStandard": "Primary Standard",
           "requestedOn": "Requested On",
           "requestedBy": "Requested By"
@@ -8832,7 +9647,7 @@
           "informationRequired": "Information Required",
           "technicalFeasibility": "Technical Feasibility",
           "quotation": "Quotation",
-          "quotationApproval": "Quotation Approval",
+          "quotationApproval": "Client Approval",
           "payment": "Payment",
           "invoicing": "Invoicing",
           "contracting": "Contracting",
@@ -8844,7 +9659,7 @@
           "informationRequired": "Additional information from client",
           "technicalFeasibility": "Technical feasibility assessment",
           "quotation": "Prepare & send quotation",
-          "quotationApproval": "Review & approve quotation",
+          "quotationApproval": "The client accepts or rejects the quotation",
           "payment": "Payment of fees",
           "invoicing": "Generate & send invoice",
           "contracting": "Agreement & signature",
@@ -8852,7 +9667,7 @@
         },
         "tabPlaceholder": "This tab content is available on the Application Review page.",
         "footer": {
-          "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
+          "copyright": "© iCASCO. All rights reserved.",
           "privacyPolicy": "Privacy Policy",
           "termsOfUse": "Terms of Use"
         },
@@ -8894,10 +9709,6 @@
             "title": "Technical Feasibility Assessment Table",
             "description": "Detailed evaluation of technical competence, standards compliance, resources, and scope."
           },
-          "commentsSection": {
-            "title": "Technical Comments & Justifications",
-            "description": "Review assessment notes, lead auditor justifications, and add internal evaluation comments."
-          },
           "reviewSummary": {
             "title": "Feasibility Completion Indicator",
             "description": "View overall evaluation completion percentage and number of feasible areas verified."
@@ -8922,7 +9733,7 @@
         "summary": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "standardScheme": "Standard / Scheme",
           "sites": "Sites",
           "requestedOn": "Requested On",
@@ -8931,8 +9742,7 @@
         "actions": {
           "downloadAssessment": "Download Assessment",
           "moreActions": "More Actions",
-          "proceedToQuotation": "Proceed to Quotation",
-          "addInternalComment": "Add Internal Comment"
+          "proceedToQuotation": "Proceed to Quotation"
         },
         "assessment": {
           "title": "Technical Feasibility Assessment",
@@ -8964,7 +9774,6 @@
           }
         },
         "comments": {
-          "title": "Comments & Justification",
           "empty": "No internal comments recorded yet.",
           "placeholder": "Write an internal technical note..."
         },
@@ -9027,7 +9836,7 @@
           "informationRequired": "Information Required",
           "technicalFeasibility": "Technical Feasibility",
           "quotation": "Quotation",
-          "quotationApproval": "Quotation Approval",
+          "quotationApproval": "Client Approval",
           "payment": "Payment",
           "invoicing": "Invoicing",
           "contracting": "Contracting",
@@ -9039,7 +9848,7 @@
           "informationRequired": "Additional information from client",
           "technicalFeasibility": "Technical feasibility assessment",
           "quotation": "Prepare & send quotation",
-          "quotationApproval": "Review & approve quotation",
+          "quotationApproval": "The client accepts or rejects the quotation",
           "payment": "Payment of fees",
           "invoicing": "Generate & send invoice",
           "contracting": "Agreement & signature",
@@ -9047,8 +9856,7 @@
         },
         "tabPlaceholder": "This tab content is available on the Application Review page.",
         "footer": {
-          "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
-          "privacyPolicy": "Privacy Policy",
+          "copyright": "© iCASCO. All rights reserved.",
           "termsOfUse": "Terms of Use"
         }
       },
@@ -9105,7 +9913,7 @@
         "summary": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "standardScheme": "Standard / Scheme",
           "sites": "Sites",
           "requestedOn": "Requested On",
@@ -9204,7 +10012,7 @@
           "informationRequired": "Information Required",
           "technicalFeasibility": "Technical Feasibility",
           "quotation": "Quotation",
-          "quotationApproval": "Quotation Approval",
+          "quotationApproval": "Client Approval",
           "payment": "Payment",
           "invoicing": "Invoicing",
           "contracting": "Contracting",
@@ -9216,7 +10024,7 @@
           "informationRequired": "Additional information from client",
           "technicalFeasibility": "Technical feasibility assessment",
           "quotation": "Prepare & send quotation",
-          "quotationApproval": "Review & approve quotation",
+          "quotationApproval": "The client accepts or rejects the quotation",
           "payment": "Payment of fees",
           "invoicing": "Generate & send invoice",
           "contracting": "Agreement & signature",
@@ -9224,7 +10032,7 @@
         },
         "tabPlaceholder": "This tab content is available on the Application Review page.",
         "footer": {
-          "copyright": "© 2025 CASCO Certification Body. All rights reserved.",
+          "copyright": "© iCASCO. All rights reserved.",
           "privacyPolicy": "Privacy Policy",
           "termsOfUse": "Terms of Use"
         }
@@ -9269,10 +10077,6 @@
             "title": "Approval Status & Decision",
             "description": "View quotation review status, lead auditor remarks, and approval timestamps."
           },
-          "internalComments": {
-            "title": "Internal Comments & History",
-            "description": "Track internal team discussion, notes, and complete decision history."
-          },
           "approvalNote": {
             "title": "Approval Policy Notes",
             "description": "Important terms and policies regarding quotation release and client dispatch."
@@ -9280,6 +10084,10 @@
           "footerActions": {
             "title": "Approval Actions & Save",
             "description": "Save current changes as draft or approve and dispatch final quotation directly to the client."
+          },
+          "approvalHistory": {
+            "title": "Decision history",
+            "description": "Complete history of changes and approval decisions."
           }
         },
         "status": {
@@ -9294,7 +10102,7 @@
         "summaryBar": {
           "client": "Client",
           "applicationType": "Application Type",
-          "certificationBody": "Certification Body",
+          "certificationBody": "CAB",
           "standardScheme": "Standard/Scheme",
           "sites": "Sites",
           "sitesValue": "{{count}} Sites",
@@ -9347,10 +10155,6 @@
           "reviewedBy": "Reviewed By",
           "reviewedOn": "Reviewed On",
           "comments": "Comments"
-        },
-        "internalComments": {
-          "title": "Internal Comments",
-          "addComment": "Add Internal Comment"
         },
         "approvalHistory": {
           "title": "Approval History"
@@ -9443,8 +10247,8 @@
       },
       "status": {
         "draft": "Draft",
-        "submitted": "Submitted",
-        "underReview": "Under Review",
+        "submitted": "Received - awaiting review",
+        "underReview": "Under review",
         "assessment": "Assessment",
         "approved": "Approved",
         "rejected": "Rejected",
@@ -9859,6 +10663,7 @@
         "downloadFile": "Download"
       },
       "confirm": {
+        "issue": "Send this quotation to {{client}} for {{total}}? It can no longer be edited after that.",
         "accept": "Record that the client accepted this quotation?",
         "reject": "Record that the client rejected this quotation?",
         "cancel": "Cancel this quotation? This cannot be undone."
@@ -9945,6 +10750,8 @@
       "changeApplication": "Change application",
       "loadError": "The application, review or CAB pricing could not be loaded. Please try again.",
       "retry": "Try again",
+      "feasibilityIncomplete": "Complete the technical feasibility before preparing a quotation. Every area must be assessed, none not feasible, and an audit team proposed.",
+      "openFeasibility": "Open the technical feasibility",
       "reviewIncomplete": "Complete the application review before preparing a quotation. Every section must be complete or not applicable, and the application must not be draft or rejected.",
       "openReview": "Open application review",
       "reviewComplete": "Review completed",
@@ -10879,855 +11686,6 @@
         "title": "Certification agreements"
       }
     },
-    "ia": {
-      "setup": {
-        "badge": "Internal Audit Setup",
-        "profile": {
-          "title": "Confirm your organization profile",
-          "subtitle": "Add the identity used across internal audit plans, reports and dashboards.",
-          "legalName": "Legal organization name",
-          "legalNamePlaceholder": "ABC Manufacturing Ltd.",
-          "industry": "Industry",
-          "industryPlaceholder": "Select industry",
-          "industryOther": "Describe your industry",
-          "industryOtherPlaceholder": "Enter the industry",
-          "registrationNumber": "Registration number",
-          "registrationNumberPlaceholder": "Enter number",
-          "website": "Website",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "Primary contact email",
-          "contactEmailPlaceholder": "audit@example.com",
-          "employeeRange": "Employee range",
-          "employeeRangePlaceholder": "Select range"
-        },
-        "industries": {
-          "foodManufacturing": "Food manufacturing",
-          "manufacturing": "Manufacturing",
-          "construction": "Construction",
-          "healthcare": "Healthcare",
-          "energyUtilities": "Energy and utilities",
-          "transportLogistics": "Transport and logistics",
-          "informationTechnology": "Information technology",
-          "financialServices": "Financial services",
-          "education": "Education",
-          "publicSector": "Public sector",
-          "other": "Other"
-        },
-        "structure": {
-          "title": "Map the organization structure",
-          "subtitle": "Start with headquarters, then add sites and departments included in the audit universe.",
-          "headOfficeCountry": "Head office country",
-          "city": "City",
-          "address": "Main office address",
-          "addressPlaceholder": "Enter address",
-          "siteCount": "Number of sites",
-          "departmentCount": "Number of departments",
-          "languages": "Operating languages",
-          "languagesPlaceholder": "Select languages",
-          "singleManagementSystem": "Sites operate under one management system",
-          "includeRemoteFunctions": "Include remote functions"
-        },
-        "locationTypes": {
-          "hq": "Headquarters",
-          "plant": "Plant",
-          "branch": "Branch",
-          "warehouse": "Warehouse",
-          "project": "Project",
-          "remote": "Remote"
-        },
-        "universe": {
-          "title": "What will internal audit cover?",
-          "subtitle": "Select management systems, corporate processes and other assurance areas.",
-          "standardsLabel": "Management system standards",
-          "processesLabel": "Corporate processes",
-          "note": "Standards and processes can be combined in one integrated programme."
-        },
-        "processes": {
-          "leadership": "Leadership",
-          "sales": "Sales",
-          "procurement": "Procurement",
-          "hr": "HR",
-          "it": "IT",
-          "operations": "Operations",
-          "finance": "Finance",
-          "compliance": "Compliance",
-          "support": "Support"
-        },
-        "criteria": {
-          "title": "Define audit criteria",
-          "subtitle": "Link each programme to policies, procedures, standards and legal requirements.",
-          "programmeName": "Programme name",
-          "programmeNamePlaceholder": "Integrated Management System",
-          "primaryCriteria": "Primary criteria",
-          "primaryCriteriaPlaceholder": "Select criteria",
-          "noUniverseSelected": "Select audit areas first",
-          "internalPolicies": "Internal policies",
-          "uploadOrSelect": "Upload or select",
-          "legalRegister": "Legal register",
-          "legalRegisterPlaceholder": "Select register",
-          "auditCycle": "Audit cycle",
-          "auditCyclePlaceholder": "Select cycle",
-          "programmeOwner": "Programme owner",
-          "programmeOwnerPlaceholder": "Quality Manager",
-          "allowMultipleCriteria": "Allow multiple criteria per audit",
-          "trackClauseFindings": "Track clause-level findings"
-        },
-        "criteriaTypes": {
-          "standard": "Standard",
-          "policy": "Policy",
-          "procedure": "Procedure",
-          "law": "Law",
-          "contract": "Contract",
-          "customerRequirement": "Customer requirement",
-          "other": "Other"
-        },
-        "frequency": {
-          "monthly": "Monthly",
-          "quarterly": "Quarterly",
-          "semiannual": "Every 6 months",
-          "annual": "Annual",
-          "biennial": "Biennial",
-          "riskBased": "Risk-based"
-        },
-        "risk": {
-          "title": "Set the audit universe and risk rating",
-          "subtitle": "Prioritize sites and processes using risk, performance and previous results.",
-          "riskScale": "Risk scale",
-          "riskScalePlaceholder": "Select scale",
-          "riskFactors": "Inherent risk factors",
-          "riskFactorsPlaceholder": "Select factors",
-          "previousFindings": "Previous findings",
-          "previousFindingsPlaceholder": "Select handling",
-          "performanceIndicators": "Performance indicators",
-          "performanceIndicatorsPlaceholder": "Select KPIs",
-          "scoringRules": "Scoring rules",
-          "useHistoricalLastAuditDate": "Use historical last audit date",
-          "automaticPriorityScore": "Automatic priority score",
-          "prioritizeOverdue": "Prioritize overdue areas",
-          "increaseFrequencyAfterMajorNc": "Increase frequency after major NCs"
-        },
-        "riskScales": {
-          "lowMediumHigh": "Low / Medium / High",
-          "lowMediumHighCritical": "Low / Medium / High / Critical",
-          "numeric": "Numeric 1–5"
-        },
-        "riskFactors": {
-          "impact": "Impact",
-          "change": "Change",
-          "complexity": "Complexity",
-          "previousFindings": "Previous findings",
-          "kpiPerformance": "KPI performance",
-          "regulatoryExposure": "Regulatory exposure"
-        },
-        "previousFindings": {
-          "openAndOverdue": "Include open and overdue",
-          "all": "Include all findings",
-          "majorOnly": "Major nonconformities only",
-          "ignore": "Do not use previous findings"
-        },
-        "programme": {
-          "title": "Configure the annual audit programme",
-          "subtitle": "Define frequency, timing and integrated audit rules.",
-          "periodStart": "Programme period start",
-          "periodEnd": "Programme period end",
-          "endAfterStart": "The end date must be after the start date.",
-          "defaultFrequency": "Default frequency",
-          "highRiskFrequency": "High-risk frequency",
-          "frequencyPlaceholder": "Select frequency",
-          "planningOwner": "Planning owner",
-          "planningOwnerPlaceholder": "Internal Audit Manager",
-          "approvalAuthority": "Approval authority",
-          "approvalAuthorityPlaceholder": "Audit Committee",
-          "planningRules": "Planning rules",
-          "integratedAudits": "Enable integrated audits",
-          "avoidPeakPeriods": "Avoid peak operational periods",
-          "notifyProcessOwners": "Notify process owners automatically"
-        },
-        "findings": {
-          "title": "Set finding and follow-up rules",
-          "subtitle": "Standardize classifications, due dates and escalation.",
-          "findingTypes": "Finding types",
-          "findingTypesPlaceholder": "Select classification set",
-          "correctionDue": "Default correction due (days)",
-          "correctiveActionDue": "Corrective action due (days)",
-          "verificationMethod": "Verification method",
-          "verificationMethodPlaceholder": "Select method",
-          "escalationAfter": "Escalation after (overdue days)",
-          "closureAuthority": "Closure authority",
-          "closureAuthorityPlaceholder": "Lead Auditor",
-          "workflowRules": "Workflow rules",
-          "requireRootCause": "Require root cause for NCs",
-          "trackEffectivenessReview": "Track effectiveness review"
-        },
-        "findingTypes": {
-          "majorMinorOfi": "Major / Minor / OFI",
-          "majorMinorObsOfi": "Major / Minor / Observation / OFI",
-          "ncObservation": "Nonconformity / Observation"
-        },
-        "verification": {
-          "evidenceAndFollowUp": "Evidence + follow-up",
-          "evidenceOnly": "Evidence only",
-          "followUpAudit": "Follow-up audit"
-        },
-        "templates": {
-          "title": "Prepare templates and numbering",
-          "subtitle": "Set report, finding and audit reference formats.",
-          "auditNumberFormat": "Audit number format",
-          "findingNumberFormat": "Finding number format",
-          "seqRequired": "The format must include {SEQ} so identifiers stay unique.",
-          "example": "Example",
-          "auditPlanTemplate": "Audit plan template",
-          "checklistTemplate": "Checklist template",
-          "templatePlaceholder": "Select template",
-          "reportLanguage": "Report language",
-          "reportLanguagePlaceholder": "Select language",
-          "documentRules": "Document rules",
-          "electronicApproval": "Enable electronic approval",
-          "useControlledTemplates": "Use controlled templates",
-          "showRevisionHistory": "Show revision history",
-          "default": "Use iCASCO default",
-          "upload": "Upload our own",
-          "createLater": "Create later"
-        },
-        "reportLanguages": {
-          "english": "English",
-          "arabic": "Arabic",
-          "bilingual": "English + Arabic"
-        },
-        "roles": {
-          "title": "Add key audit roles",
-          "subtitle": "Invite the core internal audit team; full competence records can follow.",
-          "programmeManager": "Audit programme manager",
-          "leadAuditor": "Lead auditor",
-          "auditors": "Auditors",
-          "technicalExperts": "Technical experts",
-          "committeeViewer": "Audit committee viewer",
-          "processOwners": "Process owners",
-          "requirement": {
-            "REQUIRED": "Required",
-            "RECOMMENDED": "Recommended",
-            "OPTIONAL": "Optional"
-          },
-          "inviteByEmail": "Invite by email",
-          "addLater": "Add later",
-          "importLater": "Import later",
-          "emailPlaceholder": "name@example.com",
-          "enforceIndependence": "Enforce auditor independence",
-          "roleBasedPermissions": "Use role-based permissions",
-          "independenceNote": "An auditor cannot audit their own process without an approval warning."
-        },
-        "review": {
-          "title": "Review and activate internal audits",
-          "subtitle": "Confirm the programme foundation before scheduling the first audit.",
-          "activate": "Activate Workspace",
-          "rows": {
-            "structure": "Organization structure",
-            "universe": "Audit universe",
-            "criteria": "Criteria & risk rules",
-            "programme": "Annual programme",
-            "findings": "Finding workflow",
-            "roles": "Audit roles"
-          },
-          "status": {
-            "READY": "Ready",
-            "REVIEW": "Review",
-            "MISSING": "Missing"
-          },
-          "sitesCount_one": "{{count}} site",
-          "sitesCount_other": "{{count}} sites",
-          "departmentsCount_one": "{{count}} department",
-          "departmentsCount_other": "{{count}} departments",
-          "areasCount_one": "{{count}} area",
-          "areasCount_other": "{{count}} areas",
-          "configured": "Configured",
-          "draftReady": "Draft ready",
-          "needsAttention": "Needs attention",
-          "rolesDetail_one": "{{count}} invitation pending",
-          "rolesDetail_other": "{{count}} invitations pending",
-          "rolesNone": "No pending invitations",
-          "nextStepNote": "Next: import previous audits and open findings, or build the new annual programme."
-        }
-      }
-    },
-    "so": {
-      "setup": {
-        "badge": "Scheme Owner Setup",
-        "profile": {
-          "title": "Confirm the scheme owner profile",
-          "subtitle": "Add the legal identity and ownership model used in scheme documents and licences.",
-          "legalName": "Legal organization name",
-          "legalNamePlaceholder": "Global Sustainable Scheme Ltd.",
-          "ownerType": "Scheme owner type",
-          "ownerTypePlaceholder": "Select owner type",
-          "ownerTypeOther": "Describe the ownership model",
-          "ownerTypeOtherPlaceholder": "Enter the ownership model and legal basis",
-          "registrationNumber": "Registration number",
-          "registrationNumberPlaceholder": "Enter registration number",
-          "website": "Website",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "Primary contact email",
-          "contactEmailPlaceholder": "scheme@example.com",
-          "yearEstablished": "Year established",
-          "yearEstablishedPlaceholder": "Select year"
-        },
-        "ownerTypes": {
-          "regulatory": "Regulatory scheme owner",
-          "government": "Government scheme owner",
-          "industryAssociation": "Industry / association scheme owner",
-          "privateCertification": "Private certification scheme owner",
-          "sustainabilityEsg": "Sustainability / ESG scheme owner",
-          "retailerBrand": "Retailer / brand scheme owner",
-          "other": "Other"
-        },
-        "location": {
-          "title": "Where is the scheme governed?",
-          "subtitle": "Identify the headquarters, markets and languages covered by the scheme.",
-          "country": "Country",
-          "city": "City",
-          "address": "Head office address",
-          "addressPlaceholder": "Enter address",
-          "coverage": "Scheme coverage",
-          "coveragePlaceholder": "Select coverage",
-          "coverageCountries": "Countries covered",
-          "coverageCountriesPlaceholder": "Select countries",
-          "languages": "Operating languages",
-          "languagesPlaceholder": "Select languages",
-          "timeZone": "Time zone",
-          "timeZonePlaceholder": "Select a country first",
-          "hasRegionalOffices": "We have regional offices",
-          "offeredCrossBorder": "The scheme is offered cross-border"
-        },
-        "coverage": {
-          "national": "National",
-          "regional": "Regional",
-          "international": "International",
-          "sectorSpecific": "Sector-specific"
-        },
-        "families": {
-          "title": "What kind of schemes do you own?",
-          "subtitle": "Choose one or more scheme families to configure the correct controls.",
-          "schemeCount": "Number of active schemes",
-          "familiesLabel": "Scheme families",
-          "note": "Each scheme will be created as a separate controlled record."
-        },
-        "familyOptions": {
-          "regulatory": "Regulatory",
-          "government": "Government",
-          "industryAssociation": "Industry / Association",
-          "privateCertification": "Private Certification",
-          "sustainabilityEsg": "Sustainability / ESG",
-          "productProcess": "Product / Process",
-          "service": "Service",
-          "personnel": "Personnel",
-          "auditRating": "Audit / Rating"
-        },
-        "schemes": {
-          "title": "Add your scheme records",
-          "subtitle": "Capture identity, version, status and scheme purpose.",
-          "schemeTab": "Scheme {{index}}",
-          "addAnother": "+ Add another",
-          "name": "Scheme name",
-          "namePlaceholder": "Sustainable Supply Standard",
-          "code": "Scheme code",
-          "codePlaceholder": "SSS",
-          "version": "Current version",
-          "versionPlaceholder": "Version 3.0",
-          "effectiveDate": "Effective date",
-          "status": "Scheme status",
-          "statusPlaceholder": "Select status",
-          "document": "Scheme document",
-          "uploadPdf": "Upload PDF",
-          "reviewReminders": "Set review-date reminders",
-          "keepPreviousVersions": "Keep previous versions accessible"
-        },
-        "schemeStatus": {
-          "draft": "Draft",
-          "active": "Active",
-          "underReview": "Under review",
-          "suspended": "Suspended",
-          "withdrawn": "Withdrawn",
-          "retired": "Retired"
-        },
-        "activities": {
-          "title": "Define conformity assessment activities",
-          "subtitle": "Specify what the scheme authorizes and which standards govern the assessment bodies.",
-          "activitiesLabel": "Assessment activities",
-          "cabStandard": "CAB requirement standard",
-          "cabStandardPlaceholder": "Select standard",
-          "outcome": "Assessment outcome",
-          "outcomePlaceholder": "Select outcome",
-          "certificationCycle": "Certification cycle",
-          "certificationCyclePlaceholder": "Select cycle",
-          "certification": "Certification",
-          "inspection": "Inspection",
-          "testing": "Testing",
-          "validationVerification": "Validation / Verification",
-          "auditRating": "Audit / Rating"
-        },
-        "outcomes": {
-          "certificate": "Certificate",
-          "licence": "Licence",
-          "certificateAndLicence": "Certificate + licence",
-          "mark": "Mark",
-          "rating": "Rating",
-          "report": "Report"
-        },
-        "cycle": {
-          "oneYear": "1 year",
-          "twoYears": "2 years",
-          "threeYears": "3 years",
-          "fourYears": "4 years",
-          "fiveYears": "5 years",
-          "custom": "Custom"
-        },
-        "scope": {
-          "title": "Define scheme scope and eligibility",
-          "subtitle": "Set products, sectors, geographies and applicant eligibility.",
-          "classification": "Scope classification",
-          "classificationPlaceholder": "Select classifications",
-          "eligibleApplicants": "Eligible applicants",
-          "eligibleApplicantsPlaceholder": "Select applicant types",
-          "geographicLimits": "Geographic limits",
-          "geographicLimitsPlaceholder": "Select limits",
-          "geographicCountries": "Selected countries",
-          "geographicCountriesPlaceholder": "Select countries",
-          "excludedActivities": "Excluded activities",
-          "excludedActivitiesPlaceholder": "Enter exclusions",
-          "normativeRequirements": "Normative requirements",
-          "uploadRequirements": "Upload requirements",
-          "scopeRules": "Scope rules",
-          "publicScopeList": "Publish a public scope list",
-          "blockOutsideScope": "Block applications outside scope",
-          "requireEligibilityReview": "Require eligibility review"
-        },
-        "scopeClasses": {
-          "foodAgriculture": "Food and agricultural products",
-          "manufacturedGoods": "Manufactured goods",
-          "textiles": "Textiles and apparel",
-          "chemicals": "Chemicals",
-          "construction": "Construction",
-          "energy": "Energy",
-          "services": "Services",
-          "forestry": "Forestry and paper"
-        },
-        "applicants": {
-          "manufacturer": "Manufacturers",
-          "processor": "Processors",
-          "serviceProvider": "Service providers",
-          "farm": "Farms and growers",
-          "organization": "Organizations",
-          "person": "Persons",
-          "cab": "Conformity assessment bodies",
-          "other": "Other"
-        },
-        "geography": {
-          "global": "Global",
-          "selectedCountries": "Selected countries"
-        },
-        "approval": {
-          "title": "Set approval and licensing rules",
-          "subtitle": "Control which CABs may operate the scheme and how approvals are maintained.",
-          "route": "CAB approval route",
-          "routePlaceholder": "Select route",
-          "validity": "Approval validity",
-          "validityPlaceholder": "Select validity",
-          "surveillance": "Surveillance frequency",
-          "surveillancePlaceholder": "Select frequency",
-          "licenceFormat": "Licence number format",
-          "seqRequired": "The format must include {SEQ} so licences stay unique.",
-          "example": "Example",
-          "renewalRule": "Renewal rule",
-          "renewalRulePlaceholder": "Reassessment before expiry",
-          "suspensionRule": "Suspension rule",
-          "suspensionRulePlaceholder": "Immediate mark restriction",
-          "licensingRules": "Licensing rules",
-          "requireActiveAccreditation": "Require active accreditation",
-          "publishDirectory": "Publish approved CAB directory",
-          "recognitionNote": "The recognition route relies on accreditation evidence — keep \"Require active accreditation\" on."
-        },
-        "approvalRoutes": {
-          "documentReview": "Document review",
-          "assessment": "Assessment",
-          "applicationAndAssessment": "Application + assessment",
-          "recognitionOfAccreditation": "Recognition of accreditation",
-          "witness": "Witness assessment",
-          "combined": "Combined"
-        },
-        "surveillance": {
-          "semiannual": "Every 6 months",
-          "annual": "Annual",
-          "biennial": "Biennial",
-          "riskBased": "Risk-based"
-        },
-        "marks": {
-          "title": "Upload scheme marks and usage rules",
-          "subtitle": "Keep the scheme mark, licence conditions and artwork versions under control.",
-          "schemeMark": "Scheme mark",
-          "schemeMarkCaption": "Upload SVG / PNG",
-          "upload": "Upload",
-          "artworkVersion": "Artwork version",
-          "artworkVersionPlaceholder": "Version 2.1",
-          "permittedUse": "Permitted use",
-          "permittedUsePlaceholder": "Select where the mark may be used",
-          "approvalReference": "Approval reference",
-          "approvalReferencePlaceholder": "Enter reference",
-          "validFrom": "Valid from",
-          "validUntil": "Valid until",
-          "usageGuide": "Usage guide",
-          "uploadPdf": "Upload PDF",
-          "usageRules": "Usage rules",
-          "blockAfterSuspension": "Block use after suspension",
-          "keepAuditTrail": "Keep mark-use audit trail"
-        },
-        "markUse": {
-          "product": "Products",
-          "packaging": "Packaging",
-          "certificate": "Certificates",
-          "website": "Websites",
-          "marketing": "Marketing",
-          "digitalBadge": "Digital badges"
-        },
-        "roles": {
-          "title": "Add the key scheme roles",
-          "subtitle": "Invite only the roles needed to operate and approve the scheme.",
-          "workspaceOwner": "Workspace owner",
-          "schemeManager": "Scheme manager",
-          "technicalCommitteeLead": "Technical committee lead",
-          "licensingAdministrator": "Licensing administrator",
-          "complaintsManager": "Complaints manager",
-          "documentController": "Document controller",
-          "requirement": {
-            "OWNER": "Active",
-            "REQUIRED": "Required",
-            "RECOMMENDED": "Recommended",
-            "OPTIONAL": "Optional"
-          },
-          "inviteByEmail": "Invite by email",
-          "addLater": "Add later",
-          "emailPlaceholder": "name@example.com",
-          "ownerFallback": "Workspace owner",
-          "roleBasedPermissions": "Use role-based permissions",
-          "sendInvitations": "Send invitations after activation"
-        },
-        "review": {
-          "title": "Review and activate the scheme owner workspace",
-          "subtitle": "Confirm the scheme foundation before licensing CABs or publishing requirements.",
-          "activate": "Activate Workspace",
-          "rows": {
-            "identity": "Identity & locations",
-            "schemes": "Scheme records",
-            "scope": "Scope & eligibility",
-            "approval": "CAB approval rules",
-            "marks": "Marks & licences",
-            "roles": "Key roles"
-          },
-          "status": {
-            "READY": "Ready",
-            "REVIEW": "Review",
-            "MISSING": "Missing"
-          },
-          "notProvided": "Not provided yet",
-          "activeSchemes_one": "{{count}} active scheme",
-          "activeSchemes_other": "{{count}} active schemes",
-          "configured": "Configured",
-          "ready": "Ready",
-          "markMissing": "Scheme mark not uploaded",
-          "needsAttention": "Needs attention",
-          "rolesDetail_one": "{{count}} invitation pending",
-          "rolesDetail_other": "{{count}} invitations pending",
-          "rolesNone": "No pending invitations",
-          "nextStepNote": "Next: import existing approved CABs, licences and scheme versions — or start clean."
-        }
-      }
-    },
-    "sa": {
-      "setup": {
-        "badge": "Supplier Audit Setup",
-        "profile": {
-          "title": "Confirm the buying organization profile",
-          "subtitle": "Add the identity used across supplier qualification, audits and performance reports.",
-          "legalName": "Legal organization name",
-          "legalNamePlaceholder": "ABC Retail Group",
-          "industry": "Industry",
-          "industryPlaceholder": "Select industry",
-          "industryOther": "Describe your industry",
-          "industryOtherPlaceholder": "Enter the industry",
-          "registrationNumber": "Registration number",
-          "registrationNumberPlaceholder": "Enter number",
-          "website": "Website",
-          "websitePlaceholder": "https://example.com",
-          "contactEmail": "Primary contact email",
-          "contactEmailPlaceholder": "supplier@example.com",
-          "supplierCount": "Annual supplier count",
-          "supplierCountPlaceholder": "Select range"
-        },
-        "industries": {
-          "retailDistribution": "Retail and distribution",
-          "foodBeverage": "Food and beverage",
-          "manufacturing": "Manufacturing",
-          "pharmaceuticals": "Pharmaceuticals",
-          "automotive": "Automotive",
-          "construction": "Construction",
-          "energyUtilities": "Energy and utilities",
-          "healthcare": "Healthcare",
-          "technology": "Technology",
-          "other": "Other"
-        },
-        "locations": {
-          "title": "Where are suppliers managed?",
-          "subtitle": "Identify procurement locations, receiving sites and operating markets.",
-          "headOfficeCountry": "Head office country",
-          "city": "City",
-          "procurementOffices": "Procurement offices",
-          "receivingSites": "Receiving sites",
-          "supplierCountries": "Supplier countries",
-          "approvalModel": "Supplier approval model",
-          "approvalModelPlaceholder": "Select model",
-          "languages": "Operating languages",
-          "languagesPlaceholder": "Select languages",
-          "centralizedApproval": "Use centralized supplier approval",
-          "allowSiteSpecific": "Allow site-specific suppliers",
-          "siteSpecificDisabledHint": "Available only for decentralized or hybrid approval models."
-        },
-        "approvalModels": {
-          "centralized": "Centralized",
-          "decentralized": "Decentralized",
-          "hybrid": "Hybrid"
-        },
-        "categories": {
-          "title": "Define supplier categories",
-          "subtitle": "Create the category structure used for qualification, risk and audit planning.",
-          "categoryOwner": "Category owner",
-          "categoryOwnerPlaceholder": "Procurement Manager",
-          "customCategories": "Custom categories",
-          "customCategoriesPlaceholder": "Add later",
-          "keyCategories": "Key categories",
-          "rawMaterials": "Raw materials",
-          "packaging": "Packaging",
-          "logistics": "Logistics",
-          "cleaning": "Cleaning",
-          "maintenance": "Maintenance",
-          "itServices": "IT Services",
-          "contractors": "Contractors",
-          "criticalEquipment": "Critical Equipment",
-          "professionalServices": "Professional Services",
-          "utilities": "Utilities"
-        },
-        "risk": {
-          "title": "Set supplier risk criteria",
-          "subtitle": "Score suppliers using criticality, spend, country, performance and compliance exposure.",
-          "riskLevels": "Risk levels",
-          "riskLevelsPlaceholder": "Select scale",
-          "riskFactors": "Criticality factors",
-          "riskFactorsPlaceholder": "Select factors",
-          "spendThreshold": "Spend threshold",
-          "spendThresholdPlaceholder": "Enter annual value",
-          "scoringRules": "Scoring rules",
-          "countryRisk": "Include country risk",
-          "regulatoryRisk": "Include regulatory risk",
-          "automaticRiskScore": "Automatic risk score",
-          "recalculateAfterIncidents": "Recalculate after incidents",
-          "requireApprovalForCritical": "Require approval for critical suppliers"
-        },
-        "riskLevels": {
-          "lowMediumHigh": "Low / Medium / High",
-          "lowMediumHighCritical": "Low / Medium / High / Critical",
-          "numeric": "Numeric 1–5"
-        },
-        "riskFactors": {
-          "criticality": "Criticality",
-          "spend": "Spend",
-          "country": "Country",
-          "regulatory": "Regulatory",
-          "performance": "Performance",
-          "singleSource": "Single source",
-          "incidentHistory": "Incident history"
-        },
-        "qualification": {
-          "title": "Configure qualification requirements",
-          "subtitle": "Collect only the evidence needed for each supplier category and risk level.",
-          "route": "Qualification route",
-          "routePlaceholder": "Select route",
-          "approvalValidity": "Approval validity",
-          "approvalValidityPlaceholder": "Select validity",
-          "requiredEvidence": "Required evidence",
-          "requiredEvidencePlaceholder": "Select evidence types",
-          "requiredLicences": "Required licences",
-          "requiredLicencesPlaceholder": "By category",
-          "managementCertificates": "Management certificates",
-          "managementCertificatesPlaceholder": "ISO 9001 / 14001 / 45001",
-          "financialChecks": "Financial checks",
-          "financialChecksPlaceholder": "For critical suppliers",
-          "insuranceEvidence": "Insurance evidence",
-          "insuranceEvidencePlaceholder": "Where applicable",
-          "documentRules": "Document rules",
-          "blockExpiredDocuments": "Block expired documents",
-          "applyConditionalApproval": "Apply conditional approval"
-        },
-        "qualificationRoutes": {
-          "questionnaire": "Questionnaire only",
-          "questionnaireAndDocuments": "Questionnaire + document review",
-          "documentReview": "Document review only",
-          "auditRequired": "Audit required"
-        },
-        "evidence": {
-          "licence": "Licence",
-          "isoCertificate": "ISO certificate",
-          "insurance": "Insurance",
-          "financial": "Financial",
-          "productSpecs": "Product specifications",
-          "esg": "ESG",
-          "other": "Other"
-        },
-        "validity": {
-          "oneYear": "1 year",
-          "twoYears": "2 years",
-          "threeYears": "3 years",
-          "custom": "Custom"
-        },
-        "auditTypes": {
-          "title": "Define audit types and criteria",
-          "subtitle": "Set second-party audits for qualification, surveillance, incidents and reapproval.",
-          "typesLabel": "Audit types",
-          "modesLabel": "Audit modes",
-          "criteria": "Default audit criteria",
-          "criteriaPlaceholder": "Select criteria",
-          "frequency": "Audit frequency",
-          "frequencyPlaceholder": "Select frequency",
-          "additionalStandards": "Additional standards",
-          "additionalStandardsPlaceholder": "Select standards",
-          "initialQualification": "Initial qualification",
-          "routineSurveillance": "Routine surveillance",
-          "reapproval": "Reapproval",
-          "forCause": "For-cause",
-          "incident": "Incident",
-          "followUp": "Follow-up"
-        },
-        "auditModes": {
-          "onSite": "On-site audit",
-          "remote": "Remote audit",
-          "hybrid": "Hybrid",
-          "desktop": "Desktop"
-        },
-        "auditCriteria": {
-          "supplierCode": "Supplier code",
-          "contract": "Contract",
-          "standard": "Standard",
-          "legal": "Legal",
-          "customerSpecific": "Customer-specific"
-        },
-        "auditFrequency": {
-          "annual": "Annual",
-          "biennial": "Biennial",
-          "riskBased": "Risk-based",
-          "byCategory": "By category"
-        },
-        "scoring": {
-          "title": "Set scoring and approval decisions",
-          "subtitle": "Translate audit results into consistent supplier status and actions.",
-          "scoreScale": "Audit score scale",
-          "scoreScalePlaceholder": "Select scale",
-          "approvalThreshold": "Approval threshold (%)",
-          "conditionalLowerBound": "Conditional lower bound (%)",
-          "rejectionThreshold": "Rejection threshold (%)",
-          "bandsOverlap": "Thresholds must not overlap: rejection ≤ conditional < approval.",
-          "criticalRule": "Critical finding rule",
-          "criticalRulePlaceholder": "Select rule",
-          "decisionAuthority": "Decision authority",
-          "decisionAuthorityPlaceholder": "Supplier Approval Committee",
-          "decisionRules": "Decision rules",
-          "requireActionPlan": "Require action plan for gaps",
-          "recalculateStatus": "Recalculate supplier status"
-        },
-        "scoreScales": {
-          "percentage": "0–100",
-          "oneToFive": "1–5",
-          "passFail": "Pass / Fail",
-          "weighted": "Weighted"
-        },
-        "criticalRules": {
-          "automaticHold": "Automatic hold",
-          "automaticReject": "Automatic reject",
-          "conditionalOnly": "Conditional approval only",
-          "scoreOnly": "Affect score only"
-        },
-        "findings": {
-          "title": "Configure findings and follow-up",
-          "subtitle": "Standardize correction, corrective action, verification and escalation.",
-          "findingClasses": "Finding classes",
-          "findingClassesPlaceholder": "Select classification set",
-          "correctionDue": "Correction due (days)",
-          "correctiveActionDue": "Corrective action due (days)",
-          "followUpTrigger": "Follow-up audit trigger",
-          "followUpTriggerPlaceholder": "Select trigger",
-          "escalationOwner": "Escalation owner",
-          "escalationOwnerPlaceholder": "Procurement Director",
-          "workflowRules": "Workflow rules",
-          "evidenceReview": "Require evidence review",
-          "requireRootCause": "Require root cause analysis",
-          "trackEffectivenessReview": "Track effectiveness review"
-        },
-        "findingClasses": {
-          "criticalMajorMinor": "Critical / Major / Minor",
-          "criticalMajorMinorObs": "Critical / Major / Minor / Observation",
-          "majorMinor": "Major / Minor"
-        },
-        "followUpTriggers": {
-          "criticalOrRepeated": "Critical or repeated issue",
-          "criticalOnly": "Critical only",
-          "always": "Always",
-          "never": "Never"
-        },
-        "roles": {
-          "title": "Add key supplier assurance roles",
-          "subtitle": "Invite the people needed to qualify, audit and approve suppliers.",
-          "assuranceManager": "Supplier assurance manager",
-          "procurementManager": "Procurement manager",
-          "leadAuditor": "Lead supplier auditor",
-          "categoryManagers": "Category managers",
-          "technicalExperts": "Technical experts",
-          "approvalCommittee": "Approval committee",
-          "requirement": {
-            "REQUIRED": "Required",
-            "RECOMMENDED": "Recommended",
-            "OPTIONAL": "Optional"
-          },
-          "inviteByEmail": "Invite by email",
-          "addLater": "Add later",
-          "emailPlaceholder": "name@example.com",
-          "independenceNote": "Keep the auditor and the approval authority separate where policy requires it.",
-          "separateAuditFromApproval": "Separate audit from approval",
-          "categoryBasedAccess": "Use category-based access"
-        },
-        "review": {
-          "title": "Review and activate supplier audits",
-          "subtitle": "Confirm the supplier assurance framework before importing suppliers.",
-          "activate": "Activate Workspace",
-          "rows": {
-            "profile": "Organization profile",
-            "categories": "Supplier categories",
-            "risk": "Risk & qualification rules",
-            "audits": "Audit types & criteria",
-            "scoring": "Scoring & CAPA",
-            "roles": "Key roles"
-          },
-          "status": {
-            "READY": "Ready",
-            "REVIEW": "Review",
-            "MISSING": "Missing"
-          },
-          "notProvided": "Not provided yet",
-          "categoriesCount_one": "{{count}} category",
-          "categoriesCount_other": "{{count}} categories",
-          "configured": "Configured",
-          "needsAttention": "Needs attention",
-          "rolesDetail_one": "{{count}} invitation pending",
-          "rolesDetail_other": "{{count}} invitations pending",
-          "rolesNone": "No pending invitations",
-          "nextStepNote": "Next: import the supplier master list, documents, scores and previous audits — or start clean."
-        }
-      }
-    },
     "invoices": {
       "pageTitle": "Invoices",
       "searchPlaceholder": "search...",
@@ -11917,6 +11875,7 @@
         "cancelledHint": "This invoice is cancelled by its credit notes. A new draft was started for the same quotation.",
         "colItem": "Service",
         "creditNumber": "Credit note",
+        "receiptNumber": "Receipt",
         "credited": "Credit notes",
         "days": "{{days}} days",
         "draftHint": "This is a draft. Set the due date, check the details, then issue it. The client gets it by email with the PDF.",
@@ -11955,6 +11914,7 @@
         "DUE_DATE_REQUIRED": "Choose a due date, today or later.",
         "BILLING_REQUIRED": "Write the client's billing address.",
         "VAT_NUMBER_REQUIRED": "Add your VAT number in the company profile first. An invoice in Saudi Arabia needs it.",
+        "BANK_ACCOUNT_REQUIRED": "Add your bank account in the company profile first. The invoice tells the client where to pay.",
         "INVOICE_ISSUED": "This invoice was already issued, so it cannot change.",
         "INVOICE_DRAFT": "Issue the invoice first.",
         "INVOICE_CANCELLED": "This invoice is cancelled.",
@@ -12236,6 +12196,12 @@
       "finalTotalLabel": "Final total after discount"
     },
     "certificationAgreements": {
+      "ready": {
+        "title": "Ready for an agreement",
+        "hint": "The payment of these applications is approved. The draft is made from the application itself.",
+        "action": "Prepare the agreement",
+        "next": "Next step: prepare the certification agreement"
+      },
       "title": "Certification agreements"
     }
   },
@@ -12326,8 +12292,8 @@
   },
   "settingsPage": {
     "title": "Settings",
-    "cabSubtitle": "Manage your account, language, notifications, and certification body configuration.",
-    "clientSubtitle": "Manage your account preferences, language, notifications, and organization links.",
+    "cabSubtitle": "Manage your account, language, and certification body configuration.",
+    "clientSubtitle": "Manage your account preferences, language, and organization links.",
     "cabDefaultName": "Certification Body",
     "clientDefaultName": "Organization Account",
     "accountSectionTitle": "Account & Security",
@@ -12339,52 +12305,24 @@
     "languageSectionDesc": "Choose your preferred interface language and layout direction.",
     "languageUpdated": "Interface language updated.",
     "workspaceConfigTitle": "Workspace & Administration Settings",
-    "workspaceConfigDesc": "Configure policies, single sign-on, agreement templates, checklists, and data imports.",
+    "workspaceConfigDesc": "Configure policies, agreement templates, and checklists.",
     "clientQuickLinksTitle": "Organization & Billing Shortcuts",
-    "clientQuickLinksDesc": "Quickly access your company profile, signed agreements, and payment wallet.",
-    "notificationsTitle": "Notification Preferences",
-    "notificationsDesc": "Choose which platform alerts and updates you want to receive.",
-    "savePreferences": "Save Preferences",
-    "preferencesSaved": "Notification preferences saved.",
+    "clientQuickLinksDesc": "Quickly access your company profile and signed agreements.",
     "modules": {
       "companyProfileTitle": "Company Profile",
       "companyProfileDesc": "Identity, locations, accreditation scope, schemes, and pricing.",
       "travelPolicyTitle": "Travel Policy & Rates",
       "travelPolicyDesc": "Travel cost rules, country per-diems, city hotel caps, and rail routes.",
-      "ssoTitle": "Single Sign-On (SSO)",
-      "ssoDesc": "Connect Microsoft Entra ID, Google Workspace, Okta, or SAML 2.0.",
       "agreementTermsTitle": "Agreement Terms",
       "agreementTermsDesc": "Certification agreement template, variables, and signing rules.",
       "auditChecklistsTitle": "Audit Checklists",
-      "auditChecklistsDesc": "Clause-by-clause standard checklists used during audit execution.",
-      "dataMigrationTitle": "Data Migration",
-      "dataMigrationDesc": "Import existing clients, certificates, and historical records."
+      "auditChecklistsDesc": "Clause-by-clause standard checklists used during audit execution."
     },
     "clientLinks": {
       "companyProfileTitle": "Company Profile & Branches",
       "companyProfileDesc": "Update legal data, headquarters location on map, branches, and documents.",
       "agreementsTitle": "Certification Agreements",
-      "agreementsDesc": "Review and electronically sign certification agreements.",
-      "walletTitle": "Payments & Digital Wallet",
-      "walletDesc": "Track payment receipts, balances, and billing history."
-    },
-    "notifications": {
-      "cabApplicationsTitle": "New Application Submissions",
-      "cabApplicationsDesc": "Notify when an audit client submits a new certification request.",
-      "cabResponsesTitle": "Client Information Responses",
-      "cabResponsesDesc": "Notify when a client replies to an information request or corrective action.",
-      "cabQuotationsTitle": "Quotation & Agreement Decisions",
-      "cabQuotationsDesc": "Notify when a client accepts, rejects, or signs an offer or agreement.",
-      "cabAuditsTitle": "Audit Schedule & Execution Alerts",
-      "cabAuditsDesc": "Notify on audit plan confirmations, objections, and stage reports.",
-      "clientApplicationsTitle": "Application & Review Updates",
-      "clientApplicationsDesc": "Notify when your certification request is reviewed or needs information.",
-      "clientOffersTitle": "Offers, Quotations & Invoices",
-      "clientOffersDesc": "Notify when a new offer or invoice is issued or receipt is verified.",
-      "clientAuditsTitle": "Audit Plans & Findings",
-      "clientAuditsDesc": "Notify when an audit plan is scheduled or a nonconformity requires action.",
-      "clientCertificatesTitle": "Certificates & Renewal Reminders",
-      "clientCertificatesDesc": "Notify when certificates are issued or surveillance visits approach."
+      "agreementsDesc": "Review and electronically sign certification agreements."
     }
   },
   "clientRequestStages": {
@@ -12397,7 +12335,7 @@
     "auditExecution": "Audit",
     "auditReporting": "Audit report",
     "certificationDecision": "Decision",
-    "surveillanceProgramme": "Surveillance"
+    "surveillanceProgramme": "Certificate"
   },
   "memberAccess": {
     "viewOnly": "View only. Your role can open this page but not change it.",

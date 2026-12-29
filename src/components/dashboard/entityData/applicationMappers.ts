@@ -2,7 +2,13 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import type { TFunction } from 'i18next'
 import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
-import { SLOT_BY_DOCUMENT_TYPE, slotFromStampedOriginalName } from '@/lib/documentSlots'
+import {
+  documentAnswersSlot,
+  SLOT_BY_DOCUMENT_TYPE,
+  slotFromStampedOriginalName,
+  stampedOriginalName,
+} from '@/lib/documentSlots'
+import { asksDesign } from '@/components/dashboard/entityData/applicationFieldRules'
 import { isoDay } from '@/lib/timeZone'
 import type {
   OrganizationProfileData,
@@ -17,12 +23,9 @@ import type {
   DraftApplicationRequest,
 } from '@/lib/api/certificationApplicationApi'
 import {
-  codesForStandardSector,
-  sectorKeys,
-  sectorsForStandard,
+  sectorsForIafCodes,
   standardLabels,
   standards,
-  type SectorKey,
   type StandardKey,
 } from '@/components/dashboard/entityData/fieldTypes'
 import {
@@ -87,8 +90,9 @@ function int(value: string): number | undefined {
  * The form now holds several, so the first one keeps that legacy field filled with
  * the same value it used to carry; `systemLanguages` below carries the full list.
  */
-function primarySystemLanguage(languages: string[]): 'AR' | 'EN' {
+function primarySystemLanguage(languages: string[]): 'AR' | 'EN' | undefined {
   const first = languages[0]
+  if (!first) return undefined
   return first === 'english' || first === 'en' ? 'EN' : 'AR'
 }
 
@@ -231,24 +235,10 @@ function certificatesToApi(
   const certificates: ApplicationCertificate[] = form.selectedStandards.map(
     (standard) => {
       const code = standardToCode(standard)
-      const standardSectors = sectorsForStandard(standard)
-      // The API rejects sectors without codes, so a sector is only persisted
-      // once at least one IAF code has been picked for it
-      const sectors = (form.selectedSectors[standard] ?? [])
-        .filter((sector) => standardSectors.includes(sector))
-        .map((sector) => {
-          const codes = form.selectedCodes[`${standard}:${sector}`] ?? []
-          const sectorCodes = codesForStandardSector(standard, sector)
-          return {
-            sectorName: sector,
-            iafCodes: codes.map((iafCode) => ({
-              code: iafCode,
-              critical:
-                sectorCodes.find((item) => item.code === iafCode)?.critical ?? false,
-            })),
-          }
-        })
-        .filter((sector) => sector.iafCodes.length > 0)
+      const sectors = sectorsForIafCodes(standard, form.economicFields).map(({ sector, codes }) => ({
+        sectorName: sector,
+        iafCodes: codes.map(({ code: iafCode, critical }) => ({ code: iafCode, critical: critical ?? false })),
+      }))
       return {
         certificateCode: code,
         certificateName: standardLabels[standard],
@@ -264,7 +254,10 @@ function certificatesToApi(
 }
 
 function documentsToApi(form: ApplicationFormValues): ApplicationDocument[] {
-  const documents: ApplicationDocument[] = form.documents.map((doc) => ({
+  const documents: ApplicationDocument[] = form.documents
+    // the consultant's CV only belongs to a request that used a consultant
+    .filter((doc) => doc.slotId !== 'consultantCv' || form.usedConsultant === 'yes')
+    .map((doc) => ({
     // The closest type the server accepts; the file's own name identifies it.
     documentType: (DOCUMENT_SLOT_TYPES[doc.slotId] ??
       doc.documentType ??
@@ -316,14 +309,19 @@ export function payloadFromForm(
 
   const consultantInfo = compact({
     usedConsultant: boolFromYesNo(form.usedConsultant),
-    consultantName: text(form.consultantName),
-    consultantCvAttached: boolFromYesNo(form.consultantCvAttached),
-    consultancyMonths: int(form.consultancyMonths),
-    qualificationRate: rateToApi(form.qualificationRate),
-    recommendationRate: rateToApi(form.recommendationRate),
-    // the 1-5 stars as picked (the coarse value above is what other screens read)
-    qualificationRating: form.qualificationRate ?? undefined,
-    recommendationRating: form.recommendationRate ?? undefined,
+    // the follow-up questions are only shown, and only sent, when a consultant was used
+    ...(form.usedConsultant === 'yes'
+      ? {
+          consultantName: text(form.consultantName),
+          consultantCvAttached: boolFromYesNo(form.consultantCvAttached),
+          consultancyMonths: int(form.consultancyMonths),
+          qualificationRate: rateToApi(form.qualificationRate),
+          recommendationRate: rateToApi(form.recommendationRate),
+          // the 1-5 stars as picked (the coarse value above is what other screens read)
+          qualificationRating: form.qualificationRate ?? undefined,
+          recommendationRating: form.recommendationRate ?? undefined,
+        }
+      : {}),
     previousGrants: boolFromYesNo(form.previousGrants),
     systemLanguage: primarySystemLanguage(form.systemLanguages),
     systemLanguages: apiSystemLanguages(form.systemLanguages),
@@ -337,13 +335,17 @@ export function payloadFromForm(
           name: CURRENT_SYSTEM_NAMES[key] ?? key,
         }))
       : undefined,
-    designActivity: boolFromYesNo(form.designActivity),
-    designException:
-      form.designActivity === 'yes'
-        ? text(form.designException) ?? 'Design is an organizational activity'
-        : // Never send an empty string: the API rejects it ("not allowed to be empty"),
-          // which also blocked saving steps before this question was answered.
-          text(form.designException),
+    ...(asksDesign(form)
+      ? {
+          designActivity: boolFromYesNo(form.designActivity),
+          designException:
+            form.designActivity === 'yes'
+              ? text(form.designException) ?? 'Design is an organizational activity'
+              : // Never send an empty string: the API rejects it ("not allowed to be empty"),
+                // which also blocked saving steps before this question was answered.
+                text(form.designException),
+        }
+      : {}),
   })
 
   const declarationInfo = compact({
@@ -416,8 +418,30 @@ export function prefillFromOrganization(
     (doc) => doc.documentType === 'COMMERCIAL_REGISTER'
   )
 
+  // What the company profile already holds is not asked for again.
+  const profileDocuments = (data.documents ?? []).flatMap((doc): ApplicationDocumentEntry[] => {
+    const slotId = SLOT_BY_DOCUMENT_TYPE[doc.documentType]
+    if (!doc.fileUrl || !slotId || slotId === 'other') return []
+    if (form.documents.some((entry) => documentAnswersSlot(entry, slotId))) return []
+    return [
+      {
+        localId: `profile-${doc.id}`,
+        slotId,
+        documentType: DOCUMENT_SLOT_TYPES[slotId],
+        fileUrl: doc.fileUrl,
+        filePath: '',
+        // no stored key: the file belongs to the profile, so removing it here must not delete it there
+        fileName: '',
+        originalName: stampedOriginalName(slotId, doc.originalName || doc.fileName || ''),
+        mimeType: doc.mimeType ?? '',
+        fileSize: doc.fileSize ?? 0,
+      },
+    ]
+  })
+
   return {
     ...form,
+    documents: [...form.documents, ...profileDocuments],
     organizationName:
       form.organizationName || profile.organizationName || data.organizationName || '',
     commercialRegisterNumber:
@@ -436,6 +460,7 @@ export function prefillFromOrganization(
     headOfficeAddress: form.headOfficeAddress || composedAddress,
     auditSiteAddress: form.auditSiteAddress || composedAddress,
     country: form.country ?? countryCode,
+    city: form.city || address.city || '',
     allProductionLinesIncluded:
       form.allProductionLinesIncluded ||
       yesNoFromBool(profile.allProductionLinesActive),
@@ -618,8 +643,6 @@ export function formValuesFromApplication(
     ...EMPTY_APPLICATION_FORM,
     branches: [],
     specAnswers: {},
-    selectedSectors: {},
-    selectedCodes: {},
     selectedStandards: [],
   }
 
@@ -651,9 +674,18 @@ export function formValuesFromApplication(
 
   const operational = app.operationalInfo ?? {}
   form.fieldOfWork = operational.fieldOfWork ?? ''
-  form.economicFields = operational.economicActivity
-    ? operational.economicActivity.split(', ').filter(Boolean)
-    : []
+  // Older requests hold free text here; their codes were kept with the standards instead.
+  form.economicFields = (operational.economicActivity ?? '').split(', ').filter((code) => /^IAF_\d{2}$/.test(code))
+  if (form.economicFields.length === 0) {
+    form.economicFields = [
+      ...new Set(
+        (app.certificates ?? [])
+          .flatMap((certificate) => certificate.sectors ?? [])
+          .flatMap((sector) => sector.iafCodes ?? [])
+          .flatMap((iaf) => (iaf.code ? [`IAF_${iaf.code}`] : [])),
+      ),
+    ]
+  }
   form.productsServices = operational.productsServices ?? ''
   form.annualCapacity = operational.annualCapacity ?? ''
   form.technicalSpecifications = operational.technicalSpecifications ?? ''
@@ -720,18 +752,6 @@ export function formValuesFromApplication(
   for (const certificate of app.certificates ?? []) {
     const standard = codeToStandard(certificate.certificateCode)
     if (standard) form.selectedStandards.push(standard)
-    for (const sector of certificate.sectors ?? []) {
-      const sectorKey = sector.sectorName as SectorKey | undefined
-      if (!sectorKey || !(sectorKeys as readonly string[]).includes(sectorKey)) continue
-      if (standard) {
-        const standardSectors = (form.selectedSectors[standard] ??= [])
-        if (!standardSectors.includes(sectorKey)) standardSectors.push(sectorKey)
-        const codes = (sector.iafCodes ?? [])
-          .map((iaf) => iaf.code)
-          .filter((code): code is string => Boolean(code))
-        if (codes.length) form.selectedCodes[`${standard}:${sectorKey}`] = codes
-      }
-    }
     for (const answer of certificate.answers ?? []) {
       if (!answer.questionKey) continue
       const def = SPEC_QUESTIONS.find((q) => q.questionKey === answer.questionKey)

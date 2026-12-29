@@ -1,20 +1,13 @@
 import type { TFunction } from 'i18next'
 import { ApiError } from '@/lib/api/client'
-import { describeRule, getUserErrorMessage, parseValidationIssues } from '@/lib/errorMessages'
+import { describeRule, getUserErrorMessage, parseValidationIssues, VALIDATION_EVENT } from '@/lib/errorMessages'
+import { toast } from '@/lib/toast'
 import {
   subSections,
   type EntityDataSubSection,
 } from '@/components/dashboard/EntityDataNav'
-import {
-  SPEC_QUESTIONS,
-  isSpecQuestionVisible,
-  type ApplicationFormValues,
-} from '@/components/dashboard/entityData/applicationTypes'
-import { isSpecAnswerComplete } from '@/components/dashboard/entityData/specQuestionOptions'
-import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
-import {
-  sectorsForStandard,
-} from '@/components/dashboard/entityData/fieldTypes'
+import type { ApplicationFormValues } from '@/components/dashboard/entityData/applicationTypes'
+import { missingFields, unansweredSpecQuestions } from '@/components/dashboard/entityData/applicationFieldRules'
 
 export const FIELD_LABELS: Record<string, string> = {
   'legalInfo.organizationName': 'accreditation.form.organizationName',
@@ -58,20 +51,28 @@ export const FIELD_LABELS: Record<string, string> = {
   'consultantInfo.designActivity': 'accreditation.entityData.fields.readiness.designActivity',
   'consultantInfo.designException':
     'accreditation.entityData.fields.readiness.designExceptionReason',
-  'declarationInfo.signatoryName': 'accreditation.entityData.fields.declarations.signatoryName',
-  'declarationInfo.declarationDate': 'accreditation.entityData.fields.declarations.date',
-  'declarationInfo.certificateNameEn': 'accreditation.entityData.fields.declarations.certificateNameEn',
-  'declarationInfo.certificateNameAr': 'accreditation.entityData.fields.declarations.certificateNameAr',
+  'declarationInfo.signatoryName': 'accreditation.entityData.fields.legal.authorizedSignatory',
+  'declarationInfo.declarationDate': 'accreditation.entityData.fields.legal.date',
+  'declarationInfo.certificateNameEn': 'accreditation.entityData.fields.legal.certificateNameEn',
+  'declarationInfo.certificateNameAr': 'accreditation.entityData.fields.legal.certificateNameAr',
   'declarationInfo.certificateAddressEn':
-    'accreditation.entityData.fields.declarations.certificateAddressEn',
+    'accreditation.entityData.fields.legal.certificateAddressEn',
   'declarationInfo.certificateAddressAr':
-    'accreditation.entityData.fields.declarations.certificateAddressAr',
-  'declarationInfo.certificateScopeEn': 'accreditation.entityData.fields.declarations.certificateFieldEn',
-  'declarationInfo.certificateScopeAr': 'accreditation.entityData.fields.declarations.certificateFieldAr',
-  'declarationInfo.agreed': 'accreditation.entityData.fields.declarations.acknowledgement',
+    'accreditation.entityData.fields.legal.certificateAddressAr',
+  'declarationInfo.certificateScopeEn': 'accreditation.entityData.fields.legal.certificateFieldEn',
+  'declarationInfo.certificateScopeAr': 'accreditation.entityData.fields.legal.certificateFieldAr',
+  'declarationInfo.agreed': 'accreditation.entityData.fields.legal.acknowledgement',
+  // names the form uses where the saved request uses another
+  selectedStandards: 'accreditation.form.requiredStandard',
+  otherStandard: 'accreditation.form.otherStandard',
+  mobileNumber: 'accreditation.form.mobileNumber',
+  economicFields: 'accreditation.entityData.fields.scope.economicField',
+  hasBranches: 'accreditation.entityData.fields.scope.hasBranches',
+  signatorySignature: 'accreditation.entityData.fields.legal.signatureLabel',
   branchName: 'accreditation.entityData.fields.scope.branchName',
   address: 'accreditation.entityData.fields.scope.branchAddress',
   employees: 'accreditation.entityData.fields.scope.branchEmployees',
+  totalEmployees: 'accreditation.entityData.fields.scope.totalEmployees',
   employeesInScope: 'accreditation.entityData.fields.scope.auditScopeEmployees',
   shifts: 'accreditation.entityData.fields.scope.shiftCount',
   productionLines: 'accreditation.entityData.fields.scope.productionLines',
@@ -82,7 +83,7 @@ export const FIELD_LABELS: Record<string, string> = {
   technicalCommunication: 'accreditation.entityData.fields.scope.technicalCommunication',
   phase1ExpectedDate: 'accreditation.entityData.fields.scope.firstPhaseDate',
   workingHours: 'accreditation.entityData.fields.scope.openingHours',
-  weeklyHoliday: 'accreditation.entityData.fields.scope.weeklyHoliday',
+  weeklyHoliday: 'accreditation.entityData.fields.scope.weeklyVacation',
   branches: 'cab.applicationSubmission.fieldErrors.branches',
   certificates: 'cab.applicationSubmission.fieldErrors.certificates',
   documents: 'cab.applicationSubmission.fieldErrors.documents',
@@ -149,52 +150,54 @@ function reasonForRule(rule: string, t: TFunction): string {
   return describeRule(rule, t)
 }
 
-export function listMissingApplicationFields(
+/** A required answer still missing, and the step it is asked on. */
+export interface MissingAnswer {
+  section: EntityDataSubSection
+  field: string
+  label: string
+}
+
+const labelKeyFor = (field: string) =>
+  FIELD_LABELS[Object.keys(FIELD_LABELS).find((key) => key === field || key.endsWith(`.${field}`)) ?? field] ?? field
+
+/** Every required answer still missing, in the order of the form. The stars read the same rules. */
+export function listMissingAnswers(
   form: ApplicationFormValues,
   t: TFunction,
-): string[] {
-  const missing: string[] = []
-
-  for (const section of subSections) {
-    if (!isSectionComplete(section, form)) {
-      missing.push(t(SECTION_LABELS[section]))
-    }
-  }
-
-  if (form.selectedStandards.length === 0) {
-    missing.push(t('accreditation.form.requiredStandard'))
-  }
-
-  for (const standard of form.selectedStandards) {
-    const sectors = (form.selectedSectors[standard] ?? []).filter((sector) =>
-      sectorsForStandard(standard).includes(sector),
-    )
-    const hasCode = sectors.some(
-      (sector) => (form.selectedCodes[`${standard}:${sector}`] ?? []).length > 0,
-    )
-    if (sectors.length === 0 || !hasCode) {
-      missing.push(
-        t('cab.applicationSubmission.fieldErrors.standardScope', {
-          standard: standard.toUpperCase(),
-        }),
-      )
-    }
-  }
-
-  const selectedCodesUpper = new Set(
-    form.selectedStandards.map((standard) => standard.toUpperCase()),
+  sections: readonly EntityDataSubSection[] = subSections,
+): MissingAnswer[] {
+  return sections.flatMap((section): MissingAnswer[] =>
+    section === 'specificationQuestions'
+      ? unansweredSpecQuestions(form).map((question) => ({
+          section,
+          field: question.questionKey,
+          label: t(`accreditation.entityData.fields.spec.${question.labelKey}`),
+        }))
+      : missingFields(section, form).map((field) => ({
+          section,
+          field,
+          // without branches the same count is asked for the whole company
+          label: t(labelKeyFor(field === 'employees' && form.hasBranches === 'no' ? 'totalEmployees' : field)),
+        })),
   )
-  const unansweredSpecs = SPEC_QUESTIONS.some(
-    (question) =>
-      selectedCodesUpper.has(question.certificateCode) &&
-      isSpecQuestionVisible(question, form.specAnswers) &&
-      !isSpecAnswerComplete(question.questionKey, question.widget, form.specAnswers),
-  )
-  if (unansweredSpecs && !missing.includes(t(SECTION_LABELS.specificationQuestions))) {
-    missing.push(t(SECTION_LABELS.specificationQuestions))
-  }
+}
 
-  return [...new Set(missing)]
+/** One message naming every missing answer; choosing one opens its step and marks the field. */
+export function showMissingAnswers(
+  missing: MissingAnswer[],
+  t: TFunction,
+  openSection: (section: EntityDataSubSection) => void,
+): void {
+  toast.error(t('cab.applicationSubmission.fieldErrors.title'), {
+    fields: missing.map(({ section, field, label }) => ({
+      id: `${section}.${field}`,
+      label,
+      onClick: () => {
+        openSection(section)
+        window.dispatchEvent(new CustomEvent(VALIDATION_EVENT, { detail: [{ path: field, label }] }))
+      },
+    })),
+  })
 }
 
 export function formatCertificationSubmitError(error: unknown, t: TFunction): string {

@@ -101,6 +101,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
   const setDocLang = (lang: 'en' | 'ar') => setPickedLang({ lang, siteLang })
   const [countersigning, setCountersigning] = useState(false)
   const [isTerminating, setIsTerminating] = useState(false)
+  const [isSending, setIsSending] = useState(false)
   const [terminationReason, setTerminationReason] = useState('')
   const [isRecording, setIsRecording] = useState(false)
   const [recordReason, setRecordReason] = useState('')
@@ -165,7 +166,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
     }
   }
 
-  const handleSend = () => run(() => sendCertificationAgreement(agreement.id))
+  const handleSend = () => run(() => sendCertificationAgreement(agreement.id)).then(() => setIsSending(false))
 
   const closeRecording = () => {
     setIsRecording(false)
@@ -245,21 +246,22 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
                 </Button>
               </>
             )}
+            {/* not last: "Send to client" was pressed there, and a second click would send a reminder */}
+            {agreement.status === 'sent' && mayPrepare && (
+              <Button type="button" variant="outline" size="sm" onClick={() => void handleSendReminder()} disabled={busy} icon={<AppIcon icon={NotificationIcon} size={18} />} className="h-11 whitespace-nowrap">
+                {isAr ? 'إرسال تذكير' : 'Send reminder'}
+              </Button>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={() => downloadAgreementPdf(agreement, docLang)} icon={<AppIcon icon={PdfFileIcon} size={18} />} className="h-11 whitespace-nowrap">
               {isAr ? 'تنزيل PDF' : 'Download PDF'}
             </Button>
             {agreement.status === 'sent' && mayPrepare && (
-              <>
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsRecording(true)} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
-                  {isAr ? 'تسجيل توقيع يدوي' : 'Record manual signature'}
-                </Button>
-                <Button type="button" variant="primary" size="sm" onClick={() => void handleSendReminder()} disabled={busy} icon={<AppIcon icon={NotificationIcon} size={18} />} className="h-11 whitespace-nowrap">
-                  {isAr ? 'إرسال تذكير' : 'Send reminder'}
-                </Button>
-              </>
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsRecording(true)} disabled={busy} icon={<AppIcon icon={SuccessCircleIcon} size={18} />} className="h-11 whitespace-nowrap">
+                {isAr ? 'تسجيل توقيع يدوي' : 'Record manual signature'}
+              </Button>
             )}
             {agreement.status === 'draft' && mayPrepare && (
-              <Button type="button" variant="primary" size="sm" onClick={() => void handleSend()} disabled={busy || !readyToSend} title={readyToSend ? undefined : t('memberAccess.blocked.AGREEMENT_NOT_APPROVED')} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
+              <Button type="button" variant="primary" size="sm" onClick={() => setIsSending(true)} disabled={busy || !readyToSend} title={readyToSend ? undefined : t('memberAccess.blocked.AGREEMENT_NOT_APPROVED')} icon={<AppIcon icon={ExportIcon} size={18} />} className="h-11 whitespace-nowrap">
                 {isAr ? 'إرسال للعميل' : 'Send to client'}
               </Button>
             )}
@@ -483,6 +485,19 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
         defaultTitle="Certification Body Director"
         requestCode={() => requestCabSigningCode(agreement.id)}
         onSign={handleCountersign}
+      />
+
+      <ConfirmDialog
+        open={isSending}
+        title={isAr ? 'إرسال الاتفاقية للعميل' : 'Send the agreement to the client'}
+        description={
+          isAr
+            ? `ستُرسل الاتفاقية إلى ${agreement.values.clientLegalNameAr} للتوقيع، ولا يمكن تعديل القيم بعد ذلك.`
+            : `${agreement.values.clientLegalNameEn} receives it for signature. The values can no longer be edited after that.`
+        }
+        confirmLabel={isAr ? 'إرسال للعميل' : 'Send to client'}
+        onConfirm={handleSend}
+        onClose={() => setIsSending(false)}
       />
 
       <ConfirmDialog

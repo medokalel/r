@@ -133,7 +133,7 @@ export function CabInvoiceRegisterPage() {
                   />
                 </div>
                 <TableFilterSelect
-                  label={t('cab.invoices.register.localizedCountry')} value={country} onChange={filter(setCountry)}
+                  label={t('cab.invoices.details.country')} value={country} onChange={filter(setCountry)}
                   options={[{ value: 'all', label: t('cab.invoices.register.allCountries') }, ...countries.map((c) => ({ value: c, label: localizedCountry(c, i18n.language) }))]}
                 />
                 <TableFilterSelect

@@ -6,6 +6,7 @@ import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { TableFilterSelect } from '@/components/dashboard/TableFilterSelect'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import {
+  PERIODIC_VISIT_PROCEDURES,
   formatVisitDate,
   sectorBadgeVariant,
   type PeriodicVisit,
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils'
 
 interface PeriodicVisitsTableProps {
   visits: PeriodicVisit[]
+  specifications: string[]
   loading: boolean
   page: number
   totalPages: number
@@ -59,7 +61,7 @@ function SectorBadge({ code }: { code: string }) {
 
 function SpecificationTag({ name }: { name: string }) {
   return (
-    <span className="inline-flex min-w-[88px] max-w-full items-center justify-center whitespace-nowrap rounded-[4px] bg-[#E8EDFC] px-3.5 py-2 font-sans text-sm font-medium leading-none text-[#1236A3] sm:w-[108px]">
+    <span className="inline-flex min-w-[88px] max-w-full items-center justify-center rounded-[4px] bg-[#E8EDFC] px-3.5 py-2 font-sans text-[12px] font-medium leading-tight text-[#1236A3]">
       {name}
     </span>
   )
@@ -67,6 +69,7 @@ function SpecificationTag({ name }: { name: string }) {
 
 export function PeriodicVisitsTable({
   visits,
+  specifications,
   loading,
   page,
   totalPages,
@@ -114,10 +117,7 @@ export function PeriodicVisitsTable({
       { header: t('periodicVisits.columns.visitingDate'), value: (row) => formatVisitDate(row.visitingDate) },
       {
         header: t('periodicVisits.columns.procedures'),
-        value: (row) =>
-          row.procedure === 'PERIODIC_AND_EXPANDING'
-            ? t('periodicVisits.procedurePeriodicExpanding')
-            : t('periodicVisits.procedurePeriodic'),
+        value: (row) => t(`periodicVisits.procedure.${row.procedure}`),
       },
     ],
     [t]
@@ -258,9 +258,7 @@ export function PeriodicVisitsTable({
             onChange={onSpecificationFilterChange}
             options={[
               { value: 'all', label: t('periodicVisits.filters.allSpecifications') },
-              { value: 'ISO 45001', label: 'ISO 45001' },
-              { value: 'ISO 14001', label: 'ISO 14001' },
-              { value: 'ISO 9001', label: 'ISO 9001' },
+              ...specifications.map((name) => ({ value: name, label: name })),
             ]}
           />
           <TableFilterSelect
@@ -269,8 +267,7 @@ export function PeriodicVisitsTable({
             onChange={onProcedureFilterChange}
             options={[
               { value: 'all', label: t('periodicVisits.filters.allProcedures') },
-              { value: 'PERIODIC', label: t('periodicVisits.procedurePeriodic') },
-              { value: 'PERIODIC_AND_EXPANDING', label: t('periodicVisits.procedurePeriodicExpanding') },
+              ...PERIODIC_VISIT_PROCEDURES.map((value) => ({ value, label: t(`periodicVisits.procedure.${value}`) })),
             ]}
           />
         </div>
@@ -318,7 +315,7 @@ export function PeriodicVisitsTable({
             ) : visits.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-[11px] font-semibold text-neutral-500">
-                  —
+                  {t('periodicVisits.empty')}
                 </td>
               </tr>
             ) : (
@@ -355,10 +352,7 @@ export function PeriodicVisitsTable({
                   </td>
                   <td className={cn(tdActionsClass, rowBgClass)}>
                     <div className="flex flex-wrap items-center justify-center gap-2">
-                      <span className={periodicBtnClass}>{t('periodicVisits.procedurePeriodic')}</span>
-                      <span className={expandingBtnClass}>
-                        {t('periodicVisits.procedurePeriodicExpanding')}
-                      </span>
+                      <span className={visit.procedure === 'RECERTIFICATION' ? expandingBtnClass : periodicBtnClass}>{t(`periodicVisits.procedure.${visit.procedure}`)}</span>
                     </div>
                   </td>
                 </tr>
@@ -376,7 +370,7 @@ export function PeriodicVisitsTable({
             {t('common.loading')}
           </p>
         ) : visits.length === 0 ? (
-          <p className="py-6 text-center text-[13px] font-semibold text-neutral-500">—</p>
+          <p className="py-6 text-center text-[13px] font-semibold text-neutral-500">{t('periodicVisits.empty')}</p>
         ) : (
           <div className="flex flex-col gap-3">
             <label className="flex items-center gap-2 px-1 text-[12px] font-medium text-neutral-600">
@@ -421,10 +415,7 @@ export function PeriodicVisitsTable({
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className={periodicBtnClass}>{t('periodicVisits.procedurePeriodic')}</span>
-                  <span className={expandingBtnClass}>
-                    {t('periodicVisits.procedurePeriodicExpanding')}
-                  </span>
+                  <span className={visit.procedure === 'RECERTIFICATION' ? expandingBtnClass : periodicBtnClass}>{t(`periodicVisits.procedure.${visit.procedure}`)}</span>
                 </div>
               </div>
             ))}

@@ -57,6 +57,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
       siteName: branch?.branchName || legal?.organizationName || application.organization?.name || '',
       siteAddress: (branch?.address !== 'N/A' && branch?.address) || cabLocation || legal?.auditSiteAddress || legal?.headOfficeAddress || '',
     }
+    const scope = application.declarationInfo?.certificateScopeEn || application.declarationInfo?.certificateScopeAr || ''
     const present = STAGES.filter(([code]) => quotation.events.some((event) => event.auditEventType === code))
     const stages = present.length ? present : STAGES.slice(0, 1)
     const planned = new Set(plans.filter((plan) => plan.applicationNumber === number).map((plan) => plan.stage))
@@ -96,6 +97,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
         standardName,
         standards,
         reviewedDurationDays: total,
+        scope,
         ...site,
       }
     })
@@ -121,6 +123,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
         siteCode: first.siteCode,
         siteName: first.siteName,
         siteAddress: first.siteAddress,
+        scope: first.scope,
       })
     }
   }

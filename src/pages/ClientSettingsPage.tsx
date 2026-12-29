@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -11,45 +10,17 @@ import {
   ArrowRightIcon,
   BuildingsIcon,
   DocumentFileIcon,
-  WalletCardIcon,
 } from '@/components/icons'
 import { getAuthSession } from '@/lib/authStorage'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-const CLIENT_PREFS_STORAGE_KEY = 'icasco_client_notification_prefs_v1'
-
-interface ClientNotificationPrefs {
-  applicationUpdates: boolean
-  offersAndInvoices: boolean
-  auditsAndFindings: boolean
-  certificatesAndRenewals: boolean
-}
-
-const DEFAULT_CLIENT_PREFS: ClientNotificationPrefs = {
-  applicationUpdates: true,
-  offersAndInvoices: true,
-  auditsAndFindings: true,
-  certificatesAndRenewals: true,
-}
-
-function loadClientPrefs(): ClientNotificationPrefs {
-  try {
-    const raw = localStorage.getItem(CLIENT_PREFS_STORAGE_KEY)
-    if (!raw) return DEFAULT_CLIENT_PREFS
-    return { ...DEFAULT_CLIENT_PREFS, ...JSON.parse(raw) }
-  } catch {
-    return DEFAULT_CLIENT_PREFS
-  }
-}
-
 export function ClientSettingsPage() {
   const { t } = useTranslation()
   const { lang, setLanguage } = useDirection()
   const session = getAuthSession()
   const isArabic = lang === 'ar'
-  const [prefs, setPrefs] = useState<ClientNotificationPrefs>(loadClientPrefs)
 
   const orgName =
     session?.organization?.name?.trim() || t('settingsPage.clientDefaultName')
@@ -59,19 +30,6 @@ export function ClientSettingsPage() {
     if ((nextLang === 'ar' && isArabic) || (nextLang === 'en' && !isArabic)) return
     setLanguage(nextLang)
     toast.success(t('settingsPage.languageUpdated'))
-  }
-
-  const togglePref = (key: keyof ClientNotificationPrefs) => {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
-
-  const handleSavePrefs = () => {
-    try {
-      localStorage.setItem(CLIENT_PREFS_STORAGE_KEY, JSON.stringify(prefs))
-      toast.success(t('settingsPage.preferencesSaved'))
-    } catch {
-      toast.error(t('common.error'))
-    }
   }
 
   const quickLinks = [
@@ -89,37 +47,8 @@ export function ClientSettingsPage() {
       href: ROUTES.agreements,
       icon: DocumentFileIcon,
     },
-    {
-      key: 'wallet',
-      title: t('settingsPage.clientLinks.walletTitle'),
-      description: t('settingsPage.clientLinks.walletDesc'),
-      href: ROUTES.wallet,
-      icon: WalletCardIcon,
-    },
   ]
 
-  const notificationItems: { key: keyof ClientNotificationPrefs; title: string; desc: string }[] = [
-    {
-      key: 'applicationUpdates',
-      title: t('settingsPage.notifications.clientApplicationsTitle'),
-      desc: t('settingsPage.notifications.clientApplicationsDesc'),
-    },
-    {
-      key: 'offersAndInvoices',
-      title: t('settingsPage.notifications.clientOffersTitle'),
-      desc: t('settingsPage.notifications.clientOffersDesc'),
-    },
-    {
-      key: 'auditsAndFindings',
-      title: t('settingsPage.notifications.clientAuditsTitle'),
-      desc: t('settingsPage.notifications.clientAuditsDesc'),
-    },
-    {
-      key: 'certificatesAndRenewals',
-      title: t('settingsPage.notifications.clientCertificatesTitle'),
-      desc: t('settingsPage.notifications.clientCertificatesDesc'),
-    },
-  ]
 
   return (
     <AppLayout>
@@ -233,7 +162,7 @@ export function ClientSettingsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {quickLinks.map((item) => (
               <Link
                 key={item.key}
@@ -260,59 +189,6 @@ export function ClientSettingsPage() {
                 />
               </Link>
             ))}
-          </div>
-        </section>
-
-        {/* Notification Preferences */}
-        <section className="flex flex-col gap-4 rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[17px] font-semibold text-neutral-900">
-                {t('settingsPage.notificationsTitle')}
-              </h2>
-              <p className="mt-1 text-[13px] text-neutral-500">
-                {t('settingsPage.notificationsDesc')}
-              </p>
-            </div>
-            <Button type="button" variant="primary" onClick={handleSavePrefs}>
-              {t('settingsPage.savePreferences')}
-            </Button>
-          </div>
-
-          <div className="divide-y divide-[#f0f2f6]">
-            {notificationItems.map((item) => {
-              const checked = prefs[item.key]
-              return (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1"
-                >
-                  <div>
-                    <p className="text-[14px] font-medium text-neutral-900">{item.title}</p>
-                    <p className="text-[12.5px] text-neutral-500">{item.desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={checked}
-                    onClick={() => togglePref(item.key)}
-                    className={cn(
-                      'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30',
-                      checked ? 'bg-primary' : 'bg-neutral-200',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'inline-block size-4 transform rounded-full bg-white shadow transition-transform',
-                        checked
-                          ? 'translate-x-6 rtl:-translate-x-6'
-                          : 'translate-x-1 rtl:-translate-x-1',
-                      )}
-                    />
-                  </button>
-                </div>
-              )
-            })}
           </div>
         </section>
       </div>

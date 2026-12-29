@@ -162,7 +162,6 @@ export function CabDashboardPage() {
             <CabQuickActions
               onNewApplication={() => navigate('/cab/clients/new')}
               onAssignReview={() => navigate('/cab/applications/review')}
-              onIssueCertificate={() => undefined}
             />
           </CabDashboardTourStep>
         </div>

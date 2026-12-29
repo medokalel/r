@@ -6,7 +6,8 @@
 //      carries the star the gate implies;
 //   2. no step component marks a field required on its own, so nothing can
 //      block a step without a star and no star can exist without a gate;
-//   3. the new rules accept and refuse exactly the forms the old validator did.
+//   3. a question is only required when it is asked, and every required field
+//      can be named and opened from the message that says it is missing.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -36,9 +37,6 @@ const types = run('../src/components/dashboard/entityData/applicationTypes.ts', 
 })
 const rules = run('../src/components/dashboard/entityData/applicationFieldRules.ts', {
   '@/components/dashboard/entityData/applicationTypes': types,
-})
-const validation = run('../src/components/dashboard/entityData/applicationValidation.ts', {
-  '@/components/dashboard/entityData/applicationFieldRules': rules,
 })
 
 const STEP_FILES = {
@@ -79,12 +77,15 @@ const branch = (overrides = {}) => ({
 function completeForm(overrides = {}) {
   return {
     ...types.EMPTY_APPLICATION_FORM,
-    selectedStandards: ['ISO_9001'],
+    selectedStandards: ['iso9001'],
     organizationName: 'Acme',
     headOfficeAddress: '1 Head Office St',
     auditSiteAddress: '1 Audit Site St',
     commercialRegisterNumber: '12345',
     allProductionLinesIncluded: 'yes',
+    email: 'mohamed@example.com',
+    mobileNumber: '1001234567',
+    organizationNature: 'private',
     country: 'EG',
     city: 'Tanta',
     representativeName: 'Mohamed',
@@ -98,8 +99,13 @@ function completeForm(overrides = {}) {
     hasBranches: 'yes',
     branches: [branch()],
     usedConsultant: 'no',
+    systemLanguages: ['ar'],
+    easyAccess: 'yes',
+    safetyProcedures: 'yes',
+    usesSubcontractors: 'no',
     designActivity: 'yes',
     signatoryName: 'Mohamed',
+    signatorySignature: 'typed:Mohamed',
     declarationDate: new Date('2026-01-01'),
     certificateNameAr: 'اسم',
     certificateNameEn: 'Name',
@@ -204,127 +210,64 @@ test('every certificate name and address pair is required and named when empty',
   }
 })
 
-// ----------------------------------------------------- parity with the old gate
+// ------------------------------------------- asked only when the answer matters
 
-const filled = (value) => String(value ?? '').trim().length > 0
-
-// The validator as it stood before this change, kept verbatim in behaviour so
-// the two can be compared form by form.
-function oldIsSectionComplete(section, form) {
-  if (section === 'legalIdentity') {
-    return (
-      form.selectedStandards.length > 0 &&
-      (!form.otherStandardSelected || filled(form.otherStandard)) &&
-      filled(form.organizationName) &&
-      filled(form.headOfficeAddress) &&
-      filled(form.auditSiteAddress) &&
-      filled(form.commercialRegisterNumber) &&
-      form.allProductionLinesIncluded !== '' &&
-      (form.allProductionLinesIncluded !== 'no' || filled(form.excludedReason)) &&
-      form.country !== null &&
-      filled(form.city) &&
-      filled(form.representativeName) &&
-      filled(form.jobTitle) &&
-      filled(form.mainActivity)
-    )
-  }
-  if (section === 'scopeOfActivity') {
-    const operationalComplete =
-      filled(form.fieldOfWork) &&
-      form.economicFields.length > 0 &&
-      filled(form.productsServices) &&
-      filled(form.annualCapacity) &&
-      filled(form.technicalSpecifications) &&
-      form.hasBranches !== ''
-    if (form.hasBranches === 'no') {
-      const solo = form.branches[0]
-      return operationalComplete && Boolean(solo) && filled(solo.employees) && Number(solo.employeesInScope) >= 1
-    }
-    return (
-      operationalComplete &&
-      form.branches.every(
-        (b) =>
-          filled(b.employees) &&
-          filled(b.employeesInScope) &&
-          filled(b.shifts) &&
-          b.phase1ExpectedDate !== undefined &&
-          (filled(b.branchName) || Boolean(b.sourceBranchId)) &&
-          filled(b.address) &&
-          b.integratedSystem !== '' &&
-          b.centralManagement !== '' &&
-          filled(b.activities) &&
-          filled(b.products) &&
-          filled(b.technicalCommunication),
-      )
-    )
-  }
-  if (section === 'consultingReadiness') {
-    return (
-      (form.usedConsultant !== 'yes' || filled(form.consultantName)) &&
-      form.designActivity !== '' &&
-      (form.designActivity !== 'no' || filled(form.designException))
-    )
-  }
-  if (section === 'legalDeclarations') {
-    return (
-      filled(form.signatoryName) &&
-      form.declarationDate !== undefined &&
-      filled(form.certificateNameAr) &&
-      filled(form.certificateNameEn) &&
-      filled(form.certificateAddressAr) &&
-      filled(form.certificateAddressEn) &&
-      filled(form.certificateScopeAr) &&
-      filled(form.certificateScopeEn) &&
-      form.agreed
-    )
-  }
-  return true
-}
-
-test('the new gate accepts and refuses the same forms as the old one', () => {
-  const cases = []
-  const base = completeForm()
-  cases.push(['complete form', base])
-  for (const field of Object.keys(base)) {
-    if (field === 'branches' || field === 'specAnswers' || field === 'selectedSectors') continue
-    const value = base[field]
-    // Blank each field the way the form actually represents "not answered":
-    // lists empty, dates undefined, country null, everything else an empty string.
-    const blank = field === 'country' ? null : Array.isArray(value)
-      ? []
-      : value instanceof Date
-        ? undefined
-        : typeof value === 'boolean'
-          ? false
-          : typeof value === 'number'
-            ? null
-            : ''
-    cases.push([`${field} blank`, { ...base, [field]: blank }])
-  }
-  // Branch permutations, including the one that has to keep passing without branches.
-  cases.push(['branch without name but picked from the org list', { ...base, branches: [branch({ branchName: '', sourceBranchId: 'org-1' })] }])
-  cases.push(['branch with neither name nor source', { ...base, branches: [branch({ branchName: '', sourceBranchId: undefined })] }])
-  cases.push(['two branches, second incomplete', { ...base, branches: [branch(), branch({ localId: 2, address: '' })] }])
-  cases.push(['no branches, solo employee in scope', { ...base, hasBranches: 'no', branches: [branch({ employeesInScope: '3' })] }])
-  cases.push(['no branches, zero in scope', { ...base, hasBranches: 'no', branches: [branch({ employeesInScope: '0' })] }])
-  cases.push(['no branches, no branch row', { ...base, hasBranches: 'no', branches: [] }])
-  cases.push(['no branches, other branch fields empty', { ...base, hasBranches: 'no', branches: [branch({ shifts: '', address: '', activities: '' })] }])
-  cases.push(['consultant used without a name', { ...base, usedConsultant: 'yes', consultantName: '' }])
-  cases.push(['design activity no without an exception', { ...base, designActivity: 'no', designException: '' }])
-
-  const mismatches = []
-  for (const section of Object.keys(rules.FIELD_RULES)) {
-    for (const [label, form] of cases) {
-      const expected = oldIsSectionComplete(section, form)
-      const actual = validation.isSectionComplete(section, form)
-      if (expected !== actual) mismatches.push(`${section} / ${label}: old=${expected} new=${actual}`)
-    }
-  }
-  assert.deepEqual(mismatches, [], mismatches.join('\n'))
+test('the design question belongs to ISO 9001 and ISO 13485 only', () => {
+  const form = completeForm({ selectedStandards: ['iso14001'], designActivity: '' })
+  assert.equal(rules.missingFields('consultingReadiness', form).join(','), '')
+  assert.equal(rules.missingFields('consultingReadiness', { ...form, selectedStandards: ['iso14001', 'iso9001'] }).join(','), 'designActivity')
+  assert.equal(rules.missingFields('consultingReadiness', completeForm({ designActivity: 'no', designException: '' })).join(','), 'designException')
+  assert.ok(stepSource('consultingReadiness').includes('{asksDesign(form) && ('))
 })
 
-test('sections without a field list are still not blocked by this module', () => {
-  const form = types.EMPTY_APPLICATION_FORM
-  assert.equal(validation.isSectionComplete('documents', form), true)
-  assert.equal(validation.isSectionComplete('specificationQuestions', form), true)
+test('the consultant questions are only asked when a consultant was used', () => {
+  assert.equal(rules.missingFields('consultingReadiness', completeForm({ usedConsultant: 'no' })).join(','), '')
+  const used = completeForm({ usedConsultant: 'yes', consultantName: '', consultantCvAttached: '', consultancyMonths: '' })
+  assert.equal(rules.missingFields('consultingReadiness', used).join(','), 'consultantName,consultantCvAttached,consultancyMonths')
+})
+
+test('the answers the server insists on at submit are required on the form', () => {
+  const blank = { email: '', mobileNumber: '', organizationNature: '' }
+  assert.equal(rules.missingFields('legalIdentity', completeForm(blank)).sort().join(','), 'email,mobileNumber,organizationNature')
+  const readiness = { usedConsultant: '', systemLanguages: [], easyAccess: '', safetyProcedures: '', usesSubcontractors: '' }
+  assert.equal(
+    rules.missingFields('consultingReadiness', completeForm(readiness)).join(','),
+    'usedConsultant,systemLanguages,easyAccess,safetyProcedures,usesSubcontractors',
+  )
+})
+
+// ------------------------------------------------- one message, one link per field
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const locales = ['en', 'ar'].map((lang) => JSON.parse(read(`../src/i18n/locales/${lang}.json`)))
+const lookup = (locale, key) => key.split('.').reduce((node, part) => node?.[part], locale)
+const toasts = []
+const errors = run('../src/components/dashboard/entityData/applicationFieldErrors.ts', {
+  '@/components/dashboard/entityData/applicationFieldRules': rules,
+  '@/components/dashboard/EntityDataNav': {
+    subSections: ['legalIdentity', 'scopeOfActivity', 'consultingReadiness', 'specificationQuestions', 'legalDeclarations'],
+  },
+  '@/lib/toast': { toast: { error: (message, options) => toasts.push(options) } },
+})
+
+test('every required field has a name in both languages, so no message shows a raw key', () => {
+  const unnamed = []
+  for (const locale of locales) {
+    for (const key of Object.values(errors.FIELD_LABELS)) if (typeof lookup(locale, key) !== 'string') unnamed.push(key)
+    for (const [section, sectionRules] of Object.entries(rules.FIELD_RULES)) {
+      for (const { field } of sectionRules) {
+        const [item] = errors.listMissingAnswers(types.EMPTY_APPLICATION_FORM, (key) => key, [section]).filter((entry) => entry.field === field)
+        if (item && typeof lookup(locale, item.label) !== 'string') unnamed.push(`${section}.${field}`)
+      }
+    }
+  }
+  assert.deepEqual([...new Set(unnamed)], [])
+})
+
+test('a complete form has nothing missing; an empty one names each field with its step', () => {
+  assert.equal(errors.listMissingAnswers(completeForm({ selectedStandards: ['iso50001x'] }), (key) => key).length, 0)
+  const missing = errors.listMissingAnswers(completeForm({ email: '', easyAccess: '' }), (key) => key, ['legalIdentity', 'consultingReadiness'])
+  assert.equal(missing.map((item) => `${item.section}.${item.field}`).join(','), 'legalIdentity.email,consultingReadiness.easyAccess')
+  errors.showMissingAnswers(missing, (key) => key, () => undefined)
+  assert.equal(toasts.at(-1).fields.length, 2)
 })

@@ -127,44 +127,6 @@ export function useUsersTourSteps(): TourStepConfig[] {
 }
 
 /**
- * Tour steps for the Digital Wallet page. Same hook-per-page pattern as the
- * other auditee tours, kept separate since it runs its own tourId/storage key.
- */
-export function useWalletTourSteps(): TourStepConfig[] {
-  const { t } = useTranslation()
-
-  return [
-    {
-      id: 'wallet-header',
-      step: 1,
-      totalSteps: 3,
-      title: t('wallet.tour.header.title'),
-      description: t('wallet.tour.header.description'),
-      side: 'bottom',
-      align: 'start',
-    },
-    {
-      id: 'wallet-balance',
-      step: 2,
-      totalSteps: 3,
-      title: t('wallet.tour.balance.title'),
-      description: t('wallet.tour.balance.description'),
-      side: 'bottom',
-      align: 'start',
-    },
-    {
-      id: 'wallet-transactions',
-      step: 3,
-      totalSteps: 3,
-      title: t('wallet.tour.transactions.title'),
-      description: t('wallet.tour.transactions.description'),
-      side: 'top',
-      align: 'start',
-    },
-  ]
-}
-
-/**
  * Tour steps for the Periodic Visits page. Same hook-per-page pattern as the
  * other auditee tours, kept separate since it runs its own tourId/storage key.
  */
@@ -262,7 +224,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'form-header',
       step: 1,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.header.title'),
       description: t('certificationRequestForm.tour.header.description'),
       side: 'bottom',
@@ -271,7 +233,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'entity-data-tab',
       step: 2,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.entityData.title'),
       description: t('certificationRequestForm.tour.entityData.description'),
       side: 'right',
@@ -280,7 +242,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'legal-identity-main-data',
       step: 3,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.legalIdentityMainData.title'),
       description: t('certificationRequestForm.tour.legalIdentityMainData.description'),
       side: 'top',
@@ -289,7 +251,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'legal-identity-regulatory-data',
       step: 4,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.legalIdentityRegulatoryData.title'),
       description: t('certificationRequestForm.tour.legalIdentityRegulatoryData.description'),
       side: 'top',
@@ -298,7 +260,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'scope-of-activity',
       step: 5,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.scopeOfActivity.title'),
       description: t('certificationRequestForm.tour.scopeOfActivity.description'),
       side: 'top',
@@ -307,7 +269,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'consulting-readiness-consultation',
       step: 6,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.consultingReadinessConsultation.title'),
       description: t('certificationRequestForm.tour.consultingReadinessConsultation.description'),
       side: 'top',
@@ -316,7 +278,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'consulting-readiness-management-system',
       step: 7,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.consultingReadinessManagementSystem.title'),
       description: t('certificationRequestForm.tour.consultingReadinessManagementSystem.description'),
       side: 'top',
@@ -325,7 +287,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'specification-questions',
       step: 8,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.specificationQuestions.title'),
       description: t('certificationRequestForm.tour.specificationQuestions.description'),
       side: 'top',
@@ -334,7 +296,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'legal-declarations-letter',
       step: 9,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.legalDeclarationsLetter.title'),
       description: t('certificationRequestForm.tour.legalDeclarationsLetter.description'),
       side: 'top',
@@ -343,7 +305,7 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'legal-declarations-confidentiality',
       step: 10,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.legalDeclarationsConfidentiality.title'),
       description: t('certificationRequestForm.tour.legalDeclarationsConfidentiality.description'),
       side: 'top',
@@ -352,25 +314,16 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     {
       id: 'legal-declarations-certificate-data',
       step: 11,
-      totalSteps: 14,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.legalDeclarationsCertificateData.title'),
       description: t('certificationRequestForm.tour.legalDeclarationsCertificateData.description'),
       side: 'top',
       align: 'start',
     },
     {
-      id: 'field-tab',
-      step: 12,
-      totalSteps: 14,
-      title: t('certificationRequestForm.tour.field.title'),
-      description: t('certificationRequestForm.tour.field.description'),
-      side: 'right',
-      align: 'start',
-    },
-    {
       id: 'documents-tab',
-      step: 13,
-      totalSteps: 14,
+      step: 12,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.documents.title'),
       description: t('certificationRequestForm.tour.documents.description'),
       side: 'right',
@@ -378,8 +331,8 @@ export function useCertificationRequestFormTourSteps(): TourStepConfig[] {
     },
     {
       id: 'feedback-tab',
-      step: 14,
-      totalSteps: 14,
+      step: 13,
+      totalSteps: 13,
       title: t('certificationRequestForm.tour.feedback.title'),
       description: t('certificationRequestForm.tour.feedback.description'),
       side: 'right',

@@ -74,7 +74,7 @@ export function LegalIdentityStep({
       ? [
           {
             id: 'commercialRegister',
-            name: form.commercialRegisterFile.split('/').filter(Boolean).pop() ?? '',
+            name: form.commercialRegisterFile.split('?')[0].split('/').filter(Boolean).pop() ?? '',
             url: form.commercialRegisterFile,
           },
         ]
@@ -132,8 +132,12 @@ export function LegalIdentityStep({
   }, [form.country, form.city, governorates, update])
 
   const cityOptions = useMemo(
-    () => governorates.map((governorate) => governorate.name),
-    [governorates],
+    () => {
+      const names = governorates.map((governorate) => governorate.name)
+      // a saved city that is not on the list still shows, instead of an empty box with a value behind it
+      return names.length > 0 && form.city && !names.includes(form.city) ? [form.city, ...names] : names
+    },
+    [governorates, form.city],
   )
   
 const { fieldProps } = useFieldValidation(form, {
@@ -315,7 +319,7 @@ const { fieldProps } = useFieldValidation(form, {
         <SectionHeading title={t('accreditation.form.regulatoryData')} accordion>
         <FormSection>
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.email')}>
+            <FormField label={t('accreditation.form.email')} required={isFieldRequired('legalIdentity', 'email', form)}>
               <TextField
                 type="email"
                 icon={MailIcon}
@@ -366,7 +370,7 @@ const { fieldProps } = useFieldValidation(form, {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.form.mobileNumber')}>
+            <FormField label={t('accreditation.form.mobileNumber')} required={isFieldRequired('legalIdentity', 'mobileNumber', form)}>
               <PhoneInputRow
                 rowClassName="gap-3"
                 value={form.mobileCountryCode}
@@ -385,7 +389,7 @@ const { fieldProps } = useFieldValidation(form, {
               </PhoneInputRow>
             </FormField>
 
-            <FormField label={t('accreditation.form.organizationType')}>
+            <FormField label={t('accreditation.form.organizationType')} required={isFieldRequired('legalIdentity', 'organizationNature', form)}>
               <RadioGroup
                 name="orgType"
                 value={form.organizationNature}

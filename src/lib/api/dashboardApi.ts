@@ -1,11 +1,14 @@
-import { ROUTES, certificationRequestFormPath } from '@/lib/routes'
+import { ROUTES, certificationRequestFormPath, clientAuditPlanPath, clientFindingPath } from '@/lib/routes'
 /** Dashboard data layer: every number is read from the signed-in client's own records. */
 
 import { listClientPlanNotifications } from '@/lib/api/clientNotificationsApi'
 import { listClientCertificates } from '@/lib/api/clientCertificatesApi'
+import { getPlanConfirmation, listClientAudits } from '@/lib/api/clientAuditsApi'
+import { listClientFindings } from '@/lib/api/clientFindingsApi'
+import { isAwaitingResponse } from '@/lib/clientFindings'
 import { listApplications } from '@/lib/api/certificationApplicationApi'
 import { getUsersStats } from '@/lib/api/usersApi'
-import { listClientQuotationActivities } from '@/lib/api/clientQuotationsApi'
+import { listClientQuotationActivities, listClientQuotations } from '@/lib/api/clientQuotationsApi'
 import { listInvoices } from '@/lib/api/invoicesApi'
 import { feeStateByOrder, feeTaskStatus, type ClientFeeState } from '@/lib/clientFees'
 
@@ -16,8 +19,8 @@ export interface DashboardStats {
   users: number
 }
 
-export type DashboardTaskStatus = 'urgent' | 'underReview' | 'pending'
-export type DashboardTaskType = 'documentReview' | 'contractProcessing' | 'feeCollection'
+export type DashboardTaskStatus = 'urgent' | 'received' | 'underReview' | 'pending'
+export type DashboardTaskType = 'nonconformity' | 'auditPlan' | 'documentReview' | 'contractProcessing' | 'feeCollection'
 
 export interface DashboardTask {
   id: string
@@ -102,22 +105,33 @@ async function clientFeeState(): Promise<ClientFeeState | null> {
 
 /**
  * What is waiting on the client. Each task is read from the record that owns it:
- * the application for its review state, the invoice for the money still owed.
+ * the application for its review state, the receipt the client sent for its fee, and the
+ * invoice for the money still owed.
  * One fee task per order, whatever the billing rows say.
  */
 export async function getDashboardTasks(): Promise<DashboardTask[]> {
-  const [applications, fees] = await Promise.all([
+  const [applications, fees, quotations, findings, audits] = await Promise.all([
     listApplications().catch(() => []),
     clientFeeState(),
+    listClientQuotations().catch(() => []),
+    listClientFindings().catch(() => []),
+    listClientAudits().catch(() => []),
   ])
+  const accepted = new Map(quotations.filter((q) => q.quotation.status === 'ACCEPTED').map((q) => [q.applicationId, q]))
   const taskFor = (
+    applicationId: string,
     status: string,
     orderNumber: string,
   ): Pick<DashboardTask, 'taskType' | 'status'> | null => {
-    if (status === 'SUBMITTED') return { taskType: 'documentReview', status: 'pending' }
+    if (status === 'SUBMITTED') return { taskType: 'documentReview', status: 'received' }
     if (status === 'UNDER_REVIEW') return { taskType: 'documentReview', status: 'underReview' }
     if (status === 'QUOTATION_ISSUED') return { taskType: 'contractProcessing', status: 'urgent' }
     if (status === 'QUOTATION_ACCEPTED') {
+      // The fee is paid by a transfer the CAB checks, so its receipt is the first to know.
+      const receipt = accepted.get(applicationId)?.quotation.receiptStatus
+      if (receipt === 'APPROVED') return null
+      if (receipt === 'PENDING_REVIEW') return { taskType: 'feeCollection', status: 'underReview' }
+      if (receipt === 'REJECTED') return { taskType: 'feeCollection', status: 'urgent' }
       // The invoice decides the fee task, not the application status. An order with
       // no invoice at all keeps the task, which is his answer, and so does unreadable
       // billing: unknown is neither paid nor absent, and a fee that is never shown is
@@ -130,10 +144,17 @@ export async function getDashboardTasks(): Promise<DashboardTask[]> {
     }
     return null
   }
+  // What stops the certificate comes first: a finding without an answer, then a plan without a confirmation.
+  const findingTasks: DashboardTask[] = findings
+    .filter((nc) => isAwaitingResponse(nc.status))
+    .map((nc) => ({ id: nc.id, applicantName: nc.clientName, companyCode: nc.ncId, targetPath: clientFindingPath(nc.id), taskType: 'nonconformity', status: 'urgent' }))
+  const planTasks: DashboardTask[] = audits
+    .filter((plan) => plan.status !== 'Completed' && getPlanConfirmation(plan) === 'pending')
+    .map((plan) => ({ id: plan.id, applicantName: plan.clientName, companyCode: plan.planNumber, targetPath: clientAuditPlanPath(plan.id), taskType: 'auditPlan', status: 'urgent' }))
   const raisedFeeOrders = new Set<string>()
-  return applications.flatMap((a) => {
+  const applicationTasks = applications.flatMap((a) => {
     const orderNumber = a.orderNumber?.trim() ?? ''
-    const task = taskFor(a.status, orderNumber)
+    const task = taskFor(a.id, a.status, orderNumber)
     if (!task) return []
     if (task.taskType === 'feeCollection') {
       // Two rows for one order would put the same bill on the list twice.
@@ -141,14 +162,21 @@ export async function getDashboardTasks(): Promise<DashboardTask[]> {
       if (raisedFeeOrders.has(key)) return []
       raisedFeeOrders.add(key)
     }
+    const offer = accepted.get(a.id)
     return [{
       id: a.id,
       applicantName: a.legalInfo?.organizationName ?? a.orderNumber ?? '',
       companyCode: a.orderNumber ?? '',
-      targetPath: task.taskType === 'contractProcessing' ? ROUTES.quotations : certificationRequestFormPath(a.id, 'status'),
+      targetPath:
+        task.taskType === 'contractProcessing'
+          ? ROUTES.quotations
+          : task.taskType === 'feeCollection' && offer
+            ? `${ROUTES.quotations}/${offer.quotationId}` // the payment form is on the offer
+            : certificationRequestFormPath(a.id, 'status'),
       ...task,
     }]
   })
+  return findingTasks.concat(planTasks, applicationTasks)
 }
 
 export async function getDashboardActivities(): Promise<DashboardActivity[]> {

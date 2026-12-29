@@ -96,6 +96,11 @@ function findControl(path: string, label: string): HTMLElement | null {
   const controls = [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((c) => c.getClientRects().length > 0)
   const byName = controls.find((c) => [c.id, c.getAttribute('name')].some((v) => v && norm(v).endsWith(norm(leaf))))
   if (byName) return byName
+  // the label exactly as written wins over one that only resembles it; in repeated blocks, the one still empty
+  const exact = [...document.querySelectorAll<HTMLElement>('label, .field-label')]
+    .filter((el) => el.getClientRects().length > 0 && norm(el.textContent ?? '') === norm(label))
+    .map((el) => fieldBox(el)?.querySelector<HTMLElement>(CONTROL) ?? el.parentElement?.querySelector<HTMLElement>(CONTROL) ?? el)
+  if (exact.length) return exact.find(isEmpty) ?? exact[0]
   const leafWords = words(leaf)
   for (const el of document.querySelectorAll('label, .field-label')) {
     const text = (el.textContent ?? '').replace(/[\s*]+$/, '').trim()
@@ -175,7 +180,7 @@ export function ValidationFocus() {
     const onClick = (e: MouseEvent) => {
       const target = e.target as Element | null
       const flagged = target?.closest<HTMLElement>('[data-flagged]')
-      if (flagged && target?.closest(CONTROL)) delete flagged.dataset.flagged
+      if (flagged && target?.closest(`${CONTROL}, button`)) delete flagged.dataset.flagged
       const button = target?.closest('button')
       if (button && (button as HTMLButtonElement).type === 'submit') arm(true)
       else if (button) arm(false)

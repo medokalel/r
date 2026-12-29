@@ -247,7 +247,8 @@ export function CabCompanyProfilePage() {
         toast.error(t('cab.companyProfile.tax.fixErrors'), {
           fields: invalidFields.map((field) => ({
             id: CAB_TAX_FIELD_IDS[field],
-            label: t(`cab.companyProfile.tax.${field}`),
+            // addressStreet is worded under tax.street
+            label: t(`cab.companyProfile.tax.${field.replace(/^address(.)/, (_, first: string) => first.toLowerCase())}`),
             onClick: () => focusField(CAB_TAX_FIELD_IDS[field]),
           })),
           action: {

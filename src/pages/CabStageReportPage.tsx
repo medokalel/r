@@ -681,7 +681,9 @@ export function CabStageReportPage() {
                     <p className="text-[14px] font-semibold text-neutral-900">{state.reviewer}</p>
                   )}
                   {editable && register.people.length > 0 && reviewers.length === 0 && (
-                    <p className="mt-2 text-[12px] text-[#b45309]" role="status">{t('stageReport.review.noReviewer')}</p>
+                    <p className="mt-2 text-[12px] text-[#b45309]" role="status">
+                      {t('stageReport.review.noReviewer')} {may('manageTeam') && <Link to={ROUTES.cabPersonnelNew} className="font-semibold text-primary underline">{t('stageReport.review.addReviewer')}</Link>}
+                    </p>
                   )}
                 </div>
 

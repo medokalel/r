@@ -3,6 +3,7 @@ import { getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { isValidRequiredEmail } from '@/lib/authValidation'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
+import { resolveCertificateTemplateStyle } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { zoneName } from '@/lib/timeZone'
 import { isValidFieldKind, isValidWebsite } from '@/lib/validators'
 
@@ -276,7 +277,7 @@ export function normalizeCabSetupForm(setup: LegacyCabSetupForm): CabSetupForm {
       certificateLanguage:
         record.certificateLanguage || legacyLanguage || defaults.certificateLanguage,
       certificateTemplate:
-        record.certificateTemplate || legacyTemplate || defaults.certificateTemplate,
+        resolveCertificateTemplateStyle(record.certificateTemplate || legacyTemplate),
     }
   })
 
@@ -372,7 +373,7 @@ export function createCustomScheme(): CabCustomScheme {
 export const DEFAULT_CERTIFICATE_NUMBER_FORMAT = '{CAB}-{SCHEME}-{YEAR}-{SEQ}'
 export const DEFAULT_CERTIFICATE_VALIDITY = '3'
 export const DEFAULT_CERTIFICATE_LANGUAGE = 'EN_AR'
-export const DEFAULT_CERTIFICATE_TEMPLATE = 'ICASCO_DEFAULT'
+export const DEFAULT_CERTIFICATE_TEMPLATE = 'tpl-classic-frame'
 
 export function createCertificateBasicRecord(): CabCertificateBasic {
   return {

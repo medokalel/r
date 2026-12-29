@@ -8,7 +8,7 @@ import {
 } from '@/components/dashboard/ClientQuotationDecisionDialog'
 import { ClientQuotationStatusBadge } from '@/components/dashboard/ClientQuotationStatusBadge'
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon } from '@/components/icons'
-import { PaymentForm, SentPayment } from '@/components/dashboard/PaymentReceipt'
+import { PaymentForm, SentPayment, TransferTo } from '@/components/dashboard/PaymentReceipt'
 import { QuotationComments } from '@/components/dashboard/QuotationComments'
 import { QuotationProgrammeCards } from '@/components/dashboard/QuotationProgrammeCards'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -195,6 +195,47 @@ export function ClientQuotationDetailPage() {
               </div>
             )}
 
+            {/* what is left to do comes first */}
+            {state === 'accepted' && (
+              <Section title={t('clientQuotations.receipt.title')}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusBadge tone={RECEIPT_TONE[receiptStatus]}>{t(`clientQuotations.receipt.status.${receiptStatus}`)}</StatusBadge>
+                  {receiptReviewedAt && (receiptStatus === 'APPROVED' || receiptStatus === 'REJECTED') && (
+                    <span className="text-[12px] text-neutral-500">
+                      {t('clientQuotations.receipt.reviewedAt')}:{' '}
+                      <bdi>{dateTime(receiptReviewedAt)}</bdi>
+                    </span>
+                  )}
+                </div>
+
+                <Alert tone={RECEIPT_TONE[receiptStatus]} title={t(`clientQuotations.receipt.banner.${receiptStatus}`)}>
+                  {receiptStatus === 'REJECTED' && receiptReviewNote && (
+                    <p dir="auto" className="whitespace-pre-line text-start">{t('clientQuotations.receipt.rejectionReason')}: {receiptReviewNote}</p>
+                  )}
+                </Alert>
+
+                {receiptFileUrl && <SentPayment url={receiptFileUrl} name={receiptFileName} uploadedAt={receiptUploadedAt} details={quotation.paymentReceipt?.bankDetails} />}
+
+                {receiptStatus === 'PENDING_REVIEW' && !replacing && (
+                  <Button variant="secondary" size="sm" className="self-start" onClick={() => setReplacing(true)}>{t('clientQuotations.receipt.reuploadButton')}</Button>
+                )}
+                {(receiptStatus === 'NONE' || receiptStatus === 'REJECTED' || replacing) && (
+                  <PaymentForm className="rounded-[var(--radius-md)] border border-neutral-100" previous={quotation.paymentReceipt?.bankDetails} onSend={sendReceipt} onCancel={replacing ? () => setReplacing(false) : undefined}>
+                    <PayBox label={t('clientQuotations.receipt.youPay')} total={pay(quotation.totalAmount)}>
+                      {Number(quotation.taxRate) > 0 && (
+                        <p>
+                          {quotation.hasDiscount
+                            ? t('cab.quotationDiscount.inclusiveTax', { rate: taxPercent })
+                            : t('subscription.vatLine', { amount: pay(Number(quotation.totalAmount) - Number(quotation.taxAmount)), vat: pay(quotation.taxAmount), rate: taxPercent })}
+                        </p>
+                      )}
+                    </PayBox>
+                    <TransferTo account={record.bankAccount} />
+                  </PaymentForm>
+                )}
+              </Section>
+            )}
+
             {quotation.notes && (
               <div className="rounded-[12px] border border-[#d6e2ff] bg-[#f4f7ff] px-4 py-3 text-[13px]">
                 <p className="font-semibold text-neutral-900">{t('clientQuotations.detail.cabNote', 'Note from your certification body')}</p>
@@ -312,45 +353,6 @@ export function ClientQuotationDetailPage() {
                 )}
               </dl>
             </Section>
-
-            {state === 'accepted' && (
-              <Section title={t('clientQuotations.receipt.title')}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <StatusBadge tone={RECEIPT_TONE[receiptStatus]}>{t(`clientQuotations.receipt.status.${receiptStatus}`)}</StatusBadge>
-                  {receiptReviewedAt && (receiptStatus === 'APPROVED' || receiptStatus === 'REJECTED') && (
-                    <span className="text-[12px] text-neutral-500">
-                      {t('clientQuotations.receipt.reviewedAt')}:{' '}
-                      <bdi>{dateTime(receiptReviewedAt)}</bdi>
-                    </span>
-                  )}
-                </div>
-
-                <Alert tone={RECEIPT_TONE[receiptStatus]} title={t(`clientQuotations.receipt.banner.${receiptStatus}`)}>
-                  {receiptStatus === 'REJECTED' && receiptReviewNote && (
-                    <p dir="auto" className="whitespace-pre-line text-start">{t('clientQuotations.receipt.rejectionReason')}: {receiptReviewNote}</p>
-                  )}
-                </Alert>
-
-                {receiptFileUrl && <SentPayment url={receiptFileUrl} name={receiptFileName} uploadedAt={receiptUploadedAt} details={quotation.paymentReceipt?.bankDetails} />}
-
-                {receiptStatus === 'PENDING_REVIEW' && !replacing && (
-                  <Button variant="secondary" size="sm" className="self-start" onClick={() => setReplacing(true)}>{t('clientQuotations.receipt.reuploadButton')}</Button>
-                )}
-                {(receiptStatus === 'NONE' || receiptStatus === 'REJECTED' || replacing) && (
-                  <PaymentForm className="rounded-[var(--radius-md)] border border-neutral-100" previous={quotation.paymentReceipt?.bankDetails} onSend={sendReceipt} onCancel={replacing ? () => setReplacing(false) : undefined}>
-                    <PayBox label={t('clientQuotations.receipt.youPay')} total={pay(quotation.totalAmount)}>
-                      {Number(quotation.taxRate) > 0 && (
-                        <p>
-                          {quotation.hasDiscount
-                            ? t('cab.quotationDiscount.inclusiveTax', { rate: taxPercent })
-                            : t('subscription.vatLine', { amount: pay(Number(quotation.totalAmount) - Number(quotation.taxAmount)), vat: pay(quotation.taxAmount), rate: taxPercent })}
-                        </p>
-                      )}
-                    </PayBox>
-                  </PaymentForm>
-                )}
-              </Section>
-            )}
 
             <QuotationComments
               key={record.quotationId}

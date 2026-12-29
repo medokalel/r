@@ -28,6 +28,7 @@ import {
 } from './types'
 
 const NOTIFICATION_TIMEOUT_MS = 5000
+const AUTOSAVE_MS = 1000
 
 export interface CompanyProfileState {
   contextValue: ProfileFormContextValue
@@ -59,9 +60,13 @@ export function useCompanyProfileState(): CompanyProfileState {
   // so the IP-based default below never overwrites it.
   const countryCodeTouchedRef = useRef(false)
 
+  // what the person typed and is not on the server yet
+  const [unsaved, setUnsaved] = useState(false)
+
   const update = useCallback(
     <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => {
       if (key === 'countryCode') countryCodeTouchedRef.current = true
+      setUnsaved(true)
       setForm((prev) => ({ ...prev, [key]: value }))
     },
     []
@@ -162,6 +167,7 @@ export function useCompanyProfileState(): CompanyProfileState {
     setNotification(null)
     try {
       await saveOrganizationProfile(payloadFromForm(form))
+      setUnsaved(false)
       apiCountryCodeRef.current = true
       setNotification({ type: 'success', message: t('companyProfile.messages.draftSaved') })
       return true
@@ -173,6 +179,37 @@ export function useCompanyProfileState(): CompanyProfileState {
     }
   }, [form, handleApiError, t])
 
+  // A profile not submitted yet is saved while it is typed. A submitted one changes only on "Save", so nothing half-typed replaces it.
+  useEffect(() => {
+    if (!unsaved || saving || submitting || profileStatus === 'COMPLETED' || hasProfileFormatErrors(form, false)) return
+    let current = true
+    const timer = setTimeout(() => {
+      // a failure stays quiet: the warning below still protects the text, and "Save as draft" says what is wrong
+      saveOrganizationProfile(payloadFromForm(form)).then(() => current && setUnsaved(false), () => undefined)
+    }, AUTOSAVE_MS)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [form, unsaved, saving, submitting, profileStatus])
+
+  // Leaving for another page of the portal within that second still saves.
+  const leaving = useRef<ProfileFormValues | null>(null)
+  useEffect(() => {
+    leaving.current = unsaved && profileStatus !== 'COMPLETED' && !hasProfileFormatErrors(form, false) ? form : null
+  })
+  useEffect(() => () => {
+    if (leaving.current) saveOrganizationProfile(payloadFromForm(leaving.current)).catch(() => undefined)
+  }, [])
+
+  // The browser asks before the page is closed or reloaded with something not saved.
+  useEffect(() => {
+    if (!unsaved) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [unsaved])
+
   const submitProfile = useCallback(async () => {
     const wasLocked = isAuditClientSession() && getAuthSession()?.organization?.onboardingCompleted === false
     if (hasProfileFormatErrors(form, false)) {
@@ -183,6 +220,7 @@ export function useCompanyProfileState(): CompanyProfileState {
     setNotification(null)
     try {
       await saveOrganizationProfile(payloadFromForm(form))
+      setUnsaved(false)
       await submitOrganizationProfile()
       setProfileStatus('COMPLETED')
       patchOrganizationOnboarded()

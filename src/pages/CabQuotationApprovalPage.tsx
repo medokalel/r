@@ -363,37 +363,6 @@ function ApprovalInformationCard({ data, t }: { data: CabQuotationApproval; t: (
   )
 }
 
-function InternalCommentsCard({ data, t }: { data: CabQuotationApproval; t: (key: string) => string }) {
-  return (
-    <section className={cn(cardClassName, 'flex min-w-0 flex-col p-4 sm:p-5')}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-[14px] font-bold text-[#000000]">{t('cab.applications.quotationApproval.internalComments.title')}</h3>
-        <button type="button" className="flex items-center gap-1 text-[12px] font-semibold text-[#1236a3] hover:underline">
-          <AppIcon icon={AddCircleIcon} size={13} />
-          {t('cab.applications.quotationApproval.internalComments.addComment')}
-        </button>
-      </div>
-      <div className="space-y-4">
-        {data.internalComments.map((comment) => (
-          <div key={`${comment.author}-${comment.time}`}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <AvatarInitials initials={comment.initials} />
-              <span className="text-[12px] font-bold text-[#000000]">{comment.author}</span>
-              <span className="rounded-full bg-[#eafaf1] px-2 py-0.5 text-[9px] font-semibold text-[#16a34a]">
-                {comment.role}
-              </span>
-              <span className="ms-auto text-[10px] font-medium text-[#989898]">
-                {comment.date} {comment.time}
-              </span>
-            </div>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[#000000]">{comment.text}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function ApprovalHistoryCard({ data, t }: { data: CabQuotationApproval; t: (key: string) => string }) {
   return (
     <section className={cn(cardClassName, 'min-w-0 p-4 sm:p-5')}>
@@ -633,12 +602,9 @@ export function CabQuotationApprovalPage() {
                       </DashboardTourStep>
                     </div>
 
-                    <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-                      <DashboardTourStep steps={tourSteps} stepId="internal-comments">
-                        <InternalCommentsCard data={data} t={t} />
-                      </DashboardTourStep>
+                    <DashboardTourStep steps={tourSteps} stepId="approval-history">
                       <ApprovalHistoryCard data={data} t={t} />
-                    </div>
+                    </DashboardTourStep>
 
                     <DashboardTourStep steps={tourSteps} stepId="approval-note">
                       <ApprovalNoteCard t={t} />
@@ -657,7 +623,6 @@ export function CabQuotationApprovalPage() {
                 <WorkflowProgressCard
                   steps={buildClientWorkflowSteps(t, 'quotation')}
                   title={t('cab.clientRegistration.workflow.title')}
-                  viewFullLabel={t('cab.clientRegistration.workflow.viewFull')}
                   statusLabels={{
                     completed: t('cab.applications.receipt.workflow.completed'),
                     inProgress: t('cab.clientRegistration.workflow.inProgress'),

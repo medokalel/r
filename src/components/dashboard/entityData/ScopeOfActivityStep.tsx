@@ -21,6 +21,7 @@ import {
   type YesNo,
 } from '@/components/dashboard/entityData/applicationTypes'
 import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
+import { sectorsForIafCodes, standardLabels } from '@/components/dashboard/entityData/fieldTypes'
 
 const NEW_BRANCH_VALUE = '__new__'
 
@@ -265,7 +266,7 @@ function BranchForm({
 }
 
 export function ScopeOfActivityStep() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { form, update, updateBranch, addBranch, removeBranch, orgBranches } = useApplicationForm()
 
   const yesNoOptions = [
@@ -340,6 +341,21 @@ export function ScopeOfActivityStep() {
               tags={form.economicFields}
               onChange={(tags) => update('economicFields', tags)}
             />
+            {form.economicFields.length > 0 &&
+              form.selectedStandards.map((standard) => (
+                <p key={standard} className="text-body-3 text-neutral-600">
+                  <span className="font-semibold text-neutral-900">{standardLabels[standard]}</span>
+                  {': '}
+                  {sectorsForIafCodes(standard, form.economicFields)
+                    .map(({ sector, codes }) => {
+                      const title = t(`accreditation.entityData.field.sectors.${sector}.title`)
+                      return codes.some((item) => item.critical)
+                        ? t('accreditation.entityData.fields.scope.criticalSector', { sector: title })
+                        : title
+                    })
+                    .join(i18n.dir() === 'rtl' ? '، ' : ', ')}
+                </p>
+              ))}
           </FormField>
 
           <FormField
@@ -419,7 +435,7 @@ export function ScopeOfActivityStep() {
       {form.hasBranches === 'no' && (
         <FormSection>
           <div className="grid gap-5 lg:grid-cols-2">
-            <FormField label={t('accreditation.entityData.fields.scope.branchEmployees')} required={isFieldRequired('scopeOfActivity', 'employees', form)} variant="question">
+            <FormField label={t('accreditation.entityData.fields.scope.totalEmployees')} required={isFieldRequired('scopeOfActivity', 'employees', form)} variant="question">
               <TextField
                 type="number"
                 min={0}

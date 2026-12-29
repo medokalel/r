@@ -16,6 +16,7 @@ const PAGE_SIZE = 10
 export function PeriodicVisitsPage() {
   const tourSteps = usePeriodicVisitsTourSteps()
   const [visits, setVisits] = useState<PeriodicVisit[]>([])
+  const [specifications, setSpecifications] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -37,6 +38,7 @@ export function PeriodicVisitsPage() {
       })
       setVisits(result.items)
       setTotalPages(result.totalPages)
+      setSpecifications(result.specifications)
     } finally {
       setLoading(false)
     }
@@ -54,7 +56,7 @@ export function PeriodicVisitsPage() {
   const handleExportAll = async () => {
     const result = await listPeriodicVisits({
       page: 1,
-      limit: 1000,
+      limit: 100,
       search: appliedSearch || undefined,
       procedure:
         procedureFilter !== 'all' ? (procedureFilter as PeriodicVisitProcedure) : undefined,
@@ -72,6 +74,7 @@ export function PeriodicVisitsPage() {
         <div className="flex min-w-0 flex-col gap-5 overflow-x-hidden overflow-y-auto p-3 sm:p-5">
           <PeriodicVisitsTable
             visits={visits}
+            specifications={specifications}
             loading={loading}
             page={page}
             totalPages={totalPages}

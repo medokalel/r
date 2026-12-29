@@ -16,10 +16,8 @@ import {
   listInformationRequired,
   type ApplicationResponse,
 } from '@/lib/api/certificationApplicationApi'
-import {
-  listClientQuotations,
-  type ClientQuotationRecord,
-} from '@/lib/api/clientQuotationsApi'
+import { listClientQuotations } from '@/lib/api/clientQuotationsApi'
+import { clientPhaseText } from '@/lib/applicationPhase'
 import { resolveRequestStatus, type RequestStatus } from '@/lib/clientRequestStatus'
 import { clearAuthSession } from '@/lib/authStorage'
 import { exportClientApplicationPdf } from '@/lib/export/exportClientApplicationPdf'
@@ -34,6 +32,8 @@ interface CertificationRequest {
   status: RequestStatus
   /** Quotation issued for this request, when the CAB sent one (local demo bridge). */
   quotationId?: string
+  /** Stage the request has reached, and what happens next; none for a draft or a refused request. */
+  stage?: { label: string; next: string }
   /** Finding 7: the client has an information request waiting for an answer. */
   awaitingInformation?: boolean
 }
@@ -181,6 +181,17 @@ function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation, onDo
         </div>
       )}
 
+      {request.stage && (
+        <div className="flex flex-col items-center text-center">
+          <p className="text-[14px] font-semibold leading-[1.6] text-[#1236a3]">
+            {t('certificationRequests.card.stage', { stage: request.stage.label })}
+          </p>
+          <p className="text-[13px] leading-[1.6] text-[#666]">
+            {request.stage.next}
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-col items-center">
         <p className="text-[14px] leading-[1.6] text-[#666]">
           {t('certificationRequests.card.orderNumber')}
@@ -264,11 +275,7 @@ export function CertificationRequestsPage() {
     setIsRateLimited(false)
     ;(async () => {
       try {
-        // A failed offers lookup must not hide the requests themselves.
-        const [applications, quotations] = await Promise.all([
-          listApplications(),
-          listClientQuotations().catch(() => [] as ClientQuotationRecord[]),
-        ])
+        const [applications, quotations] = await Promise.all([listApplications(), listClientQuotations().catch(() => [])])
         if (cancelled) return
         // Finding 7: one lookup per application, skipped once the application is decided.
         const withRequests = await Promise.all(
@@ -286,7 +293,9 @@ export function CertificationRequestsPage() {
         )
         if (cancelled) return
         setRequests(
-          withRequests.map(({ app, awaitingInformation }) => ({
+          withRequests.map(({ app, awaitingInformation }) => {
+            const { status, quotationId } = resolveRequestStatus(app, quotations)
+            return {
             id: app.id,
             orderNumber: app.orderNumber ?? t('certificationRequests.card.draftOrderNumber'),
             authorizedPerson:
@@ -294,8 +303,14 @@ export function CertificationRequestsPage() {
               app.legalInfo?.organizationName ||
               '—',
             awaitingInformation,
-            ...resolveRequestStatus(app, quotations),
-          }))
+            status,
+            quotationId,
+            stage:
+              app.status === 'DRAFT' || app.status === 'REJECTED' || !app.phase
+                ? undefined
+                : { label: t(`clientRequestStages.${app.phase.stage}`), next: clientPhaseText(t, app.phase).title },
+            }
+          })
         )
       } catch (err) {
         if (cancelled) return
@@ -337,15 +352,6 @@ export function CertificationRequestsPage() {
               >
                 <AddCircle size={24} color="white" variant="Linear" />
                 {t('certificationRequests.newRequest')}
-              </button>
-              <button
-                type="button"
-                disabled
-                title={t('common.comingSoon') as string}
-                className="flex h-12 flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-[8px] border border-neutral-200 bg-white px-6 text-body-2-semibold leading-[1.6] text-neutral-400 lg:flex-none"
-              >
-                {t('certificationRequests.interactiveInvoice')}
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">{t('common.comingSoon')}</span>
               </button>
             </div>
           </DashboardTourStep>

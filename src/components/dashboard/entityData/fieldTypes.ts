@@ -17,9 +17,6 @@ export const standards = [
 
 export type StandardKey = (typeof standards)[number]
 
-/** Max economic sectors and IAF codes a user can pick per standard. */
-export const MAX_FIELD_SELECTIONS = 2
-
 export const standardLabels: Record<StandardKey, string> = {
   iso9001: 'ISO 9001',
   iso14001: 'ISO 14001',
@@ -51,8 +48,6 @@ export const sectorKeys = [
 ] as const
 
 export type SectorKey = (typeof sectorKeys)[number]
-
-export type FieldPhase = 'sectors' | 'codes'
 
 export interface IafCode {
   /** IAF code number as displayed, e.g. "03" */
@@ -361,13 +356,15 @@ export const STANDARD_CLUSTERS: Record<StandardKey, StandardCluster[]> = {
   iso13485: ISO_9001_CLUSTERS,
 }
 
-export function sectorsForStandard(standard: StandardKey): SectorKey[] {
-  return STANDARD_CLUSTERS[standard].map((cluster) => cluster.sector)
-}
-
-export function codesForStandardSector(
-  standard: StandardKey,
-  sector: SectorKey
-): IafCode[] {
-  return STANDARD_CLUSTERS[standard].find((cluster) => cluster.sector === sector)?.codes ?? []
+/**
+ * The sectors the chosen IAF codes ('IAF_03') belong to for a standard, each with its codes.
+ * The client answers the IAF question once; sector and criticality are read from here.
+ */
+export function sectorsForIafCodes(standard: StandardKey, iafCodes: string[]): StandardCluster[] {
+  return STANDARD_CLUSTERS[standard]
+    .map(({ sector, codes }) => ({
+      sector,
+      codes: codes.filter((item) => iafCodes.includes(`IAF_${item.code}`)),
+    }))
+    .filter((cluster) => cluster.codes.length > 0)
 }

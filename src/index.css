@@ -467,7 +467,7 @@
     max-height: 100dvh !important;
     margin: 0 !important;
     border-radius: 0 !important;
-    transform: none !important;
+    /* not together with `transform: none`: the build merges the two and drops this one */
     translate: none !important;
   }
 }

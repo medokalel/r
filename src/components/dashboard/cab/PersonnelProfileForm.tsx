@@ -14,6 +14,7 @@ import { SECTOR_OPTIONS } from '@/components/dashboard/companyProfile/constants'
 import type { CompetencePerson } from '@/lib/api/cabCompetenceApi'
 import {
   createCabEmployee,
+  updateCabEmployeeStatus,
   updateCabEmployee,
   uploadCabEmployeeImage,
   getCabEmployeeDetail,
@@ -58,14 +59,8 @@ import {
 import {
   DEFAULT_QUAL_CATEGORIES,
   includeSavedOptions,
-  loadStagedAvailabilityFromStorage,
-  loadStagedCategoriesFromStorage,
-  loadStagedImpartialityFromStorage,
   mapBackendQualificationToFile,
   parsePersonPhone,
-  STAGED_AVAILABILITY_STORAGE_KEY,
-  STAGED_IMPARTIALITY_STORAGE_KEY,
-  STAGED_QUALS_STORAGE_KEY,
   type PersonnelFormState,
   type QualificationCategoryItem,
 } from '@/components/dashboard/cab/personnelFormHelpers'
@@ -238,9 +233,7 @@ export function PersonnelProfileForm({
   const [savedEmployeeId, setSavedEmployeeId] = useState(
     person?.id && !person.id.startsWith('per-') ? person.id : undefined,
   )
-  const [qualCategories, setQualCategories] = useState<QualificationCategoryItem[]>(() =>
-    person?.id ? DEFAULT_QUAL_CATEGORIES : loadStagedCategoriesFromStorage(),
-  )
+  const [qualCategories, setQualCategories] = useState<QualificationCategoryItem[]>(DEFAULT_QUAL_CATEGORIES)
   const [uncategorizedFiles, setUncategorizedFiles] = useState<UploadedDocumentFile[]>([])
   const [qualBusy, setQualBusy] = useState(false)
   const [loadingQuals, setLoadingQuals] = useState(
@@ -253,52 +246,17 @@ export function PersonnelProfileForm({
   // who signs in and with which roles is the main account's and an Admin's to say
   const mayGrant = useMay()('grantRoles')
   const canInvite = mayGrant && !person && canSignInAs.length > 0
-  const initialStagedImpartiality = person?.id
-    ? { declarations: [], relationships: [] }
-    : loadStagedImpartialityFromStorage()
-  const [declarations, setDeclarations] = useState<StagedOrSavedDeclaration[]>(
-    initialStagedImpartiality.declarations,
-  )
-  const [relationships, setRelationships] = useState<StagedOrSavedRelationship[]>(
-    initialStagedImpartiality.relationships,
-  )
+  const [declarations, setDeclarations] = useState<StagedOrSavedDeclaration[]>([])
+  const [relationships, setRelationships] = useState<StagedOrSavedRelationship[]>([])
   const [availabilityPeriods, setAvailabilityPeriods] = useState<
     StagedOrSavedAvailabilityPeriod[]
-  >(() => (person?.id ? [] : loadStagedAvailabilityFromStorage()))
+  >([])
 
-  // Persist staged items on /cab/competence/persons/new across page refreshes
+  // Nothing of an unsaved person is kept in the browser: it would show up in the next new person's form.
+  // Browsers that still hold it from before are cleaned here.
   useEffect(() => {
-    if (savedEmployeeId || person?.id) return
-    try {
-      localStorage.setItem(STAGED_QUALS_STORAGE_KEY, JSON.stringify(qualCategories))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [qualCategories, savedEmployeeId, person?.id])
-
-  useEffect(() => {
-    if (savedEmployeeId || person?.id) return
-    try {
-      localStorage.setItem(
-        STAGED_IMPARTIALITY_STORAGE_KEY,
-        JSON.stringify({ declarations, relationships }),
-      )
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [declarations, relationships, savedEmployeeId, person?.id])
-
-  useEffect(() => {
-    if (savedEmployeeId || person?.id) return
-    try {
-      localStorage.setItem(
-        STAGED_AVAILABILITY_STORAGE_KEY,
-        JSON.stringify(availabilityPeriods),
-      )
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [availabilityPeriods, savedEmployeeId, person?.id])
+    for (const part of ['quals', 'impartiality', 'availability']) localStorage.removeItem(`icasco_cab_new_person_staged_${part}_v1`)
+  }, [])
 
   // Load existing employee details (qualifications, impartiality, availability, languages, residence)
   useEffect(() => {
@@ -519,12 +477,6 @@ export function PersonnelProfileForm({
 
       employeeId = employee.id
       setSavedEmployeeId(employeeId)
-      try {
-        localStorage.removeItem(STAGED_QUALS_STORAGE_KEY)
-      } catch {
-        // Ignore storage errors
-      }
-
       for (const stagedDecl of declarations.filter((d) => d.isStaged && has('COMPETENCE_IMPARTIALITY'))) {
         await createCabEmployeeImpartialityDeclaration(employeeId, {
           declarationType: stagedDecl.declarationType,
@@ -548,12 +500,6 @@ export function PersonnelProfileForm({
         })
       }
 
-      try {
-        localStorage.removeItem(STAGED_IMPARTIALITY_STORAGE_KEY)
-      } catch {
-        // Ignore storage errors
-      }
-
       for (const stagedPeriod of availabilityPeriods.filter((p) => p.isStaged && has('COMPETENCE_AVAILABILITY'))) {
         await createCabEmployeeAvailabilityPeriod(employeeId, {
           startDate: stagedPeriod.startDate.split('T')[0],
@@ -563,10 +509,14 @@ export function PersonnelProfileForm({
         })
       }
 
-      try {
-        localStorage.removeItem(STAGED_AVAILABILITY_STORAGE_KEY)
-      } catch {
-        // Ignore storage errors
+      // A new person is saved as not active; the server makes them active once the qualification and declaration are there.
+      let status = employee.status
+      if (!savedEmployeeId) {
+        try {
+          status = (await updateCabEmployeeStatus(employeeId, 'ACTIVE')).employee.status
+        } catch (err) {
+          toast.warning(getUserErrorMessage(err, t))
+        }
       }
 
       let avatarUrl = resolvePublicAssetUrl(employee.imageUrl) || person?.avatarUrl
@@ -602,8 +552,8 @@ export function PersonnelProfileForm({
         role: (CAB_PROFESSIONAL_ROLES.find((r) => r.value === employee.professionalRole)
           ?.label ?? form.role) as CompetencePerson['role'],
         phone: cleanPhone ? `${dialCode} ${cleanPhone}` : '',
-        status: employee.status === 'ACTIVE' ? 'Authorized' : 'Under review',
-        statusDot: employee.status === 'INACTIVE' ? 'Inactive' : 'Active',
+        status: status === 'ACTIVE' ? 'Authorized' : 'Under review',
+        statusDot: status === 'INACTIVE' ? 'Inactive' : 'Active',
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : label('saveError')

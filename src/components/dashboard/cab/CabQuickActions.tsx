@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { AddCircleIcon, AppIcon, DownloadIcon, EyeIcon } from '@/components/icons'
+import { AddCircleIcon, AppIcon, EyeIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 interface QuickAction {
@@ -15,13 +15,11 @@ interface QuickAction {
 interface CabQuickActionsProps {
   onNewApplication?: () => void
   onAssignReview?: () => void
-  onIssueCertificate?: () => void
 }
 
 export function CabQuickActions({
   onNewApplication,
   onAssignReview,
-  onIssueCertificate,
 }: CabQuickActionsProps) {
   const { t } = useTranslation()
 
@@ -43,15 +41,6 @@ export function CabQuickActions({
       titleKey: 'cab.dashboard.quickActions.assignReview.title',
       descriptionKey: 'cab.dashboard.quickActions.assignReview.description',
       onClick: onAssignReview,
-    },
-    {
-      key: 'issueCertificate',
-      icon: DownloadIcon,
-      bgColor: 'bg-[#ede9fe]',
-      iconColor: 'text-[#6d28d9]',
-      titleKey: 'cab.dashboard.quickActions.issueCertificate.title',
-      descriptionKey: 'cab.dashboard.quickActions.issueCertificate.description',
-      onClick: onIssueCertificate,
     },
   ]
 

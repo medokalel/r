@@ -31,6 +31,7 @@ export interface CertificationCycle {
   primaryContactName: string
   primaryContactEmail: string
   country: string
+  certificateNumber: string
   certificateStandard: string
   certificateStandardLabel: string
   lifecycleStatus: CertificationLifecycleStatus
@@ -41,6 +42,8 @@ export interface CertificationCycle {
   cycleEndDate: string
   nextSurveillanceDue: string
   nextSurveillanceDueInDays: number
+  /** Registered by hand for a certificate from another system, so it has no application here. */
+  migrated: boolean
   stages: CertificationCycleStage[]
   upcomingActivities: CertificationUpcomingActivity[]
 }
@@ -141,6 +144,7 @@ interface ApiCycle {
   standard: string
   lifecycleStatus: CertificationLifecycleStatus
   cycleStartDate: string
+  initialCertificationDate: string
   cycleEndDate: string
   events: ApiCycleEvent[]
 }
@@ -182,6 +186,7 @@ function toCycle(api: ApiCycle): CertificationCycle {
     primaryContactName: api.primaryContactName,
     primaryContactEmail: api.primaryContactEmail,
     country: api.country ? localizedCountry(api.country, lang()) : '',
+    certificateNumber: api.certificateNumber,
     certificateStandard: api.standard,
     certificateStandardLabel: standardLabel(standardKey),
     lifecycleStatus: api.lifecycleStatus,
@@ -191,6 +196,7 @@ function toCycle(api: ApiCycle): CertificationCycle {
     cycleEndDate: fmt(api.cycleEndDate),
     nextSurveillanceDue: fmt(dueEvent.windowEnd),
     nextSurveillanceDueInDays: dueEvent.dueInDays,
+    migrated: api.applicationId === 'Migrated',
     stages: api.events.map((e) => ({
       id: e.id,
       label: e.type === 'surveillance' && e.status === 'next' && e.id !== 'surveillance-1' ? tr('cab.certification.eventTypes.nextSurveillance', 'Next Surveillance') : eventLabel(e.type),
@@ -232,7 +238,7 @@ function toDetail(api: ApiCycle): CertificationCycleDetail {
     ...toCycle(api),
     cycleRangeLabel: `${api.cycleStartDate.slice(0, 4)} – ${api.cycleEndDate.slice(0, 4)}`,
     cycleStatusLabel: api.lifecycleStatus === 'withdrawn' ? tr('cab.manageCycle.cycleEnded', 'Ended (withdrawn)') : api.lifecycleStatus === 'suspended' ? tr('cab.manageCycle.cycleSuspended', 'Suspended') : tr('cab.manageCycle.cycleInProgress', 'In progress'),
-    initialCertificationDate: fmt(api.cycleStartDate),
+    initialCertificationDate: fmt(api.initialCertificationDate),
     certificationExpiryDate: fmt(api.cycleEndDate),
     primaryContactPhone: api.primaryContactPhone,
     certificate: {
@@ -335,6 +341,8 @@ export interface CertificationCycleExtras {
     status: string
     issueDate: string | null
     effectiveDate: string | null
+    /** Only of a migrated certificate. */
+    initialCertificationDate?: string
     expiryDate: string | null
     decisionNumber: string
     decisionDate: string | null

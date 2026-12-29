@@ -5,11 +5,13 @@ import { FileUploadField } from '@/components/auth/FileUploadField'
 import { parseIsoDate, toIsoDate } from '@/components/dashboard/companyProfile/mappers'
 import { AppIcon, DocumentTextOutlineIcon, DownloadTrayIcon, EyeIcon } from '@/components/icons'
 import { FormField, TextField } from '@/components/ui'
+import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { FieldError } from '@/components/ui/FieldError'
 import { useBlobUrl } from '@/hooks/useBlobUrl'
 import type { BankTransferDetails } from '@/lib/api/cabQuotationApi'
+import type { CabBankAccount } from '@/lib/api/clientQuotationsApi'
 import { formatQuotationDate, formatQuotationDateTime } from '@/lib/clientQuotationFormat'
 import { downloadRemoteFile, sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { toEnglishDigits } from '@/lib/englishDigits'
@@ -29,18 +31,39 @@ function BankTransferFacts({ details }: { details?: BankTransferDetails | null }
     ['transferDate', formatQuotationDate(details.transferDate, i18n.language)],
     ['transferReference', details.transferReference],
   ]
+  return <BankFacts title={t('clientQuotations.receipt.bank.title')} facts={facts.map(([field, value]) => [t(label(field)), value])} />
+}
+
+function BankFacts({ title, facts }: { title: string; facts: [string, string | null][] }) {
   return (
     <div className="rounded-[12px] border border-[#ececec] bg-[#fafbfd] px-4 py-3">
-      <h3 className="text-[14px] font-semibold text-neutral-900">{t('clientQuotations.receipt.bank.title')}</h3>
+      <h3 className="text-[14px] font-semibold text-neutral-900">{title}</h3>
       <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-        {facts.map(([field, value]) => (
-          <div key={field} className="min-w-0">
-            <dt className="text-[12px] text-neutral-500">{t(label(field))}</dt>
+        {facts.map(([name, value]) => (
+          <div key={name} className="min-w-0">
+            <dt className="text-[12px] text-neutral-500">{name}</dt>
             <dd className="mt-0.5 break-words text-start text-[14px] font-medium text-neutral-900"><bdi>{value || '—'}</bdi></dd>
           </div>
         ))}
       </dl>
     </div>
+  )
+}
+
+/** The CAB's account, next to the amount the client transfers to it. */
+export function TransferTo({ account }: { account?: CabBankAccount | null }) {
+  const { t } = useTranslation()
+  if (!account) return <Alert tone="warning" title={t('clientQuotations.receipt.noAccount')} />
+  return (
+    <BankFacts
+      title={t('clientQuotations.receipt.transferTo')}
+      facts={[
+        [t(label('bankName')), account.bankName],
+        [t(label('accountHolder')), account.bankAccountHolder],
+        [t(label('accountNumber')), account.bankAccountNumber],
+        ...(account.bankSwiftCode ? [[t('clientQuotations.receipt.bank.swift'), account.bankSwiftCode] as [string, string]] : []),
+      ]}
+    />
   )
 }
 
@@ -181,7 +204,7 @@ export function PaymentForm({ previous, onSend, onCancel, className, children }:
     <form noValidate onSubmit={(e) => void send(e)} className={cn('flex flex-col', className)}>
       <div className="flex flex-col gap-5 overflow-y-auto p-6 max-sm:flex-1">
         {children}
-        <h3 className="text-body-2-semibold text-neutral-900">{t('clientQuotations.receipt.bank.title')}</h3>
+        <h3 className="text-body-2-semibold text-neutral-900">{t('clientQuotations.receipt.bank.yours')}</h3>
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           {field('bankName', 120)}
           {field('accountHolder', 150)}

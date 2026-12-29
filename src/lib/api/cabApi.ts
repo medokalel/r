@@ -167,6 +167,10 @@ export interface CabProfile {
   addressAdditionalNumber?: string | null
   addressDistrict?: string | null
   addressPostalCode?: string | null
+  bankName?: string | null
+  bankAccountHolder?: string | null
+  bankAccountNumber?: string | null
+  bankSwiftCode?: string | null
 }
 
 export interface CabRegisterPayload {
@@ -257,6 +261,10 @@ export type CabProfileUpdatePayload = {
   addressAdditionalNumber?: string | null
   addressDistrict?: string | null
   addressPostalCode?: string | null
+  bankName?: string | null
+  bankAccountHolder?: string | null
+  bankAccountNumber?: string | null
+  bankSwiftCode?: string | null
 }
 
 export async function updateCabProfile(

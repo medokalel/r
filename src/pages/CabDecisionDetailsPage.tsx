@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
 import { keepMine } from '@/lib/keepMine'
@@ -106,7 +106,8 @@ const formOf = (d: DecisionDetail): DecisionForm => ({
 export function CabDecisionDetailsPage() {
   const { decisionId } = useParams<{ decisionId: string }>()
   const navigate = useNavigate()
-  const mayDecide = useMay()('decide')
+  const may = useMay()
+  const mayDecide = may('decide')
   const { t, i18n } = useTranslation()
   const tourSteps = useDecisionDetailsTourSteps()
 
@@ -929,6 +930,11 @@ export function CabDecisionDetailsPage() {
                         value={selectedMaker?.name ?? t('cab.decisionDetails.makerNotAssigned')}
                         className="h-11 w-full cursor-not-allowed rounded-[8px] border border-[#e2e2e2] bg-[#f3f4f6] px-3.5 text-[14px] text-neutral-600 outline-none"
                       />
+                      {!detail.decisionMakers.some((maker) => maker.authorized && maker.independentFromAudit) && (
+                        <p className="text-[12px] font-medium text-[#b45309]" role="status">
+                          {t('cab.decisionDetails.noMaker')} {may('manageTeam') && <Link to={ROUTES.cabPersonnelNew} className="font-semibold text-primary underline">{t('cab.decisionDetails.addMaker')}</Link>}
+                        </p>
+                      )}
                     </div>
                   )}
                   {selectedMaker && (

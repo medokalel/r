@@ -9,7 +9,6 @@ import {
   CertificateBadgeIcon,
   DocumentTextOutlineIcon,
   DownloadIcon,
-  ExternalLinkArrowIcon,
   FileTextIcon,
   GlobeIcon,
   MailIcon,
@@ -395,7 +394,7 @@ export function CabApplicationReceiptPage() {
                           metadata: [
                             { label: t('cab.applications.receipt.summary.client'), value: receipt.clientName },
                             { label: t('cab.applications.receipt.summary.referenceNo'), value: receipt.referenceNo },
-                            { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody || 'iCASCO' },
+                            { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody || '—' },
                             { label: t('cab.applications.receipt.fields.primaryStandard'), value: receipt.primaryStandards.join(', ') || '—' },
                             { label: t('cab.applications.receipt.summary.applicationType'), value: receipt.applicationType },
                             { label: t('cab.applications.receipt.summary.receivedOn'), value: receipt.receivedOn },
@@ -611,13 +610,6 @@ export function CabApplicationReceiptPage() {
                   <p className="text-[12px] font-normal leading-[1.5] text-[#464646]">
                     {receipt.scopeSummary}
                   </p>
-                  <button
-                    type="button"
-                    className="mt-5 inline-flex items-center gap-1.5 self-start rounded-[6px] border border-[#d0d5dd] bg-white px-3 py-1.5 text-[12px] font-medium text-[#1236a3] transition-colors hover:bg-[#f9fafb]"
-                  >
-                    {t('cab.applications.receipt.actions.viewFullScope')}
-                    <AppIcon icon={ExternalLinkArrowIcon} size={12} className="text-[#1236a3]" />
-                  </button>
                 </section>
               </div>
             </DashboardTourStep>
@@ -628,10 +620,7 @@ export function CabApplicationReceiptPage() {
                   <div className="flex min-w-0 items-start gap-3 rounded-[10px] border border-[#b6d0ff] bg-[#e8edfc] px-4 py-3">
                     <AppIcon icon={MailIcon} size={18} className="mt-0.5 shrink-0 text-[#1236a3]" />
                     <p className="min-w-0 text-[12px] font-medium leading-snug text-[#1236a3] sm:text-[13px]">
-                      {t('cab.applications.receipt.emailConfirmation', {
-                        email1: receipt.confirmationEmails[0],
-                        email2: receipt.confirmationEmails[1],
-                      })}
+                      {t('cab.applications.receipt.emailConfirmation')}
                     </p>
                   </div>
                 </div>
@@ -663,22 +652,6 @@ export function CabApplicationReceiptPage() {
           </footer>
         </div>
       </div>
-
-      <button
-        type="button"
-        className="fixed bottom-6 end-6 flex size-12 items-center justify-center rounded-full bg-[#1236a3] text-white shadow-lg"
-        aria-label={t('cab.applications.receipt.chat')}
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path
-            d="M21 11.5C21 16.75 16.75 21 11.5 21C9.9 21 8.4 20.6 7.1 19.9L3 21L4.1 16.9C3.4 15.6 3 14.1 3 12.5C3 7.25 7.25 3 12.5 3C17.75 3 21 7.25 21 11.5Z"
-            stroke="currentColor"
-            strokeWidth="2.25"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
     </CabLayout>
   )
 }
@@ -712,7 +685,6 @@ function ReceiptSidebarPanels({ steps }: { steps: WorkflowStep[] }) {
     <WorkflowProgressCard
       steps={steps}
       title={t('cab.applications.receipt.sections.workflowProgress')}
-      viewFullLabel={t('cab.applications.receipt.actions.viewFullWorkflow')}
       statusLabels={{
         completed: t('cab.applications.receipt.workflow.completed'),
         inProgress: t('cab.applications.receipt.workflow.inProgress'),

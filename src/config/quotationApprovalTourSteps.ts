@@ -126,13 +126,13 @@ export function useQuotationApprovalTourSteps(): TourStepConfig[] {
       align: 'start',
     },
     {
-      id: 'internal-comments',
+      id: 'approval-history',
       step: 11,
       totalSteps: 13,
-      title: t('cab.applications.quotationApproval.tour.internalComments.title', 'التعليقات الداخلية وسجل الاعتماد'),
+      title: t('cab.applications.quotationApproval.tour.approvalHistory.title', 'سجل الاعتماد'),
       description: t(
-        'cab.applications.quotationApproval.tour.internalComments.description',
-        'متابعة الملاحظات والتعليقات الداخلية بين فريق العمل وسجل التعديلات والقرارات المعتمدة.'
+        'cab.applications.quotationApproval.tour.approvalHistory.description',
+        'سجل التعديلات والقرارات المعتمدة.'
       ),
       side: 'top',
       align: 'start',

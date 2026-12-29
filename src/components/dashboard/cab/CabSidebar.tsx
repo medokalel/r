@@ -14,17 +14,14 @@ import {
   CorrectiveActionIcon,
   CrownIcon,
   DashboardIcon,
-  ExportIcon,
   FileTextIcon,
   LogoutIcon,
-  MailIcon,
   ReceiptIcon,
   ReportIcon,
   SettingsIcon,
   ShieldIcon,
   SuccessCircleIcon,
   TaskSquareIcon,
-  UserIcon,
   UsersIcon,
   WalletIcon,
 } from '@/components/icons'
@@ -42,7 +39,6 @@ interface CabNavItem {
   icon?: typeof DashboardIcon
   labelKey: string
   href?: string
-  disabled?: boolean
   stepId?: string
   children?: CabNavItem[]
 }
@@ -76,7 +72,6 @@ const navGroups: CabNavGroup[] = [
         href: ROUTES.cabAuditClients,
         stepId: 'sidebar-clients-new',
       },
-      { icon: MailIcon, labelKey: 'cab.sidebar.contacts', href: ROUTES.cabContacts, disabled: true },
       {
         icon: FileTextIcon,
         labelKey: 'cab.sidebar.applications',
@@ -128,7 +123,6 @@ const navGroups: CabNavGroup[] = [
         href: ROUTES.cabQuotationApproval,
         stepId: 'sidebar-quotation-approval',
       },
-      { icon: ExportIcon, labelKey: 'cab.sidebar.offers', href: ROUTES.cabOffers, disabled: true },
       { icon: FileTextIcon, labelKey: 'cab.sidebar.certificationAgreements', href: ROUTES.cabCertificationAgreements },
       { icon: ReceiptIcon, labelKey: 'cab.sidebar.invoices', href: ROUTES.cabInvoices },
     ],
@@ -163,7 +157,6 @@ const navGroups: CabNavGroup[] = [
       { icon: AccreditationFieldIcon, labelKey: 'cab.sidebar.competence', href: ROUTES.cabCompetence },
       { icon: ShieldIcon, labelKey: 'cab.sidebar.impartialityRegister', href: ROUTES.cabImpartiality },
       { icon: CalendarIcon, labelKey: 'cab.sidebar.teamAvailability', href: ROUTES.cabTeamAvailability },
-      { icon: UserIcon, labelKey: 'cab.sidebar.clientPortal', href: ROUTES.portal, disabled: true },
     ],
   },
   {
@@ -387,7 +380,7 @@ export function CabSidebar({ items }: { items?: CabNavItem[] }) {
 
   const renderItem = (item: CabNavItem, nested = false) => {
     const active = Boolean(item.href && matchesNavHref(location.pathname, item.href))
-    const disabled = item.disabled || !item.href
+    const disabled = !item.href
 
     const buttonElement = (
       <button
@@ -423,11 +416,6 @@ export function CabSidebar({ items }: { items?: CabNavItem[] }) {
         {isExpanded && (
           <span className="min-w-0 flex-1 truncate text-start text-body-3-medium">
             {t(item.labelKey)}
-          </span>
-        )}
-        {isExpanded && item.disabled && (
-          <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">
-            {t('common.comingSoon')}
           </span>
         )}
       </button>

@@ -103,7 +103,7 @@ test('#31: SUBMITTED application maps to submitted in client portal, matching CA
   assert.equal(clientStatus.resolveRequestStatus({ id: 'a1', status: 'SUBMITTED' }, []).status, 'submitted')
 })
 
-test('#38 & #41: decision gates reject future decisionDate and block deciding on behalf of another employee', () => {
+test('#38 & #41: decision gates reject a future decisionDate and allow recording for a maker without a login', () => {
   let currentSession = { user: { id: 'admin-1', email: 'cab.admin@icasco.co', fullName: 'CAB Admin' } }
   const signedIn = loadModule('../src/lib/signedInEmployee.ts', {
     '@/lib/authStorage': { getAuthSession: () => currentSession },
@@ -129,7 +129,7 @@ test('#38 & #41: decision gates reject future decisionDate and block deciding on
     ],
   }
 
-  // CAB Admin trying to record decision in Sara's name + future date -> both blocked!
+  // A future date is blocked. Recording for Sara from the CAB account is allowed (no team logins yet); the server logs who did it.
   const blocked = decisions.evaluateGates(
     detail,
     {
@@ -146,7 +146,7 @@ test('#38 & #41: decision gates reject future decisionDate and block deciding on
   assert.equal(blocked.dateOk, false)
   assert.equal(blocked.canRecord, false)
   assert.ok(blocked.blockerKeys.includes('dateInFuture'))
-  assert.ok(blocked.blockerKeys.includes('makerNotCurrentUser'))
+  assert.equal(blocked.blockerKeys.join(), 'dateInFuture')
 
   // Signed-in user acting in their own name + today's date -> passes!
   const allowed = decisions.evaluateGates(

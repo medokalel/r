@@ -40,7 +40,8 @@ import {
   type IssueCertificatePayload,
   type LocalizedText,
 } from '@/lib/api/cabCertificatesApi'
-import { getCabProfile, type CabAccreditationRecord, type CabProfile } from '@/lib/api/cabApi'
+import { getCabProfile, type CabProfile } from '@/lib/api/cabApi'
+import { isAccreditedForStandards } from '@/lib/accreditedScheme'
 import { CERTIFICATE_STATUS_LABEL_KEYS } from '@/lib/certificateStatus'
 import {
   CERTIFICATE_LANGUAGES,
@@ -126,28 +127,6 @@ function LoadingSkeleton() {
   )
 }
 
-/** "ISO 9001:2015" and an accreditation record's "ISO 9001" are the same scheme: the edition is not part of it. */
-const schemeKey = (standard: string) => standard.trim().toUpperCase().split(':')[0].replace(/\s+/g, ' ')
-
-/**
- * The accreditation record the CAB holds for a certificate's scheme, or null. A record still in
- * APPLICANT status is not an accreditation yet, so it does not count as one.
- */
-function accreditationForScheme(cab: CabProfile, standardCode: string): CabAccreditationRecord | null {
-  const key = schemeKey(standardCode)
-  const linked = new Set(
-    cab.schemes
-      .filter((scheme) => schemeKey(scheme.schemeName) === key && scheme.accreditationRecordId)
-      .map((scheme) => scheme.accreditationRecordId as string),
-  )
-  const record = cab.accreditations.find((acc) => {
-    if (acc.id && linked.has(acc.id)) return true
-    const standard = acc.accreditationStandard
-    return Boolean(standard) && schemeKey(standard as string) === key
-  })
-  return record && (record.status ?? 'ACTIVE').toUpperCase() !== 'APPLICANT' ? record : null
-}
-
 function applyCabProfileDisplayDefaults(
   preparation: CertificatePreparation,
   cab: CabProfile | null,
@@ -183,7 +162,7 @@ function applyCabProfileDisplayDefaults(
   // "Apply the mark only to accredited schemes": without a record for this scheme the CAB may not
   // put its accreditation mark on the certificate.
   const accreditationMarkAllowed =
-    !cab.applyAccreditationMarkOnlyToAccreditedSchemes || Boolean(accreditationForScheme(cab, preparation.standard.code))
+    !cab.applyAccreditationMarkOnlyToAccreditedSchemes || isAccreditedForStandards(cab, preparation.standard.code)
   const blockedMarkIds = accreditationMarkAllowed
     ? []
     : cab.marks.filter((mark) => mark.markType === 'ACCREDITATION_MARK' && mark.id).map((mark) => mark.id as string)

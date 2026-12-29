@@ -1,6 +1,6 @@
 import { loadCabApplicationOverlay } from '@/lib/api/cabCertificationApplicationApi'
 import { cabDisplayName, getCabProfile } from '@/lib/api/cabApi'
-import { getStoredPersonnel } from '@/lib/api/cabCompetenceApi'
+import { toBackendRole } from '@/lib/api/cabEmployeesApi'
 import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
 import { getRegister } from '@/lib/teamSelection/personnelRegister'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
@@ -21,9 +21,9 @@ export interface FeasibilityTeamMember {
   id: string
   name: string
   initials: string
+  /** A job title of the competence register, e.g. LEAD_AUDITOR. */
   roleKey: string
   certification: string
-  experience: string
   color: string
 }
 
@@ -54,16 +54,9 @@ export interface CabApplicationTechnicalFeasibility {
   auditTeam: FeasibilityTeamMember[]
   availablePersonnel: FeasibilityTeamMember[]
   resources: Array<{ key: string; available: boolean }>
-  internalComments: Array<{
-    author: string
-    initials: string
-    role: string
-    date: string
-    time: string
-    text: string
-    color: string
-  }>
   workflowSteps: Array<{ key: string; status: WorkflowStepStatus }>
+  /** What was worked out from the application and is not on the server yet: goes with the next save. */
+  filledIn: FeasibilityChange
 }
 
 const AREAS = [
@@ -107,8 +100,8 @@ const BLANK: CabApplicationTechnicalFeasibility = {
   auditTeam: [],
   availablePersonnel: [],
   resources: [],
-  internalComments: [],
   workflowSteps: EMPTY_STEPS,
+  filledIn: {},
 }
 
 export interface FeasibilityChange {
@@ -132,6 +125,12 @@ async function moveFromBrowser(applicationId: string): Promise<FeasibilityChange
   } catch {
     return {}
   }
+}
+
+/** Whether a saved assessment allows a quotation: the rule the server applies. */
+export function isStoredFeasibilityComplete(saved?: FeasibilityChange | null): boolean {
+  const assessments = AREAS.map((areaKey, id) => ({ id, areaKey, assessment: '', comments: '', status: saved?.rows?.[areaKey]?.status ?? ('pending' as const) }))
+  return computeFeasibilityMetrics(assessments, (saved?.teamIds ?? []) as unknown as FeasibilityTeamMember[]).isFeasible
 }
 
 const TEAM_COLORS = ['#1236a3', '#0f766e', '#7c3aed', '#b45309']
@@ -199,9 +198,6 @@ export async function getCabApplicationTechnicalFeasibility(
   const PENDING_ROW = { status: 'pending' as AssessmentStatus, assessment: 'Not assessed yet', comments: '' }
 
   const registerPeople = getRegister().people
-  const storedPersonnel = getStoredPersonnel().filter((person) =>
-    ['Lead Auditor', 'Auditor', 'Technical Expert'].includes(person.role),
-  )
 
   const mergedPersonnelMap = new Map<string, FeasibilityTeamMember>()
   registerPeople.forEach((person, index) => {
@@ -209,24 +205,10 @@ export async function getCabApplicationTechnicalFeasibility(
       id: person.id,
       name: person.name,
       initials: initialsFromName(person.name),
-      roleKey: person.competenceRole === 'Lead Auditor' ? 'leadAuditor' : 'auditor',
+      roleKey: toBackendRole(person.competenceRole),
       certification: (person.standards ?? []).join(', ') || standards[0] || '—',
-      experience: `${person.experienceYears ? Math.max(1, person.experienceYears) : 5} yrs`,
       color: TEAM_COLORS[index % TEAM_COLORS.length],
     })
-  })
-  storedPersonnel.forEach((person, index) => {
-    if (!mergedPersonnelMap.has(person.id)) {
-      mergedPersonnelMap.set(person.id, {
-        id: person.id,
-        name: person.name,
-        initials: initialsFromName(person.name),
-        roleKey: person.role === 'Lead Auditor' ? 'leadAuditor' : 'auditor',
-        certification: (person.schemes ?? []).join(', ') || standards[0] || '—',
-        experience: '5 yrs',
-        color: TEAM_COLORS[index % TEAM_COLORS.length],
-      })
-    }
   })
 
   // Hydrate team from an existing AuditPlan linked to this application when no local override is saved
@@ -252,9 +234,8 @@ export async function getCabApplicationTechnicalFeasibility(
             id: syntheticId,
             name: tm.name.trim(),
             initials: initialsFromName(tm.name),
-            roleKey: /lead/i.test(tm.role) ? 'leadAuditor' : 'auditor',
+            roleKey: /lead/i.test(tm.role) ? 'LEAD_AUDITOR' : 'AUDITOR',
             certification: standards.join(', ') || plan.standardName || '—',
-            experience: '5 yrs',
             color: TEAM_COLORS[mergedPersonnelMap.size % TEAM_COLORS.length],
           })
           planTeamIds.push(syntheticId)
@@ -276,9 +257,8 @@ export async function getCabApplicationTechnicalFeasibility(
             id: syntheticId,
             name: cleanName,
             initials: initialsFromName(cleanName),
-            roleKey: cleanName === plan.leadAuditor?.trim() ? 'leadAuditor' : 'auditor',
+            roleKey: cleanName === plan.leadAuditor?.trim() ? 'LEAD_AUDITOR' : 'AUDITOR',
             certification: standards.join(', ') || plan.standardName || '—',
-            experience: '5 yrs',
             color: TEAM_COLORS[mergedPersonnelMap.size % TEAM_COLORS.length],
           })
           planTeamIds.push(syntheticId)
@@ -346,6 +326,10 @@ export async function getCabApplicationTechnicalFeasibility(
     availablePersonnel,
     resources,
     ...metrics,
+    filledIn: {
+      rows: Object.fromEntries(assessments.filter((row) => row.status !== 'pending' && !saved.rows?.[row.areaKey]).map((row) => [row.areaKey, { status: row.status, comments: row.comments }])),
+      ...(saved.teamIds === undefined && auditTeam.length > 0 && { teamIds: auditTeam.map((member) => member.id) }),
+    },
     workflowSteps: EMPTY_STEPS.map((step) => ({
       key: step.key,
       status: step.key === 'technicalFeasibility' ? (beyondReview ? 'completed' : 'inProgress') : step.key === 'quotation' && beyondReview ? 'inProgress' : done(step.key),

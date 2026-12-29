@@ -16,19 +16,16 @@ export type EntityDataSubSection = (typeof subSections)[number]
 
 export type EntityDataViewTab =
   | 'entityData'
-  | 'field'
   | 'documents'
   | 'feedback'
-  | 'approved'
-  | 'underReview'
+  | 'progress'
   | 'rejected'
-  | 'quotation'
 
 export { subSections }
 
-type NavViewTab = keyof typeof import('@/components/icons/entityDataNavIcons').entityDataNavIconComponents
+type NavViewTab = 'entityData' | 'documents' | 'feedback'
 
-const viewTabs: NavViewTab[] = ['field', 'documents', 'feedback']
+const viewTabs: NavViewTab[] = ['documents', 'feedback']
 
 // Maps each view tab to its guided-tour step id (see
 // useCertificationRequestFormTourSteps). DashboardTourStep falls back to
@@ -36,7 +33,6 @@ const viewTabs: NavViewTab[] = ['field', 'documents', 'feedback']
 // through here — it only lights up when that tour is actually running.
 const viewTabTourStepIds: Record<NavViewTab, string> = {
   entityData: 'entity-data-tab',
-  field: 'field-tab',
   documents: 'documents-tab',
   feedback: 'feedback-tab',
 }

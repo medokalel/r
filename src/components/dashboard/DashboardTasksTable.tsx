@@ -6,11 +6,14 @@ import { cn } from '@/lib/utils'
 
 const statusStyles: Record<DashboardTaskStatus, string> = {
   urgent: 'bg-[#fef3c6] text-[#a58401]',
+  received: 'bg-[#e0e7ff] text-[#1236a3]',
   underReview: 'bg-[#f3f4f6] text-[#4b5563]',
   pending: 'bg-[#e0e7ff] text-[#1236a3]',
 }
 
 const procedureLabelKeys: Record<DashboardTask['taskType'], string> = {
+  nonconformity: 'dashboard.tasks.respond',
+  auditPlan: 'dashboard.tasks.viewAuditPlan',
   documentReview: 'dashboard.tasks.viewRequest',
   contractProcessing: 'dashboard.tasks.viewQuotation',
   feeCollection: 'dashboard.tasks.viewRequest',

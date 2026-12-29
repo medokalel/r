@@ -353,7 +353,7 @@ export function CabManageCertificationCyclePage() {
 
   const { certificate, nextEvent } = cycle
   // A migrated certificate has no certificate document in this system.
-  const isMigrated = cycle.applicationId === 'Migrated'
+  const isMigrated = cycle.migrated
   const openCertificate = () => navigate(cabPrepareCertificatePath(cycle.id))
   /** Opens the certificate page, which saves the PDF and comes straight back. */
   const downloadCertificate = () => navigate(`${cabPrepareCertificatePath(cycle.id)}?download=1`)
@@ -706,14 +706,7 @@ export function CabManageCertificationCyclePage() {
                 </section>
 
                 {/* Upcoming cycle events */}
-                <SectionCard
-                  title={t('cab.manageCycle.upcomingEventsTitle', 'Upcoming cycle events')}
-                  action={
-                    <Button variant="tertiary" size="sm" className="h-auto p-0 text-[13px]">
-                      {t('common.viewAll', 'View all')}
-                    </Button>
-                  }
-                >
+                <SectionCard title={t('cab.manageCycle.upcomingEventsTitle', 'Upcoming cycle events')}>
                   {cycle.upcomingEvents.length === 0 ? (
                     <p className="py-6 text-center text-[13px] text-neutral-400">
                       {t('cab.manageCycle.noUpcomingEvents', 'No upcoming events.')}

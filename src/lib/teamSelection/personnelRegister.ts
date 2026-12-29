@@ -11,6 +11,8 @@ export interface PersonnelRegister {
   relationships: RelationshipSeedEntry[]
   /** Person id -> date the annual impartiality declaration is valid until (null: none on file). */
   annualDeclarations: Record<string, string | null>
+  /** Person id -> who signed that declaration and when. */
+  annualSigned?: Record<string, { by: string; at: string }>
 }
 
 const EMPTY: PersonnelRegister = { people: [], unavailability: [], relationships: [], annualDeclarations: {} }

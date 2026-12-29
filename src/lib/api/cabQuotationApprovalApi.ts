@@ -53,14 +53,6 @@ export interface CabQuotationApproval {
     comments: string
   }
 
-  internalComments: Array<{
-    author: string
-    initials: string
-    role: string
-    date: string
-    time: string
-    text: string
-  }>
 
   approvalHistory: Array<{
     author: string
@@ -135,7 +127,6 @@ function fromQuotation(q: Quotation): CabQuotationApproval {
     breakdownTotalExcludingTaxes: money(afterTax - taxAmount),
     sites: [],
     approval: { reviewStatus: status, reviewedBy: q.cabName ?? '', reviewedOn: day(q.updatedAt), comments: q.rejectionReason ?? '' },
-    internalComments: [],
     approvalHistory: [],
   }
 }

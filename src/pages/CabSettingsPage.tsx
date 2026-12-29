@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -12,8 +11,6 @@ import {
   BuildingsIcon,
   ExportIcon,
   FileTextIcon,
-  SettingsIcon,
-  ShieldIcon,
   TaskSquareIcon,
 } from '@/components/icons'
 import { getAuthSession } from '@/lib/authStorage'
@@ -25,38 +22,11 @@ import { canOpenPage, roleNames } from '@/lib/subscription/access'
 import { May } from '@/components/auth/InPlan'
 import { useCabAccess } from '@/lib/subscription/store'
 
-const PREFS_STORAGE_KEY = 'icasco_cab_notification_prefs_v1'
-
-interface CabNotificationPrefs {
-  applicationSubmissions: boolean
-  clientResponses: boolean
-  quotationUpdates: boolean
-  auditAlerts: boolean
-}
-
-const DEFAULT_PREFS: CabNotificationPrefs = {
-  applicationSubmissions: true,
-  clientResponses: true,
-  quotationUpdates: true,
-  auditAlerts: true,
-}
-
-function loadPrefs(): CabNotificationPrefs {
-  try {
-    const raw = localStorage.getItem(PREFS_STORAGE_KEY)
-    if (!raw) return DEFAULT_PREFS
-    return { ...DEFAULT_PREFS, ...JSON.parse(raw) }
-  } catch {
-    return DEFAULT_PREFS
-  }
-}
-
 export function CabSettingsPage() {
   const { t } = useTranslation()
   const { lang, setLanguage } = useDirection()
   const session = getAuthSession()
   const isArabic = lang === 'ar'
-  const [prefs, setPrefs] = useState<CabNotificationPrefs>(loadPrefs)
 
   const { access } = useCabAccess()
   const displayName = useCabDisplayName()
@@ -73,19 +43,6 @@ export function CabSettingsPage() {
     if ((nextLang === 'ar' && isArabic) || (nextLang === 'en' && !isArabic)) return
     setLanguage(nextLang)
     toast.success(t('settingsPage.languageUpdated'))
-  }
-
-  const togglePref = (key: keyof CabNotificationPrefs) => {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
-
-  const handleSavePrefs = () => {
-    try {
-      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
-      toast.success(t('settingsPage.preferencesSaved'))
-    } catch {
-      toast.error(t('common.error'))
-    }
   }
 
   const adminModules = [
@@ -111,13 +68,6 @@ export function CabSettingsPage() {
       icon: ExportIcon,
     },
     {
-      key: 'sso',
-      title: t('settingsPage.modules.ssoTitle'),
-      description: t('settingsPage.modules.ssoDesc'),
-      href: ROUTES.cabSso,
-      icon: ShieldIcon,
-    },
-    {
       key: 'agreementTerms',
       title: t('settingsPage.modules.agreementTermsTitle'),
       description: t('settingsPage.modules.agreementTermsDesc'),
@@ -131,37 +81,8 @@ export function CabSettingsPage() {
       href: ROUTES.cabAuditChecklists,
       icon: TaskSquareIcon,
     },
-    {
-      key: 'dataMigration',
-      title: t('settingsPage.modules.dataMigrationTitle'),
-      description: t('settingsPage.modules.dataMigrationDesc'),
-      href: ROUTES.cabDataMigration,
-      icon: SettingsIcon,
-    },
   ].filter((module) => access && canOpenPage(access, module.href))
 
-  const notificationItems: { key: keyof CabNotificationPrefs; title: string; desc: string }[] = [
-    {
-      key: 'applicationSubmissions',
-      title: t('settingsPage.notifications.cabApplicationsTitle'),
-      desc: t('settingsPage.notifications.cabApplicationsDesc'),
-    },
-    {
-      key: 'clientResponses',
-      title: t('settingsPage.notifications.cabResponsesTitle'),
-      desc: t('settingsPage.notifications.cabResponsesDesc'),
-    },
-    {
-      key: 'quotationUpdates',
-      title: t('settingsPage.notifications.cabQuotationsTitle'),
-      desc: t('settingsPage.notifications.cabQuotationsDesc'),
-    },
-    {
-      key: 'auditAlerts',
-      title: t('settingsPage.notifications.cabAuditsTitle'),
-      desc: t('settingsPage.notifications.cabAuditsDesc'),
-    },
-  ]
 
   return (
     <CabLayout>
@@ -308,59 +229,6 @@ export function CabSettingsPage() {
                 />
               </Link>
             ))}
-          </div>
-        </section>
-
-        {/* Notification Preferences */}
-        <section className="flex flex-col gap-4 rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[17px] font-semibold text-neutral-900">
-                {t('settingsPage.notificationsTitle')}
-              </h2>
-              <p className="mt-1 text-[13px] text-neutral-500">
-                {t('settingsPage.notificationsDesc')}
-              </p>
-            </div>
-            <Button type="button" variant="primary" onClick={handleSavePrefs}>
-              {t('settingsPage.savePreferences')}
-            </Button>
-          </div>
-
-          <div className="divide-y divide-[#f0f2f6]">
-            {notificationItems.map((item) => {
-              const checked = prefs[item.key]
-              return (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1"
-                >
-                  <div>
-                    <p className="text-[14px] font-medium text-neutral-900">{item.title}</p>
-                    <p className="text-[12.5px] text-neutral-500">{item.desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={checked}
-                    onClick={() => togglePref(item.key)}
-                    className={cn(
-                      'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30',
-                      checked ? 'bg-primary' : 'bg-neutral-200',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'inline-block size-4 transform rounded-full bg-white shadow transition-transform',
-                        checked
-                          ? 'translate-x-6 rtl:-translate-x-6'
-                          : 'translate-x-1 rtl:-translate-x-1',
-                      )}
-                    />
-                  </button>
-                </div>
-              )
-            })}
           </div>
         </section>
       </main>

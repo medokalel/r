@@ -5,7 +5,6 @@ export type OnboardingModuleId =
   | 'NONCONFORMITIES'
   | 'REPORTS_ANALYTICS'
   | 'CERTIFICATION'
-  | 'CLIENT_PORTAL'
   | 'COMPETENCE'
 
 export interface OnboardingModuleOption {
@@ -44,11 +43,6 @@ export const ONBOARDING_MODULE_OPTIONS: OnboardingModuleOption[] = [
     value: 'CERTIFICATION',
     titleKey: 'onboarding.modules.options.certification.title',
     descriptionKey: 'onboarding.modules.options.certification.description',
-  },
-  {
-    value: 'CLIENT_PORTAL',
-    titleKey: 'onboarding.modules.options.clientPortal.title',
-    descriptionKey: 'onboarding.modules.options.clientPortal.description',
   },
   {
     value: 'COMPETENCE',

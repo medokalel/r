@@ -1,4 +1,5 @@
 import type { FeasibilityChange } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
+import type { RequestStageKey } from '@/lib/applicationPhase'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import {
   filterInformationRequiredLikeCab,
@@ -27,10 +28,11 @@ export type ApplicationRequestType = 'NEW' | 'RENEWAL'
  * (`originalName`, `fileName`), not by the type. See `src/lib/documentSlots.ts`.
  */
 export type ApplicationDocumentType =
-  | 'NATIONAL_ADDRESS_CERTIFICATE'
-  | 'ACTIVITY_LICENSE'
-  | 'TAX_CARD'
   | 'COMMERCIAL_REGISTER'
+  | 'AUTHORIZATION_LETTER'
+  | 'ORGANIZATION_CHART'
+  | 'QUALITY_MANUAL'
+  | 'CONSULTANT_CV'
   | 'OTHER'
 
 /**
@@ -190,11 +192,22 @@ export interface ApplicationStatusHistoryEntry {
   [key: string]: unknown
 }
 
+/** Where the application stands, decided by the server from its records. */
+export interface ApplicationPhase {
+  /** The step of the bar. */
+  stage: RequestStageKey
+  /** What it is waiting for: a key of `accreditation.phase` and `cab.applicationPhase`. */
+  step: string
+  /** The audit it is about, such as STAGE_1; null outside the audits. */
+  audit: string | null
+}
+
 export interface ApplicationResponse extends DraftApplicationRequest {
   id: string
   orderNumber?: string | null
   organizationId?: string
   status: ApplicationStatus
+  phase?: ApplicationPhase
   /** The CAB's technical feasibility assessment; only on the CAB's own reads. */
   technicalFeasibility?: FeasibilityChange | null
   submittedAt?: string | null

@@ -735,7 +735,6 @@ export function ApplyMultiSiteRulePage() {
       <DashboardFooter
         onBack={handleBack}
         backDisabled={false}
-        onSaveDraft={() => {}}
         onNext={handleApply}
         nextDisabled={!canApply}
       />

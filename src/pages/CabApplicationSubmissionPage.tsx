@@ -13,19 +13,17 @@ import {
 } from '@/components/dashboard/EntityDataNav'
 import { ApplicationFormContext } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { ApplicationLoadingSkeleton } from '@/components/dashboard/entityData/ApplicationLoadingSkeleton'
-import { FieldSelectionSummary } from '@/components/dashboard/entityData/FieldSelectionSummary'
-import { isSectionComplete } from '@/components/dashboard/entityData/applicationValidation'
-import type { FieldPhase, SectorKey, StandardKey } from '@/components/dashboard/entityData/fieldTypes'
+import { listMissingAnswers, showMissingAnswers } from '@/components/dashboard/entityData/applicationFieldErrors'
+import type { StandardKey } from '@/components/dashboard/entityData/fieldTypes'
 import { ProcessStepper } from '@/components/dashboard/ProcessStepper'
-import { requestStageIndex } from '@/lib/clientStages'
-import { API_STATUS_TO_UI } from '@/lib/clientRequestStatus'
+import { cabPhaseText, useApplicationPhase } from '@/lib/applicationPhase'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
 import { useApplicationDraftTourSteps } from '@/config/applicationDraftTourSteps'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { startCabClientApplication } from '@/lib/api/cabCertificationApplicationApi'
+import { getCabCertificationApplication, startCabClientApplication } from '@/lib/api/cabCertificationApplicationApi'
 import { deriveClientCode, listAllCabAuditClients, type CabAuditClientListItem } from '@/lib/api/clientRegistrationApi'
 import {
   ROUTES,
@@ -37,19 +35,15 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-const STATUS_VIEWS: EntityDataViewTab[] = ['approved', 'underReview', 'rejected']
+const STATUS_VIEWS: EntityDataViewTab[] = ['progress']
 
 const viewTabCopyKeys: Record<
-  'entityData' | 'field' | 'documents',
+  'entityData' | 'documents',
   { title: string; subtitle: string }
 > = {
   entityData: {
     title: 'accreditation.entityData.title',
     subtitle: 'accreditation.entityData.subtitle',
-  },
-  field: {
-    title: 'accreditation.entityData.field.pageTitle',
-    subtitle: 'accreditation.entityData.field.pageSubtitle',
   },
   documents: {
     title: 'accreditation.entityData.documents.pageTitle',
@@ -157,7 +151,6 @@ export function CabApplicationSubmissionPage() {
   const contentRef = useRef<HTMLDivElement>(null)
   const [activeSubSection, setActiveSubSection] = useState<EntityDataSubSection>('legalIdentity')
   const [activeViewTab, setActiveViewTab] = useState<EntityDataViewTab>('entityData')
-  const [fieldPhase, setFieldPhase] = useState<FieldPhase>('sectors')
   const [activeAction, setActiveAction] = useState<'next' | 'draft' | null>(null)
 
   const {
@@ -180,20 +173,15 @@ export function CabApplicationSubmissionPage() {
   } = useCabApplicationSubmissionState()
 
   const isReadOnly = status !== 'DRAFT'
+  const { phase } = useApplicationPhase(applicationId, status, getCabCertificationApplication)
 
-  const selectedSectors = form.selectedSectors
   const selectedStandards = form.selectedStandards
   const activeIndex = subSections.indexOf(activeSubSection)
   const isStatusView = STATUS_VIEWS.includes(activeViewTab)
   const copyKeys =
-    activeViewTab === 'field' && fieldPhase === 'codes'
-      ? {
-          title: 'accreditation.entityData.field.codesTitle',
-          subtitle: 'accreditation.entityData.field.pageSubtitle',
-        }
-      : activeViewTab === 'entityData' || activeViewTab === 'field' || activeViewTab === 'documents'
-        ? viewTabCopyKeys[activeViewTab]
-        : { title: '', subtitle: '' }
+    activeViewTab === 'entityData' || activeViewTab === 'documents'
+      ? viewTabCopyKeys[activeViewTab]
+      : { title: '', subtitle: '' }
 
   const scrollToContent = useCallback(() => {
     contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -210,7 +198,6 @@ export function CabApplicationSubmissionPage() {
   const handleViewTabChange = useCallback(
     (tab: EntityDataViewTab) => {
       setActiveViewTab(tab)
-      if (tab !== 'field') setFieldPhase('sectors')
       scrollToContent()
     },
     [scrollToContent],
@@ -218,14 +205,6 @@ export function CabApplicationSubmissionPage() {
 
   const handleBack = useCallback(() => {
     if (activeViewTab === 'documents') {
-      handleViewTabChange('field')
-      return
-    }
-    if (activeViewTab === 'field' && fieldPhase === 'codes') {
-      setFieldPhase('sectors')
-      return
-    }
-    if (activeViewTab === 'field') {
       handleViewTabChange('entityData')
       return
     }
@@ -233,12 +212,22 @@ export function CabApplicationSubmissionPage() {
   }, [
     activeIndex,
     activeViewTab,
-    fieldPhase,
     handleSubSectionChange,
     handleViewTabChange,
   ])
 
   const handleNext = useCallback(async () => {
+    // A step is only left once it is complete, and nothing incomplete is sent: say what is missing and where.
+    if (!isReadOnly && (activeViewTab === 'entityData' || activeViewTab === 'documents')) {
+      const missing = listMissingAnswers(form, t, activeViewTab === 'documents' ? undefined : [activeSubSection])
+      if (missing.length > 0) {
+        showMissingAnswers(missing, t, (section) => {
+          if (activeViewTab !== 'entityData') handleViewTabChange('entityData')
+          if (section !== activeSubSection) handleSubSectionChange(section)
+        })
+        return
+      }
+    }
     setActiveAction('next')
     try {
       if (isReadOnly) {
@@ -246,12 +235,8 @@ export function CabApplicationSubmissionPage() {
           navigate(ROUTES.cabApplicationRegister)
           return
         }
-        if (activeViewTab === 'field' && fieldPhase === 'sectors') {
-          setFieldPhase('codes')
-        } else if (activeViewTab === 'field') {
+        if (activeIndex >= subSections.length - 1) {
           handleViewTabChange('documents')
-        } else if (activeIndex >= subSections.length - 1) {
-          handleViewTabChange('field')
         } else {
           handleSubSectionChange(subSections[activeIndex + 1])
         }
@@ -259,17 +244,13 @@ export function CabApplicationSubmissionPage() {
       }
       if (activeViewTab === 'documents') {
         const submitted = await submit()
-        if (submitted) handleViewTabChange('underReview')
+        if (submitted) handleViewTabChange('progress')
         return
       }
       const saved = await saveDraft()
       if (!saved) return
-      if (activeViewTab === 'field' && fieldPhase === 'sectors') {
-        setFieldPhase('codes')
-      } else if (activeViewTab === 'field') {
+      if (activeIndex >= subSections.length - 1) {
         handleViewTabChange('documents')
-      } else if (activeIndex >= subSections.length - 1) {
-        handleViewTabChange('field')
       } else {
         handleSubSectionChange(subSections[activeIndex + 1])
       }
@@ -278,14 +259,16 @@ export function CabApplicationSubmissionPage() {
     }
   }, [
     activeIndex,
+    activeSubSection,
     activeViewTab,
-    fieldPhase,
+    form,
     handleSubSectionChange,
     handleViewTabChange,
     isReadOnly,
     navigate,
     saveDraft,
     submit,
+    t,
   ])
 
   const handleSaveDraft = useCallback(async () => {
@@ -297,68 +280,17 @@ export function CabApplicationSubmissionPage() {
     }
   }, [saveDraft])
 
-  const setSelectedSectors = useCallback(
-    (standard: StandardKey, sectors: SectorKey[]) =>
-      update('selectedSectors', { ...form.selectedSectors, [standard]: sectors }),
-    [form.selectedSectors, update],
-  )
   const setSelectedStandards = useCallback(
     (standards: StandardKey[]) => update('selectedStandards', standards),
     [update],
   )
-  const setSelectedCodes = useCallback(
-    (codes: Record<string, string[]>) => update('selectedCodes', codes),
-    [update],
-  )
-
-  const standardsMissingSectors = selectedStandards.filter(
-    (standard) => (selectedSectors[standard] ?? []).length === 0,
-  )
-  const standardsMissingCodes = selectedStandards.filter(
-    (standard) =>
-      !Object.entries(form.selectedCodes).some(
-        ([key, codes]) => key.startsWith(`${standard}:`) && codes.length > 0,
-      ),
-  )
-  const anySectorSelected = Object.values(selectedSectors).some((sectors) => sectors.length > 0)
   const busy = saving || submitting
-  const nextDisabled =
-    busy ||
-    loading ||
-    isStatusView ||
-    (!isReadOnly &&
-      ((activeViewTab === 'entityData' && !isSectionComplete(activeSubSection, form)) ||
-        (activeViewTab === 'field' &&
-          fieldPhase === 'sectors' &&
-          (!anySectorSelected || standardsMissingSectors.length > 0)) ||
-        (activeViewTab === 'field' && fieldPhase === 'codes' && standardsMissingCodes.length > 0) ||
-        (activeViewTab === 'documents' && !form.agreed)))
-
-  const missingHint =
-    activeViewTab === 'field' && fieldPhase === 'sectors' && standardsMissingSectors.length > 0
-      ? t('accreditation.entityData.field.missingSectorsHint', {
-          standards: standardsMissingSectors.join(isRTL ? '، ' : ', '),
-        })
-      : activeViewTab === 'field' && fieldPhase === 'codes' && standardsMissingCodes.length > 0
-        ? t('accreditation.entityData.field.missingCodesHint', {
-            standards: standardsMissingCodes.join(isRTL ? '، ' : ', '),
-          })
-        : null
+  const nextDisabled = busy || loading || isStatusView
 
   // Save / submit results are shown as toasts instead of inside the footer.
   useEffect(() => {
     if (notification) toast[notification.type](notification.message)
   }, [notification])
-
-  const footerStartContent = missingHint && !isReadOnly ? (
-    <p className="rounded-[var(--radius-sm)] bg-[#fef3c6] px-3 py-1.5 text-[14px] font-medium text-[#a58401]">
-      {missingHint}
-    </p>
-  ) : activeViewTab === 'field' && fieldPhase === 'sectors' ? (
-    <FieldSelectionSummary
-      selectedSectors={[...new Set(Object.values(selectedSectors).flat())]}
-    />
-  ) : undefined
 
   const workflowLinks =
     applicationId && (clientId || selectedClientId) ? (
@@ -404,10 +336,10 @@ export function CabApplicationSubmissionPage() {
           />
         </CabTourStep>
         <CabTourStep steps={tourSteps} stepId="stepper">
-          {/* The audit client's own bar, on the stage this request's status has reached:
-              the status is the backend one, so it goes through the same
-              backend-to-client-facing map the request cards use. */}
-          <ProcessStepper variant="client" activeStep={requestStageIndex(API_STATUS_TO_UI[status])} />
+          {/* The audit client's own bar and phase, so both sides see the same step. */}
+          {phase && (
+            <ProcessStepper stage={phase.stage} message={isReadOnly && !isStatusView ? cabPhaseText(t, phase) : undefined} />
+          )}
         </CabTourStep>
 
         <div ref={contentRef} className="flex flex-1 flex-col gap-5 overflow-auto p-5">
@@ -494,13 +426,10 @@ export function CabApplicationSubmissionPage() {
                       <EntityDataForm
                         section={activeSubSection}
                         viewTab={activeViewTab}
-                        fieldPhase={fieldPhase}
-                        selectedSectors={selectedSectors}
-                        onSelectedSectorsChange={isReadOnly ? () => undefined : setSelectedSectors}
                         selectedStandards={selectedStandards}
                         onSelectedStandardsChange={isReadOnly ? () => undefined : setSelectedStandards}
-                        selectedCodes={form.selectedCodes}
-                        onSelectedCodesChange={isReadOnly ? () => undefined : setSelectedCodes}
+                        phase={phase}
+                        forCab
                       />
                     </fieldset>
                     {isStatusView && <div className="mt-6">{workflowLinks}</div>}
@@ -516,8 +445,7 @@ export function CabApplicationSubmissionPage() {
             <DashboardFooter
               backDisabled={
                 busy ||
-                (activeViewTab === 'entityData' && activeIndex === 0) ||
-                (activeViewTab === 'field' && fieldPhase === 'sectors')
+                (activeViewTab === 'entityData' && activeIndex === 0)
               }
               nextDisabled={nextDisabled}
               nextLabel={
@@ -529,7 +457,6 @@ export function CabApplicationSubmissionPage() {
                       : t('accreditation.messages.submitRequest')
                     : undefined
               }
-              startContent={footerStartContent}
               onBack={handleBack}
               onNext={handleNext}
               onSaveDraft={isReadOnly ? undefined : handleSaveDraft}

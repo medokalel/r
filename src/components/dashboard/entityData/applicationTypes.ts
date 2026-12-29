@@ -1,6 +1,6 @@
 import type { CountryCode } from '@/lib/countries'
 import type { QuestionType } from '@/lib/api/certificationApplicationApi'
-import type { SectorKey, StandardKey } from '@/components/dashboard/entityData/fieldTypes'
+import type { StandardKey } from '@/components/dashboard/entityData/fieldTypes'
 import {
   fileUploadLimits,
   fileUploadRejection,
@@ -130,11 +130,6 @@ export interface ApplicationFormValues {
   // Specification questions ('yes'/'no', ISO date string, or free text per question)
   specAnswers: Record<string, string>
 
-  // Field (sectors & IAF codes) — each standard keeps its own sector list;
-  // codes keyed by `${standard}:${sector}`
-  selectedSectors: Record<string, SectorKey[]>
-  selectedCodes: Record<string, string[]>
-
   // Legal declarations
   signatoryName: string
   signatorySignature: string
@@ -220,8 +215,6 @@ export const EMPTY_APPLICATION_FORM: ApplicationFormValues = {
 
   specAnswers: {},
 
-  selectedSectors: {},
-  selectedCodes: {},
 
   signatoryName: '',
   signatorySignature: '',
@@ -256,7 +249,7 @@ export interface SpecQuestionDef {
 }
 
 export const SPEC_QUESTIONS: SpecQuestionDef[] = [
-  // ISO 9001:2015 — Quality Management Systems (11 questions: 1 new, 1 change)
+  // ISO 9001:2015 — Quality Management Systems (10 questions: 1 new)
   { questionKey: 'iso9001.qmsSystemInPlace', certificateCode: 'ISO9001', labelKey: 'iso9001.qmsSystemInPlace', questionType: 'BOOLEAN' },
   { questionKey: 'iso9001.qmsStartDate', certificateCode: 'ISO9001', labelKey: 'iso9001.qmsStartDate', questionType: 'DATE', dependsOn: 'iso9001.qmsSystemInPlace' },
   { questionKey: 'iso9001.sitesCount', certificateCode: 'ISO9001', labelKey: 'iso9001.sitesCount', questionType: 'NUMBER' },
@@ -267,7 +260,6 @@ export const SPEC_QUESTIONS: SpecQuestionDef[] = [
   { questionKey: 'iso9001.notApplicableDetails', certificateCode: 'ISO9001', labelKey: 'iso9001.notApplicableDetails', questionType: 'TEXT', dependsOn: 'iso9001.requirementsNotApplicable' },
   { questionKey: 'iso9001.priorCertification', certificateCode: 'ISO9001', labelKey: 'iso9001.priorCertification', questionType: 'BOOLEAN' },
   { questionKey: 'iso9001.certifyingBody', certificateCode: 'ISO9001', labelKey: 'iso9001.certifyingBody', questionType: 'TEXT', dependsOn: 'iso9001.priorCertification' },
-  { questionKey: 'iso9001.mainIafSectorCode', certificateCode: 'ISO9001', labelKey: 'iso9001.mainIafSectorCode', questionType: 'TEXT', widget: 'IAF_SELECT' },
 
   // ISO 14001:2015 — Environmental Management Systems (10 questions: 4 new)
   { questionKey: 'iso14001.permitsCount', certificateCode: 'ISO14001', labelKey: 'iso14001.permitsCount', questionType: 'NUMBER' },

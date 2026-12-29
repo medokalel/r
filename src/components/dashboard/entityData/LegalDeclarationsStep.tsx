@@ -40,10 +40,12 @@ function boldPlaceholders(text: string, replacements: Record<string, string>) {
 function DeclarationSignaturePad({
   signatureValue,
   signatoryName,
+  required,
   onChange,
 }: {
   signatureValue: string
   signatoryName: string
+  required: boolean
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation()
@@ -195,7 +197,7 @@ function DeclarationSignaturePad({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={fieldLabelClassName}>
           {t('accreditation.entityData.fields.legal.signatureLabel', 'Authorized Signature')}
-          <RequiredMark />
+          {required && <RequiredMark />}
         </span>
 
         <div
@@ -423,6 +425,7 @@ export function LegalDeclarationsStep() {
             <DeclarationSignaturePad
               signatureValue={form.signatorySignature}
               signatoryName={form.signatoryName}
+              required={isFieldRequired('legalDeclarations', 'signatorySignature', form)}
               onChange={(sig) => update('signatorySignature', sig)}
             />
           </div>
@@ -540,7 +543,7 @@ export function LegalDeclarationsStep() {
 
       {/* Acknowledgement */}
       <div className="space-y-4 rounded-[var(--radius-md)] border border-[#ececec] bg-white p-6">
-        <div className="rounded-[var(--radius-sm)] bg-[#FCEAE84D] px-4 py-3">
+        <div data-no-validation-focus className="rounded-[var(--radius-sm)] bg-[#FCEAE84D] px-4 py-3">
           <p className="field-text text-[18px] leading-[1.6] text-error-500">
             {t('accreditation.entityData.fields.legal.submissionWarning')}
           </p>

@@ -60,6 +60,8 @@ export interface CabInvoice extends CabInvoiceItem {
   totals: { subtotal: number; discountPercent: number; discount: number; taxRate: number; tax: number; total: number }
   poReference: string | null
   needsVatNumber: boolean
+  /** The invoice tells the client where to pay, so the CAB needs an account in its company profile. */
+  needsBankAccount: boolean
   /** Where the receipt the client sent with the quotation stands. */
   receipt?: string
   payments: InvoiceEntry[]

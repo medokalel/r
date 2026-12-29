@@ -16,6 +16,7 @@ import {
   lifecycleBlockMessage,
 } from '@/lib/auditPlanLifecycleCopy'
 import { cabAuditReportingPath } from '@/lib/routes'
+import { isoToday } from '@/lib/timeZone'
 
 interface AuditPlanLifecycleBarProps {
   plan: AuditPlan
@@ -57,6 +58,12 @@ export function AuditPlanLifecycleBar({
   const clientDecision = plan.execution?.preparation?.clientResponse
   const planSent = Boolean(plan.execution?.preparation?.planSentToClient)
   const executionStarted = Boolean(plan.execution?.started)
+  // The start screen and the service apply the same rule; an audit that already started stays open.
+  const startBlock = !planSent
+    ? lifecycleBlockMessage(t, 'notSent')
+    : !executionStarted && !plan.execution?.preparation?.planConfirmedByClient
+      ? t('execution.blockers.clientNotConfirmed')
+      : ''
   const events = (plan.events ?? []).slice(-MAX_VISIBLE_EVENTS).reverse()
 
   const executionLabel =
@@ -130,15 +137,15 @@ export function AuditPlanLifecycleBar({
               type="button"
               variant="primary"
               className="h-11 px-5 text-[13px]"
-              disabled={!planSent}
-              title={!planSent ? lifecycleBlockMessage(t, 'notSent') : undefined}
+              disabled={Boolean(startBlock)}
+              title={startBlock || undefined}
               onClick={onStartExecution}
             >
               {executionLabel}
             </Button>
-            {!planSent && (
+            {(startBlock || (!executionStarted && isoToday() < plan.proposedStartDate)) && (
               <span className="mt-1 max-w-[180px] text-center text-[11px] text-neutral-400">
-                {lifecycleBlockMessage(t, 'notSent')}
+                {startBlock || t('execution.start.earlyHint')}
               </span>
             )}
           </div>
