@@ -391,7 +391,15 @@
       "print": "تنزيل PDF",
       "acknowledgedBy": "أقرّ {{name}} بالاطلاع بتاريخ {{date}}",
       "acknowledgedToast": "تم الإقرار بالاطلاع على التقرير",
-      "acknowledgeFailed": "تعذّر تسجيل الإقرار"
+      "acknowledgeFailed": "تعذّر تسجيل الإقرار",
+      "signature": "توقيعك",
+      "signatureRequired": "وقّع للتأكيد.",
+      "signatureDraw": "رسم",
+      "signatureType": "كتابة",
+      "signatureClear": "مسح",
+      "signaturePlaceholder": "اكتب اسمك",
+      "addSignature": "إضافة التوقيع",
+      "addSignatureHint": "لا يحمل هذا الإقرار توقيعًا بعد. وقّع لإضافة توقيعك إلى التقرير."
     },
     "plan": {
       "noAttendance": "لا يوجد حضور مسجّل.",
@@ -3188,7 +3196,14 @@
       "perAuditor": "أيام كل مدقق",
       "daysUnit": "يوم",
       "hoursTotal": "{{hours}} ساعة مسجلة",
-      "reviewedDuration": "من خطة التدقيق"
+      "reviewedDuration": "من خطة التدقيق",
+      "limits": "8 ساعات في اليوم كحد أقصى لكل مدقق، و{{planned}} من أيام التدقيق المخططة إجمالًا ({{hours}} ساعة).",
+      "deleteTitle": "حذف هذا السجل؟",
+      "problem": {
+        "hours": "أدخل عدد الساعات.",
+        "day": "لا يمكن لـ {{name}} تسجيل أكثر من 8 ساعات في هذا اليوم.",
+        "total": "لا يمكن أن يتجاوز الإجمالي أيام التدقيق المخططة وهي {{planned}} ({{hours}} ساعة)."
+      }
     },
     "teamReview": {
       "findingsTitle": "الملاحظات المسجلة",
@@ -4804,7 +4819,6 @@
       }
     },
     "buildAuditPlan": {
-      "changedByOther": "عدّل أحد زملائك هذه الخطة. احفظ تعديلاتك أو تراجع عنها وسيتم تحديثها هنا.",
       "title": "بناء خطة التدقيق",
       "subtitle": "تخطيط التدقيق وتخصيص الموارد وإعداد جدول الأعمال.",
       "checkReadiness": "فحص الجاهزية",
@@ -7411,7 +7425,6 @@
       "rationale": "المبررات والأسباب",
       "rationalePlaceholder": "وضح مبررات القرار بالتفصيل. الملاحظات والمسوغات المكتوبة لها الأولوية المعيارية.",
       "decisionMaker": "متخذ القرار",
-      "selectDecisionMaker": "اختر متخذ القرار…",
       "authorizedMaker": "متخذ قرار معتمد",
       "notAuthorizedMaker": "غير مخول باتخاذ القرار",
       "independentMaker": "مستقل عن فريق التدقيق",
@@ -7580,7 +7593,6 @@
       "deferralHint": "التأجيل يحتاج سبباً: اختر عدم المطابقات التي ينتظرها أو اكتب السبب أدناه. يعود إلى القرارات بعد إغلاق ما اخترته.",
       "deferralReasons": "لماذا تم التأجيل؟",
       "deferralReasonsPlaceholder": "اختر الأسباب…",
-      "clientEmailNote": "تسجيل هذا القرار يرسل بريداً إلكترونياً إلى جهة اتصال العميل، ويتضمن الأسباب وعدم المطابقات والتفاصيل أدناه.",
       "deferReasons": {
         "open_nonconformities": "يجب إغلاق عدم المطابقات المفتوحة",
         "corrective_action_plan": "خطة الإجراء التصحيحي مفقودة أو لم تُقبل",
@@ -7600,7 +7612,9 @@
         "Stage 1": "المرحلة الأولى",
         "Stage 2": "المرحلة الثانية",
         "Special audit": "تدقيق خاص"
-      }
+      },
+      "makerNotAssigned": "لم يُعيَّن بعد",
+      "assignedToOtherNotice": "مُسند إلى {{name}}. ولا يمكن لغير {{name}} تسجيل القرار النهائي."
     },
     "clientRegister": {
       "breadcrumbParent": "مساحة العمل",
@@ -12800,6 +12814,7 @@
         "issueCertificate": "أصدر شهادة أو غيّرها",
         "evaluateCompetence": "قيّم الكفاءة",
         "manageTeam": "أضاف شخصًا أو عدّله",
+        "grantRoles": "غيّر دخول شخص أو أدواره",
         "decideApplication_no": "رفض طلبًا",
         "approveDays_no": "أعاد أيام التدقيق للتعديل",
         "reviewReceipt_no": "رفض إيصال دفع",

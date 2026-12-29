@@ -214,6 +214,9 @@ export function saveExecutionWorkspace(planId: string, execution: AuditExecution
   return save
 }
 
+/** Resolves once everything sent so far is saved (or refused). */
+export const executionSaved = () => saveQueue
+
 const latestSave = new Map<string, number>()
 let saveQueue: Promise<void> = Promise.resolve()
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -86,6 +87,7 @@ export function CabCertificationCyclesPage() {
   // /cab/certification/client/:clientId: one client's certificates, with their own search and status filter
   const routeClient = useParams().clientId ? decodeURIComponent(useParams().clientId as string) : null
   const navigate = useNavigate()
+  const may = useMay()
   const [certSearch, setCertSearch] = useState('')
   const [certStatus, setCertStatus] = useState('all')
   const [cycles, setCycles] = useState<CertificationCycle[]>([])
@@ -232,9 +234,9 @@ export function CabCertificationCyclesPage() {
               </p>
             </div>
             <div className="flex w-full items-center gap-3 sm:w-auto">
-              <Button variant="primary" icon={<AppIcon icon={AddCircleIcon} size={20} />} className="flex-1 sm:flex-none" onClick={() => setNewCycleOpen(true)}>
+              {may('CERTIFICATION_CYCLES') && <Button variant="primary" icon={<AppIcon icon={AddCircleIcon} size={20} />} className="flex-1 sm:flex-none" onClick={() => setNewCycleOpen(true)}>
                 {t('cab.certification.newCycle', 'New cycle')}
-              </Button>
+              </Button>}
               <ExportMenuButton
                 exporting={exporting}
                 disabled={cycles.length === 0}

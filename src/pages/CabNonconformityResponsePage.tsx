@@ -47,6 +47,9 @@ import {
 import type { NonconformityStatus } from '@/lib/api/cabNonconformitiesApi'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
+import { hydrateAuditStore } from '@/lib/api/auditStore'
 import { cn } from '@/lib/utils'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white'
@@ -120,6 +123,18 @@ function CountedTextarea({
   )
 }
 
+/** The fields the page edits, as the server has them. */
+const draftOf = (data: NonconformityResponse): ResponseDraftInput => ({
+  correction: data.correction,
+  rootCause: data.rootCause,
+  correctiveAction: data.correctiveAction,
+  responsiblePerson: data.responsiblePerson,
+  targetDate: data.targetDate,
+  effectivenessReviewDate: data.effectivenessReviewDate,
+  effectivenessResult: data.effectivenessResult,
+  reviewerComments: data.reviewerComments,
+})
+
 export function CabNonconformityResponsePage() {
   const { ncId } = useParams<{ ncId: string }>()
   const navigate = useNavigate()
@@ -163,16 +178,7 @@ export function CabNonconformityResponsePage() {
         setLastSaved(
           data.lastSavedAt && data.lastSavedBy ? { at: data.lastSavedAt, by: data.lastSavedBy } : null,
         )
-        setDraft({
-          correction: data.correction,
-          rootCause: data.rootCause,
-          correctiveAction: data.correctiveAction,
-          responsiblePerson: data.responsiblePerson,
-          targetDate: data.targetDate,
-          effectivenessReviewDate: data.effectivenessReviewDate,
-          effectivenessResult: data.effectivenessResult,
-          reviewerComments: data.reviewerComments,
-        })
+        setDraft(draftOf(data))
       })
       .catch((error) => {
         console.error('Failed to load nonconformity response:', error)
@@ -186,6 +192,19 @@ export function CabNonconformityResponsePage() {
       cancelled = true
     }
   }, [ncId])
+
+  // What the client or a colleague saves shows at once; what is being typed here stays.
+  useLive(async () => {
+    if (!ncId || !response || pendingAction) return
+    await hydrateAuditStore(true)
+    const data = await getNonconformityResponse(ncId)
+    if (!data) return
+    setResponse(data)
+    setEvidence(data.evidence)
+    setStatus(data.nonconformity.status)
+    setLastSaved(data.lastSavedAt && data.lastSavedBy ? { at: data.lastSavedAt, by: data.lastSavedBy } : null)
+    setDraft((mine) => mine && keepMine(draftOf(response), mine, draftOf(data)))
+  })
 
   // Revoke preview URLs created for locally-added evidence on unmount.
   useEffect(

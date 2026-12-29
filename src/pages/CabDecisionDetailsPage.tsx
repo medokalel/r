@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
@@ -87,9 +90,23 @@ function SummaryField({ label, value, icon }: { label: string; value: string; ic
   )
 }
 
+type DecisionForm = Omit<DraftInput, 'decisionMakerId' | 'outcome'> & { outcome: DecisionOutcome | '' }
+
+/** The form as the server has it. */
+const formOf = (d: DecisionDetail): DecisionForm => ({
+  outcome: d.record.outcome ?? '',
+  rationale: d.record.rationale || '',
+  deferralFindingIds: d.record.deferralFindingIds,
+  deferralReasons: d.record.deferralReasons,
+  // #41: Default to today's date, never to the future SLA dueDateRaw.
+  decisionDate: d.record.decisionDate || isoToday(),
+  confirmedScope: d.record.confirmedScope || d.proposedScope,
+})
+
 export function CabDecisionDetailsPage() {
   const { decisionId } = useParams<{ decisionId: string }>()
   const navigate = useNavigate()
+  const mayDecide = useMay()('decide')
   const { t, i18n } = useTranslation()
   const tourSteps = useDecisionDetailsTourSteps()
 
@@ -103,7 +120,6 @@ export function CabDecisionDetailsPage() {
   const [rationale, setRationale] = useState('')
   const [deferralFindingIds, setDeferralFindingIds] = useState<string[]>([])
   const [deferralReasons, setDeferralReasons] = useState<string[]>([])
-  const [decisionMakerId, setDecisionMakerId] = useState('')
   // Presentation only: view 2 walks the CAB through the readiness items one by one. Nothing is saved.
   const [readinessView, setReadinessView] = useState<1 | 2>(1)
   const [confirmed, setConfirmed] = useState<string[]>([])
@@ -117,6 +133,16 @@ export function CabDecisionDetailsPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('evidence')
 
+  const show = useCallback((d: DecisionDetail, form: DecisionForm) => {
+    setDetail(d)
+    setOutcome(form.outcome)
+    setRationale(form.rationale)
+    setDeferralFindingIds(form.deferralFindingIds)
+    setDeferralReasons(form.deferralReasons)
+    setDecisionDate(form.decisionDate)
+    setConfirmedScope(form.confirmedScope)
+  }, [])
+
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError('')
@@ -128,20 +154,7 @@ export function CabDecisionDetailsPage() {
         setDetail(null)
         return
       }
-      const selfMaker = findSignedInOption(
-        d.decisionMakers.filter((m) => m.authorized && m.independentFromAudit),
-      )
-      const todayIso = isoToday()
-      setDetail(d)
-      setOutcome(d.record.outcome ?? '')
-      setRationale(d.record.rationale || '')
-      setDeferralFindingIds(d.record.deferralFindingIds)
-      setDeferralReasons(d.record.deferralReasons)
-      // #38: Only auto-select the signed-in user if eligible; never pre-pick another person to decide in their name.
-      setDecisionMakerId(d.record.decisionMakerId || selfMaker?.id || '')
-      // #41: Default to today's date, never to the future SLA dueDateRaw.
-      setDecisionDate(d.record.decisionDate || todayIso)
-      setConfirmedScope(d.record.confirmedScope || d.proposedScope)
+      show(d, formOf(d))
       setDirty(false)
       setSaveError('')
     } catch (e) {
@@ -149,18 +162,31 @@ export function CabDecisionDetailsPage() {
     } finally {
       setLoading(false)
     }
-  }, [decisionId])
+  }, [decisionId, show])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const draft = useMemo<DraftInput>(
-    () => ({ outcome: outcome || null, rationale, decisionMakerId, decisionDate, confirmedScope, deferralFindingIds, deferralReasons }),
-    [outcome, rationale, decisionMakerId, decisionDate, confirmedScope, deferralFindingIds, deferralReasons],
-  )
+  // Who decides is never picked here: the person it was assigned to, else the signed-in person who may record it.
+  const assigned = detail?.decisionMakers.find((m) => m.id === detail.record.decisionMakerId)
+  const signedIn = detail && mayDecide ? findSignedInOption(detail.decisionMakers) : undefined
+  const selectedMaker = (assigned?.authorized ? assigned : signedIn) ?? assigned ?? null
+  const decisionMakerId = selectedMaker?.id ?? ''
 
-  const gates = useMemo(() => (detail ? evaluateGates(detail, draft) : null), [detail, draft])
+  // A colleague's save shows at once; what is being typed here stays.
+  const form = useRef<DecisionForm | null>(null)
+  useEffect(() => {
+    form.current = { outcome, rationale, deferralFindingIds, deferralReasons, decisionDate, confirmedScope }
+  })
+  useLive(async () => {
+    if (!detail || !decisionId) return
+    const d = await getDecisionById(decisionId)
+    if (d && form.current) show(d, keepMine(formOf(detail), form.current, formOf(d)))
+  })
+
+  const draft: DraftInput = { outcome: outcome || null, rationale, decisionMakerId, decisionDate, confirmedScope, deferralFindingIds, deferralReasons }
+  const gates = detail ? evaluateGates(detail, draft) : null
 
   const gateRows = gates
     ? [
@@ -196,7 +222,8 @@ export function CabDecisionDetailsPage() {
     setSaveError('')
     try {
       // Draft save permits incomplete later-stage data — gates are never validated here.
-      const updated = await saveDecisionDraft(detail.id, draft)
+      // Saving a draft assigns nobody: whoever records it is written with the decision.
+      const updated = await saveDecisionDraft(detail.id, { ...draft, decisionMakerId: detail.record.decisionMakerId ?? '' })
       setDetail(updated)
       setDirty(false)
       showToast(t('cab.decisionDetails.draftSaved', 'Draft saved — your values are preserved.'))
@@ -346,7 +373,6 @@ export function CabDecisionDetailsPage() {
     )
   }
 
-  const selectedMaker = detail.decisionMakers.find((m) => m.id === decisionMakerId) ?? null
   const recordMaker = record?.decisionMakerId ? detail.decisionMakers.find((m) => m.id === record!.decisionMakerId) : null
   const statusLabel = t(`cab.decisions.statuses.${detail.reviewStatus}`, detail.reviewStatusLabel)
   const translateCountry = (c: string) => t(`cab.decisions.countries.${c}`, c)
@@ -415,7 +441,7 @@ export function CabDecisionDetailsPage() {
                   <AppIcon icon={ArrowRightIcon} size={14} className="rotate-180 rtl:rotate-0" />
                   <span>{t('cab.decisionDetails.queue', 'Queue')}</span>
                 </button>
-                {!immutable && (
+                {!immutable && mayDecide && (
                   <button
                     type="button"
                     onClick={() => void handleRecordDecision()}
@@ -478,7 +504,7 @@ export function CabDecisionDetailsPage() {
                     {t('cab.decisionDetails.closeNonconformities', { count: openFindings, defaultValue: 'Close {{count}} open nonconformities' })}
                   </button>
                 )}
-                {record.outcome === 'defer' && openFindings === 0 && (
+                {record.outcome === 'defer' && openFindings === 0 && mayDecide && (
                   <button
                     type="button"
                     disabled={saving === 'reopen'}
@@ -558,7 +584,7 @@ export function CabDecisionDetailsPage() {
                           <p className="mt-2 text-[16px] font-bold text-neutral-900">{nextToConfirm}</p>
                           <p className="mt-1 text-[13px] text-neutral-600">{t('cab.decisionDetails.confirmQuestion', 'Do you confirm this item is satisfied for this decision?')}</p>
                           <div className="mt-4 flex gap-2">
-                            <Button type="button" onClick={() => setConfirmed((c) => [...c, nextToConfirm])}>
+                            <Button type="button" disabled={!mayDecide} onClick={() => setConfirmed((c) => [...c, nextToConfirm])}>
                               {t('cab.decisionDetails.confirmItem', 'Confirm')}
                             </Button>
                           </div>
@@ -654,6 +680,7 @@ export function CabDecisionDetailsPage() {
                   </div>
                 ) : (
                   <form className="px-5 py-4" onSubmit={(e) => { e.preventDefault(); void handleRecordDecision() }}>
+                    <fieldset disabled={!mayDecide} className="contents">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
                         <span>{t('cab.decisionDetails.outcome', 'Outcome')}</span>
@@ -727,11 +754,6 @@ export function CabDecisionDetailsPage() {
                         </div>
                       )}
 
-                      {(outcome === 'defer' || outcome === 'refuse') && (
-                        <p className="rounded-[8px] bg-[#eef2ff] px-3 py-2 text-[12px] leading-relaxed text-[#3730a3] sm:col-span-2">
-                          {t('cab.decisionDetails.clientEmailNote', 'Recording this decision emails the client contact. The reasons, nonconformities and the details below are included in that email.')}
-                        </p>
-                      )}
                       <label className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800 sm:col-span-2">
                         {t('cab.decisionDetails.rationale', 'Rationale')}
                         <textarea
@@ -745,7 +767,7 @@ export function CabDecisionDetailsPage() {
                       </label>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#ececec] pt-4">
+                    {mayDecide && <><div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#ececec] pt-4">
                       <button
                         type="button"
                         onClick={() => void handleSaveDraft()}
@@ -765,7 +787,8 @@ export function CabDecisionDetailsPage() {
                     </div>
                     <p className="mt-2 text-[12px] text-neutral-500">
                       {t('cab.decisionDetails.draftInfo', 'Saving a draft keeps incomplete data. Recording requires all gates above to pass.')}
-                    </p>
+                    </p></>}
+                    </fieldset>
                   </form>
                 )}
               </section>
@@ -899,14 +922,12 @@ export function CabDecisionDetailsPage() {
                   ) : (
                     <div className="flex flex-col gap-1.5 text-[13px] font-medium text-neutral-800">
                       <span>{t('cab.decisionDetails.decisionMaker', 'Decision maker')}</span>
-                      <SelectField
-                        value={decisionMakerId}
-                        onChange={(val) => { setDecisionMakerId(val); setDirty(true); setSaveError('') }}
-                        placeholder={t('cab.decisionDetails.selectDecisionMaker', 'Select decision maker…')}
-                        options={detail.decisionMakers.map((maker) => ({
-                          value: maker.id,
-                          label: `${maker.name}${maker.authorized ? ` — ${t('cab.decisionDetails.authorizedMaker', 'authorized')}` : ''}${maker.independentFromAudit ? '' : ` (${t('cab.decisionDetails.notIndependentMaker', 'audit team')})`}`,
-                        }))}
+                      <input
+                        readOnly
+                        aria-label={t('cab.decisionDetails.decisionMaker', 'Decision maker')}
+                        data-testid="decision-maker"
+                        value={selectedMaker?.name ?? t('cab.decisionDetails.makerNotAssigned')}
+                        className="h-11 w-full cursor-not-allowed rounded-[8px] border border-[#e2e2e2] bg-[#f3f4f6] px-3.5 text-[14px] text-neutral-600 outline-none"
                       />
                     </div>
                   )}
@@ -925,12 +946,12 @@ export function CabDecisionDetailsPage() {
                         : `· ✕ ${t('cab.decisionDetails.notIndependentMaker', 'Part of audit team')}`}
                     </span>
                   )}
-                  {!immutable && selectedMaker && !isSignedInEmployee({ personId: selectedMaker.id, personName: selectedMaker.name }) && (
+                  {!immutable && mayDecide && selectedMaker && !isSignedInEmployee({ personId: selectedMaker.id, personName: selectedMaker.name }) && (
                     <p className="mt-2 rounded-[8px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[12px] font-medium leading-relaxed text-[#92400e]">
                       {t('cab.decisionDetails.assignedToOtherNotice', {
                         name: selectedMaker.name,
                         defaultValue:
-                          'Assigned to {{name}}. You may save this assignment as a draft, but only {{name}} can sign in to record the final decision.',
+                          'Assigned to {{name}}. Only {{name}} can record the final decision.',
                       })}
                     </p>
                   )}

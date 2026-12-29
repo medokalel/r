@@ -22,6 +22,8 @@ import {
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
 
 interface FieldConfig {
   key: keyof CertificationAgreementValues
@@ -108,6 +110,15 @@ function AgreementEditForm({ agreementId }: { agreementId?: string }) {
       active = false
     }
   }, [agreementId])
+
+  // A colleague's save shows at once; what is being typed here stays.
+  useLive(async () => {
+    if (!agreementId || !agreement || busy) return
+    const now = await getCertificationAgreementById(agreementId)
+    setAgreement(now)
+    setDraftValues((mine) => mine && keepMine(agreement.values, mine, now.values))
+    setStandardsText((mine) => keepMine(agreement.values.standards.join(', '), mine, now.values.standards.join(', ')))
+  })
 
   const backToDetails = () =>
     navigate(agreementId ? cabCertificationAgreementDetailsPath(agreementId) : ROUTES.cabCertificationAgreements)

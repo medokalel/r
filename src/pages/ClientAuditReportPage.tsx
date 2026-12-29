@@ -1,3 +1,4 @@
+import { SignatureMark, SignaturePad } from '@/components/ui/SignaturePad'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -38,6 +39,8 @@ export function ClientAuditReportPage() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [nameError, setNameError] = useState(false)
+  const [signature, setSignature] = useState('')
+  const [signatureError, setSignatureError] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
@@ -78,13 +81,14 @@ export function ClientAuditReportPage() {
 
   const handleAcknowledge = async () => {
     if (!plan) return
-    if (!name.trim()) {
-      setNameError(true)
-      return
-    }
+    // A receipt confirmed before signatures were asked for keeps its name and date, and gets the signature.
+    const signer = acknowledgement?.by || name
+    setNameError(!signer.trim())
+    setSignatureError(!signature.trim())
+    if (!signer.trim() || !signature.trim()) return
     setSaving(true)
     try {
-      const result = await acknowledgeClientAuditReport(plan.planNumber, { name, note })
+      const result = await acknowledgeClientAuditReport(plan.planNumber, { name: signer, note, signature })
       if (result.ok) {
         setPlan(result.plan)
         toast.success(t('clientAuditResults.report.acknowledgedToast'))
@@ -155,7 +159,7 @@ export function ClientAuditReportPage() {
                 </button>
               </div>
 
-              {acknowledgement ? (
+              {acknowledgement && (
                 <div
                   className="rounded-[12px] border border-[#bbe5c8] bg-[#e7f6ec] px-4 py-3 text-[13px] text-[#1e7e34]"
                   data-testid="acknowledged-notice"
@@ -171,13 +175,19 @@ export function ClientAuditReportPage() {
                       {acknowledgement.note}
                     </p>
                   )}
+                  {acknowledgement.signature && (
+                    <div className="mt-2">
+                      <SignatureMark value={acknowledgement.signature} label={t('clientAuditResults.report.signature')} />
+                    </div>
+                  )}
                 </div>
-              ) : (
+              )}
+              {!acknowledgement?.signature && (
                 <div className="flex flex-col gap-3" data-testid="acknowledge-form">
                   <p className="text-[13px] text-neutral-600">
-                    {t('clientAuditResults.report.acknowledgeHint')}
+                    {t(acknowledgement ? 'clientAuditResults.report.addSignatureHint' : 'clientAuditResults.report.acknowledgeHint')}
                   </p>
-                  <div>
+                  {!acknowledgement && <div>
                     <label htmlFor="ack-name" className="mb-1 block text-[13px] font-medium text-neutral-800">
                       {t('clientAuditResults.report.yourName')}
                     </label>
@@ -197,8 +207,28 @@ export function ClientAuditReportPage() {
                         {t('clientAuditResults.report.nameRequired')}
                       </p>
                     )}
-                  </div>
+                  </div>}
                   <div>
+                    <p className="mb-1 text-[13px] font-medium text-neutral-800">{t('clientAuditResults.report.signature')}</p>
+                    <SignaturePad
+                      value={signature}
+                      onChange={(value) => {
+                        setSignature(value)
+                        setSignatureError(false)
+                      }}
+                      drawLabel={t('clientAuditResults.report.signatureDraw')}
+                      typeLabel={t('clientAuditResults.report.signatureType')}
+                      clearLabel={t('clientAuditResults.report.signatureClear')}
+                      typePlaceholder={t('clientAuditResults.report.signaturePlaceholder')}
+                      disabled={saving}
+                    />
+                    {signatureError && (
+                      <p className="mt-1 text-[12px] text-[#b91c1c]" role="alert">
+                        {t('clientAuditResults.report.signatureRequired')}
+                      </p>
+                    )}
+                  </div>
+                  {!acknowledgement && <div>
                     <label htmlFor="ack-note" className="mb-1 block text-[13px] font-medium text-neutral-800">
                       {t('clientAuditResults.report.note')}
                     </label>
@@ -210,7 +240,7 @@ export function ClientAuditReportPage() {
                       onChange={(event) => setNote(event.target.value)}
                       className={`${FIELD} p-3`}
                     />
-                  </div>
+                  </div>}
                   <div>
                     <button
                       type="button"
@@ -219,7 +249,7 @@ export function ClientAuditReportPage() {
                       onClick={() => void handleAcknowledge()}
                       className="h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0f2d8a] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {t('clientAuditResults.report.acknowledge')}
+                      {t(acknowledgement ? 'clientAuditResults.report.addSignature' : 'clientAuditResults.report.acknowledge')}
                     </button>
                   </div>
                 </div>

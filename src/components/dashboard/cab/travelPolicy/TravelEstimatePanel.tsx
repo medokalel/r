@@ -8,6 +8,7 @@ import { getTravelPolicy } from '@/lib/api/cabTravelPolicyApi'
 import { fetchUsdRate } from '@/lib/api/exchangeRatesApi'
 import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
+import { May } from '@/components/auth/InPlan'
 import { estimateTravelCost, type TravelEstimate, type TravelPlace } from '@/lib/travelCostEstimate'
 import { findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
 import type { TravelPolicyInput } from '@/lib/travelPolicyTypes'
@@ -125,9 +126,11 @@ export function TravelEstimatePanel({
     return (
       <div className="rounded-[10px] border border-[#ececec] bg-[#f8faff] p-4 text-[13px] text-neutral-700">
         <p>{failed ? t('cab.travelEstimate.loadError') : t('cab.travelEstimate.noPolicy')}</p>
-        <Link to={ROUTES.cabTravelPolicy} className="mt-1 inline-block font-semibold text-primary underline">
-          {t('cab.travelEstimate.openPolicy')}
-        </Link>
+        <May do={ROUTES.cabTravelPolicy}>
+          <Link to={ROUTES.cabTravelPolicy} className="mt-1 inline-block font-semibold text-primary underline">
+            {t('cab.travelEstimate.openPolicy')}
+          </Link>
+        </May>
       </div>
     )
   }

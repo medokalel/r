@@ -154,7 +154,7 @@ export type ClientAcknowledgeResult =
  */
 export async function acknowledgeClientAuditReport(
   idOrNumber: string,
-  input: { name: string; note?: string },
+  input: { name: string; note?: string; signature: string },
 ): Promise<ClientAcknowledgeResult> {
   const plan = await getClientAuditReport(idOrNumber)
   if (!plan || !plan.stageReport) return { ok: false, error: 'notFound' }

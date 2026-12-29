@@ -1,3 +1,4 @@
+import type { FeasibilityChange } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import {
   filterInformationRequiredLikeCab,
@@ -194,6 +195,8 @@ export interface ApplicationResponse extends DraftApplicationRequest {
   orderNumber?: string | null
   organizationId?: string
   status: ApplicationStatus
+  /** The CAB's technical feasibility assessment; only on the CAB's own reads. */
+  technicalFeasibility?: FeasibilityChange | null
   submittedAt?: string | null
   createdAt?: string
   updatedAt?: string

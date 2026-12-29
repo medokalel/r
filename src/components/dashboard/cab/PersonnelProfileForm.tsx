@@ -71,7 +71,7 @@ import {
 } from '@/components/dashboard/cab/personnelFormHelpers'
 import { InPlan } from '@/components/auth/InPlan'
 import { roleNames } from '@/lib/subscription/access'
-import { useHasModule } from '@/lib/subscription/store'
+import { useHasModule, useMay } from '@/lib/subscription/store'
 import { isoToday } from '@/lib/timeZone'
 
 export function PersonnelProfileForm({
@@ -250,7 +250,9 @@ export function PersonnelProfileForm({
   const has = useHasModule()
   const [sendInvite, setSendInvite] = useState(true)
   const canSignInAs = signInRoles(form)
-  const canInvite = !person && canSignInAs.length > 0
+  // who signs in and with which roles is the main account's and an Admin's to say
+  const mayGrant = useMay()('grantRoles')
+  const canInvite = mayGrant && !person && canSignInAs.length > 0
   const initialStagedImpartiality = person?.id
     ? { declarations: [], relationships: [] }
     : loadStagedImpartialityFromStorage()
@@ -475,8 +477,7 @@ export function PersonnelProfileForm({
         ...(cleanPhone
           ? { phone: cleanPhone, phoneCountryCode: dialCode }
           : { phone: null, phoneCountryCode: null }),
-        professionalRole: toBackendRole(form.role),
-        extraRoles: form.extraRoles,
+        ...(mayGrant && { professionalRole: toBackendRole(form.role), extraRoles: form.extraRoles }),
         ...(form.employmentStartDate
           ? { employmentStartDate: form.employmentStartDate }
           : {}),
@@ -510,6 +511,7 @@ export function PersonnelProfileForm({
         ? await updateCabEmployee(employeeId, commonFields)
         : await createCabEmployee({
             ...commonFields,
+            professionalRole: toBackendRole(form.role),
             ...(stagedCategoriesPayload.length > 0
               ? { qualificationCategories: stagedCategoriesPayload }
               : {}),

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -60,10 +60,11 @@ import {
 import { ROUTES, cabAuditExecutionPath } from '@/lib/routes'
 import { zoneLabel } from '@/lib/timeZone'
 import { cn } from '@/lib/utils'
-import { InPlan } from '@/components/auth/InPlan'
+import { CanRead } from '@/components/auth/InPlan'
 import { PlanTeamSteps } from '@/components/dashboard/cab/PlanTeamSteps'
-import { isLimited } from '@/lib/subscription/access'
 import { useCabAccess, useMay } from '@/lib/subscription/store'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
 
 type BuildStep = 1 | 2 | 3 | 4
 
@@ -76,6 +77,28 @@ function formatShortRange(start: string, end: string, locale = 'en-GB') {
   }
 }
 
+/** Everything the page edits, as the server has it. */
+const formOf = (data: AuditPlan, members: PlanAssignment[]) => ({
+  team: members,
+  auditTrailNote: data.auditTrailNote || '',
+  agenda: data.agendaActivities || [],
+  siteCode: data.siteAllocation?.siteCode || data.siteCode,
+  siteName: data.siteAllocation?.siteName || data.siteName,
+  siteAddress: data.siteAllocation?.siteAddress || data.siteAddress,
+  onSitePersonnel: data.siteAllocation?.onSitePersonnel?.length ? data.siteAllocation.onSitePersonnel : members.filter((m) => m.role !== 'OBSERVER').map((m) => m.name),
+  remoteEnabled: data.remoteActivities?.enabled ?? false,
+  remotePlatform: data.remoteActivities?.platform || 'Microsoft Teams',
+  remoteNotes: data.remoteActivities?.notes || '',
+  travelNotes: data.travelNotes?.details || '',
+  auditStage: data.stage,
+  proposedStartDate: data.proposedStartDate,
+  proposedEndDate: data.proposedEndDate,
+  auditObjectives: data.auditObjectives,
+  scopeSummary: data.scopeSummary,
+  availabilityConfirmed: data.teamDeclarations?.availabilityConfirmed ?? false,
+  noConflictsDeclared: data.teamDeclarations?.noConflictsDeclared ?? false,
+})
+
 /** Order-independent signature of a team, used to tell whether it changed. */
 function teamSignature(members: PlanAssignment[]): string {
   return members
@@ -84,30 +107,13 @@ function teamSignature(members: PlanAssignment[]): string {
     .join('|')
 }
 
-/** Everyone who has the plan open sees what a colleague saved: asked every 15 seconds and on returning to the tab. */
-function PlanWatcher({ planId, version, busy, onChanged }: { planId: string; version: string; busy: boolean; onChanged: (steps: TeamSteps) => void }) {
-  const { t } = useTranslation()
-  useEffect(() => {
-    let active = true
-    let told = ''
-    const check = async () => {
-      if (document.visibilityState !== 'visible') return
-      const steps = await getTeamSteps(planId).catch(() => null)
-      if (!active || !steps?.updatedAt || steps.updatedAt === version) return
-      if (!busy) return onChanged(steps)
-      if (told !== steps.updatedAt) toast.info(t('cab.buildAuditPlan.changedByOther'))
-      told = steps.updatedAt
-    }
-    const timer = window.setInterval(() => void check(), 15_000)
-    const onReturn = () => void check()
-    document.addEventListener('visibilitychange', onReturn)
-    return () => {
-      active = false
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', onReturn)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planId, version, busy])
+/** Everyone who has the plan open sees what a colleague saved. */
+function PlanWatcher({ planId, version, onSteps, onChanged }: { planId: string; version: string; onSteps: (steps: TeamSteps) => void; onChanged: () => Promise<void> }) {
+  useLive(async () => {
+    const steps = await getTeamSteps(planId)
+    onSteps(steps)
+    if (steps.updatedAt !== version) await onChanged()
+  })
   return null
 }
 
@@ -193,41 +199,43 @@ export function CabBuildAuditPlanPage() {
     }
   }
 
-  /** `quiet`: a colleague changed the plan while it is open here; the page stays where it is. */
+  /** `quiet`: a colleague changed the plan while it is open here; the page stays where it is and keeps what is being edited. */
   const load = async (quiet = false) => {
       try {
         const data = await fetchAuditPlanById(planId || '', quiet)
         if (data) {
           const planTeam = await fetchPlanTeam(data.id, may('changeAuditTeam'))
         setPlan(data)
-        setTeam(planTeam.members)
+          const next = formOf(data, planTeam.members)
+          const was = quiet && plan ? formOf(plan, savedTeam) : null
+          const fill = <K extends keyof typeof next>(key: K, set: Dispatch<SetStateAction<(typeof next)[K]>>) =>
+            set((mine) => (was ? keepMine(was[key], mine, next[key]) : next[key]))
+          fill('team', setTeam)
         setSavedTeam(planTeam.members)
         setSavedConfirmed(planTeam.confirmed || (data.teamConfirmed ?? data.status !== 'Draft'))
         setConfirmation(planTeam.confirmedBy && planTeam.confirmedAt ? { by: planTeam.confirmedBy, at: planTeam.confirmedAt } : null)
         setTeamEvents(planTeam.events)
-        setAuditTrailNote(data.auditTrailNote || '')
-        setAgenda(data.agendaActivities || [])
-        setSiteCode(data.siteAllocation?.siteCode || data.siteCode)
-        setSiteName(data.siteAllocation?.siteName || data.siteName)
-        setSiteAddress(data.siteAllocation?.siteAddress || data.siteAddress)
-        setOnSitePersonnel(
-          data.siteAllocation?.onSitePersonnel?.length
-            ? data.siteAllocation.onSitePersonnel
-            : planTeam.members.filter((m) => m.role !== 'OBSERVER').map((m) => m.name),
-        )
-        setRemoteEnabled(data.remoteActivities?.enabled ?? false)
-        setRemotePlatform(data.remoteActivities?.platform || 'Microsoft Teams')
-        setRemoteNotes(data.remoteActivities?.notes || '')
-        setTravelNotes(data.travelNotes?.details || '')
-        setAuditStage(data.stage)
-        setProposedStartDate(data.proposedStartDate)
-        setProposedEndDate(data.proposedEndDate)
-        setAuditObjectives(data.auditObjectives)
-        setScopeSummary(data.scopeSummary)
-        setAvailabilityConfirmed(data.teamDeclarations?.availabilityConfirmed ?? false)
-        setNoConflictsDeclared(data.teamDeclarations?.noConflictsDeclared ?? false)
-        setActDate(data.proposedStartDate)
-        setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
+          fill('auditTrailNote', setAuditTrailNote)
+          fill('agenda', setAgenda)
+          fill('siteCode', setSiteCode)
+          fill('siteName', setSiteName)
+          fill('siteAddress', setSiteAddress)
+          fill('onSitePersonnel', setOnSitePersonnel)
+          fill('remoteEnabled', setRemoteEnabled)
+          fill('remotePlatform', setRemotePlatform)
+          fill('remoteNotes', setRemoteNotes)
+          fill('travelNotes', setTravelNotes)
+          fill('auditStage', setAuditStage)
+          fill('proposedStartDate', setProposedStartDate)
+          fill('proposedEndDate', setProposedEndDate)
+          fill('auditObjectives', setAuditObjectives)
+          fill('scopeSummary', setScopeSummary)
+          fill('availabilityConfirmed', setAvailabilityConfirmed)
+          fill('noConflictsDeclared', setNoConflictsDeclared)
+          if (!quiet) {
+            setActDate(data.proposedStartDate)
+            setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
+          }
         // Open the step the plan is actually on, instead of always starting at the team step.
           if (quiet) setValidationTick((tick) => tick + 1)
           else if (searchParams.get('tab') !== 'agenda') {
@@ -446,7 +454,6 @@ export function CabBuildAuditPlanPage() {
   const objected = plan.execution?.preparation?.clientResponse?.decision === 'objection'
   // A plan sent before these steps existed is not asked again.
   const asksTeam = Boolean(teamSteps && plan.leadAuditor && (teamSteps.teamApproval || !planSent || objected))
-  const byAdmin = Boolean(access && !isLimited(access))
   const clientApproved = Boolean(plan.execution?.preparation?.planConfirmedByClient)
   /** The client approved the version that was sent: the service refuses plan edits from here on. */
   const viewOnly = !may('AUDIT_PLANNING')
@@ -485,8 +492,6 @@ export function CabBuildAuditPlanPage() {
     scope: plan.scopeSummary || '',
   })
   const hasUnsavedChanges = liveSignature !== savedSignature
-  const busy =
-    hasUnsavedChanges || isSaving || isActivityModalOpen || isChangeModalOpen || isEditingSite || isEditingRemote || isEditingTravel || auditTrailNote !== (plan.auditTrailNote || '')
   // Mirrors the artifact: the reason Send to client (and starting) is blocked, or null when sending is allowed.
   const sendBlockedReason = (() => {
     if (viewOnly) return t('memberAccess.viewOnlyShort')
@@ -505,7 +510,7 @@ export function CabBuildAuditPlanPage() {
     if (clashingIds.size) return t('cab.buildAuditPlan.clash.fix')
     if (asksTeam && teamSteps) {
       const named = (answer: string) => teamSteps.assignments.filter((a) => a.answer === answer).map((a) => a.name).join(', ')
-      if (teamSteps.teamApproval?.status !== 'APPROVED' && !byAdmin) return t('memberAccess.blocked.TEAM_NOT_CONFIRMED')
+      if (teamSteps.teamApproval?.status !== 'APPROVED') return t('memberAccess.blocked.TEAM_NOT_CONFIRMED')
       if (named('DECLINED')) return t('memberAccess.blocked.ASSIGNMENT_DECLINED', { names: named('DECLINED') })
       if (named('WAITING')) return t('memberAccess.blocked.ASSIGNMENT_WAITING', { names: named('WAITING') })
     }
@@ -541,10 +546,9 @@ export function CabBuildAuditPlanPage() {
       <PlanWatcher
         planId={plan.id}
         version={plan.updatedAt}
-        busy={busy}
-        onChanged={(steps) => {
-          setTeamSteps(steps)
-          void load(true)
+        onSteps={setTeamSteps}
+        onChanged={async () => {
+          if (!isSaving) await load(true)
         }}
       />
       <CabHeader
@@ -699,7 +703,6 @@ export function CabBuildAuditPlanPage() {
             me={access?.member?.id}
             chosen={savedConfirmed}
             mayApprove={may('approveTeam')}
-            alsoBySending={byAdmin}
             busy={isSaving}
             onTeam={(approved, note) => void answerStep(() => answerPlanTeam(plan.id, approved, note))}
             onAssignment={(answer, reason) => void answerStep(() => answerAssignment(plan.id, answer, reason))}
@@ -1165,7 +1168,7 @@ export function CabBuildAuditPlanPage() {
                   className="w-full rounded-[8px] border border-[#e2e2e2] bg-white p-3 text-[13px] disabled:bg-[#f9fafc] disabled:text-neutral-600 focus:border-[#1236a3] focus:outline-none"
                 />
               </div>
-                <InPlan need="QUOTATIONS_TRAVEL">
+                {!viewOnly && <CanRead need="QUOTATIONS_TRAVEL">
                   <AuditTravelCostsPanel
                     siteName={siteName}
                     siteAddress={siteAddress}
@@ -1182,7 +1185,7 @@ export function CabBuildAuditPlanPage() {
                       setTravelNotes(details)
                     }}
                   />
-                </InPlan>
+                </CanRead>}
             </section>
 
             <div className="flex justify-end lg:col-span-3">

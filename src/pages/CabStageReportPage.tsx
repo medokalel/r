@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
+import { hydrateAuditStore } from '@/lib/api/auditStore'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import {
@@ -12,6 +15,7 @@ import {
 } from '@/lib/api/cabAuditPlanningApi'
 import { findPersonByName, getRegister } from '@/lib/teamSelection/personnelRegister'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
+import { SignatureMark } from '@/components/ui/SignaturePad'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { applyLifecycleAction, createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
 import { downloadAuditReportPdf } from '@/lib/api/agreementPdfGenerator'
@@ -96,6 +100,10 @@ function formatDateTime(iso: string) {
 const TEXTAREA =
   'w-full rounded-[8px] border border-[#e2e2e2] p-3 text-[13px] disabled:cursor-not-allowed disabled:bg-[#f9fafc] disabled:text-neutral-500'
 
+/** `patch` over what the server has now, keeping what a colleague changed in the same report. */
+const withMine = (base: AuditPlan | null, patch: Partial<AuditPlan>, now: AuditPlan | null): Partial<AuditPlan> =>
+  base && now ? Object.fromEntries((Object.keys(patch) as (keyof AuditPlan)[]).map((key) => [key, keepMine(base[key], patch[key], now[key])])) : patch
+
 export function CabStageReportPage() {
   const { t, i18n } = useTranslation()
   useAuditors() // loads the personnel register, and renders again once it is there
@@ -107,6 +115,8 @@ export function CabStageReportPage() {
   const [reviewComment, setReviewComment] = useState('')
   const [downloading, setDownloading] = useState(false)
   const [findingRecords, setFindingRecords] = useState<FindingRecord[]>([])
+  /** The plan as last read from the server, to tell what was changed here since. */
+  const server = useRef<AuditPlan | null>(null)
 
   useEffect(() => {
     let active = true
@@ -115,6 +125,7 @@ export function CabStageReportPage() {
       const data = await fetchAuditPlanById(planId || '')
       if (!active) return
       if (data) rememberExecution(data.id, data.execution)
+      server.current = data
       setPlan(data)
       setFindingRecords(data ? listFindingRecords().filter((r) => r.planNumber === data.planNumber) : [])
       setLoading(false)
@@ -138,7 +149,9 @@ export function CabStageReportPage() {
       if (!planDbId || Object.keys(patch).length === 0) return
       pending.current = {}
       try {
-        await saveAuditPlan({ id: planDbId, ...patch })
+        // Another section may have been written by a colleague meanwhile: only what was changed here is put over it.
+        const now = await fetchAuditPlanById(planDbId, true)
+        server.current = await saveAuditPlan({ id: planDbId, ...withMine(server.current, patch, now) })
       } catch (error) {
         pending.current = { ...patch, ...pending.current }
         toast.error(getUserErrorMessage(error, t))
@@ -149,6 +162,19 @@ export function CabStageReportPage() {
 
   // Leaving the page saves the last words too.
   useEffect(() => () => void flush(), [flush])
+
+  useLive(async () => {
+    await flush()
+    await hydrateAuditStore(true)
+    const data = await fetchAuditPlanById(planId || '', true)
+    if (!data) return
+    const mine = withMine(server.current, pending.current, data) // typed while this was read
+    pending.current = mine
+    server.current = data
+    rememberExecution(data.id, data.execution)
+    setPlan({ ...data, ...mine })
+    setFindingRecords(listFindingRecords().filter((r) => r.planNumber === data.planNumber))
+  })
 
   const edit = (patch: Partial<AuditPlan>) => {
     setPlan((prev) => (prev ? { ...prev, ...patch } : prev))
@@ -207,6 +233,7 @@ export function CabStageReportPage() {
     const events = event ? [...(plan.events ?? []), createPlanEvent(event, detail)] : plan.events
     const updated = await saveAuditPlan({ id: plan.id, planNumber: plan.planNumber, ...patch, ...(events ? { events } : {}) })
     rememberExecution(updated.id, updated.execution)
+    server.current = updated
     setPlan(updated)
     return updated
   }
@@ -550,6 +577,7 @@ export function CabStageReportPage() {
             <span className="font-semibold">
               {t('clientAuditResults.cab.acknowledgedBanner', { name: state.acknowledgement.by, date: formatDate(state.acknowledgement.at) })}
             </span>
+            {state.acknowledgement.signature && <span className="mt-2 block"><SignatureMark value={state.acknowledgement.signature} label={t('clientAuditResults.report.signature')} /></span>}
             {state.acknowledgement.note && <span dir="auto" className="mt-1 block text-start font-normal">{state.acknowledgement.note}</span>}
           </p>
         )}

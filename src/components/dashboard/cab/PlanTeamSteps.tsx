@@ -9,14 +9,13 @@ import type { TeamAssignment, TeamSteps } from '@/lib/api/cabAuditPlanningApi'
 const TONES = { WAITING: 'warning', ACCEPTED: 'success', DECLINED: 'error' } as const
 
 /** Before the plan goes to the client: the technical manager confirms the team, then each person on it accepts and declares no conflict of interest. */
-export function PlanTeamSteps({ steps, chosen, me, mayApprove, alsoBySending, busy, onTeam, onAssignment }: {
+export function PlanTeamSteps({ steps, chosen, me, mayApprove, busy, onTeam, onAssignment }: {
   steps: TeamSteps
   /** The team was chosen and passed the checks; before that there is nothing to confirm. */
   chosen: boolean
   /** The signed-in person's id in the team, if they are a member. */
   me?: string
   mayApprove: boolean
-  alsoBySending: boolean
   busy: boolean
   onTeam: (approved: boolean, note: string) => void
   onAssignment: (answer: 'ACCEPTED' | 'DECLINED', reason: string) => void
@@ -24,7 +23,7 @@ export function PlanTeamSteps({ steps, chosen, me, mayApprove, alsoBySending, bu
   const { t } = useTranslation()
   const mine = steps.assignments.find((a) => a.employeeId === me)
   return (
-    <ApprovalPanel kind="team" approval={steps.teamApproval} waiting={chosen ? undefined : t('memberAccess.approval.team.choosing')} mayAnswer={mayApprove && chosen} alsoBySending={alsoBySending} busy={busy} onAnswer={onTeam}>
+    <ApprovalPanel kind="team" approval={steps.teamApproval} waiting={chosen ? undefined : t('memberAccess.approval.team.choosing')} mayAnswer={mayApprove && chosen} busy={busy} onAnswer={onTeam}>
       {steps.assignments.length > 0 && (
         <div className="mt-4 border-t border-[#ececec] pt-4">
           <h3 className="text-[14px] font-bold text-neutral-900">{t('memberAccess.assignment.title')}</h3>

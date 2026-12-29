@@ -1,4 +1,4 @@
-import type { AttendeeRecord, AuditExecutionData, ChecklistItem, ChecklistResultValue } from './cabAuditPlanningApi'
+import type { AttendeeRecord, AuditExecutionData, ChecklistItem, ChecklistResultValue, TimeSpentEntry } from './cabAuditPlanningApi'
 
 /**
  * Phase 2: start gate and per-step "To complete this step" blockers for audit
@@ -120,6 +120,22 @@ export function getStartBlockers(execution: AuditExecutionData): ExecutionBlocke
   if (!p.declarationsCompleted) blockers.push({ code: 'teamNotDeclared' })
   if (!p.agreementActive) blockers.push({ code: 'agreementMissing' })
   return blockers
+}
+
+const HOURS_A_DAY = 8
+
+/**
+ * Why one time entry cannot be saved, or null: at most 8 hours a day per auditor, and never more than the planned
+ * audit days. An entry recorded before this rule may still be lowered. The service applies the same rule.
+ */
+export function timeEntryProblem(entries: TimeSpentEntry[], entry: TimeSpentEntry, plannedDays = 0): 'hours' | 'day' | 'total' | null {
+  if (!(entry.hours > 0)) return 'hours'
+  const sum = (list: TimeSpentEntry[]) => list.reduce((total, e) => total + e.hours, 0)
+  const ofDay = (list: TimeSpentEntry[]) => sum(list.filter((e) => e.auditor === entry.auditor && e.date.slice(0, 10) === entry.date.slice(0, 10)))
+  const next = [...entries.filter((e) => e.id !== entry.id), entry]
+  if (ofDay(next) > HOURS_A_DAY && ofDay(next) > ofDay(entries)) return 'day'
+  if (plannedDays && sum(next) > plannedDays * HOURS_A_DAY && sum(next) > sum(entries)) return 'total'
+  return null
 }
 
 /** Days recorded so far (8 h = 1 day) minus the planned days: 0 when they match or nothing is recorded yet. */

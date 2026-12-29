@@ -20,7 +20,7 @@ export interface AccessState {
   can?: string[]
 }
 
-/** A team member whose role limits them. The main account and an Admin member see everything. */
+/** A team member who does not run the account. The main account and an Admin member open every page, some of them only to look at (`readOnly`, `can`). */
 export const isLimited = (access: Pick<AccessState, 'member'>): boolean => Boolean(access.member && !access.member.roles.includes('ADMIN'))
 /** All of a person's roles in one line. */
 export const roleNames = (t: (key: string) => string, roles: string[]): string => roles.map((role) => t(`cab.impartialityRegister.roles.${role}`)).join(' · ')
@@ -85,21 +85,22 @@ const STEP_PAGES: [RegExp, string][] = [
 /** What the CAB pays, its own profile and who did what: the main account's and an Admin's. */
 const ADMIN_PAGES = /^\/cab\/(company-profile|subscription|onboarding|activity-log)$/
 
+/** Before the server has answered with the steps nothing is hidden; it refuses what is not allowed anyway. */
+const takes = (access: Pick<AccessState, 'can'>, step: string): boolean => !access.can || access.can.includes(step)
+
 export function canOpenPage(access: Pick<AccessState, 'modules' | 'member' | 'can' | 'readOnly'>, href: string): boolean {
   const need = moduleOfPage(href)
   if (need && !access.modules.includes(need)) return false
-  if (!isLimited(access)) return true
   const path = href.split(/[?#]/)[0]
   const step = STEP_PAGES.find(([pattern]) => pattern.test(path))
-  if (step) return Boolean(access.can?.includes(step[1]))
-  return !ADMIN_PAGES.test(path) && !(/\/(new|edit)$/.test(path) && access.readOnly?.includes(need))
+  if (step) return takes(access, step[1])
+  return !(isLimited(access) && ADMIN_PAGES.test(path)) && !(/\/(new|edit)$/.test(path) && access.readOnly?.includes(need))
 }
 
 /** Whether to offer something: a page ("/cab/…"), work in a module ("CLIENTS") or a named step ("countersign"). */
 export function may(access: AccessState, what: string): boolean {
   if (what.startsWith('/')) return canOpenPage(access, what)
-  if (!isLimited(access)) return true
-  return Boolean(access.can?.includes(what)) || (access.modules.includes(what) && !access.readOnly?.includes(what))
+  return takes(access, what) || (access.modules.includes(what) && !access.readOnly?.includes(what))
 }
 
 /** Pages with a step for roles that otherwise only read there. */
@@ -136,7 +137,7 @@ export function cabRedirect(access: AccessState, pathname: string): { to: string
   if (canOpenPage(access, pathname)) return waitsForProfile(access, moduleOfPage(pathname)) ? { to: limited ? HOME : PROFILE_PAGE, needsProfile: true } : null
   // the step between the review and the quotation: without it, an application goes straight on
   if (FEASIBILITY.test(pathname) && access.modules.includes('QUOTATIONS')) return { to: pathname.replace(FEASIBILITY, '/quotation'), sameApplication: true }
-  return limited ? { to: HOME, notInRole: true } : { to: HOME, notInPlan: true }
+  return limited || access.modules.includes(moduleOfPage(pathname)) ? { to: HOME, notInRole: true } : { to: HOME, notInPlan: true }
 }
 
 export interface CatalogueModule {

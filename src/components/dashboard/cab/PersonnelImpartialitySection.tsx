@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { AddCircleIcon, AppIcon, EditIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -72,6 +73,7 @@ export function PersonnelImpartialitySection({
   disabled = false,
 }: PersonnelImpartialitySectionProps) {
   const { t, i18n } = useTranslation()
+  const mayDelete = useMay()('delete')
 
   const today = cabToday()
   const localDate = toIsoDate(today)
@@ -629,7 +631,7 @@ export function PersonnelImpartialitySection({
                         <td className="px-3 py-3 text-neutral-700 whitespace-nowrap" dir="ltr">
                           <div className="flex items-center justify-center gap-2">
                             <span>{formatDisplayDate(decl.validUntil)}</span>
-                            <button
+                            {(mayDelete || decl.isStaged) && <button
                               type="button"
                               disabled={disabled}
                               onClick={() => setPendingDelete({ kind: 'declaration', id: decl.id, staged: Boolean(decl.isStaged) })}
@@ -638,7 +640,7 @@ export function PersonnelImpartialitySection({
                               aria-label={t('common.delete', 'Delete')}
                             >
                               <AppIcon icon={TrashIcon} size={15} />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
@@ -927,7 +929,7 @@ export function PersonnelImpartialitySection({
                           </div>
 
                           <div className="flex flex-wrap items-center justify-end gap-2">
-                            <Button
+                            {(mayDelete || rel.isStaged) && <Button
                               type="button"
                               variant="outline"
                               size="sm"
@@ -937,7 +939,7 @@ export function PersonnelImpartialitySection({
                               className="me-auto text-red-600 hover:bg-red-50"
                             >
                               {t('cab.competence.impartiality.deleteRelationship', 'Delete relationship')}
-                            </Button>
+                            </Button>}
                             <Button
                               type="button"
                               variant="outline"

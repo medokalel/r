@@ -1,5 +1,8 @@
 import { API_BASE_URL } from '@/lib/api/config'
 
+/** Marks what this tab saves, so it does not read its own change again (see lib/live.ts). */
+export const TAB_ID = Math.random().toString(36).slice(2)
+
 /** The Super Admin switched this account off. */
 export const ACCOUNT_DEACTIVATED = 'ACCOUNT_DEACTIVATED'
 /** Fired when the server refuses a CAB request because of its plan or account status. */
@@ -83,6 +86,7 @@ export async function apiRequest<T>(
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  if (init.method && init.method !== 'GET') headers.set('X-Tab', TAB_ID)
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,

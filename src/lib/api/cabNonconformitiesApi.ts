@@ -116,6 +116,8 @@ export const NONCONFORMITY_STATUSES: NonconformityStatus[] = [
 
 import { currentFindingsOwner, listFindingRecords } from '@/lib/api/cabAuditReportingApi'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
+import { currentCabAccess } from '@/lib/subscription/store'
+import { ApiError } from '@/lib/api/client'
 import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 import { getNonconformities as getStored, hydrateAuditStore, saveNonconformities, sendClientResponse } from '@/lib/api/auditStore'
 import {
@@ -162,7 +164,8 @@ export function listStoredNonconformities(): StoredNonconformity[] {
 export async function syncNonconformitiesFromFindings(): Promise<StoredNonconformity[]> {
   await hydrateAuditStore()
   const stored = listStoredNonconformities()
-  if (isClient()) return stored
+  // who only looks at them gets them as they are; the audit team's pages raise and refresh them
+  if (isClient() || currentCabAccess?.()?.readOnly?.includes('NONCONFORMITIES')) return stored
   const records = listFindingRecords()
   const plans = await fetchAuditPlans()
   const planOf = (r: { planId: string | null; planNumber: string | null }) =>
@@ -183,7 +186,12 @@ export async function syncNonconformitiesFromFindings(): Promise<StoredNonconfor
     changed = true
   }
   if (!changed) return next
-  await writeOwn(next)
+  try {
+    await writeOwn(next)
+  } catch (error) {
+    // another team's audit: someone with several roles may look at it, not refresh it
+    if (!(error instanceof ApiError && error.status === 403)) throw error
+  }
   return listStoredNonconformities()
 }
 

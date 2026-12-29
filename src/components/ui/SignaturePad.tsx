@@ -4,6 +4,15 @@ import { cn } from '@/lib/utils'
 
 const SCRIPT_FONT = '"Segoe Script", "Brush Script MT", "Snell Roundhand", cursive'
 
+/** A signature as it was drawn or typed. */
+export function SignatureMark({ value, label }: { value: string; label: string }) {
+  return value.startsWith('data:image/png;base64,') ? (
+    <img src={value} alt={label} className="h-14 w-auto max-w-full" />
+  ) : (
+    <span className="text-[26px] leading-none text-[#1a2b6b]" style={{ fontFamily: SCRIPT_FONT }}>{value}</span>
+  )
+}
+
 interface SignaturePadProps {
   /** Typed text, or a PNG data URL when drawn; '' is no signature. */
   value: string

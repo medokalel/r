@@ -386,7 +386,15 @@
       "print": "Download PDF",
       "acknowledgedBy": "Acknowledged by {{name}} on {{date}}",
       "acknowledgedToast": "Report acknowledged",
-      "acknowledgeFailed": "Could not acknowledge the report"
+      "acknowledgeFailed": "Could not acknowledge the report",
+      "signature": "Your signature",
+      "signatureRequired": "Sign to confirm.",
+      "signatureDraw": "Draw",
+      "signatureType": "Type",
+      "signatureClear": "Clear",
+      "signaturePlaceholder": "Type your name",
+      "addSignature": "Add signature",
+      "addSignatureHint": "This receipt has no signature yet. Sign it to add your signature to the report."
     },
     "plan": {
       "noAttendance": "No attendance recorded.",
@@ -3163,7 +3171,14 @@
       "daysUnit": "days",
       "hoursTotal": "{{hours}} hours recorded",
       "reviewedDuration": "from the audit plan",
-      "approved": "Approved by the client"
+      "approved": "Approved by the client",
+      "limits": "At most 8 hours a day per auditor, and {{planned}} planned audit days in total ({{hours}} hours).",
+      "deleteTitle": "Delete this time entry?",
+      "problem": {
+        "hours": "Enter the hours.",
+        "day": "{{name}} cannot record more than 8 hours on this day.",
+        "total": "The total cannot be more than the {{planned}} planned audit days ({{hours}} hours)."
+      }
     },
     "teamReview": {
       "findingsTitle": "Findings raised",
@@ -4657,7 +4672,6 @@
       }
     },
     "buildAuditPlan": {
-      "changedByOther": "A colleague changed this plan. Save or undo your changes and it will be updated here.",
       "title": "Build audit plan",
       "subtitle": "Plan the audit, allocate resources and prepare the agenda.",
       "checkReadiness": "Check readiness",
@@ -7244,7 +7258,6 @@
       "rationale": "Rationale",
       "rationalePlaceholder": "Explain your decision. Written notes take precedence over any generated microcopy shown to the client.",
       "decisionMaker": "Decision maker",
-      "selectDecisionMaker": "Select decision maker…",
       "authorizedMaker": "Authorized decision maker",
       "notAuthorizedMaker": "Not in decision authority",
       "independentMaker": "Independent from audit",
@@ -7413,7 +7426,6 @@
       "deferralHint": "A deferral needs a reason: pick the nonconformities it waits on, or write the reason below. It goes back to Decisions once the picked ones are closed.",
       "deferralReasons": "Why is it deferred?",
       "deferralReasonsPlaceholder": "Choose the reasons…",
-      "clientEmailNote": "Recording this decision emails the client contact. The reasons, nonconformities and the details below are included in that email.",
       "deferReasons": {
         "open_nonconformities": "Open nonconformities must be closed",
         "corrective_action_plan": "A corrective action plan is missing or has not been accepted",
@@ -7433,7 +7445,9 @@
         "Stage 1": "Stage 1",
         "Stage 2": "Stage 2",
         "Special audit": "Special audit"
-      }
+      },
+      "makerNotAssigned": "Not assigned yet",
+      "assignedToOtherNotice": "Assigned to {{name}}. Only {{name}} can record the final decision."
     },
     "clientRegister": {
       "breadcrumbParent": "Workspace",
@@ -12599,6 +12613,7 @@
         "issueCertificate": "Issued or changed a certificate",
         "evaluateCompetence": "Evaluated competence",
         "manageTeam": "Added or changed a person",
+        "grantRoles": "Changed who signs in or a role",
         "decideApplication_no": "Rejected an application",
         "approveDays_no": "Sent back the audit days",
         "reviewReceipt_no": "Rejected a payment receipt",

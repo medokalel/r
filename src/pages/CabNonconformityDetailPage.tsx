@@ -7,6 +7,8 @@ import { NonconformityStatusBadge } from '@/components/dashboard/cab/Nonconformi
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { AppIcon, HistoryIcon } from '@/components/icons'
+import { hydrateAuditStore } from '@/lib/api/auditStore'
+import { useLive } from '@/lib/live'
 import { getNonconformities, type NonconformityRecord } from '@/lib/api/cabNonconformitiesApi'
 import { neighbours, type NcStage, type NcStageStatus, type NcStoredStatus } from '@/lib/api/nonconformityRegister'
 import { ROUTES, cabAuditReportingPath, cabNonconformityPath, cabNonconformityResponsePath } from '@/lib/routes'
@@ -44,6 +46,11 @@ export function CabNonconformityDetailPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [list, setList] = useState<NonconformityRecord[] | null>(null)
+
+  useLive(async () => {
+    await hydrateAuditStore(true)
+    setList(await getNonconformities())
+  })
 
   useEffect(() => {
     let active = true

@@ -14,7 +14,7 @@ import {
   type AuditPlan,
   type ChecklistItem,
 } from '@/lib/api/cabAuditPlanningApi'
-import { closeExecution, rememberExecution } from '@/lib/api/auditExecutionApi'
+import { closeExecution, executionSaved, rememberExecution } from '@/lib/api/auditExecutionApi'
 import {
   countFindingsRaised,
   findChecklistItem,
@@ -46,6 +46,9 @@ import {
 import { ROUTES } from '@/lib/routes'
 import { StandardChip } from '@/components/ui/StandardChip'
 import { useHasModule, useMay } from '@/lib/subscription/store'
+import { useLive } from '@/lib/live'
+import { hydrateAuditStore } from '@/lib/api/auditStore'
+import { ApiError } from '@/lib/api/client'
 
 type ExecutionStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
@@ -70,6 +73,8 @@ function formatDisplayDate(iso: string) {
     return iso
   }
 }
+
+const RECHECK_MS = 1000
 
 export function CabAuditExecutionPage() {
   const { t } = useTranslation()
@@ -107,6 +112,28 @@ export function CabAuditExecutionPage() {
     }
     load()
   }, [planId])
+
+  // What the rest of the team saves shows at once. Everything done here is saved as it is made, so the server has it all
+  // once the saves are through; the page then keeps only the step it is on.
+  useLive(async () => {
+    if (!plan) return
+    for (;;) {
+      await executionSaved()
+      const before = executionRef.current
+      await hydrateAuditStore(true)
+      const data = await fetchAuditPlanById(plan.id, true)
+      if (!data || !before) return
+      if (executionRef.current === before) {
+        const next = { ...data.execution, activeStep: before.activeStep }
+        rememberExecution(data.id, next)
+        executionRef.current = next
+        setPlan(data)
+        setExecution(next)
+        return
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, RECHECK_MS)) // still working here: look again
+    }
+  })
 
   // A report step that was completed while the server refused to close the execution (before the meetings were
   // sent with it) is retried once when the page opens; a closed execution answers with nothing to do.
@@ -178,6 +205,11 @@ export function CabAuditExecutionPage() {
       if (reportClosed) await closeExecution(plan.id, nextExecution)
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
+      // Refused by a rule (time spent): it is not on the server, so it does not stay on the page either.
+      if (error instanceof ApiError && error.status === 422 && executionRef.current === nextExecution) {
+        executionRef.current = previous
+        setExecution(previous)
+      }
       return
     }
     if (statusOverride && statusOverride !== plan.status) {
@@ -605,13 +637,7 @@ export function CabAuditExecutionPage() {
                 plan={plan}
                 execution={execution}
                 daysSpent={daysSpent}
-                onAddTimeEntry={(entry) => {
-                  void persistExecution({
-                    ...execution,
-                    timeSpent: [...execution.timeSpent, { id: `ts-${Date.now()}`, ...entry }],
-                  })
-                  showToast(t('execution.time.added'))
-                }}
+                onChangeTime={(timeSpent) => void persistExecution({ ...(executionRef.current ?? execution), timeSpent })}
                 onDifferenceReason={(timeDifferenceReason) => void persistExecution({ ...execution, timeDifferenceReason })}
                 onComplete={() => completeStep(4, 5)}
               />

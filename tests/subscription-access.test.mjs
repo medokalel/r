@@ -80,10 +80,13 @@ test('a team member opens the pages of the role, only looks at some, and does on
   // a member never pays or finishes the profile, and the plan still comes first
   for (const status of ['ENDED', 'PENDING_REVIEW']) assert.equal(cabRedirect({ ...accountant, status }, '/cab/audit-planning')?.to !== PLAN_PAGE, true, status)
 
-  // the main account and an Admin member are not limited
-  for (const all of [access({ modules: ['CERTIFICATES'] }), as('ADMIN', { modules: ['CERTIFICATES'] })]) {
-    assert.equal(cabRedirect(all, '/cab/certificates'), null)
-    assert.deepEqual([may(all, 'manageTeam'), may(all, 'issueCertificate'), isViewOnly(all, '/cab/certificates')], [true, true, false])
+  // the main account and an Admin member run the account, and only look at what follows the audit plan
+  const office = { modules: ['CLIENTS', 'CERTIFICATES', 'AUDIT_EXECUTION'], readOnly: ['CERTIFICATES', 'AUDIT_EXECUTION'], can: ['manageTeam'] }
+  for (const main of [access(office), as('ADMIN', office)]) {
+    for (const page of ['/cab/certificates', '/cab/subscription', '/cab/company-profile', '/cab/activity-log', '/cab/audit-clients/new']) assert.equal(cabRedirect(main, page), null, page)
+    assert.deepEqual(['manageTeam', 'CLIENTS', 'issueCertificate', 'CERTIFICATES'].map((what) => may(main, what)), [true, true, false, false])
+    assert.deepEqual([isViewOnly(main, '/cab/certificates'), isViewOnly(main, '/cab/audit-clients')], [true, false])
+    assert.deepEqual(cabRedirect(main, '/cab/audit-reporting/findings/new'), { to: '/workspace', notInRole: true })
   }
 })
 

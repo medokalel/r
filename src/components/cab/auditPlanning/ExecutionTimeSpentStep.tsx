@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { SelectField } from '@/components/ui/Select'
-import type { AuditExecutionData, AuditPlan } from '@/lib/api/cabAuditPlanningApi'
+import type { AuditExecutionData, AuditPlan, TimeSpentEntry } from '@/lib/api/cabAuditPlanningApi'
 import { Textarea } from '@/components/ui'
-import { getStepBlockers, hasDifferenceReason, timeDifference } from '@/lib/api/auditExecutionGates'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { getStepBlockers, hasDifferenceReason, timeDifference, timeEntryProblem } from '@/lib/api/auditExecutionGates'
 import {
   ExecutionGateFooter,
   IsoDateField,
@@ -17,13 +18,7 @@ interface ExecutionTimeSpentStepProps {
   execution: AuditExecutionData
   /** Days recorded so far: the hours of every entry over an eight-hour audit day. */
   daysSpent: number
-  onAddTimeEntry: (entry: {
-    auditor: string
-    date: string
-    hours: number
-    activity: string
-    remote: boolean
-  }) => void
+  onChangeTime: (timeSpent: TimeSpentEntry[]) => void
   onDifferenceReason: (reason: string) => void
   onComplete: () => void
 }
@@ -37,7 +32,7 @@ export function ExecutionTimeSpentStep({
   plan,
   execution,
   daysSpent,
-  onAddTimeEntry,
+  onChangeTime,
   onDifferenceReason,
   onComplete,
 }: ExecutionTimeSpentStepProps) {
@@ -49,6 +44,36 @@ export function ExecutionTimeSpentStep({
   const [timeHours, setTimeHours] = useState(8)
   const [timeActivity, setTimeActivity] = useState(() => t('execution.time.activityPlaceholder'))
   const [timeRemote, setTimeRemote] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<TimeSpentEntry | null>(null)
+  const [tried, setTried] = useState(false)
+
+  const entry: TimeSpentEntry = { id: editingId ?? '', auditor: timeAuditor, date: timeDate, hours: timeHours, activity: timeActivity, remote: timeRemote }
+  const problem = timeEntryProblem(execution.timeSpent, entry, plan.reviewedDurationDays)
+
+  const startEditing = (row: TimeSpentEntry) => {
+    setEditingId(row.id)
+    setTimeAuditor(row.auditor)
+    setTimeDate(row.date)
+    setTimeHours(row.hours)
+    setTimeActivity(row.activity)
+    setTimeRemote(row.remote)
+    setTried(false)
+  }
+  const stopEditing = () => {
+    setEditingId(null)
+    setTried(false)
+  }
+  const saveEntry = () => {
+    setTried(true)
+    if (problem) return
+    onChangeTime(
+      editingId
+        ? execution.timeSpent.map((row) => (row.id === editingId ? entry : row))
+        : [...execution.timeSpent, { ...entry, id: `ts-${Date.now()}` }],
+    )
+    stopEditing()
+  }
 
   /** Hours per auditor, in the order the team is listed, plus anyone who recorded time but is not on it. */
   const perAuditor = useMemo(() => {
@@ -186,6 +211,7 @@ export function ExecutionTimeSpentStep({
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.hoursLabel')}</th>
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.activity')}</th>
                   <th className="px-4 py-3.5 text-start text-[13px] font-medium">{t('execution.time.mode')}</th>
+                  <th className="px-4 py-3.5 text-end text-[13px] font-medium">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0f0f0]">
@@ -221,6 +247,14 @@ export function ExecutionTimeSpentStep({
                         {t(entry.remote ? 'execution.time.remote' : 'execution.time.onSite')}
                       </span>
                     </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-end text-[13px] font-semibold">
+                      <button type="button" onClick={() => startEditing(entry)} className="text-primary hover:underline disabled:opacity-40">
+                        {t('common.edit')}
+                      </button>
+                      <button type="button" onClick={() => setRemoving(entry)} className="ms-4 text-[#b91c1c] hover:underline disabled:opacity-40">
+                        {t('common.delete')}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -231,14 +265,7 @@ export function ExecutionTimeSpentStep({
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (timeHours <= 0) return
-            onAddTimeEntry({
-              auditor: timeAuditor,
-              date: timeDate,
-              hours: timeHours,
-              activity: timeActivity,
-              remote: timeRemote,
-            })
+            saveEntry()
           }}
           className="grid grid-cols-1 gap-3 border-t border-[#f0f0f0] pt-4 sm:grid-cols-12 sm:items-end"
         >
@@ -263,6 +290,9 @@ export function ExecutionTimeSpentStep({
               type="number"
               step="0.5"
               min="0.5"
+              max="8"
+              aria-invalid={tried && Boolean(problem)}
+              aria-describedby="time-entry-problem"
               value={timeHours}
               onChange={(e) => setTimeHours(parseFloat(e.target.value) || 0)}
               className="h-10 w-full rounded-[8px] border border-[#e2e2e2] px-2.5 text-[13px]"
@@ -279,7 +309,7 @@ export function ExecutionTimeSpentStep({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
             <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-neutral-700">
               <Checkbox checked={timeRemote} onChange={() => setTimeRemote((prev) => !prev)} />
               <span>{t('execution.time.remoteLabel')}</span>
@@ -288,10 +318,31 @@ export function ExecutionTimeSpentStep({
               type="submit"
               className="h-10 whitespace-nowrap rounded-[8px] bg-[#1236a3] px-3.5 text-[13px] font-semibold text-white hover:bg-[#0e2a80]"
             >
-              {t('execution.time.add')}
+              {t(editingId ? 'common.save' : 'execution.time.add')}
             </button>
+            {editingId && (
+              <button type="button" onClick={stopEditing} className="h-10 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-50">
+                {t('common.cancel')}
+              </button>
+            )}
           </div>
+          <p id="time-entry-problem" role={tried && problem ? 'alert' : undefined} className={cn('text-[12px] sm:col-span-12', tried && problem ? 'font-medium text-[#b91c1c]' : 'text-neutral-500')}>
+            {tried && problem ? t(`execution.time.problem.${problem}`, { name: timeAuditor, planned, hours: planned * 8 }) : t('execution.time.limits', { planned, hours: planned * 8 })}
+          </p>
         </form>
+        <ConfirmDialog
+          open={Boolean(removing)}
+          destructive
+          title={t('execution.time.deleteTitle')}
+          description={removing ? `${removing.auditor} · ${formatIcascoDate(removing.date)} · ${removing.hours} h` : ''}
+          confirmLabel={t('common.delete')}
+          onConfirm={() => {
+            onChangeTime(execution.timeSpent.filter((row) => row.id !== removing?.id))
+            if (removing?.id === editingId) stopEditing()
+            setRemoving(null)
+          }}
+          onClose={() => setRemoving(null)}
+        />
       </section>
 
       <ExecutionGateFooter

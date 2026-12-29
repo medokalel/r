@@ -31,8 +31,9 @@ import {
 import { createQuotation, prepareQuotationPricing, type Quotation } from '@/lib/api/cabQuotationApi'
 import { ApiError } from '@/lib/api/client'
 import { ROUTES, cabApplicationQuotationPath, cabApplicationReviewPath } from '@/lib/routes'
-import { InPlan } from '@/components/auth/InPlan'
+import { CanRead } from '@/components/auth/InPlan'
 import { useHasModule, useMay } from '@/lib/subscription/store'
+import { useLive } from '@/lib/live'
 import { isoToday } from '@/lib/timeZone'
 
 const cardClassName = 'rounded-[16px] border border-[#ececec] bg-white p-5 sm:p-6'
@@ -120,6 +121,13 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [applicationId, attempt])
+
+  useLive(async () => {
+    if (!data || creating) return
+    const now = await getCabApplicationQuotation(applicationId)
+    setData(now)
+    setQuotation(now.quotation)
+  })
 
   if (loading) return <p className="p-6 text-neutral-500">{t('common.loading')}</p>
   if (error || !data) {
@@ -301,7 +309,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         )}
         {step === 3 && (
           <div className="space-y-6">
-            <InPlan need="QUOTATIONS_TRAVEL">
+            <CanRead need="QUOTATIONS_TRAVEL">
               <TravelEstimatePanel
                 auditors={auditors.length + experts.length}
                 auditDays={3}
@@ -311,7 +319,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
                 applyCurrency={pricing?.currency}
                 onApply={(amount) => setTravel(String(amount))}
               />
-            </InPlan>
+            </CanRead>
             <TextField id="quotation-travel" label={`${t('cab.quotationEditor.travelExpenses')} (${pricing?.currency ?? ''})`} type="number" min="0" step="0.01" required value={travel} onChange={(event) => setTravel(event.target.value)} />
             <div className="space-y-4">
               <h2 className="text-[16px] font-bold text-primary">{t('cab.quotationEditor.additionalCosts')}</h2>
@@ -411,7 +419,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         )}
         {quotation && !creatingNewAfterReject ? (
           <QuotationView
-            key={`${quotation.id}-${quotation.updatedAt}-${quotation.status}`}
+            key={`${quotation.id}-${quotation.status}`}
             quotation={quotation}
             onChange={(next) => setQuotation(next.status === 'CANCELLED' ? null : next)}
             onCreateNew={() => {

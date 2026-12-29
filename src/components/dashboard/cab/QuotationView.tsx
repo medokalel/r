@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
+import { keepMine } from '@/lib/keepMine'
 import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
 import { SentPayment } from '@/components/dashboard/PaymentReceipt'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -128,6 +129,15 @@ export function QuotationTotals({ quotation, className }: { quotation: Quotation
   )
 }
 
+/** What the draft edits, as the server has it. */
+const formOf = (quotation: Quotation) => ({
+  travel: String(Number(quotation.travelExpenses)),
+  discount: Number(quotation.discountPercent ?? 0) > 0 ? String(Number(quotation.discountPercent)) : '',
+  items: quotation.additionalItems.map((item, index) => ({ key: `saved-${index}`, name: item.name, cost: String(item.cost) })),
+  offerEnd: quotation.offerEndDate?.slice(0, 10) ?? '',
+  notes: quotation.notes ?? '',
+})
+
 export function QuotationView({
   quotation,
   onChange,
@@ -144,15 +154,33 @@ export function QuotationView({
   const [receiptNote, setReceiptNote] = useState('')
   const [receiptError, setReceiptError] = useState<string | null>(null)
   const [days, setDays] = useState<Record<string, string>>({})
-  const [travel, setTravel] = useState(String(Number(quotation.travelExpenses)))
-  const [discount, setDiscount] = useState(Number(quotation.discountPercent ?? 0) > 0 ? String(Number(quotation.discountPercent)) : '')
+  const [travel, setTravel] = useState(formOf(quotation).travel)
+  const [discount, setDiscount] = useState(formOf(quotation).discount)
   const [finalTotal, setFinalTotal] = useState('')
   const [discountMode, setDiscountMode] = useState<'percent' | 'total'>('percent')
   const [items, setItems] = useState<Array<{ key: string; name: string; cost: string }>>(
-    quotation.additionalItems.map((item) => ({ key: crypto.randomUUID(), name: item.name, cost: String(item.cost) })),
+    formOf(quotation).items,
   )
-  const [offerEnd, setOfferEnd] = useState(quotation.offerEndDate?.slice(0, 10) ?? '')
-  const [notes, setNotes] = useState(quotation.notes ?? '')
+  const [offerEnd, setOfferEnd] = useState(formOf(quotation).offerEnd)
+  const [notes, setNotes] = useState(formOf(quotation).notes)
+  // The quotation was read again: a colleague's save shows, what is being typed here stays.
+  const [shown, setShown] = useState(quotation)
+  if (shown !== quotation) {
+    const [was, now] = [formOf(shown), formOf(quotation)]
+    setShown(quotation)
+    setTravel(keepMine(was.travel, travel, now.travel))
+    setItems(keepMine(was.items, items, now.items))
+    setOfferEnd(keepMine(was.offerEnd, offerEnd, now.offerEnd))
+    setNotes(keepMine(was.notes, notes, now.notes))
+    if (now.discount !== was.discount) {
+      setDiscount(now.discount)
+      setFinalTotal('')
+      setDiscountMode('percent')
+    }
+    // Days already saved from here are shown as the server has them.
+    const saved = new Map(shown.events.map((event) => [event.id, Number(event.auditDays)]))
+    setDays(Object.fromEntries(Object.entries(days).filter(([id, value]) => quotation.events.some((e) => e.id === id && Number(e.auditDays) !== Number(value)) && saved.get(id) !== Number(value))))
+  }
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
 
   const version = quotation.version ?? 1

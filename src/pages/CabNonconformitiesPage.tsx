@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate } from 'react-router-dom'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -48,6 +49,7 @@ const PAGE_SIZE = 10
 export function CabNonconformitiesPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const mayImport = useMay()('NONCONFORMITIES')
   const tourSteps = useNonconformitiesTourSteps()
 
   const [nonconformities, setNonconformities] = useState<NonconformityRecord[]>([])
@@ -174,9 +176,9 @@ export function CabNonconformitiesPage() {
             </div>
           </CabTourStep>
           <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
-          <Button variant="outline" className="h-11 flex-1 text-[14px] sm:flex-none" onClick={() => setImportOpen(true)}>
+          {mayImport && <Button variant="outline" className="h-11 flex-1 text-[14px] sm:flex-none" onClick={() => setImportOpen(true)}>
             {t('common.import')}
-          </Button>
+          </Button>}
           <CabTourStep steps={tourSteps} stepId="nonconformities-export">
             <ExportMenuButton
               exporting={exporting}

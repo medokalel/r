@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -54,6 +55,7 @@ const PAGE_SIZE = 10
 export function CabCertificateRegisterPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const mayIssue = useMay()('issueCertificate')
   const tourSteps = useCertificateRegisterTourSteps()
 
   const [certificates, setCertificates] = useState<CertificateRegisterItem[]>([])
@@ -158,7 +160,7 @@ export function CabCertificateRegisterPage() {
    *  withdraw require an already-issued certificate). */
   /** Issuing happens on the prepare page; suspend / withdraw / reissue have no backend yet. */
   function availableActions(cert: CertificateRegisterItem) {
-    return cert.status === 'DRAFT' ? (['prepareCertificate', 'issue'] as const) : (['view'] as const)
+    return mayIssue && cert.status === 'DRAFT' ? (['prepareCertificate', 'issue'] as const) : (['view'] as const)
   }
 
   const actionIcon = {
@@ -193,7 +195,7 @@ export function CabCertificateRegisterPage() {
             </div>
           </CabTourStep>
           <div className="register-actions flex w-full flex-wrap shrink-0 items-center gap-3 sm:w-auto">
-            <CabTourStep steps={tourSteps} stepId="certificate-register-prepare-btn">
+            {mayIssue && <CabTourStep steps={tourSteps} stepId="certificate-register-prepare-btn">
               <Button
                 variant="primary"
                 icon={<AppIcon icon={AddCircleIcon} size={20} />}
@@ -202,7 +204,7 @@ export function CabCertificateRegisterPage() {
               >
                 {t('cab.certificateRegister.prepareCertificate')}
               </Button>
-            </CabTourStep>
+            </CabTourStep>}
             <ExportMenuButton
               exporting={exporting}
               disabled={filtered.length === 0}
@@ -475,7 +477,7 @@ export function CabCertificateRegisterPage() {
                       className="mt-3 w-full"
                       onClick={() => navigate(cabPrepareCertificatePath(cert.id))}
                     >
-                      {t('cab.certificateRegister.prepareCertificate')}
+                      {t(mayIssue ? 'cab.certificateRegister.prepareCertificate' : 'cab.certificateRegister.rowActions.view')}
                     </Button>
                   </div>
                 ))

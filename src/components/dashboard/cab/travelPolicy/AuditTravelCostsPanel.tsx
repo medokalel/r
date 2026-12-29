@@ -15,6 +15,7 @@ import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import type { AuditTravelEstimate } from '@/lib/api/cabAuditPlanningApi'
 import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
+import { May } from '@/components/auth/InPlan'
 import { toast } from '@/lib/toast'
 import { estimateAuditTravel, type AuditTravelMode, type AuditTravelResult, type TravelPlace } from '@/lib/travelCostEstimate'
 import { findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
@@ -259,7 +260,7 @@ export function AuditTravelCostsPanel({
       {policy === null && (
         <div className="text-[13px] text-neutral-700">
           <p>{t('cab.travelEstimate.noPolicy')}</p>
-          <Link to={ROUTES.cabTravelPolicy} className="mt-1 inline-block font-semibold text-primary underline">{t('cab.travelEstimate.openPolicy')}</Link>
+          <May do={ROUTES.cabTravelPolicy}><Link to={ROUTES.cabTravelPolicy} className="mt-1 inline-block font-semibold text-primary underline">{t('cab.travelEstimate.openPolicy')}</Link></May>
         </div>
       )}
 
@@ -268,7 +269,7 @@ export function AuditTravelCostsPanel({
           {sampleCount > 0 && (
             <p className="text-[12px] text-neutral-600">
               {t('cab.travelCosts.sampleRates', { count: sampleCount })}{' '}
-              <Link to={ROUTES.cabTravelPolicy} className="font-semibold text-neutral-900 underline">{t('cab.travelEstimate.openPolicy')}</Link>
+              <May do={ROUTES.cabTravelPolicy}><Link to={ROUTES.cabTravelPolicy} className="font-semibold text-neutral-900 underline">{t('cab.travelEstimate.openPolicy')}</Link></May>
             </p>
           )}
 

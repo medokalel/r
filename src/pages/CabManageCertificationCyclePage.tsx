@@ -37,7 +37,7 @@ import {
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { ROUTES, cabBuildAuditPlanPath, cabPrepareCertificatePath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
-import { useHasModule } from '@/lib/subscription/store'
+import { useMay } from '@/lib/subscription/store'
 
 /** Same breadcrumb chevron used across every CAB page (e.g. CabCertificationCyclesPage). */
 function Chevron() {
@@ -201,7 +201,8 @@ export function CabManageCertificationCyclePage() {
   const { cycleId = '' } = useParams<{ cycleId: string }>()
   const navigate = useNavigate()
 
-  const has = useHasModule()
+  const may = useMay()
+  const actions = LIFECYCLE_ACTIONS.filter((action) => may(action === 'scheduleSurveillance' ? ROUTES.cabAuditPlanNew : (ACTION_NEEDS[action] ?? 'CERTIFICATES')))
   const [tab, setTab] = useState<TabId>('cycle')
   const [retryToken, setRetryToken] = useState(0)
   /** Result is tagged with the id it belongs to, so a stale result from a
@@ -377,7 +378,7 @@ export function CabManageCertificationCyclePage() {
             </div>
 
             <div className="flex w-full shrink-0 items-center gap-3 lg:w-auto">
-              <Button
+              {may('createApplication') && <Button
                 variant="primary"
                 size="sm"
                 icon={<AppIcon icon={AddCircleIcon} size={18} />}
@@ -385,9 +386,9 @@ export function CabManageCertificationCyclePage() {
                 onClick={() => navigate('/cab/applications/draft')}
               >
                 {t('cab.manageCycle.createApplication', 'Create application')}
-              </Button>
+              </Button>}
 
-              <DropdownMenu.Root>
+              {actions.length > 0 && <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
                   <Button variant="outline" size="sm" className="h-11 flex-1 lg:flex-none">
                     {t('cab.manageCycle.lifecycleActions', 'Lifecycle actions')}
@@ -396,7 +397,7 @@ export function CabManageCertificationCyclePage() {
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content align="end" sideOffset={4} className={dropdownMenuContentClassName}>
-                    {LIFECYCLE_ACTIONS.filter((action) => has(ACTION_NEEDS[action] ?? 'CERTIFICATES')).map((action) => (
+                    {actions.map((action) => (
                       <DropdownMenu.Item
                         key={action}
                         className={dropdownMenuItemClassName}
@@ -411,7 +412,7 @@ export function CabManageCertificationCyclePage() {
                     ))}
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+              </DropdownMenu.Root>}
 
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
@@ -680,7 +681,7 @@ export function CabManageCertificationCyclePage() {
                       </div>
 
                       <div className="mt-5 flex flex-wrap gap-3">
-                        <Button
+                        {(nextEvent.planId || may(ROUTES.cabAuditPlanNew)) && <Button
                           variant="primary"
                           size="sm"
                           className="h-11"
@@ -689,7 +690,7 @@ export function CabManageCertificationCyclePage() {
                           {nextEvent.planId
                             ? t('cab.manageCycle.openAuditPlan', 'Open audit plan')
                             : t('cab.manageCycle.saveDraftEvent', 'Save draft event')}
-                        </Button>
+                        </Button>}
                         {nextEvent.planId ? (
                           <Button variant="outline" size="sm" className="h-11 bg-white" onClick={() => navigate(cabBuildAuditPlanPath(nextEvent.planId!))}>
                             {t('cab.manageCycle.viewEventDetails', 'View event details')}

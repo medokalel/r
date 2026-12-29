@@ -57,6 +57,8 @@ export interface StageReportAcknowledgement {
   by: string
   note?: string
   at: string
+  /** Typed text, or a PNG data URL when drawn. Receipts from before signatures were asked for have none. */
+  signature?: string
 }
 
 export interface StageReportState {
@@ -353,11 +355,11 @@ export function isFinal(state: StageReportState | undefined): boolean {
  */
 export function acknowledgeReport(
   state: StageReportState,
-  input: { name: string; note?: string },
+  input: { name: string; note?: string; signature: string },
   now: string,
 ): StageReportResult {
   if (state.status !== 'issued' || !state.snapshot) return { ok: false, blockers: [], error: 'wrongState' }
-  if (state.acknowledgement) return { ok: false, blockers: [], error: 'alreadyAcknowledged' }
+  if (state.acknowledgement?.signature) return { ok: false, blockers: [], error: 'alreadyAcknowledged' }
   const by = input.name.trim()
   if (!by) return { ok: false, blockers: [], error: 'nameRequired' }
   const note = input.note?.trim() || undefined
@@ -366,7 +368,7 @@ export function acknowledgeReport(
     blockers: [],
     next: {
       ...state,
-      acknowledgement: { by, ...(note ? { note } : {}), at: now },
+      acknowledgement: { by, ...(note ? { note } : {}), at: now, ...state.acknowledgement, signature: input.signature },
       events: [...state.events, newEvent('acknowledged', now, by, note)],
     },
   }

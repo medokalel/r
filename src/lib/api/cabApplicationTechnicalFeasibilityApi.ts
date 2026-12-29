@@ -5,6 +5,7 @@ import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
 import { getRegister } from '@/lib/teamSelection/personnelRegister'
 import { fetchAuditPlans } from '@/lib/api/cabAuditPlanningApi'
 import { inPlan } from '@/lib/subscription/store'
+import { authorizedRequest } from '@/lib/api/authorizedClient'
 export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
 export type AssessmentStatus = 'feasible' | 'partiallyFeasible' | 'notFeasible' | 'notApplicable' | 'pending'
 
@@ -110,35 +111,26 @@ const BLANK: CabApplicationTechnicalFeasibility = {
   workflowSteps: EMPTY_STEPS,
 }
 
-interface StoredFeasibilityDraft {
+export interface FeasibilityChange {
   rows?: Partial<Record<string, { status: AssessmentStatus; comments: string }>>
   teamIds?: string[]
 }
 
-const FEASIBILITY_STORAGE_PREFIX = 'icasco_cab_tech_feasibility_v1_'
+/** Saves what was changed in the assessment; the server keeps the other rows as they are. */
+export const saveFeasibility = (applicationId: string, change: FeasibilityChange): Promise<FeasibilityChange> =>
+  authorizedRequest(`/cab/certification-applications/${encodeURIComponent(applicationId)}/feasibility`, { method: 'PUT', body: JSON.stringify(change) })
 
-function readStoredFeasibility(applicationId: string): StoredFeasibilityDraft {
+/** An assessment written before the server kept them, moved there by the first person who may write it. */
+async function moveFromBrowser(applicationId: string): Promise<FeasibilityChange> {
+  const key = `icasco_cab_tech_feasibility_v1_${applicationId}`
   try {
-    const raw = localStorage.getItem(`${FEASIBILITY_STORAGE_PREFIX}${applicationId}`)
-    return raw ? (JSON.parse(raw) as StoredFeasibilityDraft) : {}
+    const draft = JSON.parse(localStorage.getItem(key) ?? 'null') as FeasibilityChange | null
+    if (!draft) return {}
+    const saved = await saveFeasibility(applicationId, draft)
+    localStorage.removeItem(key)
+    return saved
   } catch {
     return {}
-  }
-}
-
-export function saveStoredFeasibility(applicationId: string, draft: StoredFeasibilityDraft): void {
-  if (!applicationId) return
-  try {
-    const current = readStoredFeasibility(applicationId)
-    localStorage.setItem(
-      `${FEASIBILITY_STORAGE_PREFIX}${applicationId}`,
-      JSON.stringify({
-        rows: { ...current.rows, ...draft.rows },
-        teamIds: draft.teamIds ?? current.teamIds,
-      }),
-    )
-  } catch {
-    // Ignore storage quota errors
   }
 }
 
@@ -297,7 +289,7 @@ export async function getCabApplicationTechnicalFeasibility(
 
   const availablePersonnel = [...mergedPersonnelMap.values()]
 
-  const saved = readStoredFeasibility(application.id)
+  const saved = application.technicalFeasibility ?? (await moveFromBrowser(application.id))
   const effectiveTeamIds = saved.teamIds !== undefined ? saved.teamIds : planTeamIds
   const auditTeam = effectiveTeamIds.length
     ? availablePersonnel.filter((member) => effectiveTeamIds.includes(member.id))

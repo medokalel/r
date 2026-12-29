@@ -50,6 +50,7 @@ import {
   cabCertificationAgreementEditPath,
 } from '@/lib/routes'
 import { toast } from '@/lib/toast'
+import { useLive } from '@/lib/live'
 import { cn } from '@/lib/utils'
 
 function Chevron() {
@@ -121,15 +122,10 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
     }
   }, [agreementId])
 
-  // The client signs from their own session: while a signature is pending, re-read the agreement now and then.
-  const pendingSignature = agreement?.status === 'sent' || agreement?.status === 'client_signed'
-  useEffect(() => {
-    if (!agreementId || !pendingSignature) return
-    const timer = setInterval(() => {
-      getCertificationAgreementById(agreementId).then(setAgreement).catch(() => undefined)
-    }, 15000)
-    return () => clearInterval(timer)
-  }, [agreementId, pendingSignature])
+  // A colleague's change, and the client's signature, show at once.
+  useLive(async () => {
+    if (agreementId && !busy) setAgreement(await getCertificationAgreementById(agreementId))
+  })
 
   if (loading) {
     return (

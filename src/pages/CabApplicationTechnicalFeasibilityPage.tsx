@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
@@ -21,9 +21,10 @@ import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import {
   computeFeasibilityMetrics,
   getCabApplicationTechnicalFeasibility,
-  saveStoredFeasibility,
+  saveFeasibility,
   type AssessmentStatus,
   type CabApplicationTechnicalFeasibility,
+  type FeasibilityChange,
 } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { listQuotationApplications } from '@/lib/api/cabApplicationQuotationApi'
 import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
@@ -33,7 +34,10 @@ import { useFitScale } from '@/lib/useFitScale'
 import { downloadFieldsDocument } from '@/lib/tableTools'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useApplicationTechnicalFeasibilityTourSteps } from '@/config/applicationTechnicalFeasibilityTourSteps'
-import { useHasModule } from '@/lib/subscription/store'
+import { useHasModule, useMay } from '@/lib/subscription/store'
+import { useLive } from '@/lib/live'
+import { toast } from '@/lib/toast'
+import { getUserErrorMessage } from '@/lib/errorMessages'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 
@@ -762,6 +766,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
   const [data, setData] = useState<CabApplicationTechnicalFeasibility | null>(null)
   const [loading, setLoading] = useState(true)
   const has = useHasModule()
+  const mayAssess = useMay()('APPLICATIONS')
   const [activeTab, setActiveTab] = useState<TabKey>('technicalFeasibility')
 
   useEffect(() => {
@@ -777,6 +782,38 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     }
   }, [applicationId, clientId])
 
+  // Saved shortly after the last change, so typing a comment is one request and not one per letter.
+  const pending = useRef<FeasibilityChange>({})
+  const saveTimer = useRef<number | undefined>(undefined)
+  const rawId = data?.rawApplicationId
+  const flush = useCallback(async () => {
+    window.clearTimeout(saveTimer.current)
+    const change = pending.current
+    if (!rawId || !Object.keys(change).length) return true
+    pending.current = {}
+    try {
+      await saveFeasibility(rawId, change)
+      return true
+    } catch (error) {
+      pending.current = { ...change, ...pending.current, rows: { ...change.rows, ...pending.current.rows } }
+      toast.error(getUserErrorMessage(error, t))
+      return false
+    }
+  }, [rawId, t])
+  useEffect(() => () => void flush(), [flush]) // leaving the page saves the last words too
+  const change = (next: CabApplicationTechnicalFeasibility, changed: FeasibilityChange) => {
+    setData({ ...next, ...computeFeasibilityMetrics(next.assessments, next.auditTeam) })
+    pending.current = { ...pending.current, ...changed, rows: { ...pending.current.rows, ...changed.rows } }
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => void flush(), 600)
+  }
+
+  useLive(async () => {
+    if (!(await flush())) return
+    const now = await getCabApplicationTechnicalFeasibility(applicationId, clientId)
+    if (!Object.keys(pending.current).length) setData(now) // else it is read again after that save
+  })
+
   const tourSteps = useApplicationTechnicalFeasibilityTourSteps()
 
   if (loading || !data) {
@@ -791,50 +828,31 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
 
   // Finding 1 & #11: feasibility does not hand a rejected or unassessed/teamless application to quotation.
   const isRejected = data.applicationStatus === 'REJECTED'
+  const readOnly = isRejected || !mayAssess
   const canProceed = !isRejected && data.isFeasible
   const realStatusKey =
     APPLICATION_STATUS_LABEL_KEYS[data.applicationStatus as keyof typeof APPLICATION_STATUS_LABEL_KEYS] ?? 'underReview'
 
   const updateRow = (areaKey: string, patch: { status?: AssessmentStatus; comments?: string }) => {
-    setData((prev) => {
-      if (!prev) return prev
-      const assessments = prev.assessments.map((row) =>
-        row.areaKey === areaKey
-          ? {
-              ...row,
-              ...(patch.status ? { status: patch.status } : {}),
-              ...(patch.comments !== undefined ? { comments: patch.comments } : {}),
-            }
-          : row,
-      )
-      const targetRow = assessments.find((row) => row.areaKey === areaKey)
-      if (targetRow) {
-        saveStoredFeasibility(prev.rawApplicationId, {
-          rows: { [areaKey]: { status: targetRow.status, comments: targetRow.comments } },
-        })
-      }
-      return { ...prev, assessments, ...computeFeasibilityMetrics(assessments, prev.auditTeam) }
-    })
+    const row = data.assessments.find((item) => item.areaKey === areaKey)
+    if (!row) return
+    const next = { ...row, ...patch }
+    change(
+      { ...data, assessments: data.assessments.map((item) => (item === row ? next : item)) },
+      { rows: { [areaKey]: { status: next.status, comments: next.comments } } },
+    )
   }
 
   const toggleTeamMember = (memberId: string) => {
-    setData((prev) => {
-      if (!prev) return prev
-      const exists = prev.auditTeam.some((member) => member.id === memberId)
-      const auditTeam = exists
-        ? prev.auditTeam.filter((member) => member.id !== memberId)
-        : prev.availablePersonnel.filter((person) => person.id === memberId || prev.auditTeam.some((m) => m.id === person.id))
-      saveStoredFeasibility(prev.rawApplicationId, { teamIds: auditTeam.map((member) => member.id) })
-      const resources = prev.resources.map((res) =>
-        res.key === 'technicalExpertsOnCall' ? { ...res, available: auditTeam.length > 0 } : res,
-      )
-      return { ...prev, auditTeam, resources, ...computeFeasibilityMetrics(prev.assessments, auditTeam) }
-    })
+    const auditTeam = data.auditTeam.some((member) => member.id === memberId)
+      ? data.auditTeam.filter((member) => member.id !== memberId)
+      : data.availablePersonnel.filter((person) => person.id === memberId || data.auditTeam.some((m) => m.id === person.id))
+    const resources = data.resources.map((res) => (res.key === 'technicalExpertsOnCall' ? { ...res, available: auditTeam.length > 0 } : res))
+    change({ ...data, auditTeam, resources }, { teamIds: auditTeam.map((member) => member.id) })
   }
 
-  const proceedToQuotation = () => {
-    if (!canProceed) return
-    navigate(cabApplicationQuotationPath(applicationId, clientId))
+  const proceedToQuotation = async () => {
+    if (canProceed && (await flush())) navigate(cabApplicationQuotationPath(applicationId, clientId))
   }
 
   return (
@@ -1001,7 +1019,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                   <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
                     <div className="flex min-w-0 flex-col gap-4">
                       <DashboardTourStep steps={tourSteps} stepId="assessment-table">
-                        <AssessmentTable data={data} t={t} disabled={isRejected} onChangeRow={updateRow} />
+                        <AssessmentTable data={data} t={t} disabled={readOnly} onChangeRow={updateRow} />
                       </DashboardTourStep>
                       <DashboardTourStep steps={tourSteps} stepId="comments-section">
                         <CommentsSection data={data} t={t} />
@@ -1012,7 +1030,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                     </div>
                     <DashboardTourStep steps={tourSteps} stepId="audit-team">
                       <div className="flex min-w-0 flex-col gap-4">
-                        <AuditTeamCard data={data} t={t} disabled={isRejected} onToggleMember={toggleTeamMember} />
+                        <AuditTeamCard data={data} t={t} disabled={readOnly} onToggleMember={toggleTeamMember} />
                         <ResourcesCard data={data} t={t} />
                         <RecommendationCard data={data} t={t} disabled={isRejected} onProceed={proceedToQuotation} />
                         <KeyInformationCard data={data} t={t} />

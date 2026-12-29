@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/cabCertificationApi'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
-import { useHasModule } from '@/lib/subscription/store'
+import { useMay } from '@/lib/subscription/store'
 
 export type CycleDetailTab = 'certificateDetails' | 'auditHistory' | 'sites' | 'scope' | 'documents' | 'relatedApplications' | 'transfer' | 'suspension' | 'findings' | 'history'
 
@@ -106,7 +106,7 @@ function ActionForm({ title, submitLabel, onSubmit, children }: { title: string;
 
 /** The tabs of the manage-cycle page. One request per cycle, shared by all tabs. */
 export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab: CycleDetailTab; onTab?: (tab: CycleDetailTab) => void }) {
-  const has = useHasModule()
+  const may = useMay()
   const [act, setAct] = useState<"" | "reissue" | "extend" | "withdraw">("")
   const { t } = useTranslation()
   const [state, setState] = useState<{ id: string; data: CertificationCycleExtras | null; failed: boolean } | null>(null)
@@ -162,7 +162,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
                 </div>
               ))}
             </dl>
-            {!d.manual && (
+            {!d.manual && may('CERTIFICATES') && (
               <div className="mt-6 flex flex-wrap gap-3">
                 {live && <button type="button" className={btn} onClick={() => setAct('reissue')}>{t('cab.manageCycle.details.reissue', 'Reissue certificate')}</button>}
                 {live && <button type="button" className={btn} onClick={() => setAct('extend')}>{t('cab.manageCycle.details.extend', 'Extend validity')}</button>}
@@ -257,7 +257,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
         />
       )
     case 'scope': {
-      const canRequest = has('CERTIFICATES_CHANGES') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canRequest = may('CERTIFICATES_CHANGES') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Facts
@@ -305,7 +305,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
         />
       )
     case 'transfer': {
-      const canLog = has('CERTIFICATES_TRANSFERS') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canLog = may('CERTIFICATES_TRANSFERS') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
       return (
         <div className="space-y-4">
           <Table
@@ -341,7 +341,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
     }
     case 'suspension': {
       const status = d.certificate.status
-      const action = d.manual ? null : status === 'ISSUED' ? 'suspend' : status === 'SUSPENDED' ? 'reinstate' : null
+      const action = d.manual || !may('CERTIFICATES') ? null : status === 'ISSUED' ? 'suspend' : status === 'SUSPENDED' ? 'reinstate' : null
       return (
         <div className="space-y-4">
           <Facts items={[[t('cab.manageCycle.details.status', 'Status'), human(status)]]} />

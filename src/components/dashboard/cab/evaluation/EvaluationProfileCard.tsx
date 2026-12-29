@@ -68,7 +68,7 @@ export function EvaluationProfileCard({
 
         {/* Right Meta details */}
         <div className="flex flex-wrap items-center gap-6 border-t border-[#ececec] pt-4 sm:gap-8 lg:border-t-0 lg:pt-0">
-          <May do="manageTeam">
+          <May do="grantRoles">
             <div>
               <span className="mb-1 block text-[12px] font-medium text-neutral-400">
                 {t('cab.competence.columns.status', 'Status')}

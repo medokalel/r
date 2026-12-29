@@ -336,3 +336,15 @@ test('step 4: any difference from the planned days needs a reason, over or under
   assert.equal(gates.applyStepCompletion(exec(16), 4, 5, 1).ok, false)
   assert.equal(gates.applyStepCompletion(exec(16, 'Extra process'), 4, 5, 1).ok, true)
 })
+
+test('at most 8 hours a day per auditor and never more than the planned days; an old mistake may only shrink', () => {
+  const e = (id, hours, date = '2027-01-03', auditor = 'A') => ({ id, auditor, date, hours, activity: '', remote: false })
+  assert.equal(gates.timeEntryProblem([], e('1', 0), 3), 'hours')
+  assert.equal(gates.timeEntryProblem([], e('1', 8), 3), null)
+  assert.equal(gates.timeEntryProblem([], e('1', 9), 3), 'day')
+  assert.equal(gates.timeEntryProblem([e('1', 5)], e('2', 4), 3), 'day')
+  assert.equal(gates.timeEntryProblem([e('1', 5)], e('2', 4, '2027-01-03', 'B'), 3), null)
+  assert.equal(gates.timeEntryProblem([e('1', 8), e('2', 8, '2027-01-04')], e('3', 1, '2027-01-05'), 2), 'total')
+  assert.equal(gates.timeEntryProblem([e('1', 88)], e('1', 20), 1), null)
+  assert.equal(gates.timeEntryProblem([e('1', 20)], e('1', 21), 1), 'day')
+})

@@ -189,6 +189,7 @@ function loadApi(records = [], plans = [plan]) {
     '@/lib/api/cabAuditReportingApi': { currentFindingsOwner: () => 'cab', listFindingRecords: () => records },
     '@/lib/api/cabAuditPlanningApi': { fetchAuditPlans: async () => plans },
     '@/lib/api/auditStore': store,
+    '@/lib/subscription/store': { currentCabAccess: () => null },
     '@/lib/authStorage': { getAuthSession: () => null, isAuditClientSession: () => false },
   }
   runInNewContext(

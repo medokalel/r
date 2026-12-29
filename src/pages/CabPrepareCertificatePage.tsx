@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { downloadCertificatePdf } from '@/lib/certificatePdf'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -236,6 +237,7 @@ function PrepareCertificateWorkspace({
   tourSteps: ReturnType<typeof usePrepareCertificateTourSteps>
 }) {
   const { t, i18n } = useTranslation()
+  const mayIssue = useMay()('issueCertificate')
   const { application, decision, options } = preparation
 
   const [form, setForm] = useState<CertificatePreparationForm>(() => buildInitialCertificateForm(preparation))
@@ -259,7 +261,7 @@ function PrepareCertificateWorkspace({
   const isDraft = preparation.status === 'DRAFT'
   const errors = getCertificateFormErrors(form)
   // Once issued (or if it was never a draft) the certificate content is frozen.
-  const readOnly = !isDraft || issued || issuing
+  const readOnly = !mayIssue || !isDraft || issued || issuing
   const signatoryMissing = !edits.signatoryName.trim() || !edits.signatoryTitle[form.language].trim()
   const canIssue = !readOnly && isCertificateFormComplete(form) && !signatoryMissing
 
@@ -406,14 +408,14 @@ function PrepareCertificateWorkspace({
             >
               {t('cab.certificatePrepare.actions.download')}
             </Button>
-            <Button
+            {mayIssue && <Button
               icon={<AppIcon icon={FileTextIcon} size={20} />}
               onClick={() => void handleIssue()}
               disabled={!canIssue}
               className="flex-1 sm:flex-none"
             >
               {issuing ? t('cab.certificatePrepare.actions.issuing') : t('cab.certificatePrepare.actions.issue')}
-            </Button>
+            </Button>}
           </>
         }
       />

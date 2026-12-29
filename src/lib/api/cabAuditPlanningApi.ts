@@ -633,12 +633,13 @@ export async function objectAuditPlan(
 /** The audit client confirms receipt of an issued stage report on the server. */
 export async function confirmAuditReportReceipt(
   planId: string,
-  payload: { name: string; note?: string },
+  payload: { name: string; note?: string; signature: string },
 ): Promise<AuditPlan> {
   await authorizedRequest(`/audit-plans/${planId}/confirm-report`, {
     method: 'POST',
     body: JSON.stringify({
       name: payload.name.trim(),
+      signature: payload.signature,
       ...(payload.note?.trim() ? { note: payload.note.trim() } : {}),
     }),
   })

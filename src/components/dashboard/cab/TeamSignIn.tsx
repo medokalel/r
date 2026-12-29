@@ -17,7 +17,7 @@ const hasSignInRole = (person: CompetencePerson) => signInRoles(person).length >
 /** The sign-in of the people in the register: their badge, the entries of their menu, and the question before a sign-in is removed. */
 export function useTeamSignIn(onChange: (id: string, signIn: SignInState) => void) {
   const { t } = useTranslation()
-  const mayManage = useMay()('manageTeam')
+  const mayManage = useMay()('grantRoles')
   const [removing, setRemoving] = useState<CompetencePerson | null>(null)
 
   const run = async (person: CompetencePerson, action: typeof inviteCabEmployee, done: string) => {

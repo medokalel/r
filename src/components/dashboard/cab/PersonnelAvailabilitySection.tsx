@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { AddCircleIcon, AppIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -58,6 +59,7 @@ export function PersonnelAvailabilitySection({
   disabled = false,
 }: PersonnelAvailabilitySectionProps) {
   const { t, i18n } = useTranslation()
+  const mayDelete = useMay()('delete')
 
   const today = cabToday()
   const localDate = toIsoDate(today)
@@ -351,7 +353,7 @@ export function PersonnelAvailabilitySection({
                         {period.notes || '—'}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <button
+                        {(mayDelete || period.isStaged) && <button
                           type="button"
                           disabled={deletingPeriodId === period.id || disabled}
                           onClick={() => void handleDeletePeriod(period)}
@@ -359,7 +361,7 @@ export function PersonnelAvailabilitySection({
                           title={t('common.delete', 'Delete')}
                         >
                           <AppIcon icon={TrashIcon} size={16} />
-                        </button>
+                        </button>}
                       </td>
                     </tr>
                   ))}

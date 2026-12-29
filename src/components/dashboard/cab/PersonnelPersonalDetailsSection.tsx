@@ -14,6 +14,7 @@ import { CheckboxGroup } from '@/components/ui/CheckboxGroup'
 import { CAB_PROFESSIONAL_ROLES, EXTRA_ROLES, toBackendRole } from '@/lib/api/cabEmployeesApi'
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import type { CountryCode } from '@/lib/countries'
+import { useMay } from '@/lib/subscription/store'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
@@ -48,6 +49,7 @@ export function PersonnelPersonalDetailsSection({
   baseCountryOptions,
 }: PersonnelPersonalDetailsSectionProps) {
   const { t } = useTranslation()
+  const mayGrant = useMay()('grantRoles')
   const label = (key: string, fallback?: string) =>
     t(`cab.competence.memberProfile.${key}`, fallback ?? key)
 
@@ -99,14 +101,15 @@ export function PersonnelPersonalDetailsSection({
             </span>
             <SelectField
               value={toBackendRole(form.role)}
-              onChange={(val) => onChangeForm((prev) => ({ ...prev, role: val, extraRoles: val === 'ADMIN' ? [] : prev.extraRoles.filter((role) => role !== val) }))}
-              options={CAB_PROFESSIONAL_ROLES.map((r) => ({
+              disabled={!mayGrant && isExistingPerson}
+              onChange={(val) => onChangeForm((prev) => ({ ...prev, role: val, extraRoles: prev.extraRoles.filter((role) => role !== val) }))}
+              options={CAB_PROFESSIONAL_ROLES.filter((r) => mayGrant || isExistingPerson || r.value !== 'ADMIN').map((r) => ({
                 value: r.value,
                 label: t(`cab.impartialityRegister.roles.${r.value}`),
               }))}
             />
           </div>
-          {toBackendRole(form.role) !== 'ADMIN' && (
+          {mayGrant && (
             <fieldset className="md:col-span-2">
               <legend className={fieldLabelClassName}>{t('memberAccess.extraRoles.title')}</legend>
               <p className="mb-3 text-[13px] text-neutral-500">{t('memberAccess.extraRoles.hint')}</p>

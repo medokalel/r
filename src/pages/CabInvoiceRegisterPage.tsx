@@ -31,7 +31,8 @@ export function CabInvoiceRegisterPage() {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const tourSteps = useInvoicesTourSteps()
-  const mayWrite = useMay()('INVOICES')
+  const may = useMay()
+  const mayWrite = may('INVOICES')
   const [invoices, setInvoices] = useState<CabInvoiceItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -82,7 +83,7 @@ export function CabInvoiceRegisterPage() {
       { key: 'view', label: t('cab.invoices.register.viewInvoice'), onSelect: () => navigate(pathOf(i)) },
       ...(mayWrite
         ? [
-            { key: 'pay', label: t('cab.invoices.register.recordPayment'), disabled: !issued || !i.balance, hint, onSelect: () => setEntry({ kind: 'payment', invoice: i }) },
+            ...(may('recordPayment') ? [{ key: 'pay', label: t('cab.invoices.register.recordPayment'), disabled: !issued || !i.balance, hint, onSelect: () => setEntry({ kind: 'payment', invoice: i }) }] : []),
             { key: 'credit', label: t('cab.invoices.register.createCreditNote'), disabled: !issued, hint, onSelect: () => setEntry({ kind: 'credit', invoice: i }) },
           ]
         : []),

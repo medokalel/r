@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMay } from '@/lib/subscription/store'
 import { AddCircleIcon, AppIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import {
@@ -56,6 +57,7 @@ export function PersonnelQualificationsSection({
   onError,
 }: PersonnelQualificationsSectionProps) {
   const { t, i18n } = useTranslation()
+  const mayDelete = useMay()('delete')
   const label = (key: string, fallback?: string) =>
     t(`cab.competence.memberProfile.${key}`, fallback ?? key)
 
@@ -401,7 +403,7 @@ export function PersonnelQualificationsSection({
               onDismissError={() => uploadState.dismissError(category.id)}
               accept={QUALIFICATION_ACCEPT}
               onSelectFile={(file) => void handleSelectCategoryFile(category, file)}
-              onDeleteFile={(docId) => void handleDeleteCategoryFile(category, docId)}
+              onDeleteFile={mayDelete || !savedEmployeeId ? (docId) => void handleDeleteCategoryFile(category, docId) : undefined}
               onOpenFile={handleOpenQualFile}
             />
           </div>
@@ -425,7 +427,7 @@ export function PersonnelQualificationsSection({
                 busyCategoryId === 'uncategorized'
               }
               accept={QUALIFICATION_ACCEPT}
-              onDeleteFile={(docId) => void handleDeleteUncategorizedFile(docId)}
+              onDeleteFile={mayDelete ? (docId) => void handleDeleteUncategorizedFile(docId) : undefined}
               onOpenFile={handleOpenQualFile}
             />
           </div>

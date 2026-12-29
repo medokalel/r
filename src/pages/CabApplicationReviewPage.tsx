@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -37,6 +37,8 @@ import { useApplicationReviewTourSteps } from '@/config/applicationReviewTourSte
 import { displaySpecAnswer } from '@/components/dashboard/entityData/applicationSampleFill'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
 import type { ApplicationDocument, ApplicationResponse } from '@/lib/api/certificationApplicationApi'
 import {
   REVIEW_SECTIONS,
@@ -750,17 +752,30 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
     }
   }, [applicationId, loadComments, t])
 
+  useLive(async () => {
+    if (!application || saving || deciding) return
+    const [now, reviews] = await Promise.all([getCabApplication(applicationId), listSectionReviews(applicationId), loadComments()])
+    setApplication(now)
+    setSectionStatuses(reviews)
+  })
+
   const bySection = useMemo(() => {
     const map = new Map<ReviewSectionKey, ApplicationComment[]>()
     comments.forEach((c) => c.sectionKey && map.set(c.sectionKey, [...(map.get(c.sectionKey) ?? []), c]))
     return map
   }, [comments])
 
+  const shown = useRef<{ index: number; status: SectionStatus | ''; text: string } | null>(null)
   const applySectionDraft = useCallback(
     (index: number, list: ApplicationComment[], statuses: Partial<Record<ReviewSectionKey, SectionStatus>>) => {
       const key = REVIEW_SECTIONS[index]
-      setStatus(statuses[key] ?? '')
-      setText(latestCommentText(list.filter((comment) => comment.sectionKey === key)))
+      const next = { index, status: statuses[key] ?? ('' as const), text: latestCommentText(list.filter((comment) => comment.sectionKey === key)) }
+      const was = shown.current
+      shown.current = next
+      // The same section read again: a colleague's review shows, what is being written here stays.
+      const here = was?.index === index
+      setStatus((mine) => (here ? keepMine(was.status, mine, next.status) : next.status))
+      setText((mine) => (here ? keepMine(was.text, mine, next.text) : next.text))
     },
     [],
   )

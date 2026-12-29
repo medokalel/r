@@ -28,7 +28,7 @@ const planning = {
   fetchAuditPlans: async () => store,
   confirmAuditReportReceipt: async (id, input) => {
     const i = store.findIndex((p) => p.id === id)
-    store[i] = { ...store[i], stageReport: { ...store[i].stageReport, acknowledgement: { by: input.name, at: 'now', note: input.note } } }
+    store[i] = { ...store[i], stageReport: { ...store[i].stageReport, acknowledgement: { by: input.name, at: 'now', note: input.note, signature: input.signature } } }
     saved.push({ id })
     return store[i]
   },
@@ -57,27 +57,27 @@ const NOW = '2026-12-11T09:00:00.000Z'
 
 test('acknowledge needs an issued report with a snapshot', () => {
   for (const status of ['draft', 'inReview', 'approved', 'returned']) {
-    const r = stage.acknowledgeReport(issued({ status }), { name: 'Sara' }, NOW)
+    const r = stage.acknowledgeReport(issued({ status }), { name: 'Sara', signature: 'Sara' }, NOW)
     assert.equal(r.ok, false)
     assert.equal(r.error, 'wrongState')
   }
-  assert.equal(stage.acknowledgeReport(issued({ snapshot: undefined }), { name: 'Sara' }, NOW).ok, false)
+  assert.equal(stage.acknowledgeReport(issued({ snapshot: undefined }), { name: 'Sara', signature: 'Sara' }, NOW).ok, false)
 })
 
 test('acknowledge requires a name and trims input', () => {
-  assert.equal(stage.acknowledgeReport(issued(), { name: '   ' }, NOW).error, 'nameRequired')
-  const r = stage.acknowledgeReport(issued(), { name: '  Sara  ', note: '  thanks ' }, NOW)
+  assert.equal(stage.acknowledgeReport(issued(), { name: '   ', signature: 'Sara' }, NOW).error, 'nameRequired')
+  const r = stage.acknowledgeReport(issued(), { name: '  Sara  ', note: '  thanks ', signature: 'Sara' }, NOW)
   assert.equal(r.ok, true)
-  assert.deepEqual({ ...r.next.acknowledgement }, { by: 'Sara', note: 'thanks', at: NOW })
+  assert.deepEqual({ ...r.next.acknowledgement }, { by: 'Sara', note: 'thanks', at: NOW, signature: 'Sara' })
   const events = r.next.events
   assert.equal(events[events.length - 1].action, 'acknowledged')
 })
 
 test('acknowledge works once and leaves the snapshot untouched', () => {
-  const first = stage.acknowledgeReport(issued(), { name: 'Sara' }, NOW)
+  const first = stage.acknowledgeReport(issued(), { name: 'Sara', signature: 'Sara' }, NOW)
   assert.equal(first.next.snapshot, snapshot)
   assert.equal(first.next.status, 'issued')
-  const second = stage.acknowledgeReport(first.next, { name: 'Other' }, NOW)
+  const second = stage.acknowledgeReport(first.next, { name: 'Other', signature: 'Sara' }, NOW)
   assert.equal(second.ok, false)
   assert.equal(second.error, 'alreadyAcknowledged')
 })
@@ -86,7 +86,7 @@ test('report status: hidden until issued, then issued, then acknowledged', () =>
   assert.equal(results.getClientReportStatus({}), 'notIssued')
   assert.equal(results.getClientReportStatus({ stageReport: issued({ status: 'approved' }) }), 'notIssued')
   assert.equal(results.getClientReportStatus({ stageReport: issued() }), 'issued')
-  const ack = stage.acknowledgeReport(issued(), { name: 'Sara' }, NOW).next
+  const ack = stage.acknowledgeReport(issued(), { name: 'Sara', signature: 'Sara' }, NOW).next
   assert.equal(results.getClientReportStatus({ stageReport: ack }), 'acknowledged')
   assert.equal(results.getClientReportAcknowledgement({ stageReport: ack }).by, 'Sara')
   assert.equal(results.getClientReportAcknowledgement({}), null)
@@ -133,15 +133,15 @@ test('client report is visible only to the addressed client and only when issued
 test('client acknowledgement is saved once through the plan store', async () => {
   store = [mkPlan()]
   saved.length = 0
-  const first = await api.acknowledgeClientAuditReport('AUD-0310', { name: 'Sara', note: 'n' })
+  const first = await api.acknowledgeClientAuditReport('AUD-0310', { name: 'Sara', note: 'n', signature: 'Sara' })
   assert.equal(first.ok, true)
   assert.equal(saved.length, 1)
   assert.equal(store[0].stageReport.acknowledgement.by, 'Sara')
-  const second = await api.acknowledgeClientAuditReport('AUD-0310', { name: 'Again' })
+  const second = await api.acknowledgeClientAuditReport('AUD-0310', { name: 'Again', signature: 'Sara' })
   assert.equal(second.ok, false)
   assert.equal(saved.length, 1)
   session = { organization: { name: 'Another Client Co' } }
   store = [mkPlan()]
-  assert.equal((await api.acknowledgeClientAuditReport('AUD-0310', { name: 'X' })).error, 'notFound')
+  assert.equal((await api.acknowledgeClientAuditReport('AUD-0310', { name: 'X', signature: 'Sara' })).error, 'notFound')
   session = { organization: { name: 'Al Noor Food Industries' } }
 })

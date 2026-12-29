@@ -18,17 +18,28 @@ import { cabApplicationQuotationPath, ROUTES } from '@/lib/routes'
 import { useMay } from '@/lib/subscription/store'
 import { isoToday } from '@/lib/timeZone'
 import { toast } from '@/lib/toast'
+import { keepMine } from '@/lib/keepMine'
+import { useLive } from '@/lib/live'
 import { cn } from '@/lib/utils'
 
 const card = 'rounded-[12px] border border-[#ececec] bg-white p-5'
 const cardTitle = 'text-[16px] font-bold text-neutral-900'
 const th = 'p-3.5 text-[13px] font-medium'
 
+/** What the page edits, as the server has it. */
+const formOf = (invoice: CabInvoice) => ({
+  dueDate: invoice.dueDate ?? '',
+  poReference: invoice.poReference ?? '',
+  billTo: invoice.client.address,
+  tax: String(Number((invoice.totals.taxRate * 100).toFixed(2))),
+})
+
 export function CabInvoiceDetailsPage() {
   const { invoiceId = '' } = useParams()
   const { t, i18n } = useTranslation()
   const tourSteps = useInvoiceDetailsTourSteps()
-  const mayWrite = useMay()('INVOICES')
+  const may = useMay()
+  const mayWrite = may('INVOICES')
   const [invoice, setInvoice] = useState<CabInvoice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -39,7 +50,7 @@ export function CabInvoiceDetailsPage() {
 
   const show = useCallback((next: CabInvoice) => {
     setInvoice(next)
-    setForm({ dueDate: next.dueDate ?? '', poReference: next.poReference ?? '', billTo: next.client.address, tax: String(Number((next.totals.taxRate * 100).toFixed(2))) })
+    setForm(formOf(next))
   }, [])
   const load = useCallback(async () => {
     setLoadError(null)
@@ -50,6 +61,13 @@ export function CabInvoiceDetailsPage() {
     }
   }, [invoiceId, show, t])
   useEffect(() => void load(), [load])
+  // A colleague's save shows at once; what is being typed here stays.
+  useLive(async () => {
+    if (!invoice || busy) return
+    const now = await getCabInvoice(invoiceId)
+    setInvoice(now)
+    setForm((mine) => keepMine(formOf(invoice), mine, formOf(now)))
+  })
 
   const back = (
     <Link to={ROUTES.cabInvoices} className="font-medium text-neutral-500 hover:underline">{t('cab.invoices.details.breadcrumb')}</Link>
@@ -169,7 +187,7 @@ export function CabInvoiceDetailsPage() {
               {isOpen && mayWrite && (
                 <>
                   <Button type="button" variant="outline" onClick={() => setDialog('credit')}>{t('cab.invoices.register.createCreditNote')}</Button>
-                  {invoice.balance > 0 && <Button type="button" onClick={() => setDialog('payment')}>{t('cab.invoices.register.recordPayment')}</Button>}
+                  {invoice.balance > 0 && may('recordPayment') && <Button type="button" onClick={() => setDialog('payment')}>{t('cab.invoices.register.recordPayment')}</Button>}
                 </>
               )}
             </div>

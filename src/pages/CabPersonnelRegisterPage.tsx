@@ -353,11 +353,12 @@ export function CabPersonnelRegisterPage() {
 
   const signIn = useTeamSignIn((id, state) => setPersonnel((prev) => prev.map((item) => (item.id === id ? { ...item, signIn: state } : item))))
   const mayManage = useMay()('manageTeam')
+  const mayGrant = useMay()('grantRoles')
   const roleLabel = (p: CompetencePerson) => (p.role ? roleNames(t, [...new Set([toBackendRole(p.role), ...(p.extraRoles ?? [])])]) : '—')
 
   const renderStatusToggle = (p: CompetencePerson) => {
     const isActive = p.statusDot !== 'Inactive'
-    if (!mayManage) return <span>{t(isActive ? 'cab.competence.statuses.active' : 'cab.competence.statuses.notActive')}</span>
+    if (!mayGrant) return <span>{t(isActive ? 'cab.competence.statuses.active' : 'cab.competence.statuses.notActive')}</span>
     return (
       <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
         <Toggle
