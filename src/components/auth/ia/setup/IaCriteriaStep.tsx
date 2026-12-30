@@ -5,8 +5,6 @@ import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   SetupFileInput,
-  SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   IA_FREQUENCY_OPTIONS,
@@ -109,19 +107,6 @@ export function IaCriteriaStep({ form, onPatchSetup }: IaSetupStepProps) {
           onChange={(event) => onPatchSetup({ programmeOwner: event.target.value })}
         />
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('ia.setup.criteria.allowMultipleCriteria')}
-          checked={setup.allowMultipleCriteria}
-          onChange={(allowMultipleCriteria) => onPatchSetup({ allowMultipleCriteria })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.criteria.trackClauseFindings')}
-          checked={setup.trackClauseFindings}
-          onChange={(trackClauseFindings) => onPatchSetup({ trackClauseFindings })}
-        />
-      </SetupSection>
     </div>
   )
 }

@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { IA_FREQUENCY_OPTIONS } from '@/lib/api/iaSetupApi'
 import type { IaSetupStepProps } from '@/components/auth/ia/setup/types'
 
@@ -86,24 +85,6 @@ export function IaProgrammeStep({ form, onPatchSetup }: IaSetupStepProps) {
           onChange={(event) => onPatchSetup({ approvalAuthority: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('ia.setup.programme.planningRules')}>
-        <SetupToggleRow
-          label={t('ia.setup.programme.integratedAudits')}
-          checked={setup.integratedAudits}
-          onChange={(integratedAudits) => onPatchSetup({ integratedAudits })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.programme.avoidPeakPeriods')}
-          checked={setup.avoidPeakPeriods}
-          onChange={(avoidPeakPeriods) => onPatchSetup({ avoidPeakPeriods })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.programme.notifyProcessOwners')}
-          checked={setup.notifyProcessOwners}
-          onChange={(notifyProcessOwners) => onPatchSetup({ notifyProcessOwners })}
-        />
-      </SetupSection>
     </div>
   )
 }

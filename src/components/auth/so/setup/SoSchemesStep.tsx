@@ -7,7 +7,6 @@ import {
   SetupAddLink,
   SetupFileInput,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SO_SCHEME_STATUS_OPTIONS, schemeStatusNeedsEffectiveDate } from '@/lib/api/soSetupApi'
 import { createSoScheme, type SoSchemeRecord } from '@/lib/soSetupForm'
@@ -165,19 +164,6 @@ export function SoSchemesStep({ form, onPatchSetup }: SoSetupStepProps) {
               selectLabel={t('so.setup.schemes.uploadPdf')}
               changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
-            />
-          </div>
-
-          <div className="border-t border-[var(--cab-border)] pt-2">
-            <SetupToggleRow
-              label={t('so.setup.schemes.reviewReminders')}
-              checked={active.reviewReminders}
-              onChange={(reviewReminders) => update(active.id, { reviewReminders })}
-            />
-            <SetupToggleRow
-              label={t('so.setup.schemes.keepPreviousVersions')}
-              checked={active.keepPreviousVersions}
-              onChange={(keepPreviousVersions) => update(active.id, { keepPreviousVersions })}
             />
           </div>
         </div>

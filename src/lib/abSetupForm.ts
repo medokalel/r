@@ -30,8 +30,6 @@ export interface AbRecognitionRecord {
   fileName: string
   /** Captured instead of the signatory date while peer evaluation is running. */
   applicationReference: string
-  displayOnPublicProfile: boolean
-  peerEvaluationReminders: boolean
 }
 
 export interface AbProgrammeScope {
@@ -89,8 +87,6 @@ export interface AbSetupForm {
   // Screen 6 — programme scope
   scopes: AbProgrammeScope[]
   scopeFileName: string
-  acceptOnlyActiveProgrammes: boolean
-  requireApprovalForExtensions: boolean
 
   // Screen 7 — symbols
   accreditationSymbolUrl: string | null
@@ -99,9 +95,6 @@ export interface AbSetupForm {
   symbolValidFrom: string
   symbolValidUntil: string
   permittedUse: string[]
-  issueOnlyForGrantedScopes: boolean
-  blockAfterSuspension: boolean
-  keepSymbolAuditTrail: boolean
 
   // Screen 8 — certificates and decisions
   numberFormat: string
@@ -109,14 +102,10 @@ export interface AbSetupForm {
   documentLanguage: string
   decisionSignatory: string
   template: string
-  showAbLogo: boolean
-  showRecognitionMark: boolean
   showQrCode: boolean
 
   // Screen 9 — key roles
   roleInvites: AbRoleInvite[]
-  sendInvitationsOnComplete: boolean
-  useRoleBasedAccess: boolean
 }
 
 export const emptyAbSetupForm: AbSetupForm = {
@@ -146,8 +135,6 @@ export const emptyAbSetupForm: AbSetupForm = {
 
   scopes: [],
   scopeFileName: '',
-  acceptOnlyActiveProgrammes: true,
-  requireApprovalForExtensions: true,
 
   accreditationSymbolUrl: null,
   recognitionMarkUrl: null,
@@ -155,22 +142,15 @@ export const emptyAbSetupForm: AbSetupForm = {
   symbolValidFrom: '',
   symbolValidUntil: '',
   permittedUse: ['CAB_CERTIFICATE', 'REPORT', 'WEBSITE'],
-  issueOnlyForGrantedScopes: true,
-  blockAfterSuspension: true,
-  keepSymbolAuditTrail: true,
 
   numberFormat: '{AB}-{PROGRAMME}-{YEAR}-{SEQ}',
   accreditationCycle: '4',
   documentLanguage: 'EN_AR',
   decisionSignatory: '',
   template: 'ICASCO_DEFAULT',
-  showAbLogo: true,
-  showRecognitionMark: true,
   showQrCode: true,
 
   roleInvites: [],
-  sendInvitationsOnComplete: true,
-  useRoleBasedAccess: true,
 }
 
 let recordCounter = 0
@@ -204,8 +184,6 @@ export function createAbRecognitionRecord(): AbRecognitionRecord {
     status: 'ACTIVE',
     fileName: '',
     applicationReference: '',
-    displayOnPublicProfile: true,
-    peerEvaluationReminders: true,
   }
 }
 

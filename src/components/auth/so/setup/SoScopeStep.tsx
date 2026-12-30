@@ -6,7 +6,6 @@ import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   SetupFileInput,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   SO_APPLICANT_TYPE_OPTIONS,
@@ -117,24 +116,6 @@ export function SoScopeStep({ form, onPatchSetup }: SoSetupStepProps) {
           selectLabel={t('so.setup.scope.uploadRequirements')}
           changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
-        />
-      </SetupSection>
-
-      <SetupSection title={t('so.setup.scope.scopeRules')}>
-        <SetupToggleRow
-          label={t('so.setup.scope.publicScopeList')}
-          checked={setup.publicScopeList}
-          onChange={(publicScopeList) => onPatchSetup({ publicScopeList })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.scope.blockOutsideScope')}
-          checked={setup.blockOutsideScope}
-          onChange={(blockOutsideScope) => onPatchSetup({ blockOutsideScope })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.scope.requireEligibilityReview')}
-          checked={setup.requireEligibilityReview}
-          onChange={(requireEligibilityReview) => onPatchSetup({ requireEligibilityReview })}
         />
       </SetupSection>
     </div>

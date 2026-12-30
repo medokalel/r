@@ -9,7 +9,6 @@ import {
   SetupFileInput,
   SetupRecordCard,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   AB_COOPERATION_BODY_OPTIONS,
@@ -177,19 +176,6 @@ export function AbProgrammeScopeStep({ form, onPatchSetup }: AbSetupStepProps) {
           selectLabel={t('register.selectFile')}
           changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
-        />
-      </SetupSection>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('ab.setup.scope.acceptOnlyActive')}
-          checked={setup.acceptOnlyActiveProgrammes}
-          onChange={(acceptOnlyActiveProgrammes) => onPatchSetup({ acceptOnlyActiveProgrammes })}
-        />
-        <SetupToggleRow
-          label={t('ab.setup.scope.requireApproval')}
-          checked={setup.requireApprovalForExtensions}
-          onChange={(requireApprovalForExtensions) => onPatchSetup({ requireApprovalForExtensions })}
         />
       </SetupSection>
     </div>

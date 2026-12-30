@@ -4,8 +4,6 @@ import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   SetupNote,
-  SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SA_CRITICAL_RULE_OPTIONS, SA_SCORE_SCALE_OPTIONS } from '@/lib/api/saSetupApi'
 import type { SaSetupStepProps } from '@/components/auth/sa/setup/types'
@@ -105,19 +103,6 @@ export function SaScoringStep({ form, onPatchSetup }: SaSetupStepProps) {
         placeholder={t('sa.setup.scoring.decisionAuthorityPlaceholder')}
         onChange={(event) => onPatchSetup({ decisionAuthority: event.target.value })}
       />
-
-      <SetupSection title={t('sa.setup.scoring.decisionRules')}>
-        <SetupToggleRow
-          label={t('sa.setup.scoring.requireActionPlan')}
-          checked={setup.requireActionPlan}
-          onChange={(requireActionPlan) => onPatchSetup({ requireActionPlan })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.scoring.recalculateStatus')}
-          checked={setup.recalculateSupplierStatus}
-          onChange={(recalculateSupplierStatus) => onPatchSetup({ recalculateSupplierStatus })}
-        />
-      </SetupSection>
     </div>
   )
 }

@@ -4,8 +4,6 @@ import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   SetupNote,
-  SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   AB_CYCLE_OPTIONS,
@@ -126,24 +124,6 @@ export function AbCertificateStep({ form, onPatchSetup }: AbSetupStepProps) {
           searchPlaceholder={t('common.search')}
         />
       </div>
-
-      <SetupSection title={t('ab.setup.certificate.displayRules')}>
-        <SetupToggleRow
-          label={t('ab.setup.certificate.showAbLogo')}
-          checked={setup.showAbLogo}
-          onChange={(showAbLogo) => onPatchSetup({ showAbLogo })}
-        />
-        <SetupToggleRow
-          label={t('ab.setup.certificate.showRecognitionMark')}
-          checked={setup.showRecognitionMark}
-          onChange={(showRecognitionMark) => onPatchSetup({ showRecognitionMark })}
-        />
-        <SetupToggleRow
-          label={t('ab.setup.certificate.showQrCode')}
-          checked={setup.showQrCode}
-          onChange={(showQrCode) => onPatchSetup({ showQrCode })}
-        />
-      </SetupSection>
 
       <SetupNote>{t('ab.setup.certificate.validationNote')}</SetupNote>
     </div>

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   IA_PREVIOUS_FINDINGS_OPTIONS,
   IA_RISK_FACTOR_OPTIONS,
@@ -76,29 +75,6 @@ export function IaRiskStep({ form, onPatchSetup }: IaSetupStepProps) {
           onChange={(event) => onPatchSetup({ performanceIndicators: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('ia.setup.risk.scoringRules')}>
-        <SetupToggleRow
-          label={t('ia.setup.risk.useHistoricalLastAuditDate')}
-          checked={setup.useHistoricalLastAuditDate}
-          onChange={(useHistoricalLastAuditDate) => onPatchSetup({ useHistoricalLastAuditDate })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.risk.automaticPriorityScore')}
-          checked={setup.automaticPriorityScore}
-          onChange={(automaticPriorityScore) => onPatchSetup({ automaticPriorityScore })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.risk.prioritizeOverdue')}
-          checked={setup.prioritizeOverdue}
-          onChange={(prioritizeOverdue) => onPatchSetup({ prioritizeOverdue })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.risk.increaseFrequencyAfterMajorNc')}
-          checked={setup.increaseFrequencyAfterMajorNc}
-          onChange={(increaseFrequencyAfterMajorNc) => onPatchSetup({ increaseFrequencyAfterMajorNc })}
-        />
-      </SetupSection>
     </div>
   )
 }

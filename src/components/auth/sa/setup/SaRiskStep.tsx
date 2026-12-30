@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SA_RISK_FACTOR_OPTIONS, SA_RISK_LEVEL_OPTIONS } from '@/lib/api/saSetupApi'
 import type { SaSetupStepProps } from '@/components/auth/sa/setup/types'
 
@@ -56,34 +55,6 @@ export function SaRiskStep({ form, onPatchSetup }: SaSetupStepProps) {
         placeholder={t('sa.setup.risk.spendThresholdPlaceholder')}
         onChange={(event) => onPatchSetup({ spendThreshold: event.target.value })}
       />
-
-      <SetupSection title={t('sa.setup.risk.scoringRules')}>
-        <SetupToggleRow
-          label={t('sa.setup.risk.countryRisk')}
-          checked={setup.countryRisk}
-          onChange={(countryRisk) => onPatchSetup({ countryRisk })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.risk.regulatoryRisk')}
-          checked={setup.regulatoryRisk}
-          onChange={(regulatoryRisk) => onPatchSetup({ regulatoryRisk })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.risk.automaticRiskScore')}
-          checked={setup.automaticRiskScore}
-          onChange={(automaticRiskScore) => onPatchSetup({ automaticRiskScore })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.risk.recalculateAfterIncidents')}
-          checked={setup.recalculateAfterIncidents}
-          onChange={(recalculateAfterIncidents) => onPatchSetup({ recalculateAfterIncidents })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.risk.requireApprovalForCritical')}
-          checked={setup.requireApprovalForCritical}
-          onChange={(requireApprovalForCritical) => onPatchSetup({ requireApprovalForCritical })}
-        />
-      </SetupSection>
     </div>
   )
 }

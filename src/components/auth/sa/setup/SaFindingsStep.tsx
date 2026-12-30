@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SA_FINDING_CLASS_OPTIONS, SA_FOLLOW_UP_TRIGGER_OPTIONS } from '@/lib/api/saSetupApi'
 import type { SaSetupStepProps } from '@/components/auth/sa/setup/types'
 
@@ -76,24 +75,6 @@ export function SaFindingsStep({ form, onPatchSetup }: SaSetupStepProps) {
           onChange={(event) => onPatchSetup({ escalationOwner: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('sa.setup.findings.workflowRules')}>
-        <SetupToggleRow
-          label={t('sa.setup.findings.evidenceReview')}
-          checked={setup.evidenceReviewRequired}
-          onChange={(evidenceReviewRequired) => onPatchSetup({ evidenceReviewRequired })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.findings.requireRootCause')}
-          checked={setup.requireRootCause}
-          onChange={(requireRootCause) => onPatchSetup({ requireRootCause })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.findings.trackEffectivenessReview')}
-          checked={setup.trackEffectivenessReview}
-          onChange={(trackEffectivenessReview) => onPatchSetup({ trackEffectivenessReview })}
-        />
-      </SetupSection>
     </div>
   )
 }

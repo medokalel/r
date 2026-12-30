@@ -23,8 +23,6 @@ export interface IaSetupForm {
   // Screen 2 — structure
   siteCount: number
   departmentCount: number
-  singleManagementSystem: boolean
-  includeRemoteFunctions: boolean
 
   // Screen 3 — audit universe
   standards: string[]
@@ -37,18 +35,12 @@ export interface IaSetupForm {
   legalRegister: string
   auditCycle: string
   programmeOwner: string
-  allowMultipleCriteria: boolean
-  trackClauseFindings: boolean
 
   // Screen 5 — risk rating
   riskScale: string
   riskFactors: string[]
   previousFindings: string
-  useHistoricalLastAuditDate: boolean
   performanceIndicators: string
-  automaticPriorityScore: boolean
-  prioritizeOverdue: boolean
-  increaseFrequencyAfterMajorNc: boolean
 
   // Screen 6 — annual programme
   programmePeriodStart: string
@@ -57,9 +49,6 @@ export interface IaSetupForm {
   highRiskFrequency: string
   planningOwner: string
   approvalAuthority: string
-  integratedAudits: boolean
-  avoidPeakPeriods: boolean
-  notifyProcessOwners: boolean
 
   // Screen 7 — findings and follow-up
   findingTypes: string
@@ -68,8 +57,6 @@ export interface IaSetupForm {
   verificationMethod: string
   escalationAfterDays: number
   closureAuthority: string
-  requireRootCause: boolean
-  trackEffectivenessReview: boolean
 
   // Screen 8 — templates and numbering
   auditNumberFormat: string
@@ -77,14 +64,9 @@ export interface IaSetupForm {
   auditPlanTemplate: string
   checklistTemplate: string
   reportLanguage: string
-  electronicApproval: boolean
-  useControlledTemplates: boolean
-  showRevisionHistory: boolean
 
   // Screen 9 — roles
   roleInvites: IaRoleInvite[]
-  enforceAuditorIndependence: boolean
-  useRoleBasedPermissions: boolean
 }
 
 export const emptyIaSetupForm: IaSetupForm = {
@@ -95,8 +77,6 @@ export const emptyIaSetupForm: IaSetupForm = {
 
   siteCount: 1,
   departmentCount: 1,
-  singleManagementSystem: true,
-  includeRemoteFunctions: true,
 
   standards: [],
   processes: [],
@@ -107,17 +87,11 @@ export const emptyIaSetupForm: IaSetupForm = {
   legalRegister: '',
   auditCycle: 'ANNUAL',
   programmeOwner: '',
-  allowMultipleCriteria: true,
-  trackClauseFindings: true,
 
   riskScale: 'LOW_MEDIUM_HIGH',
   riskFactors: ['IMPACT', 'CHANGE', 'COMPLEXITY'],
   previousFindings: 'OPEN_AND_OVERDUE',
-  useHistoricalLastAuditDate: true,
   performanceIndicators: '',
-  automaticPriorityScore: true,
-  prioritizeOverdue: true,
-  increaseFrequencyAfterMajorNc: true,
 
   programmePeriodStart: '',
   programmePeriodEnd: '',
@@ -125,9 +99,6 @@ export const emptyIaSetupForm: IaSetupForm = {
   highRiskFrequency: 'SEMIANNUAL',
   planningOwner: '',
   approvalAuthority: '',
-  integratedAudits: true,
-  avoidPeakPeriods: true,
-  notifyProcessOwners: true,
 
   findingTypes: 'MAJOR_MINOR_OFI',
   correctionDueDays: 15,
@@ -135,21 +106,14 @@ export const emptyIaSetupForm: IaSetupForm = {
   verificationMethod: 'EVIDENCE_AND_FOLLOW_UP',
   escalationAfterDays: 7,
   closureAuthority: '',
-  requireRootCause: true,
-  trackEffectivenessReview: true,
 
   auditNumberFormat: 'IA-{YEAR}-{SEQ}',
   findingNumberFormat: 'NC-{AUDIT}-{SEQ}',
   auditPlanTemplate: 'ICASCO_DEFAULT',
   checklistTemplate: 'ICASCO_DEFAULT',
   reportLanguage: 'EN_AR',
-  electronicApproval: true,
-  useControlledTemplates: true,
-  showRevisionHistory: true,
 
   roleInvites: [],
-  enforceAuditorIndependence: true,
-  useRoleBasedPermissions: true,
 }
 
 // ---------------------------------------------------------------------------

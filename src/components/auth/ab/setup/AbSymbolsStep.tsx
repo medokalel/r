@@ -7,7 +7,6 @@ import { OnboardingLogoUpload } from '@/components/auth/OnboardingLogoUpload'
 import {
   SetupMarkUpload,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { AB_COOPERATION_BODY_OPTIONS, AB_PERMITTED_USE_OPTIONS } from '@/lib/api/abSetupApi'
 import type { AbSetupStepProps } from '@/components/auth/ab/setup/types'
@@ -107,24 +106,6 @@ export function AbSymbolsStep({ form, onPatch, onPatchSetup }: AbSetupStepProps)
           searchPlaceholder={t('common.search')}
         />
       </div>
-
-      <SetupSection title={t('ab.setup.symbols.usageRules')}>
-        <SetupToggleRow
-          label={t('ab.setup.symbols.issueOnlyForGranted')}
-          checked={setup.issueOnlyForGrantedScopes}
-          onChange={(issueOnlyForGrantedScopes) => onPatchSetup({ issueOnlyForGrantedScopes })}
-        />
-        <SetupToggleRow
-          label={t('ab.setup.symbols.blockAfterSuspension')}
-          checked={setup.blockAfterSuspension}
-          onChange={(blockAfterSuspension) => onPatchSetup({ blockAfterSuspension })}
-        />
-        <SetupToggleRow
-          label={t('ab.setup.symbols.keepAuditTrail')}
-          checked={setup.keepSymbolAuditTrail}
-          onChange={(keepSymbolAuditTrail) => onPatchSetup({ keepSymbolAuditTrail })}
-        />
-      </SetupSection>
     </div>
   )
 }

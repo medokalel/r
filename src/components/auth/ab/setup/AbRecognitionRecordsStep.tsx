@@ -8,7 +8,6 @@ import {
   SetupFileInput,
   SetupNote,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   AB_ARRANGEMENT_STATUS_OPTIONS,
@@ -252,23 +251,6 @@ export function AbRecognitionRecordsStep({ form, onPatchSetup }: AbSetupStepProp
               selectLabel={t('ab.setup.recognitionRecords.uploadPdf')}
               changeLabel={t('common.changeFile')}
               removeLabel={t('common.delete')}
-            />
-          </div>
-
-          <div className="border-t border-[var(--cab-border)] pt-2">
-            <SetupToggleRow
-              label={t('ab.setup.recognitionRecords.displayOnPublicProfile')}
-              checked={activeRecord.displayOnPublicProfile}
-              onChange={(displayOnPublicProfile) =>
-                updateRecord(activeRecord.id, { displayOnPublicProfile })
-              }
-            />
-            <SetupToggleRow
-              label={t('ab.setup.recognitionRecords.peerEvaluationReminders')}
-              checked={activeRecord.peerEvaluationReminders}
-              onChange={(peerEvaluationReminders) =>
-                updateRecord(activeRecord.id, { peerEvaluationReminders })
-              }
             />
           </div>
         </div>

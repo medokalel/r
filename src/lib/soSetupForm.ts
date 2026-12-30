@@ -19,8 +19,6 @@ export interface SoSchemeRecord {
   effectiveDate: string
   status: string
   documentFileName: string
-  reviewReminders: boolean
-  keepPreviousVersions: boolean
 }
 
 export interface SoRoleInvite {
@@ -40,8 +38,6 @@ export interface SoSetupForm {
   coverage: string
   coverageCountries: string[]
   timeZone: string
-  hasRegionalOffices: boolean
-  offeredCrossBorder: boolean
 
   // Screen 3 — scheme families
   schemeCount: number
@@ -63,9 +59,6 @@ export interface SoSetupForm {
   geographicCountries: string[]
   excludedActivities: string
   normativeRequirementsFileName: string
-  publicScopeList: boolean
-  blockOutsideScope: boolean
-  requireEligibilityReview: boolean
 
   // Screen 7 — approval and licensing
   approvalRoute: string
@@ -74,8 +67,6 @@ export interface SoSetupForm {
   licenceNumberFormat: string
   renewalRule: string
   suspensionRule: string
-  requireActiveAccreditation: boolean
-  publishApprovedCabDirectory: boolean
 
   // Screen 8 — marks
   schemeMarkUrl: string | null
@@ -85,13 +76,9 @@ export interface SoSetupForm {
   markValidFrom: string
   markValidUntil: string
   usageGuideFileName: string
-  blockUseAfterSuspension: boolean
-  keepMarkAuditTrail: boolean
 
   // Screen 9 — roles
   roleInvites: SoRoleInvite[]
-  useRoleBasedPermissions: boolean
-  sendInvitationsAfterActivation: boolean
 }
 
 export const emptySoSetupForm: SoSetupForm = {
@@ -103,8 +90,6 @@ export const emptySoSetupForm: SoSetupForm = {
   coverage: '',
   coverageCountries: [],
   timeZone: '',
-  hasRegionalOffices: false,
-  offeredCrossBorder: false,
 
   schemeCount: 1,
   schemeFamilies: [],
@@ -122,9 +107,6 @@ export const emptySoSetupForm: SoSetupForm = {
   geographicCountries: [],
   excludedActivities: '',
   normativeRequirementsFileName: '',
-  publicScopeList: true,
-  blockOutsideScope: true,
-  requireEligibilityReview: true,
 
   approvalRoute: '',
   approvalValidity: '3',
@@ -132,8 +114,6 @@ export const emptySoSetupForm: SoSetupForm = {
   licenceNumberFormat: '{SCHEME}-CAB-{SEQ}',
   renewalRule: '',
   suspensionRule: '',
-  requireActiveAccreditation: true,
-  publishApprovedCabDirectory: true,
 
   schemeMarkUrl: null,
   artworkVersion: '',
@@ -142,12 +122,8 @@ export const emptySoSetupForm: SoSetupForm = {
   markValidFrom: '',
   markValidUntil: '',
   usageGuideFileName: '',
-  blockUseAfterSuspension: true,
-  keepMarkAuditTrail: true,
 
   roleInvites: [],
-  useRoleBasedPermissions: true,
-  sendInvitationsAfterActivation: true,
 }
 
 let recordCounter = 0
@@ -166,8 +142,6 @@ export function createSoScheme(): SoSchemeRecord {
     effectiveDate: '',
     status: 'ACTIVE',
     documentFileName: '',
-    reviewReminders: true,
-    keepPreviousVersions: true,
   }
 }
 
@@ -243,10 +217,6 @@ export function isSoApprovalStepComplete(form: SoSetupForm): boolean {
   if (!form.approvalRoute || !form.approvalValidity || !form.surveillanceFrequency) return false
   // A licence format without a sequence token can generate duplicates.
   if (!form.licenceNumberFormat.includes('{SEQ}')) return false
-  // Recognising an accreditation only works if accreditation is required.
-  if (approvalRouteNeedsAccreditation(form.approvalRoute) && !form.requireActiveAccreditation) {
-    return false
-  }
   return true
 }
 

@@ -2385,9 +2385,7 @@
         "siteCount": "Number of sites",
         "departmentCount": "Number of departments",
         "languages": "Operating languages",
-        "languagesPlaceholder": "Select languages",
-        "singleManagementSystem": "Sites operate under one management system",
-        "includeRemoteFunctions": "Include remote functions"
+        "languagesPlaceholder": "Select languages"
       },
       "locationTypes": {
         "hq": "Headquarters",
@@ -2430,9 +2428,7 @@
         "auditCycle": "Audit cycle",
         "auditCyclePlaceholder": "Select cycle",
         "programmeOwner": "Programme owner",
-        "programmeOwnerPlaceholder": "Quality Manager",
-        "allowMultipleCriteria": "Allow multiple criteria per audit",
-        "trackClauseFindings": "Track clause-level findings"
+        "programmeOwnerPlaceholder": "Quality Manager"
       },
       "criteriaTypes": {
         "standard": "Standard",
@@ -2461,12 +2457,7 @@
         "previousFindings": "Previous findings",
         "previousFindingsPlaceholder": "Select handling",
         "performanceIndicators": "Performance indicators",
-        "performanceIndicatorsPlaceholder": "Select KPIs",
-        "scoringRules": "Scoring rules",
-        "useHistoricalLastAuditDate": "Use historical last audit date",
-        "automaticPriorityScore": "Automatic priority score",
-        "prioritizeOverdue": "Prioritize overdue areas",
-        "increaseFrequencyAfterMajorNc": "Increase frequency after major NCs"
+        "performanceIndicatorsPlaceholder": "Select KPIs"
       },
       "riskScales": {
         "lowMediumHigh": "Low / Medium / High",
@@ -2499,11 +2490,7 @@
         "planningOwner": "Planning owner",
         "planningOwnerPlaceholder": "Internal Audit Manager",
         "approvalAuthority": "Approval authority",
-        "approvalAuthorityPlaceholder": "Audit Committee",
-        "planningRules": "Planning rules",
-        "integratedAudits": "Enable integrated audits",
-        "avoidPeakPeriods": "Avoid peak operational periods",
-        "notifyProcessOwners": "Notify process owners automatically"
+        "approvalAuthorityPlaceholder": "Audit Committee"
       },
       "findings": {
         "title": "Set finding and follow-up rules",
@@ -2516,10 +2503,7 @@
         "verificationMethodPlaceholder": "Select method",
         "escalationAfter": "Escalation after (overdue days)",
         "closureAuthority": "Closure authority",
-        "closureAuthorityPlaceholder": "Lead Auditor",
-        "workflowRules": "Workflow rules",
-        "requireRootCause": "Require root cause for NCs",
-        "trackEffectivenessReview": "Track effectiveness review"
+        "closureAuthorityPlaceholder": "Lead Auditor"
       },
       "findingTypes": {
         "majorMinorOfi": "Major / Minor / OFI",
@@ -2543,10 +2527,6 @@
         "templatePlaceholder": "Select template",
         "reportLanguage": "Report language",
         "reportLanguagePlaceholder": "Select language",
-        "documentRules": "Document rules",
-        "electronicApproval": "Enable electronic approval",
-        "useControlledTemplates": "Use controlled templates",
-        "showRevisionHistory": "Show revision history",
         "default": "Use iCASCO default",
         "upload": "Upload our own",
         "createLater": "Create later"
@@ -2574,8 +2554,6 @@
         "addLater": "Add later",
         "importLater": "Import later",
         "emailPlaceholder": "name@example.com",
-        "enforceIndependence": "Enforce auditor independence",
-        "roleBasedPermissions": "Use role-based permissions",
         "independenceNote": "An auditor cannot audit their own process without an approval warning."
       },
       "review": {
@@ -2655,9 +2633,7 @@
         "languages": "Operating languages",
         "languagesPlaceholder": "Select languages",
         "timeZone": "Time zone",
-        "timeZonePlaceholder": "Select a country first",
-        "hasRegionalOffices": "We have regional offices",
-        "offeredCrossBorder": "The scheme is offered cross-border"
+        "timeZonePlaceholder": "Select a country first"
       },
       "coverage": {
         "national": "National",
@@ -2698,9 +2674,7 @@
         "status": "Scheme status",
         "statusPlaceholder": "Select status",
         "document": "Scheme document",
-        "uploadPdf": "Upload PDF",
-        "reviewReminders": "Set review-date reminders",
-        "keepPreviousVersions": "Keep previous versions accessible"
+        "uploadPdf": "Upload PDF"
       },
       "schemeStatus": {
         "draft": "Draft",
@@ -2756,11 +2730,7 @@
         "excludedActivities": "Excluded activities",
         "excludedActivitiesPlaceholder": "Enter exclusions",
         "normativeRequirements": "Normative requirements",
-        "uploadRequirements": "Upload requirements",
-        "scopeRules": "Scope rules",
-        "publicScopeList": "Publish a public scope list",
-        "blockOutsideScope": "Block applications outside scope",
-        "requireEligibilityReview": "Require eligibility review"
+        "uploadRequirements": "Upload requirements"
       },
       "scopeClasses": {
         "foodAgriculture": "Food and agricultural products",
@@ -2801,11 +2771,7 @@
         "renewalRule": "Renewal rule",
         "renewalRulePlaceholder": "Reassessment before expiry",
         "suspensionRule": "Suspension rule",
-        "suspensionRulePlaceholder": "Immediate mark restriction",
-        "licensingRules": "Licensing rules",
-        "requireActiveAccreditation": "Require active accreditation",
-        "publishDirectory": "Publish approved CAB directory",
-        "recognitionNote": "The recognition route relies on accreditation evidence — keep \"Require active accreditation\" on."
+        "suspensionRulePlaceholder": "Immediate mark restriction"
       },
       "approvalRoutes": {
         "documentReview": "Document review",
@@ -2836,10 +2802,7 @@
         "validFrom": "Valid from",
         "validUntil": "Valid until",
         "usageGuide": "Usage guide",
-        "uploadPdf": "Upload PDF",
-        "usageRules": "Usage rules",
-        "blockAfterSuspension": "Block use after suspension",
-        "keepAuditTrail": "Keep mark-use audit trail"
+        "uploadPdf": "Upload PDF"
       },
       "markUse": {
         "product": "Products",
@@ -2867,9 +2830,7 @@
         "inviteByEmail": "Invite by email",
         "addLater": "Add later",
         "emailPlaceholder": "name@example.com",
-        "ownerFallback": "Workspace owner",
-        "roleBasedPermissions": "Use role-based permissions",
-        "sendInvitations": "Send invitations after activation"
+        "ownerFallback": "Workspace owner"
       },
       "review": {
         "title": "Review and activate the scheme owner workspace",
@@ -2946,10 +2907,7 @@
         "approvalModel": "Supplier approval model",
         "approvalModelPlaceholder": "Select model",
         "languages": "Operating languages",
-        "languagesPlaceholder": "Select languages",
-        "centralizedApproval": "Use centralized supplier approval",
-        "allowSiteSpecific": "Allow site-specific suppliers",
-        "siteSpecificDisabledHint": "Available only for decentralized or hybrid approval models."
+        "languagesPlaceholder": "Select languages"
       },
       "approvalModels": {
         "centralized": "Centralized",
@@ -2983,13 +2941,7 @@
         "riskFactors": "Criticality factors",
         "riskFactorsPlaceholder": "Select factors",
         "spendThreshold": "Spend threshold",
-        "spendThresholdPlaceholder": "Enter annual value",
-        "scoringRules": "Scoring rules",
-        "countryRisk": "Include country risk",
-        "regulatoryRisk": "Include regulatory risk",
-        "automaticRiskScore": "Automatic risk score",
-        "recalculateAfterIncidents": "Recalculate after incidents",
-        "requireApprovalForCritical": "Require approval for critical suppliers"
+        "spendThresholdPlaceholder": "Enter annual value"
       },
       "riskLevels": {
         "lowMediumHigh": "Low / Medium / High",
@@ -3021,10 +2973,7 @@
         "financialChecks": "Financial checks",
         "financialChecksPlaceholder": "For critical suppliers",
         "insuranceEvidence": "Insurance evidence",
-        "insuranceEvidencePlaceholder": "Where applicable",
-        "documentRules": "Document rules",
-        "blockExpiredDocuments": "Block expired documents",
-        "applyConditionalApproval": "Apply conditional approval"
+        "insuranceEvidencePlaceholder": "Where applicable"
       },
       "qualificationRoutes": {
         "questionnaire": "Questionnaire only",
@@ -3096,10 +3045,7 @@
         "criticalRule": "Critical finding rule",
         "criticalRulePlaceholder": "Select rule",
         "decisionAuthority": "Decision authority",
-        "decisionAuthorityPlaceholder": "Supplier Approval Committee",
-        "decisionRules": "Decision rules",
-        "requireActionPlan": "Require action plan for gaps",
-        "recalculateStatus": "Recalculate supplier status"
+        "decisionAuthorityPlaceholder": "Supplier Approval Committee"
       },
       "scoreScales": {
         "percentage": "0–100",
@@ -3123,11 +3069,7 @@
         "followUpTrigger": "Follow-up audit trigger",
         "followUpTriggerPlaceholder": "Select trigger",
         "escalationOwner": "Escalation owner",
-        "escalationOwnerPlaceholder": "Procurement Director",
-        "workflowRules": "Workflow rules",
-        "evidenceReview": "Require evidence review",
-        "requireRootCause": "Require root cause analysis",
-        "trackEffectivenessReview": "Track effectiveness review"
+        "escalationOwnerPlaceholder": "Procurement Director"
       },
       "findingClasses": {
         "criticalMajorMinor": "Critical / Major / Minor",
@@ -3157,9 +3099,7 @@
         "inviteByEmail": "Invite by email",
         "addLater": "Add later",
         "emailPlaceholder": "name@example.com",
-        "independenceNote": "Keep the auditor and the approval authority separate where policy requires it.",
-        "separateAuditFromApproval": "Separate audit from approval",
-        "categoryBasedAccess": "Use category-based access"
+        "independenceNote": "Keep the auditor and the approval authority separate where policy requires it."
       },
       "review": {
         "title": "Review and activate supplier audits",
@@ -3456,8 +3396,6 @@
         "applicationReferencePlaceholder": "Enter the reference",
         "decisionFile": "Decision / scope file",
         "uploadPdf": "Upload PDF",
-        "displayOnPublicProfile": "Display on public AB profile",
-        "peerEvaluationReminders": "Set peer-evaluation reminders",
         "applicantNote": "Applicant bodies can save the application and peer-evaluation reference instead."
       },
       "arrangementStatus": {
@@ -3516,9 +3454,7 @@
         "classificationsPlaceholder": "Select classifications",
         "addScope": "+ Add scope",
         "uploadTitle": "Upload programme scope (optional)",
-        "uploadHint": "PDF / XLSX classifications can be imported and mapped later.",
-        "acceptOnlyActive": "Accept CAB applications only for active programmes",
-        "requireApproval": "Require approval for scope extensions"
+        "uploadHint": "PDF / XLSX classifications can be imported and mapped later."
       },
       "symbols": {
         "title": "Set the AB logo, accreditation symbols and rules",
@@ -3536,11 +3472,7 @@
         "validFrom": "Valid from",
         "validUntil": "Valid until",
         "permittedUse": "Permitted use",
-        "permittedUsePlaceholder": "Select where symbols may be used",
-        "usageRules": "Usage rules",
-        "issueOnlyForGranted": "Issue symbols only for granted scopes",
-        "blockAfterSuspension": "Block use after suspension / withdrawal",
-        "keepAuditTrail": "Keep a symbol-use audit trail"
+        "permittedUsePlaceholder": "Select where symbols may be used"
       },
       "permittedUse": {
         "cabCertificate": "CAB certificates",
@@ -3563,10 +3495,6 @@
         "signatoryPlaceholder": "Add after setup",
         "template": "Certificate / decision template",
         "templatePlaceholder": "Select template",
-        "displayRules": "Document display",
-        "showAbLogo": "Show AB logo",
-        "showRecognitionMark": "Show recognition mark when eligible",
-        "showQrCode": "Show QR public verification",
         "validationNote": "iCASCO will validate the decision, programme, scope, status and symbol eligibility before release."
       },
       "cycle": {
@@ -3604,8 +3532,6 @@
         "addLater": "Add later",
         "emailPlaceholder": "name@example.com",
         "ownerFallback": "Workspace owner",
-        "sendInvitations": "Send invitations when setup is complete",
-        "roleBasedAccess": "Use role-based access permissions",
         "importLaterNote": "Lead assessors, assessors, experts and committee members can be imported later."
       },
       "review": {

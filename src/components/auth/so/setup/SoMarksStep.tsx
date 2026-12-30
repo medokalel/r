@@ -6,7 +6,6 @@ import {
   SetupFileInput,
   SetupMarkUpload,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SO_MARK_USE_OPTIONS } from '@/lib/api/soSetupApi'
 import type { SoSetupStepProps } from '@/components/auth/so/setup/types'
@@ -96,19 +95,6 @@ export function SoMarksStep({ form, onPatchSetup }: SoSetupStepProps) {
           selectLabel={t('so.setup.marks.uploadPdf')}
           changeLabel={t('common.changeFile')}
           removeLabel={t('common.delete')}
-        />
-      </SetupSection>
-
-      <SetupSection title={t('so.setup.marks.usageRules')}>
-        <SetupToggleRow
-          label={t('so.setup.marks.blockAfterSuspension')}
-          checked={setup.blockUseAfterSuspension}
-          onChange={(blockUseAfterSuspension) => onPatchSetup({ blockUseAfterSuspension })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.marks.keepAuditTrail')}
-          checked={setup.keepMarkAuditTrail}
-          onChange={(keepMarkAuditTrail) => onPatchSetup({ keepMarkAuditTrail })}
         />
       </SetupSection>
     </div>

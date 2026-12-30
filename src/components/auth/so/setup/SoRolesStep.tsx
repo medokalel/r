@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
+import { SetupSection } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SO_ROLE_INVITE_OPTIONS, type SoRoleRequirement } from '@/lib/api/soSetupApi'
 import { getAuthSession } from '@/lib/authStorage'
 import { isValidEmailFormat } from '@/lib/validators'
@@ -128,21 +128,6 @@ export function SoRolesStep({ form, onPatchSetup }: SoSetupStepProps) {
           )
         })}
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('so.setup.roles.roleBasedPermissions')}
-          checked={form.soSetup.useRoleBasedPermissions}
-          onChange={(useRoleBasedPermissions) => onPatchSetup({ useRoleBasedPermissions })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.roles.sendInvitations')}
-          checked={form.soSetup.sendInvitationsAfterActivation}
-          onChange={(sendInvitationsAfterActivation) =>
-            onPatchSetup({ sendInvitationsAfterActivation })
-          }
-        />
-      </SetupSection>
     </div>
   )
 }

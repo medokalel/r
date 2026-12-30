@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import {
   fetchGovernorateOptions,
@@ -144,19 +143,6 @@ export function IaStructureStep({ form, onPatch, onPatchSetup }: IaSetupStepProp
           />
         </div>
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('ia.setup.structure.singleManagementSystem')}
-          checked={setup.singleManagementSystem}
-          onChange={(singleManagementSystem) => onPatchSetup({ singleManagementSystem })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.structure.includeRemoteFunctions')}
-          checked={setup.includeRemoteFunctions}
-          onChange={(includeRemoteFunctions) => onPatchSetup({ includeRemoteFunctions })}
-        />
-      </SetupSection>
     </div>
   )
 }

@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   IA_FINDING_TOKENS,
   IA_NUMBER_TOKENS,
@@ -140,24 +139,6 @@ export function IaTemplatesStep({ form, onPatchSetup }: IaSetupStepProps) {
           searchPlaceholder={t('common.search')}
         />
       </div>
-
-      <SetupSection title={t('ia.setup.templates.documentRules')}>
-        <SetupToggleRow
-          label={t('ia.setup.templates.electronicApproval')}
-          checked={setup.electronicApproval}
-          onChange={(electronicApproval) => onPatchSetup({ electronicApproval })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.templates.useControlledTemplates')}
-          checked={setup.useControlledTemplates}
-          onChange={(useControlledTemplates) => onPatchSetup({ useControlledTemplates })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.templates.showRevisionHistory')}
-          checked={setup.showRevisionHistory}
-          onChange={(showRevisionHistory) => onPatchSetup({ showRevisionHistory })}
-        />
-      </SetupSection>
     </div>
   )
 }

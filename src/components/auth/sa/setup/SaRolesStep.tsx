@@ -4,7 +4,6 @@ import { TextField } from '@/components/ui'
 import {
   SetupNote,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SA_ROLE_INVITE_OPTIONS, type SaRoleRequirement } from '@/lib/api/saSetupApi'
 import { isValidEmailFormat } from '@/lib/validators'
@@ -116,19 +115,6 @@ export function SaRolesStep({ form, onPatchSetup }: SaSetupStepProps) {
           )
         })}
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('sa.setup.roles.separateAuditFromApproval')}
-          checked={form.saSetup.separateAuditFromApproval}
-          onChange={(separateAuditFromApproval) => onPatchSetup({ separateAuditFromApproval })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.roles.categoryBasedAccess')}
-          checked={form.saSetup.useCategoryBasedAccess}
-          onChange={(useCategoryBasedAccess) => onPatchSetup({ useCategoryBasedAccess })}
-        />
-      </SetupSection>
 
       <SetupNote>{t('sa.setup.roles.independenceNote')}</SetupNote>
     </div>

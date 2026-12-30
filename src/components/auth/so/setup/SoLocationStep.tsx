@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { SO_COVERAGE_OPTIONS, coverageNeedsCountries } from '@/lib/api/soSetupApi'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { useIpLocation } from '@/hooks/useIpLocation'
@@ -171,19 +170,6 @@ export function SoLocationStep({ form, onPatch, onPatchSetup }: SoSetupStepProps
           />
         </div>
       )}
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('so.setup.location.hasRegionalOffices')}
-          checked={setup.hasRegionalOffices}
-          onChange={(hasRegionalOffices) => onPatchSetup({ hasRegionalOffices })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.location.offeredCrossBorder')}
-          checked={setup.offeredCrossBorder}
-          onChange={(offeredCrossBorder) => onPatchSetup({ offeredCrossBorder })}
-        />
-      </SetupSection>
     </div>
   )
 }

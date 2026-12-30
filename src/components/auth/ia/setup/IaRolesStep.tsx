@@ -4,7 +4,6 @@ import { TextField } from '@/components/ui'
 import {
   SetupNote,
   SetupSection,
-  SetupToggleRow,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { IA_ROLE_INVITE_OPTIONS, type IaRoleRequirement } from '@/lib/api/iaSetupApi'
 import { isValidEmailFormat } from '@/lib/validators'
@@ -128,19 +127,6 @@ export function IaRolesStep({ form, onPatchSetup }: IaSetupStepProps) {
           )
         })}
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('ia.setup.roles.enforceIndependence')}
-          checked={form.iaSetup.enforceAuditorIndependence}
-          onChange={(enforceAuditorIndependence) => onPatchSetup({ enforceAuditorIndependence })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.roles.roleBasedPermissions')}
-          checked={form.iaSetup.useRoleBasedPermissions}
-          onChange={(useRoleBasedPermissions) => onPatchSetup({ useRoleBasedPermissions })}
-        />
-      </SetupSection>
 
       <SetupNote>{t('ia.setup.roles.independenceNote')}</SetupNote>
     </div>

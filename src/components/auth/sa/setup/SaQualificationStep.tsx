@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import {
   SA_EVIDENCE_OPTIONS,
   SA_QUALIFICATION_ROUTE_OPTIONS,
@@ -103,19 +102,6 @@ export function SaQualificationStep({ form, onPatchSetup }: SaSetupStepProps) {
           onChange={(event) => onPatchSetup({ insuranceEvidence: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('sa.setup.qualification.documentRules')}>
-        <SetupToggleRow
-          label={t('sa.setup.qualification.blockExpiredDocuments')}
-          checked={setup.blockExpiredDocuments}
-          onChange={(blockExpiredDocuments) => onPatchSetup({ blockExpiredDocuments })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.qualification.applyConditionalApproval')}
-          checked={setup.applyConditionalApproval}
-          onChange={(applyConditionalApproval) => onPatchSetup({ applyConditionalApproval })}
-        />
-      </SetupSection>
     </div>
   )
 }

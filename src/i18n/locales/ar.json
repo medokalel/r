@@ -2390,9 +2390,7 @@
         "siteCount": "عدد المواقع",
         "departmentCount": "عدد الإدارات",
         "languages": "لغات العمل",
-        "languagesPlaceholder": "اختر اللغات",
-        "singleManagementSystem": "تعمل المواقع تحت نظام إدارة واحد",
-        "includeRemoteFunctions": "تضمين الوظائف عن بُعد"
+        "languagesPlaceholder": "اختر اللغات"
       },
       "locationTypes": {
         "hq": "المقر الرئيسي",
@@ -2435,9 +2433,7 @@
         "auditCycle": "دورة التدقيق",
         "auditCyclePlaceholder": "اختر الدورة",
         "programmeOwner": "مالك البرنامج",
-        "programmeOwnerPlaceholder": "مدير الجودة",
-        "allowMultipleCriteria": "السماح بمعايير متعددة لكل تدقيق",
-        "trackClauseFindings": "تتبع النتائج على مستوى البند"
+        "programmeOwnerPlaceholder": "مدير الجودة"
       },
       "criteriaTypes": {
         "standard": "معيار",
@@ -2466,12 +2462,7 @@
         "previousFindings": "النتائج السابقة",
         "previousFindingsPlaceholder": "اختر طريقة الاحتساب",
         "performanceIndicators": "مؤشرات الأداء",
-        "performanceIndicatorsPlaceholder": "اختر المؤشرات",
-        "scoringRules": "قواعد التقييم",
-        "useHistoricalLastAuditDate": "استخدام تاريخ آخر تدقيق",
-        "automaticPriorityScore": "احتساب أولوية تلقائي",
-        "prioritizeOverdue": "إعطاء أولوية للمجالات المتأخرة",
-        "increaseFrequencyAfterMajorNc": "زيادة التكرار بعد حالات عدم مطابقة كبرى"
+        "performanceIndicatorsPlaceholder": "اختر المؤشرات"
       },
       "riskScales": {
         "lowMediumHigh": "منخفض / متوسط / مرتفع",
@@ -2504,11 +2495,7 @@
         "planningOwner": "مسؤول التخطيط",
         "planningOwnerPlaceholder": "مدير التدقيق الداخلي",
         "approvalAuthority": "جهة الاعتماد",
-        "approvalAuthorityPlaceholder": "لجنة التدقيق",
-        "planningRules": "قواعد التخطيط",
-        "integratedAudits": "تفعيل التدقيق المتكامل",
-        "avoidPeakPeriods": "تجنب فترات الذروة التشغيلية",
-        "notifyProcessOwners": "إشعار مالكي العمليات تلقائيًا"
+        "approvalAuthorityPlaceholder": "لجنة التدقيق"
       },
       "findings": {
         "title": "حدّد قواعد النتائج والمتابعة",
@@ -2521,10 +2508,7 @@
         "verificationMethodPlaceholder": "اختر الطريقة",
         "escalationAfter": "التصعيد بعد (أيام تأخير)",
         "closureAuthority": "صلاحية الإغلاق",
-        "closureAuthorityPlaceholder": "المدقق الرئيسي",
-        "workflowRules": "قواعد سير العمل",
-        "requireRootCause": "اشتراط تحليل السبب الجذري",
-        "trackEffectivenessReview": "تتبع مراجعة الفعالية"
+        "closureAuthorityPlaceholder": "المدقق الرئيسي"
       },
       "findingTypes": {
         "majorMinorOfi": "كبرى / صغرى / فرصة تحسين",
@@ -2548,10 +2532,6 @@
         "templatePlaceholder": "اختر القالب",
         "reportLanguage": "لغة التقرير",
         "reportLanguagePlaceholder": "اختر اللغة",
-        "documentRules": "قواعد المستندات",
-        "electronicApproval": "تفعيل الاعتماد الإلكتروني",
-        "useControlledTemplates": "استخدام قوالب محكومة",
-        "showRevisionHistory": "إظهار سجل المراجعات",
         "default": "استخدام قالب iCASCO الافتراضي",
         "upload": "رفع قالب خاص بنا",
         "createLater": "الإنشاء لاحقًا"
@@ -2579,8 +2559,6 @@
         "addLater": "إضافة لاحقًا",
         "importLater": "استيراد لاحقًا",
         "emailPlaceholder": "name@example.com",
-        "enforceIndependence": "فرض استقلالية المدقق",
-        "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
         "independenceNote": "لا يمكن للمدقق تدقيق العملية التي يشرف عليها دون تحذير اعتماد."
       },
       "review": {
@@ -2676,9 +2654,7 @@
         "languages": "لغات العمل",
         "languagesPlaceholder": "اختر اللغات",
         "timeZone": "المنطقة الزمنية",
-        "timeZonePlaceholder": "اختر الدولة أولاً",
-        "hasRegionalOffices": "لدينا مكاتب إقليمية",
-        "offeredCrossBorder": "يُقدَّم المخطط عبر الحدود"
+        "timeZonePlaceholder": "اختر الدولة أولاً"
       },
       "coverage": {
         "national": "وطني",
@@ -2719,9 +2695,7 @@
         "status": "حالة المخطط",
         "statusPlaceholder": "اختر الحالة",
         "document": "وثيقة المخطط",
-        "uploadPdf": "رفع ملف PDF",
-        "reviewReminders": "تفعيل تذكيرات تاريخ المراجعة",
-        "keepPreviousVersions": "الاحتفاظ بإمكانية الوصول للإصدارات السابقة"
+        "uploadPdf": "رفع ملف PDF"
       },
       "schemeStatus": {
         "draft": "مسودة",
@@ -2777,11 +2751,7 @@
         "excludedActivities": "الأنشطة المستثناة",
         "excludedActivitiesPlaceholder": "أدخل الاستثناءات",
         "normativeRequirements": "المتطلبات المرجعية",
-        "uploadRequirements": "رفع المتطلبات",
-        "scopeRules": "قواعد النطاق",
-        "publicScopeList": "نشر قائمة نطاق عامة",
-        "blockOutsideScope": "منع الطلبات خارج النطاق",
-        "requireEligibilityReview": "طلب مراجعة الأهلية"
+        "uploadRequirements": "رفع المتطلبات"
       },
       "scopeClasses": {
         "foodAgriculture": "المنتجات الغذائية والزراعية",
@@ -2822,11 +2792,7 @@
         "renewalRule": "قاعدة التجديد",
         "renewalRulePlaceholder": "إعادة التقييم قبل الانتهاء",
         "suspensionRule": "قاعدة الإيقاف",
-        "suspensionRulePlaceholder": "تقييد فوري لاستخدام العلامة",
-        "licensingRules": "قواعد الترخيص",
-        "requireActiveAccreditation": "اشتراط اعتماد ساري",
-        "publishDirectory": "نشر دليل جهات التقييم المعتمدة",
-        "recognitionNote": "يعتمد مسار الاعتراف على دليل الاعتماد — أبقِ خيار \"اشتراط اعتماد ساري\" مفعّلاً."
+        "suspensionRulePlaceholder": "تقييد فوري لاستخدام العلامة"
       },
       "approvalRoutes": {
         "documentReview": "مراجعة وثائق",
@@ -2857,10 +2823,7 @@
         "validFrom": "صالح من",
         "validUntil": "صالح حتى",
         "usageGuide": "دليل الاستخدام",
-        "uploadPdf": "رفع ملف PDF",
-        "usageRules": "قواعد الاستخدام",
-        "blockAfterSuspension": "منع الاستخدام بعد الإيقاف",
-        "keepAuditTrail": "الاحتفاظ بسجل تدقيق لاستخدام العلامة"
+        "uploadPdf": "رفع ملف PDF"
       },
       "markUse": {
         "product": "المنتجات",
@@ -2888,9 +2851,7 @@
         "inviteByEmail": "دعوة عبر البريد الإلكتروني",
         "addLater": "إضافة لاحقًا",
         "emailPlaceholder": "name@example.com",
-        "ownerFallback": "مالك مساحة العمل",
-        "roleBasedPermissions": "استخدام الصلاحيات حسب الدور",
-        "sendInvitations": "إرسال الدعوات بعد التفعيل"
+        "ownerFallback": "مالك مساحة العمل"
       },
       "review": {
         "title": "راجع وفعّل مساحة عمل مالك المخطط",
@@ -2975,10 +2936,7 @@
         "approvalModel": "نموذج اعتماد الموردين",
         "approvalModelPlaceholder": "اختر النموذج",
         "languages": "لغات العمل",
-        "languagesPlaceholder": "اختر اللغات",
-        "centralizedApproval": "استخدام اعتماد مركزي للموردين",
-        "allowSiteSpecific": "السماح بموردين خاصين بالموقع",
-        "siteSpecificDisabledHint": "متاح فقط لنماذج الاعتماد اللامركزية أو المختلطة."
+        "languagesPlaceholder": "اختر اللغات"
       },
       "approvalModels": {
         "centralized": "مركزي",
@@ -3012,13 +2970,7 @@
         "riskFactors": "عوامل الأهمية",
         "riskFactorsPlaceholder": "اختر العوامل",
         "spendThreshold": "حد الإنفاق",
-        "spendThresholdPlaceholder": "أدخل القيمة السنوية",
-        "scoringRules": "قواعد التقييم",
-        "countryRisk": "تضمين مخاطر الدولة",
-        "regulatoryRisk": "تضمين المخاطر التنظيمية",
-        "automaticRiskScore": "احتساب المخاطر تلقائيًا",
-        "recalculateAfterIncidents": "إعادة الاحتساب بعد الحوادث",
-        "requireApprovalForCritical": "اشتراط اعتماد الموردين الحرجين"
+        "spendThresholdPlaceholder": "أدخل القيمة السنوية"
       },
       "riskLevels": {
         "lowMediumHigh": "منخفض / متوسط / مرتفع",
@@ -3050,10 +3002,7 @@
         "financialChecks": "الفحوصات المالية",
         "financialChecksPlaceholder": "للموردين الحرجين",
         "insuranceEvidence": "أدلة التأمين",
-        "insuranceEvidencePlaceholder": "حيثما ينطبق",
-        "documentRules": "قواعد المستندات",
-        "blockExpiredDocuments": "منع المستندات منتهية الصلاحية",
-        "applyConditionalApproval": "تطبيق الاعتماد المشروط"
+        "insuranceEvidencePlaceholder": "حيثما ينطبق"
       },
       "qualificationRoutes": {
         "questionnaire": "استبيان فقط",
@@ -3125,10 +3074,7 @@
         "criticalRule": "قاعدة النتيجة الحرجة",
         "criticalRulePlaceholder": "اختر القاعدة",
         "decisionAuthority": "صلاحية القرار",
-        "decisionAuthorityPlaceholder": "لجنة اعتماد الموردين",
-        "decisionRules": "قواعد القرار",
-        "requireActionPlan": "اشتراط خطة عمل للفجوات",
-        "recalculateStatus": "إعادة احتساب حالة المورد"
+        "decisionAuthorityPlaceholder": "لجنة اعتماد الموردين"
       },
       "scoreScales": {
         "percentage": "0–100",
@@ -3152,11 +3098,7 @@
         "followUpTrigger": "مُشغّل تدقيق المتابعة",
         "followUpTriggerPlaceholder": "اختر المُشغّل",
         "escalationOwner": "مسؤول التصعيد",
-        "escalationOwnerPlaceholder": "مدير المشتريات",
-        "workflowRules": "قواعد سير العمل",
-        "evidenceReview": "اشتراط مراجعة الأدلة",
-        "requireRootCause": "اشتراط تحليل السبب الجذري",
-        "trackEffectivenessReview": "تتبع مراجعة الفعالية"
+        "escalationOwnerPlaceholder": "مدير المشتريات"
       },
       "findingClasses": {
         "criticalMajorMinor": "حرجة / كبرى / صغرى",
@@ -3186,9 +3128,7 @@
         "inviteByEmail": "دعوة عبر البريد الإلكتروني",
         "addLater": "إضافة لاحقًا",
         "emailPlaceholder": "name@example.com",
-        "independenceNote": "افصل بين المدقق وصلاحية الاعتماد حيثما تتطلب السياسة ذلك.",
-        "separateAuditFromApproval": "الفصل بين التدقيق والاعتماد",
-        "categoryBasedAccess": "استخدام الوصول حسب الفئة"
+        "independenceNote": "افصل بين المدقق وصلاحية الاعتماد حيثما تتطلب السياسة ذلك."
       },
       "review": {
         "title": "راجع وفعّل تدقيق الموردين",
@@ -3493,8 +3433,6 @@
         "applicationReferencePlaceholder": "أدخل المرجع",
         "decisionFile": "ملف القرار / النطاق",
         "uploadPdf": "رفع ملف PDF",
-        "displayOnPublicProfile": "العرض في الملف العام لجهة الاعتماد",
-        "peerEvaluationReminders": "تفعيل تذكيرات تقييم الأقران",
         "applicantNote": "يمكن للجهات مقدمة الطلب حفظ مرجع الطلب وتقييم الأقران بدلاً من ذلك."
       },
       "arrangementStatus": {
@@ -3553,9 +3491,7 @@
         "classificationsPlaceholder": "اختر التصنيفات",
         "addScope": "+ إضافة نطاق",
         "uploadTitle": "رفع نطاق البرنامج (اختياري)",
-        "uploadHint": "يمكن استيراد تصنيفات PDF / XLSX وربطها لاحقًا.",
-        "acceptOnlyActive": "قبول طلبات جهات التقييم للبرامج النشطة فقط",
-        "requireApproval": "طلب موافقة على توسيع النطاق"
+        "uploadHint": "يمكن استيراد تصنيفات PDF / XLSX وربطها لاحقًا."
       },
       "symbols": {
         "title": "حدّد شعار الجهة ورموز الاعتماد والقواعد",
@@ -3573,11 +3509,7 @@
         "validFrom": "صالح من",
         "validUntil": "صالح حتى",
         "permittedUse": "الاستخدام المسموح",
-        "permittedUsePlaceholder": "اختر أين يمكن استخدام الرموز",
-        "usageRules": "قواعد الاستخدام",
-        "issueOnlyForGranted": "إصدار الرموز للنطاقات الممنوحة فقط",
-        "blockAfterSuspension": "منع الاستخدام بعد الإيقاف / السحب",
-        "keepAuditTrail": "الاحتفاظ بسجل تدقيق لاستخدام الرمز"
+        "permittedUsePlaceholder": "اختر أين يمكن استخدام الرموز"
       },
       "permittedUse": {
         "cabCertificate": "شهادات جهات التقييم",
@@ -3600,10 +3532,6 @@
         "signatoryPlaceholder": "يُضاف بعد الإعداد",
         "template": "قالب الشهادة / القرار",
         "templatePlaceholder": "اختر القالب",
-        "displayRules": "عرض المستند",
-        "showAbLogo": "إظهار شعار جهة الاعتماد",
-        "showRecognitionMark": "إظهار علامة الاعتراف عند استيفاء الشروط",
-        "showQrCode": "إظهار رمز QR للتحقق العام",
         "validationNote": "سيتحقق iCASCO من القرار والبرنامج والنطاق والحالة وأهلية الرمز قبل الإصدار."
       },
       "cycle": {
@@ -3641,8 +3569,6 @@
         "addLater": "إضافة لاحقًا",
         "emailPlaceholder": "name@example.com",
         "ownerFallback": "مالك مساحة العمل",
-        "sendInvitations": "إرسال الدعوات عند اكتمال الإعداد",
-        "roleBasedAccess": "استخدام صلاحيات الوصول حسب الدور",
         "importLaterNote": "يمكن استيراد المقيّمين الرئيسيين والمقيّمين والخبراء وأعضاء اللجان لاحقًا."
       },
       "review": {

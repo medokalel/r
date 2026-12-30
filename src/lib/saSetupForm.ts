@@ -24,8 +24,6 @@ export interface SaSetupForm {
   receivingSites: number
   supplierCountries: number
   approvalModel: string
-  centralizedApproval: boolean
-  allowSiteSpecificSuppliers: boolean
 
   // Screen 3 — supplier categories
   categories: string[]
@@ -36,11 +34,6 @@ export interface SaSetupForm {
   riskLevels: string
   riskFactors: string[]
   spendThreshold: string
-  countryRisk: boolean
-  regulatoryRisk: boolean
-  automaticRiskScore: boolean
-  recalculateAfterIncidents: boolean
-  requireApprovalForCritical: boolean
 
   // Screen 5 — qualification requirements
   qualificationRoute: string
@@ -50,8 +43,6 @@ export interface SaSetupForm {
   financialChecks: string
   insuranceEvidence: string
   approvalValidity: string
-  blockExpiredDocuments: boolean
-  applyConditionalApproval: boolean
 
   // Screen 6 — audit types and criteria
   auditTypes: string[]
@@ -67,23 +58,16 @@ export interface SaSetupForm {
   rejectionThreshold: number
   criticalFindingRule: string
   decisionAuthority: string
-  requireActionPlan: boolean
-  recalculateSupplierStatus: boolean
 
   // Screen 8 — findings and follow-up
   findingClasses: string
   correctionDueDays: number
   correctiveActionDueDays: number
-  evidenceReviewRequired: boolean
   followUpTrigger: string
   escalationOwner: string
-  requireRootCause: boolean
-  trackEffectivenessReview: boolean
 
   // Screen 9 — roles
   roleInvites: SaRoleInvite[]
-  separateAuditFromApproval: boolean
-  useCategoryBasedAccess: boolean
 }
 
 export const emptySaSetupForm: SaSetupForm = {
@@ -96,8 +80,6 @@ export const emptySaSetupForm: SaSetupForm = {
   receivingSites: 1,
   supplierCountries: 1,
   approvalModel: 'CENTRALIZED',
-  centralizedApproval: true,
-  allowSiteSpecificSuppliers: false,
 
   categories: [],
   customCategories: '',
@@ -106,11 +88,6 @@ export const emptySaSetupForm: SaSetupForm = {
   riskLevels: 'LOW_MEDIUM_HIGH_CRITICAL',
   riskFactors: ['CRITICALITY', 'SPEND', 'COUNTRY'],
   spendThreshold: '',
-  countryRisk: true,
-  regulatoryRisk: true,
-  automaticRiskScore: true,
-  recalculateAfterIncidents: true,
-  requireApprovalForCritical: true,
 
   qualificationRoute: 'QUESTIONNAIRE_AND_DOCUMENTS',
   requiredEvidence: ['LICENCE', 'ISO_CERTIFICATE', 'INSURANCE'],
@@ -119,8 +96,6 @@ export const emptySaSetupForm: SaSetupForm = {
   financialChecks: '',
   insuranceEvidence: '',
   approvalValidity: '2',
-  blockExpiredDocuments: true,
-  applyConditionalApproval: true,
 
   auditTypes: [],
   auditModes: [],
@@ -134,21 +109,14 @@ export const emptySaSetupForm: SaSetupForm = {
   rejectionThreshold: 60,
   criticalFindingRule: 'AUTOMATIC_HOLD',
   decisionAuthority: '',
-  requireActionPlan: true,
-  recalculateSupplierStatus: true,
 
   findingClasses: 'CRITICAL_MAJOR_MINOR',
   correctionDueDays: 7,
   correctiveActionDueDays: 30,
-  evidenceReviewRequired: true,
   followUpTrigger: 'CRITICAL_OR_REPEATED',
   escalationOwner: '',
-  requireRootCause: true,
-  trackEffectivenessReview: true,
 
   roleInvites: [],
-  separateAuditFromApproval: true,
-  useCategoryBasedAccess: true,
 }
 
 // ---------------------------------------------------------------------------

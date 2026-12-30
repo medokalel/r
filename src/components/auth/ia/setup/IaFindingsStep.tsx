@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { IA_FINDING_TYPE_OPTIONS, IA_VERIFICATION_OPTIONS } from '@/lib/api/iaSetupApi'
 import type { IaSetupStepProps } from '@/components/auth/ia/setup/types'
 
@@ -85,19 +84,6 @@ export function IaFindingsStep({ form, onPatchSetup }: IaSetupStepProps) {
           onChange={(event) => onPatchSetup({ closureAuthority: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('ia.setup.findings.workflowRules')}>
-        <SetupToggleRow
-          label={t('ia.setup.findings.requireRootCause')}
-          checked={setup.requireRootCause}
-          onChange={(requireRootCause) => onPatchSetup({ requireRootCause })}
-        />
-        <SetupToggleRow
-          label={t('ia.setup.findings.trackEffectivenessReview')}
-          checked={setup.trackEffectivenessReview}
-          onChange={(trackEffectivenessReview) => onPatchSetup({ trackEffectivenessReview })}
-        />
-      </SetupSection>
     </div>
   )
 }

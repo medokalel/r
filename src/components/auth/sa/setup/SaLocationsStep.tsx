@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { SetupSection, SetupToggleRow } from '@/components/auth/cab/setup/CabSetupPrimitives'
-import { SA_APPROVAL_MODEL_OPTIONS, allowsSiteSpecificSuppliers } from '@/lib/api/saSetupApi'
+import { SA_APPROVAL_MODEL_OPTIONS } from '@/lib/api/saSetupApi'
 import { getCountryOptions, type CountryCode } from '@/lib/countries'
 import { useIpLocation } from '@/hooks/useIpLocation'
 import {
@@ -86,8 +85,6 @@ export function SaLocationsStep({ form, onPatch, onPatchSetup }: SaSetupStepProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ipLocation, governorates, form.country, form.city])
 
-  const siteSpecificAllowed = allowsSiteSpecificSuppliers(setup.approvalModel)
-
   return (
     <div className="w-full space-y-6">
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
@@ -148,16 +145,7 @@ export function SaLocationsStep({ form, onPatch, onPatchSetup }: SaSetupStepProp
           id="sa-setup-approval-model"
           label={t('sa.setup.locations.approvalModel')}
           value={setup.approvalModel}
-          onChange={(approvalModel) =>
-            onPatchSetup({
-              approvalModel,
-              centralizedApproval: approvalModel === 'CENTRALIZED',
-              // Site-specific suppliers cannot survive a switch to centralized.
-              allowSiteSpecificSuppliers: allowsSiteSpecificSuppliers(approvalModel)
-                ? setup.allowSiteSpecificSuppliers
-                : false,
-            })
-          }
+          onChange={(approvalModel) => onPatchSetup({ approvalModel })}
           options={modelOptions}
           placeholder={t('sa.setup.locations.approvalModelPlaceholder')}
           searchPlaceholder={t('common.search')}
@@ -175,25 +163,6 @@ export function SaLocationsStep({ form, onPatch, onPatchSetup }: SaSetupStepProp
           />
         </div>
       </div>
-
-      <SetupSection>
-        <SetupToggleRow
-          label={t('sa.setup.locations.centralizedApproval')}
-          checked={setup.centralizedApproval}
-          onChange={(centralizedApproval) => onPatchSetup({ centralizedApproval })}
-        />
-        <SetupToggleRow
-          label={t('sa.setup.locations.allowSiteSpecific')}
-          description={
-            siteSpecificAllowed ? undefined : t('sa.setup.locations.siteSpecificDisabledHint')
-          }
-          checked={setup.allowSiteSpecificSuppliers && siteSpecificAllowed}
-          onChange={(allowSiteSpecificSuppliers) => {
-            if (!siteSpecificAllowed) return
-            onPatchSetup({ allowSiteSpecificSuppliers })
-          }}
-        />
-      </SetupSection>
     </div>
   )
 }

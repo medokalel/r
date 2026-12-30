@@ -3,16 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
-  SetupNote,
-  SetupSection,
-  SetupToggleRow,
-} from '@/components/auth/cab/setup/CabSetupPrimitives'
-import {
   SO_APPROVAL_ROUTE_OPTIONS,
   SO_CYCLE_OPTIONS,
   SO_LICENCE_TOKENS,
   SO_SURVEILLANCE_OPTIONS,
-  approvalRouteNeedsAccreditation,
 } from '@/lib/api/soSetupApi'
 import { buildSoLicenceExample } from '@/lib/soSetupForm'
 import type { SoSetupStepProps } from '@/components/auth/so/setup/types'
@@ -37,7 +31,6 @@ export function SoApprovalStep({ form, onPatchSetup }: SoSetupStepProps) {
   const firstSchemeCode = setup.schemes.find((scheme) => scheme.code.trim())?.code.trim() ?? ''
   const licenceExample = buildSoLicenceExample(setup.licenceNumberFormat, firstSchemeCode)
   const missingSeq = !setup.licenceNumberFormat.includes('{SEQ}')
-  const needsAccreditation = approvalRouteNeedsAccreditation(setup.approvalRoute)
 
   return (
     <div className="w-full space-y-6">
@@ -127,23 +120,6 @@ export function SoApprovalStep({ form, onPatchSetup }: SoSetupStepProps) {
           onChange={(event) => onPatchSetup({ suspensionRule: event.target.value })}
         />
       </div>
-
-      <SetupSection title={t('so.setup.approval.licensingRules')}>
-        <SetupToggleRow
-          label={t('so.setup.approval.requireActiveAccreditation')}
-          checked={setup.requireActiveAccreditation}
-          onChange={(requireActiveAccreditation) => onPatchSetup({ requireActiveAccreditation })}
-        />
-        <SetupToggleRow
-          label={t('so.setup.approval.publishDirectory')}
-          checked={setup.publishApprovedCabDirectory}
-          onChange={(publishApprovedCabDirectory) => onPatchSetup({ publishApprovedCabDirectory })}
-        />
-      </SetupSection>
-
-      {needsAccreditation && !setup.requireActiveAccreditation && (
-        <SetupNote tone="warning">{t('so.setup.approval.recognitionNote')}</SetupNote>
-      )}
     </div>
   )
 }
