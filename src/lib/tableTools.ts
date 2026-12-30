@@ -1,5 +1,6 @@
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { exportPdf, exportXlsx, type ExportCol } from '@/lib/export/exportTable'
+import { askPdfLanguage, type PdfLanguage } from '@/lib/pdfLanguage'
 
 export interface TableColumn<T> {
   header: string
@@ -56,80 +57,41 @@ export function downloadExcelCsv<T>(
   })
 }
 
+export interface TablePdf<T> extends Omit<TableExportOptions, 'title'> {
+  title: string
+  columns: TableColumn<T>[]
+  rows: T[]
+}
+
 /**
- * Exports all filtered table rows using the unified iCASCO Template "Table" PDF layout
+ * Asks for the language, then exports the rows using the unified iCASCO Template "Table" PDF layout
  * (`public/assets/print-export.css`, platform fonts, CAB/iCASCO branding logo, 4 metadata cards).
+ * `build` writes the title, headings and values with the `t` and `lang` it is given, not the page's.
  */
-export function downloadPdfFromTable<T>(
+export async function downloadPdfFromTable<T>(
   filename: string,
-  title: string,
-  columns: TableColumn<T>[],
-  rows: T[],
-  options?: TableExportOptions,
-) {
-  void exportPdf(rows, toExportCols(columns), {
-    title: options?.title || title,
-    fileBase: filename,
-    filters: options?.filters,
-    countSummary: options?.countSummary,
-    owner: options?.owner,
-    logoUrl: options?.logoUrl,
-  })
+  build: (pdf: PdfLanguage) => TablePdf<T> | Promise<TablePdf<T>>,
+): Promise<void> {
+  const pdf = await askPdfLanguage()
+  if (!pdf) return
+  const { columns, rows, ...meta } = await build(pdf)
+  await exportPdf(rows, toExportCols(columns), { ...meta, fileBase: filename, lang: pdf.lang })
 }
 
-export function previewTableDocument<T>(
-  title: string,
-  columns: TableColumn<T>[],
-  rows: T[],
-  options?: TableExportOptions,
-) {
-  downloadPdfFromTable(title, title, columns, rows, options)
-}
-
-export function printTableDocument<T>(
-  title: string,
-  columns: TableColumn<T>[],
-  rows: T[],
-  options?: TableExportOptions,
-) {
-  downloadPdfFromTable(title, title, columns, rows, options)
-}
-
-export function previewFieldsDocument(
-  title: string,
-  fields: { label: string; value: string }[],
-) {
-  void exportUnifiedDocumentPdf({
-    fileBase: title,
-    title,
-    metadata: fields.slice(0, 6),
-    sections:
-      fields.length > 6
-        ? [{ title, fields: fields.slice(6) }]
-        : [],
-  })
-}
-
-export function printFieldsDocument(
-  title: string,
-  fields: { label: string; value: string }[],
-) {
-  previewFieldsDocument(title, fields)
-}
-
-export function downloadFieldsDocument(
+/** Same question, for a document made of labelled values. */
+export async function downloadFieldsDocument(
   filename: string,
-  title: string,
-  fields: { label: string; value: string }[],
-) {
-  void exportUnifiedDocumentPdf({
+  build: (pdf: PdfLanguage) => { title: string; fields: { label: string; value: string }[] },
+): Promise<void> {
+  const pdf = await askPdfLanguage()
+  if (!pdf) return
+  const { title, fields } = build(pdf)
+  await exportUnifiedDocumentPdf({
     fileBase: filename,
     title,
+    lang: pdf.lang,
     metadata: fields.slice(0, 6),
-    sections:
-      fields.length > 6
-        ? [{ title, fields: fields.slice(6) }]
-        : [],
+    sections: fields.length > 6 ? [{ title, fields: fields.slice(6) }] : [],
   })
 }
 

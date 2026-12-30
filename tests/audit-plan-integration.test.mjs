@@ -7,20 +7,13 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 // Audit planning against the audit plan service: the translation between the service's plan and the
-// page's plan, the diff that decides what a save sends, and the agreement gate.
+// page's plan, the diff that decides what a save sends.
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src')
-let agreements = []
-let terms = { auditPlanGate: 'block' }
 const stubs = {
-  '@/lib/api/cabAgreementTermsApi': { fetchAgreementTerms: async () => terms },
-  '@/lib/api/cabCertificationAgreementsApi': { listCertificationAgreements: async () => agreements },
   '@/lib/api/cabEmployeesApi': {},
   '@/lib/subscription/store': { inPlan: () => true },
   '@/lib/countries': { getCountryOptions: () => [{ code: 'SA', name: 'Saudi Arabia' }] },
 }
-// The gate imports its neighbours by relative path.
-stubs['./cabAgreementTermsApi'] = stubs['@/lib/api/cabAgreementTermsApi']
-stubs['./cabCertificationAgreementsApi'] = stubs['@/lib/api/cabCertificationAgreementsApi']
 const cache = new Map()
 function load(file) {
   const key = resolve(file)
@@ -40,7 +33,6 @@ function load(file) {
 }
 
 const mapping = load(resolve(SRC, 'lib/api/auditPlanMapping.ts'))
-const gate = load(resolve(SRC, 'lib/api/auditPlanGate.ts'))
 const register = load(resolve(SRC, 'lib/teamSelection/personnelRegisterApi.ts'))
 const registerStore = load(resolve(SRC, 'lib/teamSelection/personnelRegister.ts'))
 
@@ -213,28 +205,6 @@ test('the whole auditor list of an agenda item survives although the service kee
   assert.deepEqual(plan.agendaActivities[1].auditors, ['Lena Lead'], 'a saved list that no longer starts with the assignee is ignored')
   assert.deepEqual(mapping.extrasOfPatch({ status: 'In progress', siteCode: 'S-1' }), { lifecycle: 'In progress', siteCode: 'S-1' })
   assert.deepEqual(mapping.extrasOfPatch({ status: 'Planned', auditObjectives: 'x' }), {})
-})
-
-test('the agreement gate: only Stage 1, Stage 2 and recertification need an active agreement; the mode says block or warn', async () => {
-  const org = 'org-1'
-  agreements = []
-  terms = { auditPlanGate: 'block' }
-  const none = await gate.evaluateAgreementGate(org, 'Stage 1')
-  assert.deepEqual([none.required, none.satisfied, none.active, none.mode], [true, false, false, 'block'])
-  assert.equal((await gate.evaluateAgreementGate(org, 'Surveillance 1')).satisfied, true)
-  assert.equal((await gate.evaluateAgreementGate(org, 'Special Audit')).required, false)
-
-  agreements = [
-    { clientId: org, status: 'sent', reference: 'AGR-0001', version: 1 },
-    { clientId: 'other', status: 'active', reference: 'AGR-0009', version: 1 },
-  ]
-  terms = { auditPlanGate: 'warn' }
-  const sentOnly = await gate.evaluateAgreementGate(org, 'Recertification')
-  assert.deepEqual([sentOnly.satisfied, sentOnly.mode, sentOnly.agreement], [false, 'warn', 'AGR-0001 v1'])
-
-  agreements.push({ clientId: org, status: 'active', reference: 'AGR-0002', version: 2 })
-  const active = await gate.evaluateAgreementGate(org, 'Stage 2')
-  assert.deepEqual([active.satisfied, active.active, active.agreement], [true, true, 'AGR-0002 v2'])
 })
 
 test('an employee becomes a person for the team rules: role, standards, IAF codes, country and languages', () => {

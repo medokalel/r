@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { useMay } from '@/lib/subscription/store'
 import { keepMine } from '@/lib/keepMine'
 import { useLive } from '@/lib/live'
@@ -105,7 +106,7 @@ const withMine = (base: AuditPlan | null, patch: Partial<AuditPlan>, now: AuditP
   base && now ? Object.fromEntries((Object.keys(patch) as (keyof AuditPlan)[]).map((key) => [key, keepMine(base[key], patch[key], now[key])])) : patch
 
 export function CabStageReportPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   useAuditors() // loads the personnel register, and renders again once it is there
   const { planId } = useParams<{ planId: string }>()
   const [plan, setPlan] = useState<AuditPlan | null>(null)
@@ -452,10 +453,12 @@ export function CabStageReportPage() {
   }
 
   const handleDownload = async () => {
+    const pdf = await askPdfLanguage()
+    if (!pdf) return
     setDownloading(true)
     try {
       await flush() // the server prints what is saved
-      await downloadAuditReportPdf(plan, i18n.language.startsWith('ar') ? 'ar' : 'en')
+      await downloadAuditReportPdf(plan, pdf.lang)
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
     } finally {

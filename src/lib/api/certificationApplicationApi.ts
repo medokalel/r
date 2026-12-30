@@ -1,5 +1,6 @@
 import type { FeasibilityChange } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import type { RequestStageKey } from '@/lib/applicationPhase'
+import type { AgreementGate } from '@/lib/api/auditPlanGate'
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import {
   filterInformationRequiredLikeCab,
@@ -208,6 +209,8 @@ export interface ApplicationResponse extends DraftApplicationRequest {
   organizationId?: string
   status: ApplicationStatus
   phase?: ApplicationPhase
+  /** Whether its agreement is signed by both sides, which every audit needs. */
+  auditAgreement?: AgreementGate
   /** The CAB's technical feasibility assessment; only on the CAB's own reads. */
   technicalFeasibility?: FeasibilityChange | null
   submittedAt?: string | null

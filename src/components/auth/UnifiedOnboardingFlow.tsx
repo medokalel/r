@@ -58,6 +58,7 @@ import { CabMarksStep } from '@/components/auth/cab/setup/CabMarksStep'
 import { CabCertificateStep } from '@/components/auth/cab/setup/CabCertificateStep'
 import { CabReviewActivateStep } from '@/components/auth/cab/setup/CabReviewActivateStep'
 import { CabSetupShell } from '@/components/auth/cab/setup/CabSetupShell'
+import { CabSetupTour } from '@/components/auth/cab/setup/SetupHelp'
 import { AuditeeOrgDetailsStep } from '@/components/auth/auditee/AuditeeOrgDetailsStep'
 import { AuditeeLocationStep } from '@/components/auth/auditee/AuditeeLocationStep'
 import { AuditeeBrandingStep } from '@/components/auth/auditee/AuditeeBrandingStep'
@@ -427,7 +428,7 @@ export function UnifiedOnboardingFlow() {
         root.scrollIntoView({ behavior: 'smooth', block: 'center' })
         const focusable = root.matches('input,textarea,select,button,[tabindex]')
           ? root
-          : root.querySelector<HTMLElement>('input,textarea,select,button,[tabindex]')
+          : root.querySelector<HTMLElement>('input,textarea,select,button:not([data-setup-help]),[tabindex]')
         ;(focusable ?? root).focus?.()
       }
       setPendingFocusFieldId(null)
@@ -1078,7 +1079,7 @@ export function UnifiedOnboardingFlow() {
     } as const
     const screenKey = screenKeysByDeck[deck][screenIndex]
 
-    return (
+    const shell = (
       <CabSetupShell
         badge={t(`${ns}.setup.badge`)}
         current={screenIndex + 1}
@@ -1100,6 +1101,7 @@ export function UnifiedOnboardingFlow() {
         {renderDetailsAndBeyond()}
       </CabSetupShell>
     )
+    return deck === 'cab' ? <CabSetupTour screen={screenKey}>{shell}</CabSetupTour> : shell
   }
 
   return (

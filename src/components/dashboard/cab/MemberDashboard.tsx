@@ -19,9 +19,9 @@ import {
 } from '@/components/icons'
 import { CabShell } from '@/components/layout/CabLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { getMemberHome, type MemberCard, type MemberHome, type MemberTask } from '@/lib/api/memberApi'
-import { notificationPath } from '@/lib/api/notificationsApi'
-import { cabApplicationQuotationPath, cabAuditExecutionPath, cabBuildAuditPlanPath, cabCertificationAgreementDetailsPath, cabDecisionPath, cabStageReportPath, ROUTES } from '@/lib/routes'
+import { getMemberHome, type MemberCard, type MemberHome } from '@/lib/api/memberApi'
+import { notificationPath, TASK_PATHS } from '@/lib/api/notificationsApi'
+import { cabBuildAuditPlanPath, ROUTES } from '@/lib/routes'
 import { canOpenPage, type AccessState } from '@/lib/subscription/access'
 import { cn } from '@/lib/utils'
 
@@ -49,23 +49,6 @@ const CARDS: Record<MemberCard, { icon: AppIconComponent; tone: string; to: stri
   receiptsToReview: { icon: ReceiptIcon, tone: YELLOW, to: ROUTES.cabApplicationQuotation },
   waitingForPayment: { icon: PendingBurstIcon, tone: BLUE, to: ROUTES.cabApplicationQuotation },
   paymentsApproved: { icon: SuccessCircleIcon, tone: TEAL, to: ROUTES.cabApplicationQuotation },
-}
-
-const TASK_PATHS: Record<MemberTask['kind'], (id: string) => string> = {
-  recordDecision: cabDecisionPath,
-  continueAudit: cabAuditExecutionPath,
-  reviewReport: cabStageReportPath,
-  issueReport: cabStageReportPath,
-  fixReport: cabStageReportPath,
-  approveDays: cabApplicationQuotationPath,
-  fixDays: cabApplicationQuotationPath,
-  sendQuotation: cabApplicationQuotationPath,
-  approveAgreement: cabCertificationAgreementDetailsPath,
-  fixAgreement: cabCertificationAgreementDetailsPath,
-  sendAgreement: cabCertificationAgreementDetailsPath,
-  approveTeam: cabBuildAuditPlanPath,
-  fixTeam: cabBuildAuditPlanPath,
-  answerAssignment: cabBuildAuditPlanPath,
 }
 
 const POLL_MS = 60_000

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { AppIcon, ExcelFileIcon, FilterFunnelIcon, PdfFileIcon, RiyalSymbolIcon, SearchIcon } from '@/components/icons'
@@ -17,8 +18,7 @@ import {
 import {
   downloadExcelCsv,
   downloadPdfFromTable,
-  previewFieldsDocument,
-  printFieldsDocument,
+  downloadFieldsDocument,
   type TableColumn,
 } from '@/lib/tableTools'
 import { downloadInvoicePdf } from '@/lib/api/agreementPdfGenerator'
@@ -122,8 +122,7 @@ export function InvoicesTable({
     })
   }
 
-  const exportColumns: TableColumn<Invoice>[] = useMemo(
-    () => [
+  const exportColumnsIn = (t: TFunction): TableColumn<Invoice>[] => [
       { header: '#', value: (_row: Invoice, index: number) => index + 1 },
       {
         header: t('invoicesLegacy.columns.commercialRegister'),
@@ -145,11 +144,9 @@ export function InvoicesTable({
       },
       { header: t('invoicesLegacy.columns.currency'), value: (row: Invoice) => currencySymbol(row.currency) },
       { header: t('invoicesLegacy.columns.invoiceStatus'), value: (row: Invoice) => t(invoiceStatusLabelKey(row.status)) },
-    ],
-    [t]
-  )
+  ]
 
-  const buildInvoiceFields = (invoice: Invoice) => [
+  const buildInvoiceFields = (invoice: Invoice, t: TFunction) => [
     { label: t('invoicesLegacy.columns.orderNumber'), value: invoice.orderNumber },
     { label: t('invoicesLegacy.columns.username'), value: invoice.username },
     { label: t('invoicesLegacy.columns.email'), value: invoice.email },
@@ -162,6 +159,9 @@ export function InvoicesTable({
     },
     { label: t('invoicesLegacy.columns.invoiceStatus'), value: t(invoiceStatusLabelKey(invoice.status)) },
   ]
+
+  const openFields = (invoice: Invoice, titleKey: string) =>
+    void downloadFieldsDocument(`invoice-${invoice.orderNumber}`, ({ t }) => ({ title: t(titleKey), fields: buildInvoiceFields(invoice, t) }))
 
   const leftToPay = (invoice: Invoice) =>
     invoice.number && invoice.balance > 0 ? (
@@ -183,10 +183,10 @@ export function InvoicesTable({
     }
     return (
       <>
-        <button type="button" onClick={() => previewFieldsDocument(t('invoicesLegacy.preview'), buildInvoiceFields(invoice))} className={previewBtnClass}>
+        <button type="button" onClick={() => openFields(invoice, 'invoicesLegacy.preview')} className={previewBtnClass}>
           {t('invoicesLegacy.preview')}
         </button>
-        <button type="button" onClick={() => printFieldsDocument(t('invoicesLegacy.printInvoice'), buildInvoiceFields(invoice))} className={printBtnClass}>
+        <button type="button" onClick={() => openFields(invoice, 'invoicesLegacy.printInvoice')} className={printBtnClass}>
           {t('invoicesLegacy.printInvoice')}
         </button>
       </>
@@ -202,8 +202,7 @@ export function InvoicesTable({
   const handleExportPdf = async () => {
     setExporting(true)
     try {
-      const rows = await getExportRows()
-      downloadPdfFromTable('invoices.pdf', t('invoicesLegacy.pageTitle'), exportColumns, rows)
+      await downloadPdfFromTable('invoices.pdf', async ({ t }) => ({ title: t('invoicesLegacy.pageTitle'), columns: exportColumnsIn(t), rows: await getExportRows() }))
     } catch {
       // The page already showed the error; no partial file is produced.
     } finally {
@@ -215,7 +214,7 @@ export function InvoicesTable({
     setExporting(true)
     try {
       const rows = await getExportRows()
-      downloadExcelCsv('invoices.csv', exportColumns, rows)
+      downloadExcelCsv('invoices.csv', exportColumnsIn(t), rows)
     } catch {
       // The page already showed the error; no partial file is produced.
     } finally {

@@ -8,18 +8,22 @@
 
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 import { listClientPlanNotifications } from '@/lib/api/clientNotificationsApi'
+import type { MemberTask } from '@/lib/api/memberApi'
 import { getAuthSession, isAuditClientSession } from '@/lib/authStorage'
 import {
   ROUTES,
   cabApplicationInformationRequiredPath,
   cabApplicationQuotationPath,
   cabApplicationReviewPath,
+  cabAuditExecutionPath,
   cabCertificationAgreementDetailsPath,
   cabBuildAuditPlanPath,
   cabDecisionPath,
+  cabStageReportPath,
   clientAgreementDetailsPath,
   clientAuditPlanPath,
   clientAuditReportPath,
+  clientCertificatePath,
   clientFindingPath,
   clientQuotationPath,
   certificationRequestFormPath,
@@ -30,6 +34,7 @@ export type NotificationKind =
   | 'quotationIssued'
   | 'receiptApproved'
   | 'receiptRejected'
+  | 'invoiceIssued'
   | 'agreementSent'
   | 'agreementActive'
   | 'applicationApproved'
@@ -41,6 +46,8 @@ export type NotificationKind =
   | 'nonconformityRaised'
   | 'nonconformityClosed'
   | 'stageReportIssued'
+  | 'certificateIssued'
+  | 'certificateReissued'
   // CAB
   | 'applicationSubmitted'
   | 'quotationAccepted'
@@ -52,6 +59,8 @@ export type NotificationKind =
   | 'auditPlanObjected'
   | 'nonconformityResponded'
   | 'decisionReadyToReopen'
+  // a step a colleague left for this team member
+  | MemberTask['kind']
   // both
   | 'feedbackMessage'
   | 'quotationComment'
@@ -80,6 +89,25 @@ export interface AppNotification {
   readAt: string | null
 }
 
+/** Where each step of a team member is taken. */
+export const TASK_PATHS: Record<MemberTask['kind'], (id: string) => string> = {
+  recordDecision: cabDecisionPath,
+  continueAudit: cabAuditExecutionPath,
+  reviewReport: cabStageReportPath,
+  issueReport: cabStageReportPath,
+  fixReport: cabStageReportPath,
+  approveDays: cabApplicationQuotationPath,
+  fixDays: cabApplicationQuotationPath,
+  sendQuotation: cabApplicationQuotationPath,
+  approveAgreement: cabCertificationAgreementDetailsPath,
+  fixAgreement: cabCertificationAgreementDetailsPath,
+  sendAgreement: cabCertificationAgreementDetailsPath,
+  approveTeam: cabBuildAuditPlanPath,
+  fixTeam: cabBuildAuditPlanPath,
+  answerAssignment: cabBuildAuditPlanPath,
+  planAudit: () => ROUTES.cabAuditPlanNew,
+}
+
 /** Where tapping a notification goes. */
 export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 'applicationId'>, isClient: boolean): string {
   if (isClient) {
@@ -93,11 +121,14 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
     }
     if (n.kind === 'feedbackMessage' && n.applicationId) return certificationRequestFormPath(n.applicationId, 'feedback')
     if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
+    if (n.kind === 'invoiceIssued') return ROUTES.invoices
     if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
     if (n.kind === 'nonconformityRaised' || n.kind === 'nonconformityClosed') return clientFindingPath(n.entityId)
     if (n.kind === 'stageReportIssued') return clientAuditReportPath(n.entityId)
+    if (n.kind === 'certificateIssued' || n.kind === 'certificateReissued') return clientCertificatePath(n.entityId)
     return ROUTES.certificationRequests
   }
+  if (n.kind in TASK_PATHS) return TASK_PATHS[n.kind as MemberTask['kind']](n.entityId)
   switch (n.kind) {
     case 'applicationSubmitted':
       return cabApplicationReviewPath(n.entityId)

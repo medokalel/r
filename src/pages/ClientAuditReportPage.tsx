@@ -1,6 +1,7 @@
 import { SignatureMark, SignaturePad } from '@/components/ui/SignaturePad'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { AppIcon, DocumentFileIcon } from '@/components/icons'
@@ -68,10 +69,11 @@ export function ClientAuditReportPage() {
   const acknowledgement = report?.acknowledgement
 
   const handleDownload = async () => {
-    if (!plan) return
+    const pdf = plan && (await askPdfLanguage())
+    if (!pdf) return
     setDownloading(true)
     try {
-      await downloadAuditReportPdf(plan, i18n.language.startsWith('ar') ? 'ar' : 'en')
+      await downloadAuditReportPdf(plan, pdf.lang)
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
     } finally {

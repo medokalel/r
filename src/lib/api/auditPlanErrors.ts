@@ -17,6 +17,7 @@ const FIELD_LABELS = {
  */
 export function planErrorMessage(error: unknown, t: TFunction): string {
   if (error instanceof ApiError && error.code === 'NOT_PAID') return t('memberAccess.blocked.NOT_PAID')
+  if (error instanceof ApiError && error.code === 'AGREEMENT_NOT_SIGNED') return t('cab.auditPlanning.gate.title')
   if (error instanceof ApiError && (error.status === 409 || error.status === 422) && error.message) return error.message
   return getUserErrorMessage(error, t, { fieldLabels: FIELD_LABELS })
 }

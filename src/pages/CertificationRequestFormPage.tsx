@@ -291,7 +291,7 @@ export function CertificationRequestFormPage() {
                       onClick={() => {
                         const id = searchParams.get('id')
                         if (!id) return
-                        exportClientApplicationPdf(id, t, i18n.language).catch(() =>
+                        exportClientApplicationPdf(id).catch(() =>
                           toast.error(t('errors.generic')),
                         )
                       }}

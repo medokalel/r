@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button'
 import { CardFooterLink } from '@/components/ui/CardFooterLink'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { SelectField } from '@/components/ui/Select'
+import { ReadyForAgreement } from '@/components/dashboard/cab/agreements/ReadyForAgreement'
 import { AgreementStatusBadge } from '@/components/dashboard/cab/agreements/AgreementStatusBadge'
 import {
   generateCertificationAgreement,
@@ -35,8 +36,8 @@ import {
   getAgreementNextStepLabel,
   getAgreementStatusLabel,
 } from '@/lib/agreementStatus'
-import { listApplicationOptions } from '@/lib/api/cabApplicationRegisterApi'
-import { listQuotations } from '@/lib/api/cabQuotationApi'
+import { listApplicationOptions, type ApplicationOption } from '@/lib/api/cabApplicationRegisterApi'
+import { listAllQuotations } from '@/lib/api/cabQuotationApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { ROUTES, cabCertificationAgreementDetailsPath } from '@/lib/routes'
 import { toast } from '@/lib/toast'
@@ -60,7 +61,7 @@ export function CabCertificationAgreementsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
-  const [applications, setApplications] = useState<{ value: string; label: string }[]>([])
+  const [applications, setApplications] = useState<ApplicationOption[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [paidIds, setPaidIds] = useState<string[]>([])
 
@@ -73,9 +74,8 @@ export function CabCertificationAgreementsPage() {
     listApplicationOptions()
       .then((items) => active && setApplications(items))
       .catch(() => undefined) // the generator then has nothing to choose from
-    // ponytail: the newest 100 accepted quotations, page through them if a CAB ever has more waiting
-    listQuotations({ status: 'ACCEPTED', limit: 100 })
-      .then(({ items }) => active && setPaidIds(items.filter((q) => (q.paymentReceipt?.status ?? q.receiptStatus) === 'APPROVED').map((q) => q.applicationId)))
+    listAllQuotations('ACCEPTED')
+      .then((items) => active && setPaidIds(items.filter((q) => (q.paymentReceipt?.status ?? q.receiptStatus) === 'APPROVED').map((q) => q.applicationId)))
       .catch(() => undefined)
     return () => {
       active = false
@@ -191,20 +191,7 @@ export function CabCertificationAgreementsPage() {
           </div>
         </div>
 
-        {ready.length > 0 && (
-          <section className="rounded-[16px] border border-[#bbe5c8] bg-[#f2fbf5] p-5">
-            <h2 className="text-[16px] font-bold text-neutral-900">{t('cab.certificationAgreements.ready.title')}</h2>
-            <p className="mt-1 text-[13px] text-neutral-500">{t('cab.certificationAgreements.ready.hint')}</p>
-            <ul className="mt-3 space-y-2">
-              {ready.map(({ value, label }) => (
-                <li key={value} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#ececec] bg-white px-4 py-2.5 text-[14px]">
-                  <bdi className="min-w-0 font-medium">{label}</bdi>
-                  <Button type="button" size="sm" disabled={generating} onClick={() => void handleGenerate(value)}>{t('cab.certificationAgreements.ready.action')}</Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {ready.length > 0 && <ReadyForAgreement items={ready} busy={generating} onPrepare={(id) => void handleGenerate(id)} />}
 
         {showGenerator && (
           <section className="rounded-[16px] border-2 border-primary bg-[#f8faff] p-5 shadow-sm">

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
-import { markTourPending } from '@/context/TourContext'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import { DashboardFooter } from '@/components/dashboard/DashboardFooter'
 import {
@@ -406,7 +405,6 @@ function ApprovalNoteCard({ t }: { t: (key: string) => string }) {
 
 export function CabQuotationApprovalPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const scale = useFitScale()
   const [data, setData] = useState<CabQuotationApproval | null>(null)
   const [loading, setLoading] = useState(true)
@@ -441,10 +439,6 @@ export function CabQuotationApprovalPage() {
       className="bg-white"
       tourId="cab-quotation-approval"
       tourSteps={tourSteps}
-      onTourComplete={() => {
-        markTourPending('cab-dashboard')
-        navigate(ROUTES.workspace)
-      }}
     >
       <DashboardTourStep steps={tourSteps} stepId="header">
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#ececec] bg-white px-3 py-3 sm:gap-4 sm:px-5">

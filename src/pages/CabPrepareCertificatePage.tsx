@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { downloadCertificatePdf } from '@/lib/certificatePdf'
@@ -267,14 +268,25 @@ function PrepareCertificateWorkspace({
   const pdfRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const handleDownload = async () => {
-    if (pdfRef.current) await downloadCertificatePdf(pdfRef.current, preparation.certificateNumber)
+  const [pdfLanguage, setPdfLanguage] = useState<CertificateLanguage | null>(null)
+  const saveCertificate = async (language: CertificateLanguage) => {
+    flushSync(() => setPdfLanguage(language)) // draws the offscreen certificate in the picked language
+    try {
+      if (pdfRef.current) await downloadCertificatePdf(pdfRef.current, `${preparation.certificateNumber}-${language}`)
+    } finally {
+      setPdfLanguage(null)
+    }
   }
-  // `?download=1` (from the cycle page): save the PDF as soon as the certificate is drawn, then go back.
+  const handleDownload = async () => {
+    const pdf = await askPdfLanguage()
+    if (pdf) await saveCertificate(pdf.lang)
+  }
+  // `?download=en|ar` (from the cycle page): save the PDF as soon as the certificate is drawn, then go back.
   useEffect(() => {
-    if (searchParams.get('download') !== '1') return
+    const language = searchParams.get('download')
+    if (language !== 'en' && language !== 'ar') return
     const timer = window.setTimeout(() => {
-      handleDownload().finally(() => navigate(-1))
+      saveCertificate(language).finally(() => navigate(-1))
     }, 800)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,62 +319,65 @@ function PrepareCertificateWorkspace({
     }
   }
 
-  const inCertificateLanguage = (text: LocalizedText) => text[form.language]
+  const previewDataIn = (language: CertificateLanguage): CertificatePreviewData => {
+    const inCertificateLanguage = (text: LocalizedText) => text[language] || text[form.language]
 
-  const secondarySite = decision.sites.find(
-    (site) =>
-      site.address.trim() &&
-      site.address.trim().toLowerCase() !== inCertificateLanguage(content.clientAddress).trim().toLowerCase(),
-  )
+    const secondarySite = decision.sites.find(
+      (site) =>
+        site.address.trim() &&
+        site.address.trim().toLowerCase() !== inCertificateLanguage(content.clientAddress).trim().toLowerCase(),
+    )
 
-  const previewData: CertificatePreviewData = {
-    language: form.language,
-    templateId: form.templateId,
-    isSample: isDraft && !issued,
-    revisionNumber: preparation.revisionNumber,
-    siteOfficeLine: secondarySite?.address,
-    iafCodeLine: preparation.iafCodeLine,
-    issuer: {
-      shortName: issuer.shortName,
-      name: inCertificateLanguage(issuer.name),
-      logoUrl: issuer.logoUrl,
-      watermarkUrl: issuer.watermarkUrl,
-      tagline: issuer.tagline,
-      addressLines: issuer.addressLines.map(inCertificateLanguage),
-      website: issuer.website,
-      email: issuer.email,
-      phone: issuer.phone,
-      workingHours: inCertificateLanguage(issuer.workingHours),
-      formCode: issuer.formCode,
-      version: issuer.version,
-      accreditationName: inCertificateLanguage(issuer.accreditation.name),
-      accreditationAddress: inCertificateLanguage(issuer.accreditation.address),
-    },
-    client: {
-      tradeName: inCertificateLanguage(content.tradeName),
-      name: inCertificateLanguage(content.clientName),
-      address: inCertificateLanguage(content.clientAddress),
-      logoUrl: content.clientLogoUrl,
-    },
-    standardCode: edits.standard.code,
-    systemName: inCertificateLanguage(edits.standard.systemNames),
-    scope: inCertificateLanguage(content.scope),
-    certificateNumber: preparation.certificateNumber,
-    issueDate: form.issueDate,
-    // The certification cycle starts on the effective date; surveillance follows from it.
-    initialCertificationDate: form.effectiveDate,
-    validUntil: form.expiryDate,
-    surveillanceDates: getSurveillanceDates(form.effectiveDate),
-    includeQrCode: form.includeQrCode,
-    showCabLogo,
-    signatory: {
-      name: signatory ? edits.signatoryName : '',
-      title: signatory ? inCertificateLanguage(edits.signatoryTitle) : '',
-      signatureUrl: edits.signature.startsWith('data:image/') ? edits.signature : signatory?.signatureUrl || null,
-      signatureText: edits.signature && !edits.signature.startsWith('data:image/') ? edits.signature.trim() : undefined,
-    },
-    marks: selectedMarks,
+    return {
+      language,
+      templateId: form.templateId,
+      isSample: isDraft && !issued,
+      revisionNumber: preparation.revisionNumber,
+      siteOfficeLine: secondarySite?.address,
+      iafCodeLine: preparation.iafCodeLine,
+      issuer: {
+        shortName: issuer.shortName,
+        name: inCertificateLanguage(issuer.name),
+        logoUrl: issuer.logoUrl,
+        watermarkUrl: issuer.watermarkUrl,
+        tagline: issuer.tagline,
+        addressLines: issuer.addressLines.map(inCertificateLanguage),
+        website: issuer.website,
+        email: issuer.email,
+        phone: issuer.phone,
+        workingHours: inCertificateLanguage(issuer.workingHours),
+        formCode: issuer.formCode,
+        version: issuer.version,
+        accreditationName: inCertificateLanguage(issuer.accreditation.name),
+        accreditationAddress: inCertificateLanguage(issuer.accreditation.address),
+      },
+      client: {
+        tradeName: inCertificateLanguage(content.tradeName),
+        name: inCertificateLanguage(content.clientName),
+        address: inCertificateLanguage(content.clientAddress),
+        logoUrl: content.clientLogoUrl,
+      },
+      standardCode: edits.standard.code,
+      systemName: inCertificateLanguage(edits.standard.systemNames),
+      scope: inCertificateLanguage(content.scope),
+      certificateNumber: preparation.certificateNumber,
+      issueDate: form.issueDate,
+      // The certification cycle starts on the effective date; surveillance follows from it.
+      initialCertificationDate: form.effectiveDate,
+      validUntil: form.expiryDate,
+      surveillanceDates: getSurveillanceDates(form.effectiveDate),
+      includeQrCode: form.includeQrCode,
+      showCabLogo,
+      signatory: {
+        name: signatory ? edits.signatoryName : '',
+        title: signatory ? inCertificateLanguage(edits.signatoryTitle) : '',
+        signatureUrl: edits.signature.startsWith('data:image/') ? edits.signature : signatory?.signatureUrl || null,
+        signatureText: edits.signature && !edits.signature.startsWith('data:image/') ? edits.signature.trim() : undefined,
+      },
+      marks: selectedMarks,
+    }
   }
+  const previewData = previewDataIn(form.language)
 
   return (
     <>
@@ -706,7 +721,7 @@ function PrepareCertificateWorkspace({
       </WalletModalShell>
 
       <div ref={pdfRef} aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 1749, pointerEvents: 'none' }}>
-        <CertificatePreview data={previewData} />
+        <CertificatePreview data={pdfLanguage ? previewDataIn(pdfLanguage) : previewData} />
       </div>
       <style>{PRINT_CSS}</style>
       {createPortal(

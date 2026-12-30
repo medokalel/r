@@ -458,7 +458,8 @@
     padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 4.75rem);
   }
 
-  [role='dialog'],
+  /* tour steps and field help are small notes beside a field, not panels */
+  [role='dialog']:not([data-note]),
   [role='alertdialog'] {
     inset: 0 !important;
     width: 100vw !important;

@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { localizedCountry } from '@/lib/countries'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -104,12 +106,12 @@ export function CabPersonnelRegisterPage() {
     )
   }, [impartialityRegister, impartialitySearch])
 
-  const formatDate = (iso?: string | null) => {
+  const formatDate = (iso?: string | null, language = i18n.language) => {
     if (!iso) return '—'
     const clean = iso.split('T')[0]
     const parsed = new Date(`${clean}T00:00:00`)
     if (Number.isNaN(parsed.getTime())) return clean || '—'
-    return new Intl.DateTimeFormat(i18n.language, {
+    return new Intl.DateTimeFormat(language, {
       month: 'short',
       day: '2-digit',
       year: 'numeric',
@@ -266,27 +268,26 @@ export function CabPersonnelRegisterPage() {
 
   const [exporting, setExporting] = useState(false)
 
-  const exportColumns: TableColumn<CompetencePerson>[] = useMemo(
-    () => [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<CompetencePerson>[] => [
       { header: t('cab.competence.columns.code', 'Code'), value: (p) => p.code },
       { header: t('cab.competence.columns.name', 'Name'), value: (p) => p.name },
-      { header: t('cab.competence.columns.role', 'Role'), value: (p) => p.role },
-      { header: t('cab.competence.columns.country', 'Country'), value: (p) => p.country },
+      { header: t('cab.competence.columns.role', 'Role'), value: (p) => roleLabel(p, t) },
+      { header: t('cab.competence.columns.country', 'Country'), value: (p) => localizedCountry(p.country, language) },
       {
         header: t('cab.competence.columns.schemes', 'Schemes'),
         value: (p) => (p.schemes?.length ? p.schemes.map((s) => s.split(' — ')[0]).join(', ') : '—'),
       },
       {
         header: t('cab.competence.columns.scope', 'Authorized scope'),
-        value: (p) => formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, i18n.language) || '—',
+        value: (p) => formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, language) || '—',
       },
       {
         header: t('cab.competence.columns.startDate', 'Start date'),
-        value: (p) => formatDate(p.employmentStartDate),
+        value: (p) => formatDate(p.employmentStartDate, language),
       },
       {
         header: t('cab.competence.columns.expiry', 'Expiry (optional)'),
-        value: (p) => formatDate(p.expiryDate),
+        value: (p) => formatDate(p.expiryDate, language),
       },
       {
         header: t('cab.competence.columns.status', 'Status'),
@@ -295,32 +296,23 @@ export function CabPersonnelRegisterPage() {
             ? t('cab.competence.statuses.active', 'Active')
             : t('cab.competence.statuses.notActive', 'Not Active'),
       },
-    ],
-    [t, i18n.language],
-  )
+  ]
 
   const handleExportExcel = async () => {
     setExporting(true)
     try {
-      downloadExcelCsv('personnel-register.xlsx', exportColumns, filteredPersonnel)
+      downloadExcelCsv('personnel-register.xlsx', exportColumnsIn(t, i18n.language), filteredPersonnel)
     } finally {
       setExporting(false)
     }
   }
 
-  const handleExportPdf = async () => {
-    setExporting(true)
-    try {
-      downloadPdfFromTable(
-        'personnel-register.pdf',
-        t('cab.competence.personnelRegister', 'Personnel register'),
-        exportColumns,
-        filteredPersonnel,
-      )
-    } finally {
-      setExporting(false)
-    }
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('personnel-register.pdf', ({ t, lang }) => ({
+      title: t('cab.competence.personnelRegister', 'Personnel register'),
+      columns: exportColumnsIn(t, lang),
+      rows: filteredPersonnel,
+    }))
 
   const handleToggleStatus = (person: CompetencePerson, e?: React.MouseEvent) => {
     e?.stopPropagation()
@@ -354,7 +346,7 @@ export function CabPersonnelRegisterPage() {
   const signIn = useTeamSignIn((id, state) => setPersonnel((prev) => prev.map((item) => (item.id === id ? { ...item, signIn: state } : item))))
   const mayManage = useMay()('manageTeam')
   const mayGrant = useMay()('grantRoles')
-  const roleLabel = (p: CompetencePerson) => (p.role ? roleNames(t, [...new Set([toBackendRole(p.role), ...(p.extraRoles ?? [])])]) : '—')
+  const roleLabel = (p: CompetencePerson, tr = t) => (p.role ? roleNames(tr, [...new Set([toBackendRole(p.role), ...(p.extraRoles ?? [])])]) : '—')
 
   const renderStatusToggle = (p: CompetencePerson) => {
     const isActive = p.statusDot !== 'Inactive'

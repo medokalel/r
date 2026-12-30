@@ -89,3 +89,17 @@ test('read state: opening one marks only it, mark all marks the rest, and it is 
   const someoneElse = load({ rows, storage, userId: 'u2' })
   assert.equal((await someoneElse.api.listNotifications()).filter((n) => !n.readAt).length, 2)
 })
+
+test('every notification the server can send has a text in English and Arabic', () => {
+  const source = readFileSync(new URL('../src/lib/api/notificationsApi.ts', import.meta.url), 'utf8')
+  const tasks = readFileSync(new URL('../src/lib/api/memberApi.ts', import.meta.url), 'utf8')
+  const kindsIn = (text, from, to) => [...text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from))).matchAll(/'(\w+)'/g)].map((m) => m[1])
+  for (const lang of ['en', 'ar']) {
+    const locale = JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url), 'utf8'))
+    const missing = [
+      ...kindsIn(source, 'export type NotificationKind', 'export interface').filter((k) => k !== 'kind' && !locale.notifications.items[k]),
+      ...kindsIn(tasks, 'export interface MemberTask', 'id: string').filter((k) => !locale.memberAccess.tasks[k]),
+    ]
+    assert.deepEqual(missing, [], lang)
+  }
+})

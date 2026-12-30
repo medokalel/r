@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { formatCertificateDate } from '@/lib/clientCertificates'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import {
@@ -32,7 +33,6 @@ import {
   HistoryIcon,
   RefreshIcon,
 } from '@/components/icons'
-import { markTourPending } from '@/context/TourContext'
 import { useApplicationReviewTourSteps } from '@/config/applicationReviewTourSteps'
 import { displaySpecAnswer } from '@/components/dashboard/entityData/applicationSampleFill'
 import { getUserErrorMessage } from '@/lib/errorMessages'
@@ -196,16 +196,16 @@ function exportValueText(value: unknown, t: (key: string) => string): string {
 
 function applicationExportFields(
   application: ApplicationResponse,
-  extras: { statusLabel: string; certificationBody: string; primaryStandard: string },
+  extras: { statusLabel: string; certificationBody: string; primaryStandard: string; receivedOn: string },
   t: (key: string, options?: { defaultValue?: string }) => string,
 ) {
   const fields: { label: string; value: string }[] = [
     { label: t('cab.applications.review.summary.client'), value: application.legalInfo?.organizationName || '—' },
     { label: t('accreditation.orderNumber', { defaultValue: 'Order number' }), value: application.orderNumber || application.id },
-    { label: t('cab.applications.review.summary.applicationType'), value: application.legalInfo?.requestType || '—' },
+    { label: t('cab.applications.review.summary.applicationType'), value: application.legalInfo?.requestType ? t(`cab.quotationFlow.requestType.${application.legalInfo.requestType}`, { defaultValue: application.legalInfo.requestType }) : '—' },
     { label: t('cab.applications.review.summary.certificationBody'), value: extras.certificationBody },
     { label: t('cab.applications.review.summary.primaryStandard'), value: extras.primaryStandard },
-    { label: t('cab.applications.review.summary.receivedOn'), value: application.submittedAt || application.createdAt || '—' },
+    { label: t('cab.applications.review.summary.receivedOn'), value: extras.receivedOn },
     { label: t('cab.applicationRegister.columns.status', { defaultValue: 'Status' }), value: extras.statusLabel },
   ]
   REVIEW_SECTIONS.forEach((section) => {
@@ -993,19 +993,19 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
                           onClick={() =>
-                            downloadFieldsDocument(
-                              `${applicationNumber}-application.html`,
-                              `${stripNumberedTitle(t('cab.applications.review.title'))} ${applicationNumber}`,
-                              applicationExportFields(
+                            downloadFieldsDocument(`${applicationNumber}-application.html`, ({ t, lang }) => ({
+                              title: `${stripNumberedTitle(t('cab.applications.review.title'))} ${applicationNumber}`,
+                              fields: applicationExportFields(
                                 application,
                                 {
-                                  statusLabel,
+                                  statusLabel: t(`cab.applicationRegister.status.${statusKey}`),
+                                  receivedOn: formatCertificateDate(application.submittedAt || application.createdAt, lang),
                                   certificationBody,
                                   primaryStandard,
                                 },
                                 t,
                               ),
-                            )
+                            }))
                           }
                         >
                           {t('cab.applications.review.actions.downloadApplication')}
@@ -1637,14 +1637,6 @@ export function CabApplicationReviewPage() {
       className="bg-white"
       tourId="cab-application-review"
       tourSteps={tourSteps}
-      onTourComplete={
-        applicationId
-          ? () => {
-              markTourPending('cab-application-information-required')
-              navigate(cabApplicationInformationRequiredPath(applicationId))
-            }
-          : undefined
-      }
     >
       {applicationId ? (
         <ReviewFlow key={applicationId} applicationId={applicationId} />

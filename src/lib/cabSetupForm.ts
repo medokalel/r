@@ -64,6 +64,9 @@ export interface CabCertificateBasic {
   certificateValidity: string
   certificateLanguage: string
   certificateTemplate: string
+  /** The CAB's own code and version of its certificate form, printed at the bottom of the certificate. */
+  formCode: string
+  formVersion: string
   signatoryName: string
   signatoryTitle: string
   signatoryImageUrl: string | null
@@ -384,6 +387,8 @@ export function createCertificateBasicRecord(): CabCertificateBasic {
     certificateValidity: DEFAULT_CERTIFICATE_VALIDITY,
     certificateLanguage: DEFAULT_CERTIFICATE_LANGUAGE,
     certificateTemplate: DEFAULT_CERTIFICATE_TEMPLATE,
+    formCode: '',
+    formVersion: '',
     signatoryName: '',
     signatoryTitle: '',
     signatoryImageUrl: null,

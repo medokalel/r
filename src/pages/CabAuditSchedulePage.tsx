@@ -1,6 +1,7 @@
 import { May } from '@/components/auth/InPlan'
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -188,17 +189,17 @@ export function CabAuditSchedulePage() {
     setPage(1)
   }
 
-  const exportColumns: TableColumn<AuditPlan>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<AuditPlan>[] => [
     { header: t('cab.auditSchedule.export.columns.auditPlan', 'Audit Plan'), value: (row) => row.planNumber },
     { header: t('cab.auditSchedule.columns.client', 'Client'), value: (row) => `${row.clientName} (${row.clientCode})` },
-    { header: t('cab.auditSchedule.filters.country', 'Country'), value: (row) => row.country },
+    { header: t('cab.auditSchedule.filters.country', 'Country'), value: (row) => localizeCountry(row.country, language) },
     { header: t('cab.auditSchedule.columns.stage', 'Stage'), value: (row) => auditStageLabel(t, row.stage) },
     { header: t('cab.auditSchedule.export.columns.standards', 'Standards'), value: (row) => row.standards.join(', ') },
     { header: t('cab.auditPlanning.fields.site', 'Site'), value: (row) => row.siteName },
     {
       header: t('cab.auditSchedule.columns.dates', 'Dates'),
       value: (row) =>
-        `${formatIcascoDate(row.proposedStartDate, auditDateLocale(i18n.language))} - ${formatIcascoDate(row.proposedEndDate, auditDateLocale(i18n.language))}`,
+        `${formatIcascoDate(row.proposedStartDate, auditDateLocale(language))} - ${formatIcascoDate(row.proposedEndDate, auditDateLocale(language))}`,
     },
     { header: t('cab.auditSchedule.columns.leadAuditor', 'Lead auditor'), value: (row) => row.leadAuditor },
     { header: t('cab.auditSchedule.columns.status', 'Status'), value: (row) => auditStatusLabel(t, row.status) },
@@ -207,25 +208,18 @@ export function CabAuditSchedulePage() {
   const handleExportExcel = () => {
     setExporting(true)
     try {
-      downloadExcelCsv('audit-schedule.xlsx', exportColumns, auditPlans)
+      downloadExcelCsv('audit-schedule.xlsx', exportColumnsIn(t, i18n.language), auditPlans)
     } finally {
       setExporting(false)
     }
   }
 
-  const handleExportPdf = () => {
-    setExporting(true)
-    try {
-      downloadPdfFromTable(
-        'audit-schedule.pdf',
-        t('cab.sidebar.auditSchedule', 'Audit schedule'),
-        exportColumns,
-        auditPlans,
-      )
-    } finally {
-      setExporting(false)
-    }
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('audit-schedule.pdf', ({ t, lang }) => ({
+      title: t('cab.sidebar.auditSchedule', 'Audit schedule'),
+      columns: exportColumnsIn(t, lang),
+      rows: auditPlans,
+    }))
 
   // The calendar shows the selected period, or the current month when no period is selected.
   const calendarPeriod = selectedPeriod === 'All' ? currentPeriod() : selectedPeriod

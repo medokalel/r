@@ -1,7 +1,8 @@
 import { Textarea } from '@/components/ui'
 import { isoToday } from '@/lib/timeZone'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { evaluateAgreementGate, type AgreementGate } from '@/lib/api/auditPlanGate'
+import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
+import { agreementName, useAgreementGate } from '@/lib/api/auditPlanGate'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { valueLabel } from '@/components/cab/auditPlanning/displayValue'
@@ -146,21 +147,11 @@ export function CabAuditExecutionPage() {
     closeExecution(plan.id, execution).catch((error) => toast.error(getUserErrorMessage(error, t)))
   }, [plan, execution, t, mayComplete])
 
-  const [agreementGate, setAgreementGate] = useState<AgreementGate | null>(null)
+  // The plan keeps the agreement as it was when the plan was made: until the audit starts the live one counts.
+  const agreementGate = useAgreementGate(plan?.applicationId)
   useEffect(() => {
-    if (!plan?.organizationId) return
-    let active = true
-    evaluateAgreementGate(plan.organizationId, plan.stage)
-      .then((gate) => active && setAgreementGate(gate))
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [plan?.organizationId, plan?.stage])
-  // Show the live agreement in the preparation step too.
-  useEffect(() => {
-    if (!agreementGate?.active || !execution || execution.preparation.agreementActive) return
-    setExecution({ ...execution, preparation: { ...execution.preparation, agreementActive: true, agreementId: agreementGate.agreement } })
+    if (!agreementGate || !execution || execution.preparation.agreementActive === agreementGate.ready || (execution.started && !agreementGate.ready)) return
+    setExecution({ ...execution, preparation: { ...execution.preparation, agreementActive: agreementGate.ready, agreementId: agreementName(agreementGate) || execution.preparation.agreementId } })
   }, [agreementGate, execution])
 
   useEffect(() => {
@@ -286,10 +277,9 @@ export function CabAuditExecutionPage() {
     })
   }
 
-  // The agreement shown in the plan is a snapshot from when the plan was made: check the live one.
-  const startBlockers = (execution ? getStartBlockers(execution) : []).filter(
-    (blocker) => !(blocker.code === 'agreementMissing' && agreementGate?.satisfied),
-  )
+  const startBlockers = execution ? getStartBlockers(execution) : []
+  // the agreement has its own notice, which says who signs next
+  const listedBlockers = startBlockers.filter((blocker) => blocker.code !== 'agreementMissing' || !agreementGate || agreementGate.ready)
 
   const isEarly = Boolean(plan && isoToday() < plan.proposedStartDate)
   const needsEarlyReason = isEarly && (execution?.earlyStartReason ?? '').trim().length < 3
@@ -530,7 +520,9 @@ export function CabAuditExecutionPage() {
               <li>{t('execution.start.point2', 'Completing the opening meeting starts the audit and opens its report.')}</li>
             </ul>
 
-            {startBlockers.length > 0 && (
+            <AgreementGateNotice gate={agreementGate} />
+
+            {listedBlockers.length > 0 && (
               <div className="rounded-[12px] border border-[#fde68a] bg-[#fffbeb] p-4 text-[13px]" data-testid="start-gate">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="font-bold text-[#92400e]">{t('execution.start.gateTitle', 'Before you start')}</p>
@@ -542,7 +534,7 @@ export function CabAuditExecutionPage() {
                   </Link>
                 </div>
                 <ul className="mt-1 list-disc space-y-0.5 ps-5 text-[12px] text-[#b45309]">
-                  {startBlockers.map((blocker) => (
+                  {listedBlockers.map((blocker) => (
                     <li key={blocker.code}>{blockerMessage(blocker)}</li>
                   ))}
                 </ul>

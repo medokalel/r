@@ -23,7 +23,6 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import { ROUTES } from '@/lib/routes'
 
-import { markTourPending } from '@/context/TourContext'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
 import { useClientRegistrationTourSteps } from '@/config/clientRegistrationTourSteps'
 
@@ -120,10 +119,6 @@ export function ClientRegistrationPage() {
     <CabLayout
       tourId="cab-client-registration"
       tourSteps={tourSteps}
-      onTourComplete={() => {
-        markTourPending('cab-application-draft')
-        navigate('/cab/applications/draft')
-      }}
     >
       <DashboardTourStep steps={tourSteps} stepId="header">
         <CabHeader

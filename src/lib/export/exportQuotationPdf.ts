@@ -1,28 +1,30 @@
-import type { TFunction } from 'i18next'
 import type { Quotation } from '@/lib/api/cabQuotationApi'
 import { formatQuotationDate, formatQuotationMoney } from '@/lib/clientQuotationFormat'
 import { exportUnifiedDocumentPdf, type DocumentTotalRow } from '@/lib/export/exportDocument'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 
 export interface ExportQuotationOptions {
   quotation: Quotation
-  t: TFunction
-  language: string
   reference?: string
   applicationNumber?: string
   clientName?: string
   cabName?: string
-  statusLabel?: string
+  /** Text key of the status; defaults to the quotation's own status. */
+  statusKey?: string
   issuedOn?: string | null
   /** True when exporting from the Audit Client portal (hides CAB-only internal discount % breakdown if stripped). */
   isClientView?: boolean
 }
 
 export async function exportQuotationPdf(opts: ExportQuotationOptions): Promise<void> {
-  const { quotation, t, language, isClientView } = opts
-  const isAr = language.toLowerCase().startsWith('ar')
+  const pdf = await askPdfLanguage()
+  if (!pdf) return
+  const { t, lang } = pdf
+  const { quotation, isClientView } = opts
+  const isAr = lang === 'ar'
   const currency = quotation.currency || 'USD'
-  const money = (v: string | number) => formatQuotationMoney(v, currency, language)
-  const fmtDate = (iso: string | null | undefined) => formatQuotationDate(iso, language)
+  const money = (v: string | number) => formatQuotationMoney(v, currency, lang)
+  const fmtDate = (iso: string | null | undefined) => formatQuotationDate(iso, lang)
 
   const version = quotation.version ?? 1
   const ref =
@@ -35,7 +37,7 @@ export async function exportQuotationPdf(opts: ExportQuotationOptions): Promise<
     quotation.applicationId.slice(0, 8).toUpperCase()
   const clientName = opts.clientName || quotation.clientName || '—'
   const cabName = opts.cabName || quotation.cabName || 'iCASCO'
-  const statusText = opts.statusLabel || t(`cab.quotationFlow.status.${quotation.status}`, quotation.status)
+  const statusText = t(opts.statusKey ?? `cab.quotationFlow.status.${quotation.status}`, quotation.status)
   const cleanStandards = quotation.standardCodesUsed.map((code) => code.replace(/_/g, ' '))
 
   // Build line items matching QuotationProgrammeCards 100% (handling combined Stage 1 + Stage 2 initial audit)
@@ -175,6 +177,7 @@ export async function exportQuotationPdf(opts: ExportQuotationOptions): Promise<
   }
 
   await exportUnifiedDocumentPdf({
+    lang,
     fileBase: `quotation_${ref}`,
     eyebrow: isAr ? 'عرض سعر منح الشهادة' : 'Certification Quotation',
     title: `${isAr ? 'عرض السعر' : 'Quotation'} ${ref}`,

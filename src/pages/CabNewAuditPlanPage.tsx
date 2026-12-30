@@ -7,6 +7,7 @@ import { createAuditPlan, fetchAuditPlans, type AuditPlan, type AuditPlanningCli
 import { listAuditPlanningClients } from '@/lib/api/auditPlanningClients'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
+import { agreementName, useAgreementGate } from '@/lib/api/auditPlanGate'
 import { RecommendedTeamLeaders } from '@/components/cab/auditPlanning/RecommendedTeamLeaders'
 import { recommendationIssueText, useTeamRecommendations, type TeamRecommendation } from '@/lib/api/teamRecommendationsApi'
 import { useAuditors } from '@/lib/teamSelection/useAuditors'
@@ -151,8 +152,11 @@ export function CabNewAuditPlanPage() {
   const leadBlocked = nobodyFree || chosenLeader?.eligible === false
   /** What is still missing, or wrong, before the plan can be created; empty when everything is ready. */
   const notPaid = selectedOption?.paid === false
+  const agreement = useAgreementGate(selectedOption?.applicationId)
+  const notSigned = agreement?.ready === false
   const pendingReason =
     (notPaid ? t('memberAccess.blocked.NOT_PAID') : null) ??
+    (notSigned ? t(`cab.auditPlanning.gate.${agreement?.step}`) : null) ??
     dateErrorMessage ??
     (isSpecialAudit && !specialReason.trim()
       ? t('cab.auditPlanning.create.specialReasonMissing', 'Write the reason for the special audit.')
@@ -172,6 +176,7 @@ export function CabNewAuditPlanPage() {
     selectedClient &&
       selectedOption &&
       !notPaid &&
+      !notSigned &&
       !dateError &&
       leadAuditorId &&
       !leadBlocked &&
@@ -199,7 +204,7 @@ export function CabNewAuditPlanPage() {
           siteAddress: selectedOption.siteAddress,
           siteCode: selectedOption.siteCode,
         },
-        agreement: { id: selectedClient.agreementId, active: selectedClient.agreementActive },
+        agreement: { id: agreement ? agreementName(agreement) : '', active: Boolean(agreement?.ready) },
         auditObjectives: isSpecialAudit
           ? t('cab.auditPlanning.create.generated.specialObjectives', 'Special audit: {{reason}}', { reason: specialReason.trim() })
           : t('cab.auditPlanning.create.generated.objectives', 'Evaluate conformity and implementation for {{stage}} ({{standard}}).', { stage: auditStageLabel(t, selectedOption.stage), standard: selectedOption.standardName }),
@@ -333,7 +338,7 @@ export function CabNewAuditPlanPage() {
                 </div>
               )}
 
-              <AgreementGateNotice organizationId={selectedClient.organizationId} stage={selectedOption.stage} />
+              <AgreementGateNotice gate={agreement} />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>

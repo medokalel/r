@@ -40,7 +40,6 @@ export function useCabDashboardTourSteps(): TourStepConfig[] {
       ),
       side: 'bottom',
       align: 'start',
-      alignOffset: 290,
     },
     {
       id: 'visual-analytics',
@@ -53,7 +52,6 @@ export function useCabDashboardTourSteps(): TourStepConfig[] {
       ),
       side: 'bottom',
       align: 'start',
-      alignOffset: 290,
     },
     {
       id: 'work-queue',
@@ -121,7 +119,6 @@ export const CAB_DASHBOARD_TOUR_STEPS: TourStepConfig[] = [
     description: 'تابع أهم الأرقام مثل الطلبات الجديدة، المراجعات المعلقة، أعمال التدقيق القادمة، والدفعات المستحقة.',
     side: 'bottom',
     align: 'start',
-    alignOffset: 290,
   },
   {
     id: 'visual-analytics',
@@ -131,7 +128,6 @@ export const CAB_DASHBOARD_TOUR_STEPS: TourStepConfig[] = [
     description: 'استعرض توزيع الطلبات حسب المراحل، تقدم التدقيق، وقرارات منح الشهادات في رسم بياني تفاعلي.',
     side: 'bottom',
     align: 'start',
-    alignOffset: 290,
   },
   {
     id: 'work-queue',

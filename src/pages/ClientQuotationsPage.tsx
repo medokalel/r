@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
@@ -91,14 +92,14 @@ export function ClientQuotationsPage() {
 
   const openOffer = (record: ClientQuotationRecord) => navigate(clientQuotationPath(record.quotationId))
 
-  const exportColumns: TableColumn<ClientQuotationRecord>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<ClientQuotationRecord>[] => [
     {
       header: t('clientQuotations.table.offer'),
       value: (record) => `${quotationReference(record)} (v${quotationVersion(record)})`,
     },
     {
       header: t('clientQuotations.table.amount'),
-      value: (record) => amountOnly(record),
+      value: (record) => amountOnly(record, language),
     },
     {
       header: t('clientQuotations.table.currency'),
@@ -106,7 +107,7 @@ export function ClientQuotationsPage() {
     },
     {
       header: t('clientQuotations.table.validUntil'),
-      value: (record) => formatQuotationDate(record.quotation.offerEndDate, i18n.language),
+      value: (record) => formatQuotationDate(record.quotation.offerEndDate, language),
     },
     {
       header: t('clientQuotations.table.status'),
@@ -115,23 +116,24 @@ export function ClientQuotationsPage() {
     },
   ]
 
-  const exportOffers = (format: 'pdf' | 'xlsx') => {
+  const exportTable = (t: TFunction, language: string) => {
     const title = t('clientQuotations.pageTitle')
     const activeFilters = [
       search.trim() ? `${t('clientQuotations.search')}: ${search.trim()}` : '',
       filter !== 'all' ? `${t('clientQuotations.filterLabel')}: ${t(`clientQuotations.filters.${filter}`)}` : '',
     ].filter(Boolean)
-    if (format === 'pdf') {
-      downloadPdfFromTable('offers', title, exportColumns, visible, { title, filters: activeFilters })
-    } else {
-      downloadExcelCsv('offers', exportColumns, visible, { title, filters: activeFilters })
-    }
+    return { title, filters: activeFilters, columns: exportColumnsIn(t, language) }
+  }
+  const exportOffers = (format: 'pdf' | 'xlsx') => {
+    if (format === 'pdf') return void downloadPdfFromTable('offers', ({ t, lang }) => ({ ...exportTable(t, lang), rows: visible }))
+    const { columns, ...options } = exportTable(t, i18n.language)
+    downloadExcelCsv('offers', columns, visible, options)
   }
 
   const money = (record: ClientQuotationRecord) =>
     formatQuotationMoney(record.quotation.totalAmount, record.quotation.currency, i18n.language)
-  const amountOnly = (record: ClientQuotationRecord) =>
-    new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+  const amountOnly = (record: ClientQuotationRecord, language = i18n.language) =>
+    new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
       Number(record.quotation.totalAmount),
     )
 

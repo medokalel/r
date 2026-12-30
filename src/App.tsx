@@ -14,6 +14,7 @@ import { PageLoadingSkeleton, RouteSkeletonOverlay } from "@/components/routing/
 import { PLAN_PAGE, SUPER_ADMIN_HOME, SUPER_ADMIN_INVOICES, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ValidationFocus } from "@/components/routing/ValidationFocus";
+import { PdfLanguageDialog } from "@/components/ui/PdfLanguageDialog";
 import { Toaster } from "@/components/ui/Toaster";
 import {
   LoginPage,
@@ -157,6 +158,7 @@ export default function App() {
   return (
       <DirectionProvider>
         <Toaster />
+        <PdfLanguageDialog />
         <BrowserRouter>
           <ScrollToTop />
           <ValidationFocus />

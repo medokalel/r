@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { localizedCountry } from '@/lib/countries'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import {
@@ -21,11 +23,10 @@ import {
   type CabApplicationReceipt,
 } from '@/lib/api/cabApplicationReceiptApi'
 import { useCabSidebar } from '@/context/CabSidebarContext'
-import { ROUTES, cabApplicationReceiptPath, cabApplicationReviewPath } from '@/lib/routes'
+import { ROUTES, cabApplicationReceiptPath } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
 import { DashboardTourStep } from '@/components/dashboard/DashboardTourStep'
-import { markTourPending } from '@/context/TourContext'
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import { useCabApplicationWorkflow } from '@/lib/api/cabWorkflowReality'
 import type { WorkflowStep } from '@/lib/workflowSteps'
@@ -323,10 +324,6 @@ export function CabApplicationReceiptPage() {
       className="bg-white"
       tourId="cab-application-receipt"
       tourSteps={tourSteps}
-      onTourComplete={() => {
-        markTourPending('cab-application-review')
-        navigate(cabApplicationReviewPath(applicationId ?? receipt.applicationId, clientId))
-      }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
           <div>
@@ -379,13 +376,17 @@ export function CabApplicationReceiptPage() {
                       variant="outline"
                       className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                       icon={<AppIcon icon={DownloadIcon} size={18} />}
-                      onClick={() => {
+                      onClick={async () => {
+                        const pdf = await askPdfLanguage()
+                        if (!pdf) return
+                        const { t, lang } = pdf
                         const statusKey =
                           APPLICATION_STATUS_LABEL_KEYS[
                             receipt.applicationStatus as keyof typeof APPLICATION_STATUS_LABEL_KEYS
                           ] ?? 'submitted'
                         const statusText = t(`cab.applicationRegister.status.${statusKey}`)
                         void exportUnifiedDocumentPdf({
+                          lang,
                           fileBase: `receipt_${receipt.referenceNo || receipt.applicationId}`,
                           eyebrow: stripNumberedTitle(t('cab.applications.receipt.title')),
                           title: `${stripNumberedTitle(t('cab.applications.receipt.title'))} — ${receipt.referenceNo || receipt.applicationId}`,
@@ -396,7 +397,7 @@ export function CabApplicationReceiptPage() {
                             { label: t('cab.applications.receipt.summary.referenceNo'), value: receipt.referenceNo },
                             { label: t('cab.applications.receipt.summary.certificationBody'), value: receipt.certificationBody || '—' },
                             { label: t('cab.applications.receipt.fields.primaryStandard'), value: receipt.primaryStandards.join(', ') || '—' },
-                            { label: t('cab.applications.receipt.summary.applicationType'), value: receipt.applicationType },
+                            { label: t('cab.applications.receipt.summary.applicationType'), value: t(`cab.quotationFlow.requestType.${receipt.applicationType === 'Renewal' ? 'RENEWAL' : 'NEW'}`) },
                             { label: t('cab.applications.receipt.summary.receivedOn'), value: receipt.receivedOn },
                           ],
                           sections: [
@@ -406,9 +407,9 @@ export function CabApplicationReceiptPage() {
                                 { label: t('cab.applicationRegister.columns.status'), value: statusText },
                                 { label: t('cab.applications.receipt.summary.applicationDate'), value: receipt.applicationDate },
                                 { label: t('cab.applications.receipt.fields.numberOfSites', 'Number of sites'), value: receipt.numberOfSites },
-                                { label: t('cab.applications.receipt.fields.auditLanguage', 'Audit language'), value: receipt.auditLanguage },
+                                { label: t('cab.applications.receipt.fields.auditLanguage', 'Audit language'), value: receipt.auditLanguage.split(' / ').map((name) => t(`cab.competence.languages.${name.toLowerCase()}`, name)).join(' / ') },
                                 { label: t('cab.applications.receipt.fields.registrationNo', 'Commercial Register'), value: receipt.client.registrationLicenseNo },
-                                { label: t('cab.applications.receipt.fields.country', 'Country'), value: receipt.client.country || '—' },
+                                { label: t('cab.applications.receipt.fields.country', 'Country'), value: localizedCountry(receipt.client.country || '—', lang) },
                               ],
                               paragraphs: receipt.scopeSummary ? [receipt.scopeSummary] : undefined,
                             },

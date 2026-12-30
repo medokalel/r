@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { AppIcon, ExcelFileIcon, FilterFunnelIcon, MoreIcon, PdfFileIcon, SearchIcon } from '@/components/icons'
@@ -105,8 +106,7 @@ export function PeriodicVisitsTable({
     })
   }
 
-  const exportColumns: TableColumn<PeriodicVisit>[] = useMemo(
-    () => [
+  const exportColumnsIn = (t: TFunction): TableColumn<PeriodicVisit>[] => [
       { header: '#', value: (_, index) => index + 1 },
       { header: t('periodicVisits.columns.certificateNumber'), value: (row) => row.certificateNumber },
       { header: t('periodicVisits.columns.specificationName'), value: (row) => row.specificationName },
@@ -119,9 +119,7 @@ export function PeriodicVisitsTable({
         header: t('periodicVisits.columns.procedures'),
         value: (row) => t(`periodicVisits.procedure.${row.procedure}`),
       },
-    ],
-    [t]
-  )
+  ]
 
   const getExportRows = async () => {
     const selectedRows = visits.filter((visit) => selected.has(visit.id))
@@ -132,8 +130,7 @@ export function PeriodicVisitsTable({
   const handleExportPdf = async () => {
     setExporting(true)
     try {
-      const rows = await getExportRows()
-      downloadPdfFromTable('periodic-visits.pdf', t('periodicVisits.pageTitle'), exportColumns, rows)
+      await downloadPdfFromTable('periodic-visits.pdf', async ({ t }) => ({ title: t('periodicVisits.pageTitle'), columns: exportColumnsIn(t), rows: await getExportRows() }))
     } finally {
       setExporting(false)
     }
@@ -143,7 +140,7 @@ export function PeriodicVisitsTable({
     setExporting(true)
     try {
       const rows = await getExportRows()
-      downloadExcelCsv('periodic-visits.csv', exportColumns, rows)
+      downloadExcelCsv('periodic-visits.csv', exportColumnsIn(t), rows)
     } finally {
       setExporting(false)
     }

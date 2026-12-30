@@ -254,7 +254,7 @@ function RequestCard({ request, onFollowUp, onOrderStatus, onViewQuotation, onDo
 }
 
 export function CertificationRequestsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const tourSteps = useCertificationRequestsTourSteps()
   const [requests, setRequests] = useState<CertificationRequest[]>([])
@@ -404,7 +404,7 @@ export function CertificationRequestsPage() {
                       onDownloadPdf={
                         request.status !== 'underConstruction'
                           ? () => {
-                              exportClientApplicationPdf(request.id, t, i18n.language).catch(() =>
+                              exportClientApplicationPdf(request.id).catch(() =>
                                 toast.error(t('errors.generic')),
                               )
                             }

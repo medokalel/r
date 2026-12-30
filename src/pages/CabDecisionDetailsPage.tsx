@@ -328,7 +328,7 @@ export function CabDecisionDetailsPage() {
 
   if (notFound) {
     return (
-      <CabLayout sidebarVariant="decisions" tourId="cab-decision-details" tourSteps={tourSteps}>
+      <CabLayout sidebarVariant="decisions">
         <CabHeader title={t('cab.decisionDetails.header', 'Decisions')} />
         <div className="flex flex-1 items-center justify-center p-6">
           <div className={cn(cardClassName, 'mx-auto max-w-md p-8 text-center')}>
@@ -352,7 +352,7 @@ export function CabDecisionDetailsPage() {
 
   if (loadError || !detail) {
     return (
-      <CabLayout sidebarVariant="decisions" tourId="cab-decision-details" tourSteps={tourSteps}>
+      <CabLayout sidebarVariant="decisions">
         <CabHeader title={t('cab.decisionDetails.header', 'Decisions')} />
         <div className="flex flex-1 items-center justify-center p-6">
           <div className={cn(cardClassName, 'mx-auto max-w-md p-8 text-center')}>

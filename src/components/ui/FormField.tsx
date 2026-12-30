@@ -17,14 +17,23 @@ interface FormLabelProps {
   children: React.ReactNode
   required?: boolean
   variant?: 'default' | 'compact'
+  /** Optional control rendered beside the label (e.g. a help button). */
+  labelExtra?: React.ReactNode
 }
 
-export function FormLabel({ htmlFor, children, required, variant = 'default' }: FormLabelProps) {
-  return (
+export function FormLabel({ htmlFor, children, required, variant = 'default', labelExtra }: FormLabelProps) {
+  const labelElement = (
     <label htmlFor={htmlFor} className={variant === 'compact' ? fieldCompactLabelClassName : fieldLabelClassName}>
       {children}
       {required && <RequiredMark />}
     </label>
+  )
+  if (!labelExtra) return labelElement
+  return (
+    <div className="flex items-center gap-1.5">
+      {labelElement}
+      {labelExtra}
+    </div>
   )
 }
 

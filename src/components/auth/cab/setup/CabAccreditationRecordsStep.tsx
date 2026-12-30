@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormLabel, TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
@@ -26,6 +26,7 @@ import {
   type CabAccreditationRecord,
 } from '@/lib/cabSetupForm'
 import { cn } from '@/lib/utils'
+import { SetupHelp, SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 /** ISO `yyyy-mm-dd` <-> Date, so the draft stays JSON-safe. */
@@ -56,19 +57,21 @@ const MISSING_FIELD_LABEL_KEYS: Record<AccreditationRecordMissingField, string> 
 function RecordDateField({
   id,
   label,
+  labelExtra,
   required,
   value,
   onChange,
 }: {
   id: string
   label: string
+  labelExtra?: ReactNode
   required?: boolean
   value: string
   onChange: (isoDate: string) => void
 }) {
   return (
     <div id={id} className="space-y-2">
-      <FormLabel htmlFor={id} required={required}>
+      <FormLabel htmlFor={id} required={required} labelExtra={labelExtra}>
         {label}
       </FormLabel>
       <DatePicker
@@ -169,45 +172,47 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        {records.map((record, index) => {
-          const isActive = index === activeIndex
-          const incomplete =
-            index < recordsToValidate.length && !isAccreditationRecordComplete(record)
-          return (
-            <button
-              key={record.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className={cn(
-                'inline-flex h-10 items-center gap-2 rounded-[var(--radius-sm)] border px-4 text-[14px] font-semibold leading-none transition-all',
-                isActive
-                  ? 'border-primary bg-primary text-white shadow-sm'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary/40 hover:bg-primary-subtle hover:text-primary',
-                incomplete && !isActive && 'border-warning-400 text-warning-700'
-              )}
-            >
-              <span>{t('cab.setup.accreditationRecords.recordTab', { index: index + 1 })}</span>
-              {incomplete && (
-                <span
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    isActive ? 'bg-white/85' : 'bg-warning-500'
-                  )}
-                  aria-hidden
-                />
-              )}
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          onClick={addRecord}
-          className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
-        >
-          {t('cab.setup.accreditationRecords.addAnother')}
-        </button>
-      </div>
+      <SetupTourStop id="tabs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {records.map((record, index) => {
+            const isActive = index === activeIndex
+            const incomplete =
+              index < recordsToValidate.length && !isAccreditationRecordComplete(record)
+            return (
+              <button
+                key={record.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                className={cn(
+                  'inline-flex h-10 items-center gap-2 rounded-[var(--radius-sm)] border px-4 text-[14px] font-semibold leading-none transition-all',
+                  isActive
+                    ? 'border-primary bg-primary text-white shadow-sm'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary/40 hover:bg-primary-subtle hover:text-primary',
+                  incomplete && !isActive && 'border-warning-400 text-warning-700'
+                )}
+              >
+                <span>{t('cab.setup.accreditationRecords.recordTab', { index: index + 1 })}</span>
+                {incomplete && (
+                  <span
+                    className={cn(
+                      'size-1.5 shrink-0 rounded-full',
+                      isActive ? 'bg-white/85' : 'bg-warning-500'
+                    )}
+                    aria-hidden
+                  />
+                )}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            onClick={addRecord}
+            className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-primary/50 bg-[#f8faff] px-4 text-[13.5px] font-semibold leading-none text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
+          >
+            {t('cab.setup.accreditationRecords.addAnother')}
+          </button>
+        </div>
+      </SetupTourStop>
 
       <SetupSection
         title={t('cab.setup.accreditationRecords.recordTab', { index: activeIndex + 1 })}
@@ -224,33 +229,38 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-            <SearchableSelect
-              id={`cab-setup-acc-body-${activeRecord.id}`}
-              label={t('cab.setup.accreditationRecords.body')}
-              required
-              value={activeRecord.body}
-              onChange={(body) => updateRecord(activeRecord.id, { body })}
-              options={ACCREDITATION_BODY_OPTIONS}
-              placeholder={t('cab.setup.accreditationRecords.bodyPlaceholder')}
-              searchPlaceholder={t('common.search')}
-            />
-            <SearchableSelect
-              id={`cab-setup-acc-standard-${activeRecord.id}`}
-              label={t('cab.setup.accreditationRecords.standard')}
-              required
-              value={activeRecord.standard}
-              onChange={(standard) => updateRecord(activeRecord.id, { standard })}
-              options={standardOptions}
-              placeholder={t('cab.setup.accreditationRecords.standardPlaceholder')}
-              searchPlaceholder={t('common.search')}
-            />
-          </div>
+          <SetupTourStop id="details">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <SearchableSelect
+                id={`cab-setup-acc-body-${activeRecord.id}`}
+                label={t('cab.setup.accreditationRecords.body')}
+                labelExtra={<SetupHelp field="accreditationRecords.body" />}
+                required
+                value={activeRecord.body}
+                onChange={(body) => updateRecord(activeRecord.id, { body })}
+                options={ACCREDITATION_BODY_OPTIONS}
+                placeholder={t('cab.setup.accreditationRecords.bodyPlaceholder')}
+                searchPlaceholder={t('common.search')}
+              />
+              <SearchableSelect
+                id={`cab-setup-acc-standard-${activeRecord.id}`}
+                label={t('cab.setup.accreditationRecords.standard')}
+                labelExtra={<SetupHelp field="accreditationRecords.standard" />}
+                required
+                value={activeRecord.standard}
+                onChange={(standard) => updateRecord(activeRecord.id, { standard })}
+                options={standardOptions}
+                placeholder={t('cab.setup.accreditationRecords.standardPlaceholder')}
+                searchPlaceholder={t('common.search')}
+              />
+            </div>
+          </SetupTourStop>
 
           {activeRecord.body === 'OTHER' && (
             <TextField
               id={`cab-setup-acc-body-other-${activeRecord.id}`}
               label={t('cab.setup.accreditationRecords.bodyOther')}
+              labelExtra={<SetupHelp field="accreditationRecords.bodyOther" />}
               required
               type="text"
               value={activeRecord.bodyOther}
@@ -263,6 +273,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
           <SearchableSelect
             id={`cab-setup-acc-status-${activeRecord.id}`}
             label={t('cab.setup.accreditationRecords.status')}
+            labelExtra={<SetupHelp field="accreditationRecords.status" />}
             required
             value={activeRecord.status}
             onChange={(status) => updateRecord(activeRecord.id, { status })}
@@ -275,6 +286,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
             <TextField
               id={`cab-setup-acc-application-${activeRecord.id}`}
               label={t('cab.setup.accreditationRecords.applicationReference')}
+              labelExtra={<SetupHelp field="accreditationRecords.applicationReference" />}
               required
               type="text"
               value={activeRecord.applicationReference}
@@ -289,6 +301,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
               <TextField
                 id={`cab-setup-acc-number-${activeRecord.id}`}
                 label={t('cab.setup.accreditationRecords.number')}
+                labelExtra={<SetupHelp field="accreditationRecords.number" />}
                 required
                 type="text"
                 value={activeRecord.number}
@@ -301,6 +314,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
                 <RecordDateField
                   id={`cab-setup-acc-issue-${activeRecord.id}`}
                   label={t('cab.setup.accreditationRecords.issueDate')}
+                  labelExtra={<SetupHelp field="accreditationRecords.issueDate" />}
                   required
                   value={activeRecord.issueDate}
                   onChange={(issueDate) => updateRecord(activeRecord.id, { issueDate })}
@@ -308,6 +322,7 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
                 <RecordDateField
                   id={`cab-setup-acc-expiry-${activeRecord.id}`}
                   label={t('cab.setup.accreditationRecords.expiryDate')}
+                  labelExtra={<SetupHelp field="accreditationRecords.expiryDate" />}
                   required
                   value={activeRecord.expiryDate}
                   onChange={(expiryDate) => updateRecord(activeRecord.id, { expiryDate })}
@@ -322,17 +337,19 @@ export function CabAccreditationRecordsStep({ form, onPatchSetup }: CabSetupStep
             </>
           )}
 
-          <div className="space-y-2">
-            <FormLabel>{t('cab.setup.accreditationRecords.certificateFile')}</FormLabel>
-            <SetupFileInput
-              id={`cab-setup-acc-file-${activeRecord.id}`}
-              fileName={activeRecord.fileName}
-              onFileNameChange={(fileName) => updateRecord(activeRecord.id, { fileName })}
-              selectLabel={t('cab.setup.accreditationRecords.uploadPdf')}
-              changeLabel={t('common.changeFile')}
-              removeLabel={t('common.delete')}
-            />
-          </div>
+          <SetupTourStop id="file">
+            <div className="space-y-2">
+              <FormLabel labelExtra={<SetupHelp field="accreditationRecords.certificateFile" />}>{t('cab.setup.accreditationRecords.certificateFile')}</FormLabel>
+              <SetupFileInput
+                id={`cab-setup-acc-file-${activeRecord.id}`}
+                fileName={activeRecord.fileName}
+                onFileNameChange={(fileName) => updateRecord(activeRecord.id, { fileName })}
+                selectLabel={t('cab.setup.accreditationRecords.uploadPdf')}
+                changeLabel={t('common.changeFile')}
+                removeLabel={t('common.delete')}
+              />
+            </div>
+          </SetupTourStop>
         </div>
       </SetupSection>
 

@@ -152,7 +152,7 @@ export function NotificationsBell() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-body-3-medium leading-[1.5] text-neutral-900">
-                          {t(`notifications.items.${n.kind}`, { reference: n.reference })}
+                          {t([`notifications.items.${n.kind}`, `memberAccess.tasks.${n.kind}`], { reference: n.reference })}
                         </span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-neutral-500">
                           <span>{relative(n.occurredAt)}</span>

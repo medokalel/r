@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -192,7 +193,7 @@ export function CabSalesHubPage() {
     boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const exportColumns: TableColumn<SalesLead>[] = [
+  const exportColumnsIn = (t: TFunction): TableColumn<SalesLead>[] => [
     {
       header: t('cab.salesHub.table.company', 'Company'),
       value: (row) => row.companyName,
@@ -211,8 +212,10 @@ export function CabSalesHubPage() {
     },
     {
       header: t('cab.salesHub.table.stage', 'Stage'),
-      value: (row) =>
-        LEAD_STAGES.find((s) => s.id === row.stage)?.defaultLabel ?? row.stage,
+      value: (row) => {
+        const stage = LEAD_STAGES.find((s) => s.id === row.stage)
+        return stage ? t(stage.labelKey, stage.defaultLabel) : row.stage
+      },
     },
     {
       header: t('cab.salesHub.table.estimatedValue', 'Estimated value'),
@@ -231,25 +234,14 @@ export function CabSalesHubPage() {
   const handleExportExcel = () => {
     setExporting(true)
     try {
-      downloadExcelCsv('sales-hub-leads', exportColumns, filteredLeads)
+      downloadExcelCsv('sales-hub-leads', exportColumnsIn(t), filteredLeads)
     } finally {
       setExporting(false)
     }
   }
 
-  const handleExportPdf = () => {
-    setExporting(true)
-    try {
-      downloadPdfFromTable(
-        'sales-hub-leads.pdf',
-        t('cab.salesHub.title', 'Sales Hub'),
-        exportColumns,
-        filteredLeads,
-      )
-    } finally {
-      setExporting(false)
-    }
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('sales-hub-leads.pdf', ({ t }) => ({ title: t('cab.salesHub.title', 'Sales Hub'), columns: exportColumnsIn(t), rows: filteredLeads }))
 
   const ownerOptions = useMemo(
     () => [

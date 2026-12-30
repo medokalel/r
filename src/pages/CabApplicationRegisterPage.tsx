@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -202,8 +203,8 @@ export function CabApplicationRegisterPage() {
     setPage(1);
   };
 
-  const formatDate = (iso: string) =>
-    new Intl.DateTimeFormat(i18n.language, {
+  const formatDate = (iso: string, language = i18n.language) =>
+    new Intl.DateTimeFormat(language, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -211,7 +212,7 @@ export function CabApplicationRegisterPage() {
       minute: "2-digit",
     }).format(new Date(iso));
 
-  const exportColumns: TableColumn<ApplicationRegisterItem>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<ApplicationRegisterItem>[] => [
     {
       header: t("cab.applicationRegister.table.applicationCode"),
       value: (row) => row.applicationCode,
@@ -244,23 +245,22 @@ export function CabApplicationRegisterPage() {
       value: (row) =>
         row.status === "DRAFT"
           ? "—"
-          : formatDate(dueFromUpdatedAt(row.updatedAt).due.toISOString()),
+          : formatDate(dueFromUpdatedAt(row.updatedAt).due.toISOString(), language),
     },
     {
       header: t("cab.applicationRegister.table.updated"),
-      value: (row) => formatDate(row.updatedAt),
+      value: (row) => formatDate(row.updatedAt, language),
     },
   ];
 
   const handleExportPdf = () =>
-    downloadPdfFromTable(
-      "application-register",
-      t("cab.applicationRegister.title"),
-      exportColumns,
-      filtered,
-    );
+    downloadPdfFromTable("application-register", ({ t, lang }) => ({
+      title: t("cab.applicationRegister.title"),
+      columns: exportColumnsIn(t, lang),
+      rows: filtered,
+    }));
   const handleExportExcel = () =>
-    downloadExcelCsv("application-register", exportColumns, filtered, {
+    downloadExcelCsv("application-register", exportColumnsIn(t, i18n.language), filtered, {
       title: t("cab.applicationRegister.title"),
     });
 

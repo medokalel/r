@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate } from 'react-router-dom'
@@ -36,6 +37,7 @@ import {
   CERTIFICATE_STATUS_LABEL_KEYS as STATUS_LABEL_KEYS,
   CERTIFICATE_STATUS_STYLES as statusStyles,
 } from '@/lib/certificateStatus'
+import { clientCertificateStatusLabelKey } from '@/lib/clientCertificates'
 import { getCountryOptions } from '@/lib/countries'
 import { downloadExcelCsv, downloadPdfFromTable, matchesSearch, type TableColumn } from '@/lib/tableTools'
 import { isoDay } from '@/lib/timeZone'
@@ -118,42 +120,36 @@ export function CabCertificateRegisterPage() {
     setPage(1)
   }
 
-  const statusLabel = (status: CertificateStatus) => t(`cab.certificateRegister.status.${STATUS_LABEL_KEYS[status]}`)
+  const statusLabel = (status: CertificateStatus, tr = t) => tr(clientCertificateStatusLabelKey(status))
 
   const countryName = (code: string) => countryOptions.find((option) => option.code === code)?.name ?? code
 
-  const formatDate = (iso: string | null) =>
+  const formatDate = (iso: string | null, language = i18n.language) =>
     iso
-      ? new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }).format(
+      ? new Intl.DateTimeFormat(language, { day: '2-digit', month: 'short', year: 'numeric' }).format(
           new Date(iso),
         )
       : '—'
 
-  const exportColumns: TableColumn<CertificateRegisterItem>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<CertificateRegisterItem>[] => [
     { header: t('cab.certificateRegister.table.number'), value: (row) => row.certificateNumber },
     { header: t('cab.certificateRegister.table.client'), value: (row) => row.clientName },
     { header: t('cab.certificateRegister.table.standard'), value: (row) => row.standard },
     { header: t('cab.certificateRegister.table.scope'), value: (row) => row.scope },
-    { header: t('cab.certificateRegister.table.validUntil'), value: (row) => formatDate(row.validUntil) },
-    { header: t('cab.certificateRegister.table.status'), value: (row) => statusLabel(row.status) },
+    { header: t('cab.certificateRegister.table.validUntil'), value: (row) => formatDate(row.validUntil, language) },
+    { header: t('cab.certificateRegister.table.status'), value: (row) => statusLabel(row.status, t) },
   ]
 
   const handleExportExcel = () => {
     setExporting(true)
     try {
-      downloadExcelCsv('certificate-register.xlsx', exportColumns, filtered)
+      downloadExcelCsv('certificate-register.xlsx', exportColumnsIn(t, i18n.language), filtered)
     } finally {
       setExporting(false)
     }
   }
-  const handleExportPdf = () => {
-    setExporting(true)
-    try {
-      downloadPdfFromTable('certificate-register.pdf', t('cab.certificateRegister.title'), exportColumns, filtered)
-    } finally {
-      setExporting(false)
-    }
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('certificate-register.pdf', ({ t, lang }) => ({ title: t('cab.certificateRegister.title'), columns: exportColumnsIn(t, lang), rows: filtered }))
 
   /** Which row actions are valid for a given status — mirrors the lifecycle
    *  rules in the handoff notes (issue requires a draft, reissue/suspend/

@@ -1,15 +1,15 @@
-import type { TFunction } from 'i18next'
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import { getApplication } from '@/lib/api/certificationApplicationApi'
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
+import { localizedCountry } from '@/lib/countries'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 
-export async function exportClientApplicationPdf(
-  applicationId: string,
-  t: TFunction,
-  language: string,
-): Promise<void> {
+export async function exportClientApplicationPdf(applicationId: string): Promise<void> {
+  const pdf = await askPdfLanguage()
+  if (!pdf) return
+  const { t, lang } = pdf
   const app = await getApplication(applicationId)
-  const isAr = language.toLowerCase().startsWith('ar')
+  const isAr = lang === 'ar'
   const orderNo = app.orderNumber || app.id.slice(0, 8).toUpperCase()
   const statusKey =
     APPLICATION_STATUS_LABEL_KEYS[app.status as keyof typeof APPLICATION_STATUS_LABEL_KEYS] ?? 'submitted'
@@ -46,6 +46,7 @@ export async function exportClientApplicationPdf(
   const branches = app.branches ?? []
 
   await exportUnifiedDocumentPdf({
+    lang,
     fileBase: `application_${orderNo}`,
     eyebrow: isAr ? 'نسخة طلب منح الشهادة' : 'Submitted Certification Application',
     title: `${isAr ? 'طلب منح الشهادة' : 'Certification Application'} — ${orderNo}`,
@@ -79,7 +80,7 @@ export async function exportClientApplicationPdf(
           { label: isAr ? 'رقم الجوال' : 'Mobile', value: legal.mobile || '—' },
           {
             label: isAr ? 'الدولة / المدينة' : 'Country / City',
-            value: [legal.country, legal.city].filter(Boolean).join(' · ') || '—',
+            value: [legal.country && localizedCountry(legal.country, lang), legal.city].filter(Boolean).join(' · ') || '—',
           },
           {
             label: isAr ? 'عنوان المقر الرئيسي' : 'Head Office Address',
@@ -106,7 +107,7 @@ export async function exportClientApplicationPdf(
           },
         ],
         paragraphs: [
-          decl.certificateScopeAr || decl.certificateScopeEn || '',
+          (isAr ? decl.certificateScopeAr : decl.certificateScopeEn) || decl.certificateScopeAr || decl.certificateScopeEn || '',
         ].filter(Boolean),
       },
       ...(branches.length > 0

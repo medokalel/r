@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { May } from '@/components/auth/InPlan'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -71,7 +72,7 @@ export function CabInvoiceRegisterPage() {
     setPage(1)
   }
 
-  const numberOf = (i: CabInvoiceItem) => i.number ?? t('cab.invoices.status.DRAFT')
+  const numberOf = (i: CabInvoiceItem, tr = t) => i.number ?? tr('cab.invoices.status.DRAFT')
   const money = (i: CabInvoiceItem, value: number) => `${invoiceMoney(value)} ${i.currency}`
   const pathOf = (i: CabInvoiceItem) => `/cab/invoices/${i.id}`
   const download = (i: CabInvoiceItem, lang: 'en' | 'ar') => downloadInvoicePdf(i, lang).catch((error) => toast.error(invoiceError(error, t)))
@@ -94,8 +95,8 @@ export function CabInvoiceRegisterPage() {
 
   const menuOf = (i: CabInvoiceItem) => <ActionMenu ariaLabel={`${t('common.actions')} ${numberOf(i)}`} items={actionsOf(i)} />
 
-  const columns: TableColumn<CabInvoiceItem>[] = [
-    { header: t('cab.invoices.register.colInvoice'), value: numberOf },
+  const columnsIn = (t: TFunction): TableColumn<CabInvoiceItem>[] => [
+    { header: t('cab.invoices.register.colInvoice'), value: (i) => numberOf(i, t) },
     { header: t('cab.invoices.details.relatedOrder'), value: (i) => i.orderNumber },
     { header: t('cab.invoices.register.colClient'), value: (i) => i.clientName },
     { header: t('cab.invoices.register.colIssued'), value: (i) => i.issueDate ?? '' },
@@ -146,8 +147,8 @@ export function CabInvoiceRegisterPage() {
               <div className="flex items-center gap-3">
                 <ExportMenuButton
                   label={t('cab.invoices.register.export')} disabled={!shown.length} pdfLabel={t('cab.invoices.register.exportPdf')} excelLabel={t('cab.invoices.register.exportExcel')}
-                  onExportPdf={() => downloadPdfFromTable('cab-invoices.pdf', title, columns, toExport())}
-                  onExportExcel={() => downloadExcelCsv('cab-invoices', columns, toExport(), { title })}
+                  onExportPdf={() => downloadPdfFromTable('cab-invoices.pdf', ({ t }) => ({ title: t('cab.invoices.register.title'), columns: columnsIn(t), rows: toExport() }))}
+                  onExportExcel={() => downloadExcelCsv('cab-invoices', columnsIn(t), toExport(), { title })}
                 />
                 <May do="INVOICES">
                   <Button type="button" icon={<AppIcon icon={AddCircleIcon} size={18} />} onClick={() => { setDraftId(drafts[0]?.id ?? ''); setCreating(true) }}>

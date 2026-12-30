@@ -83,7 +83,7 @@ export function MultiSiteRulePreview({ multiSiteRule }: MultiSiteRulePreviewProp
   const permitRequiredRows = includedRows.filter((row) => row.permitRequired)
   const permitNotRequiredRows = includedRows.filter((row) => !row.permitRequired)
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = () => downloadPdfFromTable('multi-site-rule-preview.pdf', ({ t }) => {
     const columns: TableColumn<MultiSiteRuleSiteRow>[] = [
       { header: t('cab.applicationDraft.sitesFacilities.multiSiteRule.columns.siteNameLocation'), value: (row) => row.site.name },
       { header: t('cab.applicationDraft.sitesFacilities.multiSiteRule.columns.roleMultiSite'), value: (row) => t(row.role) },
@@ -107,13 +107,8 @@ export function MultiSiteRulePreview({ multiSiteRule }: MultiSiteRulePreviewProp
         value: (row) => (rowMandaysById.get(row.site.id) ?? 0).toFixed(1),
       },
     ]
-    downloadPdfFromTable(
-      'multi-site-rule-preview.pdf',
-      t('cab.applicationDraft.sitesFacilities.multiSiteRule.preview.title'),
-      columns,
-      rows
-    )
-  }
+    return { title: t('cab.applicationDraft.sitesFacilities.multiSiteRule.preview.title'), columns, rows }
+  })
 
   return (
     <div className="space-y-5 rounded-[var(--radius-lg)] border border-[#ececec] bg-white p-5">

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { CertificatePreview } from '@/components/dashboard/cab/certificate/CertificatePreview'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { AppIcon, CertificateBadgeIcon, DocumentFileIcon } from '@/components/icons'
@@ -86,10 +88,18 @@ export function ClientCertificateDetailsPage() {
     }
   }, [certificateId, reload])
 
+  const [pdfLanguage, setPdfLanguage] = useState<'en' | 'ar'>()
   const preview = useMemo(
-    () => (certificate?.document ? certificatePreviewData(certificate.document) : null),
-    [certificate],
+    () => (certificate?.document ? certificatePreviewData(certificate.document, pdfLanguage) : null),
+    [certificate, pdfLanguage],
   )
+  const printCertificate = async () => {
+    const pdf = await askPdfLanguage()
+    if (!pdf) return
+    flushSync(() => setPdfLanguage(pdf.lang)) // the certificate on the page is what gets printed
+    window.addEventListener('afterprint', () => setPdfLanguage(undefined), { once: true })
+    window.print()
+  }
 
   const item = certificate?.item
   const withheld = item?.status === 'SUSPENDED' || item?.status === 'WITHDRAWN'
@@ -165,7 +175,7 @@ export function ClientCertificateDetailsPage() {
                     type="button"
                     variant="outline"
                     className="h-11 whitespace-nowrap"
-                    onClick={() => window.print()}
+                    onClick={() => void printCertificate()}
                     data-testid="client-certificate-print"
                   >
                     {t('clientCertificates.print')}

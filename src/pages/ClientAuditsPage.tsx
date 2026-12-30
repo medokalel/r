@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { auditStageLabel } from '@/components/cab/auditPlanning/shared'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
@@ -31,7 +32,9 @@ import {
   paginateAudits,
   type ClientAuditFilters,
 } from '@/lib/clientAuditsList'
-import { clientAuditPlanPath } from '@/lib/routes'
+import { listApplications, type ApplicationResponse } from '@/lib/api/certificationApplicationApi'
+import { clientPhaseText } from '@/lib/applicationPhase'
+import { clientAgreementDetailsPath, clientAuditPlanPath } from '@/lib/routes'
 import { downloadExcelCsv, downloadPdfFromTable, type TableColumn } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
 import { StandardChip } from '@/components/ui/StandardChip'
@@ -74,6 +77,44 @@ function ConfirmationPill({ confirmation, label }: { confirmation: ClientPlanCon
       {label}
     </span>
   )
+}
+
+/** Why an application has no audit yet: its agreement is not signed by both sides. */
+function AgreementWaits() {
+  const { t } = useTranslation()
+  const [waiting, setWaiting] = useState<ApplicationResponse[]>([])
+  const read = useCallback(
+    () =>
+      listApplications()
+        .then((applications) => setWaiting(applications.filter(({ phase }) => phase?.stage === 'contracting')))
+        .catch(() => undefined),
+    [],
+  )
+  useEffect(() => {
+    void read()
+    window.addEventListener('focus', read)
+    return () => window.removeEventListener('focus', read)
+  }, [read])
+
+  return waiting.map(({ id, orderNumber, phase, auditAgreement }) => {
+    const { title, subtitle } = clientPhaseText(t, phase!)
+    // a draft is not sent yet, so the client has nothing to open
+    const number = phase!.step === 'agreementPreparing' ? null : auditAgreement?.number
+    return (
+      <div key={id} role="status" className="flex flex-col gap-1 rounded-[8px] border border-warning-100 bg-warning-50 px-4 py-3 text-[13px] text-warning-700">
+        <p className="font-semibold">
+          {orderNumber && <bdi dir="ltr">{orderNumber}: </bdi>}
+          {title}
+        </p>
+        <p>{subtitle}</p>
+        {number && (
+          <Link to={clientAgreementDetailsPath(number)} className="w-fit font-semibold underline underline-offset-4">
+            {t('cab.auditPlanning.gate.openAgreement', { number })}
+          </Link>
+        )}
+      </div>
+    )
+  })
 }
 
 export function ClientAuditsPage() {
@@ -129,23 +170,23 @@ export function ClientAuditsPage() {
       return next
     })
 
-  const dates = (plan: AuditPlan) =>
-    `${formatAuditDate(plan.proposedStartDate, i18n.language)} - ${formatAuditDate(plan.proposedEndDate, i18n.language)}`
+  const dates = (plan: AuditPlan, language = i18n.language) =>
+    `${formatAuditDate(plan.proposedStartDate, language)} - ${formatAuditDate(plan.proposedEndDate, language)}`
 
-  const formatSiteName = (siteName?: string | null) => {
+  const formatSiteName = (siteName?: string | null, tr = t) => {
     const trimmed = siteName?.trim() ?? ''
     if (!trimmed || trimmed.toLowerCase() === 'no branch') {
-      return t('clientAudits.list.headOffice', 'Head office')
+      return tr('clientAudits.list.headOffice', 'Head office')
     }
     return trimmed
   }
 
-  const exportColumns: TableColumn<AuditPlan>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<AuditPlan>[] => [
     { header: '#', value: (_, index) => index + 1 },
     { header: t('clientAudits.list.columns.planNumber'), value: (plan) => plan.planNumber },
     { header: t('clientAudits.list.columns.specification'), value: (plan) => plan.standards.join(', ') },
-    { header: t('clientAudits.list.columns.site'), value: (plan) => formatSiteName(plan.siteName) },
-    { header: t('clientAudits.list.columns.dates'), value: (plan) => dates(plan) },
+    { header: t('clientAudits.list.columns.site'), value: (plan) => formatSiteName(plan.siteName, t) },
+    { header: t('clientAudits.list.columns.dates'), value: (plan) => dates(plan, language) },
     { header: t('clientAudits.list.columns.stage'), value: (plan) => auditStageLabel(t, plan.stage) },
     {
       header: t('clientAudits.list.columns.confirmation'),
@@ -157,8 +198,8 @@ export function ClientAuditsPage() {
     return chosen.length > 0 ? chosen : visible
   }
   const exportPdf = () =>
-    downloadPdfFromTable('audits.pdf', t('clientAudits.pageTitle'), exportColumns, exportRows())
-  const exportExcel = () => downloadExcelCsv('audits.csv', exportColumns, exportRows())
+    downloadPdfFromTable('audits.pdf', ({ t, lang }) => ({ title: t('clientAudits.pageTitle'), columns: exportColumnsIn(t, lang), rows: exportRows() }))
+  const exportExcel = () => downloadExcelCsv('audits.csv', exportColumnsIn(t, i18n.language), exportRows())
 
   const openPlan = (plan: AuditPlan) => navigate(clientAuditPlanPath(plan.planNumber))
   const exportDisabled = loading || visible.length === 0
@@ -168,6 +209,7 @@ export function ClientAuditsPage() {
     <AppLayout>
       <AccreditationHeader titleKey="clientAudits.pageTitle" />
       <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto p-3 pb-28 sm:p-5 sm:pb-28 md:pb-5">
+        <AgreementWaits />
         <section className="flex min-w-0 flex-col gap-5 rounded-[16px] border border-[#ececec] bg-white p-3 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex min-w-0 w-full flex-col gap-3 sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center">

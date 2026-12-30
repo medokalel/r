@@ -11,6 +11,7 @@ import {
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { getSchemeOptions } from '@/lib/api/cabSetupApi'
 import { createScopeRecord, ensureScopeRecords, type CabScopeRecord } from '@/lib/cabSetupForm'
+import { SetupHelp, SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 const HEAD_OFFICE_ID = 'HEAD_OFFICE'
@@ -101,35 +102,40 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
                 : undefined
             }
           >
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-              <SearchableSelect
-                id={`cab-setup-scope-scheme-${scope.id}`}
-                label={t('cab.setup.scope.scheme')}
-                required
-                value={scope.scheme}
-                onChange={(scheme) => updateScope(scope.id, { scheme })}
-                options={schemeOptions}
-                placeholder={t('cab.setup.scope.schemePlaceholder')}
-                searchPlaceholder={t('common.search')}
-              />
-              <SearchableSelect
-                id={`cab-setup-scope-record-${scope.id}`}
-                label={t('cab.setup.scope.accreditationRecord')}
-                value={scope.accreditationRecordId}
-                onChange={(accreditationRecordId) => updateScope(scope.id, { accreditationRecordId })}
-                options={recordOptions}
-                placeholder={
-                  recordOptions.length > 0
-                    ? t('cab.setup.scope.accreditationRecordPlaceholder')
-                    : t('cab.setup.scope.noAccreditationRecords')
-                }
-                searchPlaceholder={t('common.search')}
-              />
-            </div>
+            <SetupTourStop id={index === 0 ? 'link' : ''}>
+              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+                <SearchableSelect
+                  id={`cab-setup-scope-scheme-${scope.id}`}
+                  label={t('cab.setup.scope.scheme')}
+                  labelExtra={<SetupHelp field="scope.scheme" />}
+                  required
+                  value={scope.scheme}
+                  onChange={(scheme) => updateScope(scope.id, { scheme })}
+                  options={schemeOptions}
+                  placeholder={t('cab.setup.scope.schemePlaceholder')}
+                  searchPlaceholder={t('common.search')}
+                />
+                <SearchableSelect
+                  id={`cab-setup-scope-record-${scope.id}`}
+                  label={t('cab.setup.scope.accreditationRecord')}
+                  labelExtra={<SetupHelp field="scope.accreditationRecord" />}
+                  value={scope.accreditationRecordId}
+                  onChange={(accreditationRecordId) => updateScope(scope.id, { accreditationRecordId })}
+                  options={recordOptions}
+                  placeholder={
+                    recordOptions.length > 0
+                      ? t('cab.setup.scope.accreditationRecordPlaceholder')
+                      : t('cab.setup.scope.noAccreditationRecords')
+                  }
+                  searchPlaceholder={t('common.search')}
+                />
+              </div>
+            </SetupTourStop>
 
             <SearchableSelect
               id={`cab-setup-scope-location-${scope.id}`}
               label={t('cab.setup.scope.location')}
+              labelExtra={<SetupHelp field="scope.location" />}
               required
               value={scope.locationId}
               onChange={(locationId) => updateScope(scope.id, { locationId })}
@@ -139,7 +145,7 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
             />
 
             <div className="space-y-2">
-              <FormLabel>{t('cab.setup.scope.codes')}</FormLabel>
+              <FormLabel labelExtra={<SetupHelp field="scope.codes" />}>{t('cab.setup.scope.codes')}</FormLabel>
               <IafCodeSelect
                 tags={scope.codes}
                 onChange={(codes) => updateScope(scope.id, { codes })}
@@ -160,18 +166,20 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
         {t('cab.setup.scope.addScope')}
       </button>
 
-      <SetupSection title={t('cab.setup.scope.uploadTitle')}>
-        <p className="mb-3 text-[12px] text-[var(--cab-muted)]">{t('cab.setup.scope.uploadHint')}</p>
-        <SetupFileInput
-          id="cab-setup-scope-file"
-          accept=".pdf,.xlsx,.xls"
-          fileName={form.cabSetup.scopeFileName}
-          onFileNameChange={(scopeFileName) => onPatchSetup({ scopeFileName })}
-          selectLabel={t('register.selectFile')}
-          changeLabel={t('common.changeFile')}
-          removeLabel={t('common.delete')}
-        />
-      </SetupSection>
+      <SetupTourStop id="upload">
+        <SetupSection title={t('cab.setup.scope.uploadTitle')} help={<SetupHelp field="scope.uploadTitle" />}>
+          <p className="mb-3 text-[12px] text-[var(--cab-muted)]">{t('cab.setup.scope.uploadHint')}</p>
+          <SetupFileInput
+            id="cab-setup-scope-file"
+            accept=".pdf,.xlsx,.xls"
+            fileName={form.cabSetup.scopeFileName}
+            onFileNameChange={(scopeFileName) => onPatchSetup({ scopeFileName })}
+            selectLabel={t('register.selectFile')}
+            changeLabel={t('common.changeFile')}
+            removeLabel={t('common.delete')}
+          />
+        </SetupSection>
+      </SetupTourStop>
     </div>
   )
 }

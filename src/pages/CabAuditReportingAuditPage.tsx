@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
@@ -116,7 +117,7 @@ function CabAuditReportingAuditContent() {
     { id: 'report', label: t('cab.auditReporting.tabs.report') as string },
   ]
 
-  const exportEvidence = (format: 'pdf' | 'xlsx') => {
+  const evidenceTable = (t: TFunction) => {
     const columns: TableColumn<(typeof shownEvidence)[number]>[] = [
       { header: t('cab.auditReporting.register.evidenceColumns.clause') as string, value: (e) => e.clauseRef },
       { header: t('cab.auditReporting.register.evidenceColumns.item') as string, value: (e) => e.title },
@@ -129,27 +130,27 @@ function CabAuditReportingAuditContent() {
       { header: t('cab.auditReporting.register.evidenceColumns.finding') as string, value: (e) => e.findingCode || '-' },
     ]
     const title = `${plan.planNumber} — ${t('cab.auditReporting.evidenceTitle')}`
-    if (format === 'pdf') {
-      downloadPdfFromTable(`${plan.planNumber}-evidence`, title, columns, shownEvidence, { title })
-    } else {
-      downloadExcelCsv(`${plan.planNumber}-evidence`, columns, shownEvidence, { title })
-    }
+    return { title, columns, rows: shownEvidence }
   }
-  const exportFindings = (format: 'pdf' | 'xlsx') => {
+  const findingsTable = (t: TFunction) => {
     const columns: TableColumn<FindingRecord>[] = [
       { header: t('cab.auditReporting.register.findingColumns.finding') as string, value: (f) => `${f.findingCode ?? '-'} (${typeLabel(t, f.findingType)})` },
       { header: t('cab.auditReporting.register.findingColumns.requirement') as string, value: (f) => f.requirementRef },
       { header: t('cab.auditReporting.register.findingColumns.statement') as string, value: (f) => f.statement },
       { header: t('cab.auditReporting.register.findingColumns.classification') as string, value: (f) => classificationLabel(t, f.classification), badge: true },
-      { header: t('cab.auditReporting.register.findingColumns.status') as string, value: (f) => f.status, badge: true },
+      { header: t('cab.auditReporting.register.findingColumns.status') as string, value: (f) => t(f.status === 'Submitted' ? 'cab.auditReporting.register.findingSubmitted' : 'cab.auditReporting.register.findingDraft'), badge: true },
     ]
     const title = `${plan.planNumber} — ${t('cab.auditReporting.findingsTitle')}`
-    if (format === 'pdf') {
-      downloadPdfFromTable(`${plan.planNumber}-findings`, title, columns, own, { title })
-    } else {
-      downloadExcelCsv(`${plan.planNumber}-findings`, columns, own, { title })
-    }
+    return { title, columns, rows: own }
   }
+  const exportTable = <T,>(format: 'pdf' | 'xlsx', name: string, table: (t: TFunction) => { title: string; columns: TableColumn<T>[]; rows: T[] }) => {
+    const filename = `${plan.planNumber}-${name}`
+    if (format === 'pdf') return void downloadPdfFromTable(filename, ({ t }) => table(t))
+    const { title, columns, rows } = table(t)
+    downloadExcelCsv(filename, columns, rows, { title })
+  }
+  const exportEvidence = (format: 'pdf' | 'xlsx') => exportTable(format, 'evidence', evidenceTable)
+  const exportFindings = (format: 'pdf' | 'xlsx') => exportTable(format, 'findings', findingsTable)
 
   const addFindingPath = `${ROUTES.cabAddFinding}?planId=${encodeURIComponent(plan.id)}&returnTo=${encodeURIComponent(workspacePath)}`
     const reportButton = (

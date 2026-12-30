@@ -28,7 +28,6 @@ import {
   type AgreementSection,
   type AgreementTermsState,
   type AgreementVariable,
-  type AuditPlanGateMode,
 } from '@/lib/api/cabAgreementTermsApi'
 import { fetchAgreementPreviewValues, type CertificationAgreementValues } from '@/lib/api/cabCertificationAgreementsApi'
 import { listApplicationOptions } from '@/lib/api/cabApplicationRegisterApi'
@@ -107,12 +106,6 @@ export function CabAgreementTermsPage() {
       active = false
     }
   }, [showPreview, presetKey])
-
-  const handleGateChange = (gate: AuditPlanGateMode) => {
-    setState((prev) => ({ ...prev, auditPlanGate: gate }))
-    setIsDirty(true)
-    setJustSaved(false)
-  }
 
   const handleUpdateSection = (sectionId: string, field: EditableFieldKey, value: string) => {
     setState((prev) => ({
@@ -253,11 +246,6 @@ export function CabAgreementTermsPage() {
     { icon: SuccessCircleIcon, iconClass: 'bg-[#eafaf1] text-[#16a34a]', label: isAr ? 'الإصدار الحالي' : 'Active version', value: `${isAr ? `الإصدار ${state.version}` : `Version ${state.version}`}${state.savedAt ? ` (${state.savedAt})` : isAr ? ' (النص الافتراضي)' : ' (default text)'}` },
   ]
 
-  const gateOptions = [
-    { mode: 'block' as const, title: t('cab.agreementTerms.gate.blockTitle', 'Block (recommended)'), badge: isAr ? 'موصى به' : 'Recommended', desc: t('cab.agreementTerms.gate.blockDesc', 'The plan cannot be sent until the agreement is active.') },
-    { mode: 'warn' as const, title: t('cab.agreementTerms.gate.warnTitle', 'Warn'), badge: isAr ? 'مرن' : 'Flexible', desc: t('cab.agreementTerms.gate.warnDesc', 'The plan is sent and a warning is shown.') },
-  ]
-
   if (!loaded) {
     return (
       <CabLayout>
@@ -302,38 +290,6 @@ export function CabAgreementTermsPage() {
             </div>
           ))}
         </div>
-
-        <section className="rounded-[16px] border border-[#ececec] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[16px] font-bold text-neutral-900">{t('cab.agreementTerms.gate.title', 'Audit plan gate')}</h2>
-              <p className="mt-1 text-[13px] text-neutral-500">{t('cab.agreementTerms.gate.subtitle', 'What happens when a Stage 1, Stage 2 or recertification plan is sent and the client has no active agreement.')}</p>
-            </div>
-            <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', state.auditPlanGate === 'block' ? 'bg-[#e8edfc] text-primary' : 'bg-[#fef3c6] text-[#a58401]')}>
-              {state.auditPlanGate === 'block' ? gateOptions[0].title : gateOptions[1].title}
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
-            {gateOptions.map((option) => {
-              const isSelected = state.auditPlanGate === option.mode
-              return (
-                <button key={option.mode} type="button" onClick={() => handleGateChange(option.mode)} className={cn('flex items-start gap-3 rounded-[12px] border p-4 text-start transition-all', isSelected ? 'border-primary bg-[#f4f7ff] ring-1 ring-primary/20' : 'border-[#e5e7eb] bg-white hover:border-[#b9c8e4]')}>
-                  <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border', isSelected ? 'border-primary bg-primary text-white' : 'border-neutral-300 bg-white')}>
-                    {isSelected && <AppIcon icon={CheckIcon} size={12} />}
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className={cn('text-[15px] font-bold', isSelected ? 'text-primary' : 'text-neutral-900')}>{option.title}</span>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', isSelected ? 'bg-primary/10 text-primary' : 'bg-neutral-100 text-neutral-600')}>{option.badge}</span>
-                    </div>
-                    <p className="mt-1 text-[13px] text-neutral-500">{option.desc}</p>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </section>
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
           <div className="flex flex-col gap-3.5 xl:col-span-8">

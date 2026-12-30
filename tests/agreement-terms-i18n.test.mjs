@@ -11,7 +11,7 @@ test('every agreement terms text key exists in English and Arabic', () => {
   const dir = 'components/dashboard/cab/agreements'
   const files = ['pages/CabAgreementTermsPage.tsx', ...fs.readdirSync(path.join(SRC, dir)).map((f) => `${dir}/${f}`)]
   const keys = new Set(files.flatMap((f) => [...read(f).matchAll(/\bt\(\s*['"]([\w.]+)['"]/g)].map((m) => m[1])).filter((k) => k.startsWith('cab.agreementTerms.')))
-  assert.ok(keys.size > 20)
+  assert.ok(keys.size > 15)
   for (const lang of ['en', 'ar']) {
     const locale = JSON.parse(read(`i18n/locales/${lang}.json`))
     const missing = [...keys].filter((k) => typeof lookup(locale, k) !== 'string' && typeof lookup(locale, k) !== 'object')

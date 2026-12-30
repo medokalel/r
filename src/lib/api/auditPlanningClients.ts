@@ -1,7 +1,6 @@
 import { getCountryOptions } from '@/lib/countries'
 import { getCabProfile } from './cabApi'
 import { getCabCertificationApplication } from './cabCertificationApplicationApi'
-import { listCertificationAgreements } from './cabCertificationAgreementsApi'
 import { listQuotations, type Quotation } from './cabQuotationApi'
 import {
   fetchAuditPlans,
@@ -27,10 +26,9 @@ const STAGES: [string, AuditStageType][] = [
 const shortCode = (id: string): string => id.replace(/-/g, '').slice(0, 8).toUpperCase()
 
 export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]> {
-  const [{ items: quotations }, plans, agreements] = await Promise.all([
+  const [{ items: quotations }, plans] = await Promise.all([
     listQuotations({ status: 'ACCEPTED', limit: 100 }),
     fetchAuditPlans(),
-    listCertificationAgreements().catch(() => []),
   ])
   const newest = new Map<string, Quotation>()
   for (const quotation of quotations) if (!newest.has(quotation.applicationId)) newest.set(quotation.applicationId, quotation)
@@ -65,8 +63,6 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
 
     let client = clients.get(organizationId)
     if (!client) {
-      const owned = agreements.filter((agreement) => (agreement as { clientId?: string }).clientId === organizationId)
-      const agreement = owned.find((item) => item.status === 'active') ?? owned[0]
       client = {
         organizationId,
         code: shortCode(organizationId),
@@ -75,8 +71,6 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
         primaryContactName: legal?.representativeName ?? '',
         primaryContactEmail: legal?.email ?? '',
         primaryContactPhone: legal?.mobile ?? '',
-        agreementId: agreement ? `${agreement.reference} v${agreement.version}` : '',
-        agreementActive: agreement?.status === 'active',
         options: [],
       }
       clients.set(organizationId, client)

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
-import { markTourPending } from '@/context/TourContext'
 import { WorkflowProgressCard as SharedWorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import {
   AppIcon,
@@ -43,7 +42,6 @@ import {
 import {
   ROUTES,
   cabApplicationInformationRequiredPath,
-  cabApplicationTechnicalFeasibilityPath,
 } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import { useFitScale } from '@/lib/useFitScale'
@@ -718,7 +716,6 @@ function WorkflowProgressSidebar({ data }: { data: CabApplicationInformationRequ
 
 function InformationRequiredView({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const scale = useFitScale()
   const [searchParams] = useSearchParams()
   const clientId = searchParams.get('clientId') ?? undefined
@@ -825,12 +822,6 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
       className="bg-white"
       tourId="cab-application-information-required"
       tourSteps={tourSteps}
-      onTourComplete={() => {
-        // Finding 1: a rejected application is not walked forward to feasibility.
-        if (data.applicationStatus === 'REJECTED') return
-        markTourPending('cab-application-technical-feasibility')
-        navigate(cabApplicationTechnicalFeasibilityPath(applicationId, clientId))
-      }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
           <div>
@@ -884,7 +875,7 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
                           onClick={() =>
-                            downloadFieldsDocument(`${data.applicationId}-information-request`, data.applicationId, [
+                            downloadFieldsDocument(`${data.applicationId}-information-request`, ({ t }) => ({ title: data.applicationId, fields: [
                               { label: t('cab.applications.informationRequired.summary.client'), value: data.client },
                               { label: t('cab.applications.informationRequired.summary.primaryStandard'), value: data.primaryStandard.replace(/_/g, ' ') },
                               {
@@ -901,7 +892,7 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
                                 label: `${index + 1}. ${request.reference || t('cab.applications.informationRequired.requests.columns.status')}`,
                                 value: request.description,
                               })),
-                            ])
+                            ] }))
                           }
                         >
                           {t('cab.applications.informationRequired.actions.downloadRequest')}

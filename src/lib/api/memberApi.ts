@@ -26,7 +26,7 @@ export interface MemberTask {
   kind: 'reviewReport' | 'issueReport' | 'recordDecision' | 'fixReport' | 'continueAudit'
     | 'approveDays' | 'fixDays' | 'sendQuotation'
     | 'approveAgreement' | 'fixAgreement' | 'sendAgreement'
-    | 'approveTeam' | 'fixTeam' | 'answerAssignment'
+    | 'approveTeam' | 'fixTeam' | 'answerAssignment' | 'planAudit'
   /** The decision's id, the application's id (quotations), the agreement number, or the plan number. */
   id: string
   reference: string

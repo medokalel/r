@@ -150,9 +150,19 @@ interface ApiCycle {
 }
 
 const BASE = '/cab/certification-cycles'
-/** Labels built here follow the active language (read at call time, so they are right after a switch + reload of the data). */
-const lang = () => (i18n.language?.startsWith('ar') ? 'ar' : 'en')
-const tr = (key: string, defaultValue: string, options?: Record<string, unknown>) => i18n.t(key, { defaultValue, ...options }) as string
+/** Labels built here follow the active language (read at call time, so they are right after a switch + reload of the data), or the one picked for a PDF. */
+let pdfLang: 'en' | 'ar' | undefined
+const lang = () => pdfLang ?? (i18n.language?.startsWith('ar') ? 'ar' : 'en')
+/** `build` must not wait for anything: the picked language holds only while it runs. */
+function inLanguage<T>(language: 'en' | 'ar' | undefined, build: () => T): T {
+  pdfLang = language
+  try {
+    return build()
+  } finally {
+    pdfLang = undefined
+  }
+}
+const tr = (key: string, defaultValue: string, options?: Record<string, unknown>) => i18n.t(key, { defaultValue, lng: lang(), ...options }) as string
 const fmt = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang() === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const LIFECYCLE_DEFAULTS: Record<CertificationLifecycleStatus, string> = { issued: 'Issued', suspended: 'Suspended', withdrawn: 'Withdrawn', scopeChange: 'Change scope', siteChange: 'Change site' }
@@ -281,12 +291,12 @@ export async function createCertificationCycle(body: {
 
 export async function getCertificationCycles(
   filters: CertificationCycleFilterParams = {},
+  language?: 'en' | 'ar',
 ): Promise<CertificationCycle[]> {
   const query = filters.searchQuery?.trim().toLowerCase()
   if (!inPlan('CERTIFICATION_CYCLES')) return []
-  const cycles = (await authorizedRequest<ApiCycle[]>(BASE)).map(toCycle)
-
-  return cycles.filter((cycle) => {
+  // the filters hold texts of the page's language
+  const matches = (cycle: CertificationCycle) => {
     if (query) {
       const haystack = `${cycle.clientName} ${cycle.clientId} ${cycle.certificateStandard}`.toLowerCase()
       if (!haystack.includes(query)) return false
@@ -295,13 +305,16 @@ export async function getCertificationCycles(
     if (filters.dateFrom && cycle.cycleStartIso < filters.dateFrom) return false
     if (filters.dateTo && cycle.cycleStartIso > filters.dateTo) return false
     return true
-  })
+  }
+  const found = (await authorizedRequest<ApiCycle[]>(BASE)).filter((api) => matches(toCycle(api)))
+  return inLanguage(language, () => found.map(toCycle))
 }
 
 /** Loads one cycle for the manage page by certificate id or cycle id (CYC-0007); null when it does not exist. */
-export async function getCertificationCycleDetail(cycleId: string): Promise<CertificationCycleDetail | null> {
+export async function getCertificationCycleDetail(cycleId: string, language?: 'en' | 'ar'): Promise<CertificationCycleDetail | null> {
   try {
-    return toDetail(await authorizedRequest<ApiCycle>(`${BASE}/${encodeURIComponent(cycleId.trim())}`))
+    const api = await authorizedRequest<ApiCycle>(`${BASE}/${encodeURIComponent(cycleId.trim())}`)
+    return inLanguage(language, () => toDetail(api))
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import { findTourAnchor } from '@/lib/tourPlacement'
 import { getAuthSession } from '@/lib/authStorage'
 
 export interface TourStepConfig {
@@ -9,8 +10,6 @@ export interface TourStepConfig {
   description: string
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
-  /** Radix Popover alignOffset — nudges the popover along the alignment axis, RTL-aware. */
-  alignOffset?: number
 }
 
 const TOUR_STATUS_KEY_PREFIX = 'icasco_tour_status'
@@ -18,6 +17,8 @@ const TOUR_PENDING_KEY_PREFIX = 'icasco_pending_tour'
 
 export function getTourUserKey(): string | null {
   const session = getAuthSession()
+  // colleagues can share a computer: everyone has their own tours
+  if (session?.user?.role?.name === 'CAB_MEMBER') return session.user.id
   return session?.cab?.id ?? session?.organization?.id ?? session?.user?.id ?? null
 }
 
@@ -38,22 +39,19 @@ export function setTourStatus(tourId: string, status: 'completed' | 'skipped'): 
  */
 export function markTourPending(tourId: string): void {
   localStorage.setItem(`${TOUR_PENDING_KEY_PREFIX}_${tourId}`, 'true')
-  const session = getAuthSession()
-  const id = session?.cab?.id ?? session?.organization?.id ?? session?.user?.id
-  const base = `${TOUR_STATUS_KEY_PREFIX}_${tourId}`
-  const statusKey = id ? `${base}_${id}` : base
-  localStorage.removeItem(statusKey)
-  localStorage.removeItem(base)
+  localStorage.removeItem(getTourStatusKey(tourId))
 }
 
 interface TourContextType {
-  tourId: string
   steps: TourStepConfig[]
+  /** Place of the current step among the steps that are on the page. */
   currentStepIndex: number
   activeStepId: string | null
+  /** How many steps are on the page. */
   totalSteps: number
   isTourActive: boolean
-  isSkipped: boolean
+  /** The last button leads to the tour of another page. */
+  hasNextSection: boolean
   nextStep: () => void
   prevStep: () => void
   skipTour: () => void
@@ -65,98 +63,101 @@ const TourContext = createContext<TourContextType | undefined>(undefined)
 interface TourProviderProps {
   /** Unique id for this tour (e.g. 'cab-dashboard', 'auditee-dashboard'). Namespaces its storage keys. */
   tourId: string
-  /** Ordered steps this tour walks through. */
+  /** Ordered steps this tour walks through. Those whose element is not on the page are left out. */
   steps: TourStepConfig[]
   children: ReactNode
+  hasNextSection?: boolean
   /** Called after the user clicks Finish on the last step. */
   onComplete?: () => void
   /** Called after the user skips the tour (in addition to persisting skipped status). */
   onSkip?: () => void
 }
 
-export function TourProvider({ tourId, steps, children, onComplete, onSkip }: TourProviderProps) {
-  const [currentStepIndex, setCurrentStepIndex] = useState<number>(0)
-  const [isTourActive, setIsTourActive] = useState<boolean>(false)
-  const [isSkipped, setIsSkipped] = useState<boolean>(false)
+const LOOK_EVERY_MS = 200
 
-  const pendingKey = `${TOUR_PENDING_KEY_PREFIX}_${tourId}`
+export function TourProvider({ tourId, steps, children, hasNextSection = false, onComplete, onSkip }: TourProviderProps) {
+  const [running, setRunning] = useState(false)
+  const [activeStepId, setActiveStepId] = useState<string | null>(null)
+  const [onPage, setOnPage] = useState<string[]>([])
+  const allIds = steps.map((step) => step.id).join('|')
 
   useEffect(() => {
-    const isPending = localStorage.getItem(pendingKey) === 'true'
+    const pendingKey = `${TOUR_PENDING_KEY_PREFIX}_${tourId}`
     const statusKey = getTourStatusKey(tourId)
-    const status = localStorage.getItem(statusKey)
-
-    // If marked pending (e.g. navigated from previous page tour), ALWAYS auto-start.
-    if (isPending) {
+    if (localStorage.getItem(pendingKey) === 'true') {
       localStorage.removeItem(pendingKey)
       localStorage.removeItem(statusKey)
-      setCurrentStepIndex(0)
-      setIsTourActive(true)
-      setIsSkipped(false)
-      return
     }
-
-    if (status === 'skipped' || status === 'completed') {
-      setIsTourActive(false)
-      setIsSkipped(true)
-      return
-    }
-
-    if (!status) {
-      setCurrentStepIndex(0)
-      setIsTourActive(true)
-      setIsSkipped(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setActiveStepId(null)
+    setRunning(!localStorage.getItem(statusKey))
   }, [tourId])
 
-  const activeStepConfig = steps[currentStepIndex]
-  const activeStepId = isTourActive && activeStepConfig ? activeStepConfig.id : null
+  // Which steps are on the page changes while it loads: the tour begins once that settles, and moves on from a step that goes away.
+  useEffect(() => {
+    if (!running) return
+    const ids = allIds.split('|')
+    let before = ''
+    let unchanged = 0
+    let looks = 0
+    const look = () => {
+      const now = ids.filter(findTourAnchor)
+      unchanged = now.join('|') === before ? unchanged + 1 : 0
+      before = now.join('|')
+      looks += 1
+      setOnPage((current) => (current.join('|') === before ? current : now))
+      if (activeStepId) {
+        if (now.includes(activeStepId) || unchanged < 3) return
+        const next = now.find((id) => ids.indexOf(id) > ids.indexOf(activeStepId))
+        if (next) setActiveStepId(next)
+        else setRunning(false)
+      } else if (now.length === ids.length || (now.length && unchanged * LOOK_EVERY_MS >= 1200)) {
+        setActiveStepId(now[0])
+      } else if (looks * LOOK_EVERY_MS > 20_000) setRunning(false)
+    }
+    look()
+    const timer = setInterval(look, LOOK_EVERY_MS)
+    return () => clearInterval(timer)
+  }, [running, activeStepId, allIds])
+
+  const stop = (status: 'completed' | 'skipped') => {
+    setRunning(false)
+    setActiveStepId(null)
+    setTourStatus(tourId, status)
+    if (status === 'completed') onComplete?.()
+    else onSkip?.()
+  }
+
+  const currentStepIndex = activeStepId ? onPage.indexOf(activeStepId) : -1
+  const isTourActive = running && currentStepIndex >= 0
 
   const nextStep = () => {
-    if (currentStepIndex < steps.length - 1) {
-      setCurrentStepIndex((prev) => prev + 1)
-    } else {
-      setIsTourActive(false)
-      setIsSkipped(true)
-      setTourStatus(tourId, 'completed')
-      onComplete?.()
-    }
+    const next = onPage[currentStepIndex + 1]
+    if (next) setActiveStepId(next)
+    else stop('completed')
   }
 
   const prevStep = () => {
-    if (currentStepIndex > 0) {
-      setCurrentStepIndex((prev) => prev - 1)
-    }
-  }
-
-  const skipTour = () => {
-    setIsTourActive(false)
-    setIsSkipped(true)
-    setTourStatus(tourId, 'skipped')
-    onSkip?.()
+    if (currentStepIndex > 0) setActiveStepId(onPage[currentStepIndex - 1])
   }
 
   const startTour = () => {
     localStorage.removeItem(getTourStatusKey(tourId))
-    setCurrentStepIndex(0)
-    setIsTourActive(true)
-    setIsSkipped(false)
+    setActiveStepId(null)
+    setRunning(true)
   }
 
   return (
     <TourContext.Provider
       value={{
-        tourId,
         steps,
         currentStepIndex,
-        activeStepId,
-        totalSteps: steps.length,
+        activeStepId: isTourActive ? activeStepId : null,
+        totalSteps: onPage.length,
         isTourActive,
-        isSkipped,
+        hasNextSection,
         nextStep,
         prevStep,
-        skipTour,
+        skipTour: () => stop('skipped'),
         startTour,
       }}
     >

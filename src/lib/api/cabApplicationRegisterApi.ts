@@ -56,10 +56,21 @@ export async function listCabApplications(): Promise<ApplicationRegisterItem[]> 
   return applications.map(toRegisterItem)
 }
 
+export interface ApplicationOption {
+  value: string
+  label: string
+  client: string
+  code: string
+  standards: string
+}
+
 /** Submitted applications as dropdown options: client, number and standards. */
-export async function listApplicationOptions(): Promise<{ value: string; label: string }[]> {
+export async function listApplicationOptions(): Promise<ApplicationOption[]> {
   const applications = await listCabApplications()
   return applications
     .filter((item) => item.status !== 'DRAFT')
-    .map((item) => ({ value: item.id, label: [item.clientName, item.applicationCode, item.standards.join(', ')].filter(Boolean).join(' · ') }))
+    .map((item) => {
+      const [client, code, standards] = [item.clientName ?? '', item.applicationCode ?? '', item.standards.join(', ')]
+      return { value: item.id, label: [client, code, standards].filter(Boolean).join(' · '), client, code, standards }
+    })
 }

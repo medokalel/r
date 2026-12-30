@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -163,7 +164,7 @@ export function CabCertificationCyclesPage() {
     setCountry('all')
   }
 
-  const exportColumns: TableColumn<CertificationCycle>[] = [
+  const exportColumnsIn = (t: TFunction): TableColumn<CertificationCycle>[] => [
     { header: t('cab.certification.table.cycleId', 'Cycle ID'), value: (row) => row.cycleId },
     { header: t('cab.certification.fields.clientName', 'Client'), value: (row) => row.clientName },
     { header: t('cab.certification.fields.standard', 'Certificate standard'), value: (row) => row.certificateStandard },
@@ -172,27 +173,25 @@ export function CabCertificationCyclesPage() {
     { header: t('cab.certification.fields.nextSurveillance', 'Next surveillance due'), value: (row) => row.nextSurveillanceDue },
   ]
 
-  const exportAll = async () => {
+  const exportAll = async (language?: 'en' | 'ar') => {
     setExporting(true)
     try {
-      return await getCertificationCycles(filters)
+      return await getCertificationCycles(filters, language)
     } finally {
       setExporting(false)
     }
   }
 
   const handleExportExcel = async () => {
-    downloadExcelCsv('certification-cycles', exportColumns, await exportAll())
+    downloadExcelCsv('certification-cycles', exportColumnsIn(t), await exportAll())
   }
 
-  const handleExportPdf = async () => {
-    downloadPdfFromTable(
-      'certification-cycles.pdf',
-      t('cab.certification.title', 'Certification cycles'),
-      exportColumns,
-      await exportAll(),
-    )
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('certification-cycles.pdf', async ({ t, lang }) => ({
+      title: t('cab.certification.title', 'Certification cycles'),
+      columns: exportColumnsIn(t),
+      rows: await exportAll(lang),
+    }))
 
   const STAGE_STATUS_LABELS: Record<CertificationCycleStage['status'], string> = {
     completed: t('cab.certification.stageStatus.completed', 'Completed'),

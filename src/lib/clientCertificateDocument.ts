@@ -12,11 +12,14 @@ function isoDay(value: string, fallback?: Date): Date {
 
 /**
  * The client's copy of the certificate, ready for the same document component the CAB
- * previews before issuing. Text follows the certificate's own language, not the UI language.
+ * previews before issuing. Text follows the certificate's own language, not the UI language,
+ * unless another one was picked for the PDF.
  */
-export function certificatePreviewData(document: ClientCertificateDocument): CertificatePreviewData {
-  const language = document.language
-  const inLanguage = (text: LocalizedText) => text[language] ?? text.en
+export function certificatePreviewData(
+  document: ClientCertificateDocument,
+  language: 'en' | 'ar' = document.language,
+): CertificatePreviewData {
+  const inLanguage = (text: LocalizedText) => text[language] || text[document.language] || text.en
 
   // An unreadable date falls back to the issue day, so the certificate never prints a blank cycle.
   const issueDate = isoDay(document.issueDate)

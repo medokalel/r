@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { localizedCountry } from '@/lib/countries'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
@@ -72,33 +74,37 @@ export function CabDecisionQueuePage() {
         startDate: toIsoDate(period.from),
         endDate: toIsoDate(period.to),
       })
-      const columns: TableColumn<DecisionQueueItem>[] = [
-        { header: t('cab.decisions.table.file', 'File'), value: (row) => row.decisionId },
-        { header: t('cab.decisions.table.client', 'Client'), value: (row) => row.clientName },
-        { header: t('cab.applicationRegister.table.clientCode', 'Client ID'), value: (row) => row.clientId },
-        { header: t('cab.decisions.country', 'Country'), value: (row) => countryLabel(row.country) },
-        { header: t('cab.decisions.table.scheme', 'Scheme'), value: (row) => row.scheme },
-        {
-          header: t('cab.decisions.status', 'Status'),
-          value: (row) => statusLabel(row.reviewStatus, row.reviewStatusLabel),
-          badge: true,
-        },
-        {
-          header: t('cab.decisions.table.decisionMaker', 'Decision maker'),
-          value: (row) => row.decisionMakerName || t('cab.decisions.unassigned', 'Unassigned'),
-        },
-        { header: t('cab.decisions.table.due', 'Due'), value: (row) => formatDate(row.dueDateRaw, row.dueDate) },
-      ]
-      const activeFilters = [
-        search.trim() ? `${t('common.search', 'Search')}: ${search.trim()}` : '',
-        country !== 'all' ? `${t('cab.decisions.country', 'Country')}: ${countryLabel(country)}` : '',
-        status !== 'all' ? `${t('cab.decisions.status', 'Status')}: ${statusLabel(status, status)}` : '',
-      ].filter(Boolean)
-      const title = t('cab.decisions.title', 'Decision queue')
+      const table = (t: TFunction, language: string) => {
+        const columns: TableColumn<DecisionQueueItem>[] = [
+          { header: t('cab.decisions.table.file', 'File'), value: (row) => row.decisionId },
+          { header: t('cab.decisions.table.client', 'Client'), value: (row) => row.clientName },
+          { header: t('cab.applicationRegister.table.clientCode', 'Client ID'), value: (row) => row.clientId },
+          { header: t('cab.decisions.country', 'Country'), value: (row) => countryLabel(localizedCountry(row.country, language), t) },
+          { header: t('cab.decisions.table.scheme', 'Scheme'), value: (row) => row.scheme },
+          {
+            header: t('cab.decisions.status', 'Status'),
+            value: (row) => statusLabel(row.reviewStatus, row.reviewStatusLabel, t),
+            badge: true,
+          },
+          {
+            header: t('cab.decisions.table.decisionMaker', 'Decision maker'),
+            value: (row) => row.decisionMakerName || t('cab.decisions.unassigned', 'Unassigned'),
+          },
+          { header: t('cab.decisions.table.due', 'Due'), value: (row) => formatDate(row.dueDateRaw, row.dueDate, language) },
+        ]
+        const activeFilters = [
+          search.trim() ? `${t('common.search', 'Search')}: ${search.trim()}` : '',
+          country !== 'all' ? `${t('cab.decisions.country', 'Country')}: ${countryLabel(country, t)}` : '',
+          status !== 'all' ? `${t('cab.decisions.status', 'Status')}: ${statusLabel(status, status, t)}` : '',
+        ].filter(Boolean)
+        const title = t('cab.decisions.title', 'Decision queue')
+        return { title, columns, filters: activeFilters }
+      }
       if (format === 'pdf') {
-        downloadPdfFromTable('decision-queue', title, columns, all, { title, filters: activeFilters })
+        await downloadPdfFromTable('decision-queue', ({ t, lang }) => ({ ...table(t, lang), rows: all }))
       } else {
-        downloadExcelCsv('decision-queue', columns, all, { title, filters: activeFilters })
+        const { columns, ...options } = table(t, i18n.language)
+        downloadExcelCsv('decision-queue', columns, all, options)
       }
     } finally {
       setBusy(false)
@@ -114,11 +120,11 @@ export function CabDecisionQueuePage() {
     load({ search: '', country: 'all', status: 'all', period: emptyPeriod })
   }
 
-  const statusLabel = (reviewStatus: string, fallback: string) =>
-    t(`cab.decisions.statuses.${reviewStatus}`, fallback)
-  const countryLabel = (value: string) => t(`cab.decisions.countries.${value}`, value)
-  const formatDate = (raw: string | undefined, fallback: string) =>
-    raw ? new Date(raw).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+  const statusLabel = (reviewStatus: string, fallback: string, tr = t) =>
+    tr(`cab.decisions.statuses.${reviewStatus}`, fallback)
+  const countryLabel = (value: string, tr = t) => tr(`cab.decisions.countries.${value}`, value)
+  const formatDate = (raw: string | undefined, fallback: string, language = i18n.language) =>
+    raw ? new Date(raw).toLocaleDateString(language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
 
   const getStatusBadge = (reviewStatus: string, label: string) => {
     const text = statusLabel(reviewStatus, label)

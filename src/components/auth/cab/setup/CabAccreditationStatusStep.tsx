@@ -3,6 +3,7 @@ import { TextField } from '@/components/ui'
 import { SetupOptionCard, SetupSection } from '@/components/auth/cab/setup/CabSetupPrimitives'
 import { ACCREDITATION_STATUS_OPTIONS } from '@/lib/api/cabSetupApi'
 import { ensureAccreditationRecords, getDefaultAccreditationRecordStatus, requiresAccreditationRecords } from '@/lib/cabSetupForm'
+import { SetupHelp, SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 export function CabAccreditationStatusStep({ form, onPatchSetup }: CabSetupStepProps) {
@@ -52,23 +53,30 @@ export function CabAccreditationStatusStep({ form, onPatchSetup }: CabSetupStepP
   return (
     <div className="w-full space-y-6">
 
-      <div id="cab-setup-accreditation-status" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {ACCREDITATION_STATUS_OPTIONS.map((option) => (
-          <SetupOptionCard
-            key={option.value}
-            title={t(option.labelKey)}
-            description={t(`cab.setup.accreditationStatus.descriptions.${option.value}`)}
-            selected={accreditationStatuses.includes(option.value)}
-            onSelect={() => selectStatus(option.value)}
-          />
-        ))}
-      </div>
+      <SetupTourStop id="options">
+        <div className="mb-3 flex items-center gap-1.5">
+          <p className="text-[15px] font-semibold text-neutral-900">{t('cab.setup.accreditationRecords.status')}</p>
+          <SetupHelp field="accreditationStatus.title" />
+        </div>
+        <div id="cab-setup-accreditation-status" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {ACCREDITATION_STATUS_OPTIONS.map((option) => (
+            <SetupOptionCard
+              key={option.value}
+              title={t(option.labelKey)}
+              description={t(`cab.setup.accreditationStatus.descriptions.${option.value}`)}
+              selected={accreditationStatuses.includes(option.value)}
+              onSelect={() => selectStatus(option.value)}
+            />
+          ))}
+        </div>
+      </SetupTourStop>
 
       {showRecordCount && (
         <div className="space-y-2">
           <TextField
             id="cab-setup-record-count"
             label={t('cab.setup.accreditationStatus.recordCount')}
+            labelExtra={<SetupHelp field="accreditationStatus.recordCount" />}
             required
             type="text"
             lang="en"

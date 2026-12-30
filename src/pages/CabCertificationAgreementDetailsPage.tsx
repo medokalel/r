@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
 import { useMay } from '@/lib/subscription/store'
 import { FileUploadField } from '@/components/auth/FileUploadField'
@@ -99,6 +100,10 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
   const [pickedLang, setPickedLang] = useState<{ lang: 'en' | 'ar'; siteLang: 'en' | 'ar' } | null>(null)
   const docLang = pickedLang?.siteLang === siteLang ? pickedLang.lang : siteLang
   const setDocLang = (lang: 'en' | 'ar') => setPickedLang({ lang, siteLang })
+  const downloadPdf = async () => {
+    const pdf = agreement && (await askPdfLanguage())
+    if (pdf) await downloadAgreementPdf(agreement, pdf.lang).catch((error) => toast.error(getUserErrorMessage(error, t)))
+  }
   const [countersigning, setCountersigning] = useState(false)
   const [isTerminating, setIsTerminating] = useState(false)
   const [isSending, setIsSending] = useState(false)
@@ -252,7 +257,7 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
                 {isAr ? 'إرسال تذكير' : 'Send reminder'}
               </Button>
             )}
-            <Button type="button" variant="outline" size="sm" onClick={() => downloadAgreementPdf(agreement, docLang)} icon={<AppIcon icon={PdfFileIcon} size={18} />} className="h-11 whitespace-nowrap">
+            <Button type="button" variant="outline" size="sm" onClick={() => void downloadPdf()} icon={<AppIcon icon={PdfFileIcon} size={18} />} className="h-11 whitespace-nowrap">
               {isAr ? 'تنزيل PDF' : 'Download PDF'}
             </Button>
             {agreement.status === 'sent' && mayPrepare && (

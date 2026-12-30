@@ -19,7 +19,8 @@ import {
   type AuditStageType,
 } from '@/lib/api/cabAuditPlanningApi'
 import { createPlanEvent } from '@/lib/api/auditPlanLifecycleApi'
-import { evaluateAgreementGate } from '@/lib/api/auditPlanGate'
+import { AgreementGateNotice } from '@/components/cab/auditPlanning/AgreementGateNotice'
+import { agreementName, useAgreementGate } from '@/lib/api/auditPlanGate'
 import { planErrorMessage } from '@/lib/api/auditPlanErrors'
 import { agendaClash, agendaTemplate, slotsOverlap } from '@/lib/auditAgendaTemplates'
 import { travelNotesFromEstimate } from '@/lib/travelNotes'
@@ -128,6 +129,7 @@ export function CabBuildAuditPlanPage() {
   const auditors = useAuditors()
 
   const [plan, setPlan] = useState<AuditPlan | null>(null)
+  const agreement = useAgreementGate(plan?.applicationId)
   const [isLoading, setIsLoading] = useState(true)
   const [activeStep, setActiveStep] = useState<BuildStep>(
     searchParams.get('tab') === 'agenda' ? 2 : 1,
@@ -571,6 +573,8 @@ export function CabBuildAuditPlanPage() {
             {plan.planNumber}
           </span>
         </nav>
+
+        <AgreementGateNotice gate={agreement} />
 
         {/* Top Header */}
         <CabTourStep steps={tourSteps} stepId="build-plan-header">
@@ -1271,13 +1275,8 @@ export function CabBuildAuditPlanPage() {
                 showToast(t('cab.buildAuditPlan.warn.confirmDeclarations', 'Please confirm all team declarations before sending.'), 'warning')
                 return
               }
-              // The CAB's audit plan gate: Stage 1, Stage 2 and recertification need an active agreement.
-              const gate = plan.organizationId
-                ? await evaluateAgreementGate(plan.organizationId, auditStage).catch(() => null)
-                : null
-              const missingAgreement = Boolean(gate && !gate.satisfied)
-              if (missingAgreement && gate?.mode === 'block') {
-                showToast(t('cab.auditPlanning.gate.sendBlocked', 'The plan was not sent: the client has no active certification agreement.'), 'warning')
+              if (agreement?.ready === false) {
+                showToast(t(`cab.auditPlanning.gate.${agreement.step}`), 'warning')
                 return
               }
               const sent = await persistPlan({
@@ -1288,8 +1287,8 @@ export function CabBuildAuditPlanPage() {
                   ...plan.execution,
                   preparation: {
                     ...plan.execution.preparation,
-                    agreementActive: gate?.active ?? plan.execution.preparation.agreementActive,
-                    agreementId: gate?.agreement || plan.execution.preparation.agreementId,
+                    agreementActive: agreement?.ready ?? plan.execution.preparation.agreementActive,
+                    agreementId: (agreement && agreementName(agreement)) || plan.execution.preparation.agreementId,
                     planSentToClient: true,
                     // Sending only hands the plan to the client; the status stays
                     // "pending client" until the client confirms it (phase 2).
@@ -1303,9 +1302,6 @@ export function CabBuildAuditPlanPage() {
               })
               if (!sent) return
               showToast(t('cab.buildAuditPlan.toast.sent', 'Audit plan sent to client.'))
-              if (missingAgreement) {
-                showToast(t('cab.auditPlanning.gate.sentWithWarning', 'The plan was sent, but the client has no active certification agreement.'), 'warning')
-              }
             }}
           />
         )}

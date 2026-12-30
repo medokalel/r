@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
-import { cn } from '@/lib/utils'
 import { cabDisplayName } from '@/lib/api/cabApi'
 import { ApplicationSummaryCard } from '@/components/dashboard/cab/ApplicationSummaryCard'
 import { WorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
@@ -59,7 +58,7 @@ function standardCodesOf(application: CabApplicationQuotation['application']): s
 }
 
 function QuotationEditor({ applicationId }: { applicationId: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [data, setData] = useState<CabApplicationQuotation | null>(null)
   const [quotation, setQuotation] = useState<Quotation | null>(null)
   const [loading, setLoading] = useState(true)
@@ -234,8 +233,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     if (!quotation) return
     void exportQuotationPdf({
       quotation,
-      t,
-      language: i18n.language,
       applicationNumber,
       clientName: application.organization?.name || application.legalInfo?.organizationName || undefined,
       cabName: cabDisplayName(cab) || undefined,
@@ -453,15 +450,15 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
 
 
       </div>
-      {/* With a price to show, the column fits the screen: the workflow scrolls inside its card so the total stays in view. */}
-      <div className={cn('min-w-0 space-y-5 xl:sticky xl:top-0', priced && 'xl:flex xl:max-h-[calc(100dvh-164px)] xl:flex-col')}>
+      {/* The workflow shows every step and scrolls with the page; the total below it then stays in view. */}
+      <div className="min-w-0 space-y-5 self-stretch">
         <WorkflowProgressCard
           steps={workflowSteps}
           title={t('cab.applications.receipt.sections.workflowProgress')}
           statusLabels={{ completed: t('cab.applications.receipt.workflow.completed'), inProgress: t('cab.applications.receipt.workflow.inProgress'), pending: t('cab.applications.receipt.workflow.pending') }}
-          className={cn('lg:w-full', priced && 'xl:min-h-[190px] xl:shrink xl:overflow-y-auto')}
+          className="lg:w-full"
         />
-        {priced && <QuotationTotals quotation={priced} className="hidden shrink-0 xl:block" />}
+        {priced && <QuotationTotals quotation={priced} className="hidden xl:sticky xl:top-0 xl:block" />}
       </div>
     </div>
   )

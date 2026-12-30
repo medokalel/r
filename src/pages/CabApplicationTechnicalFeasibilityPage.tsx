@@ -5,7 +5,6 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { ApplicationPicker } from '@/components/dashboard/cab/ApplicationPicker'
-import { markTourPending } from '@/context/TourContext'
 import { WorkflowProgressCard as SharedWorkflowProgressCard } from '@/components/dashboard/cab/WorkflowProgressCard'
 import {
   AppIcon,
@@ -829,10 +828,6 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
       className="bg-white"
       tourId="cab-application-technical-feasibility"
       tourSteps={tourSteps}
-      onTourComplete={() => {
-        markTourPending('cab-application-quotation')
-        navigate(cabApplicationQuotationPath(applicationId, clientId))
-      }}
     >
         <DashboardTourStep steps={tourSteps} stepId="header">
           <div>
@@ -880,14 +875,14 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                           className="w-full sm:w-auto h-11 px-4 text-[14px] font-medium"
                           icon={<AppIcon icon={DownloadIcon} size={18} />}
                           onClick={() =>
-                            downloadFieldsDocument(`${data.applicationId}-feasibility.html`, data.applicationId, [
+                            downloadFieldsDocument(`${data.applicationId}-feasibility.html`, ({ t }) => ({ title: data.applicationId, fields: [
                               { label: t('cab.applications.technicalFeasibility.keyInformation.client'), value: data.client },
                               { label: t('cab.applications.technicalFeasibility.keyInformation.primaryStandard'), value: data.primaryStandard },
                               ...data.assessments.map((row) => ({
                                 label: t(`cab.applications.technicalFeasibility.assessment.areas.${row.areaKey}`),
                                 value: `${t(`cab.applications.technicalFeasibility.assessment.status.${row.status}`)} — ${row.comments}`,
                               })),
-                            ])
+                            ] }))
                           }
                         >
                           {t('cab.applications.technicalFeasibility.actions.downloadAssessment')}

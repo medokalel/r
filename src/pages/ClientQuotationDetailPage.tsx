@@ -259,12 +259,10 @@ export function ClientQuotationDetailPage() {
                   onClick={() =>
                     void exportQuotationPdf({
                       quotation,
-                      t,
-                      language: i18n.language,
                       reference: quotationReference(record),
                       applicationNumber: record.applicationNumber,
                       cabName: quotation.cabName || undefined,
-                      statusLabel: t(`clientQuotations.status.${state}`),
+                      statusKey: `clientQuotations.state.${state}`,
                       issuedOn: record.publishedAt,
                       isClientView: true,
                     })

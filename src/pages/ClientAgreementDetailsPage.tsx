@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { getUserErrorMessage } from '@/lib/errorMessages'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { AccreditationHeader } from '@/components/dashboard/AccreditationHeader'
 import { AgreementSignaturesCard } from '@/components/dashboard/cab/agreements/AgreementSignaturesCard'
 import { AgreementTextCard } from '@/components/dashboard/cab/agreements/AgreementTextCard'
@@ -65,6 +67,11 @@ export function ClientAgreementDetailsPage() {
     toast.success(t('clientAgreements.signedToast', 'Agreement signed. Your certification body will countersign it.'))
   }
 
+  const downloadPdf = async () => {
+    const pdf = agreement && (await askPdfLanguage())
+    if (pdf) await downloadAgreementPdf(agreement, pdf.lang).catch((error) => toast.error(getUserErrorMessage(error, t)))
+  }
+
   const clientName = agreement ? (isAr ? agreement.values.clientLegalNameAr : agreement.values.clientLegalNameEn) : ''
 
   return (
@@ -102,7 +109,7 @@ export function ClientAgreementDetailsPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => downloadAgreementPdf(agreement, docLang)}
+                onClick={() => void downloadPdf()}
                 icon={<AppIcon icon={PdfFileIcon} size={18} />}
                 className="h-11 whitespace-nowrap"
               >

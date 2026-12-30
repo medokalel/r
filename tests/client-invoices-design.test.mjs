@@ -26,7 +26,7 @@ test('the invoices table keeps every legacy column and function', () => {
     'commercialRegister', 'username', 'email', 'orderNumber', 'orderStatus', 'invoiceType',
     'paymentNumber', 'paymentDate', 'totalAmount', 'currency', 'invoiceStatus', 'details',
   ]) assert.ok(src.includes(`invoicesLegacy.columns.${key}`), key)
-  for (const fn of ['previewFieldsDocument', 'printFieldsDocument', 'downloadPdfFromTable', 'downloadExcelCsv', 'onExportAll', 'toggleAll'])
+  for (const fn of ['downloadFieldsDocument', 'downloadPdfFromTable', 'downloadExcelCsv', 'onExportAll', 'toggleAll'])
     assert.ok(src.includes(fn), fn)
   assert.ok(src.includes("value: 'PENDING'") && src.includes("value: 'OVERDUE'") && src.includes("value: 'GBP'"))
 })

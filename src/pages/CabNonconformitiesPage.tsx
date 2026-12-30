@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useMay } from '@/lib/subscription/store'
 import { Link, useNavigate } from 'react-router-dom'
@@ -16,7 +17,9 @@ import { ExportMenuButton } from '@/components/ui/ExportMenuButton'
 import { SelectField } from '@/components/ui/Select'
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker'
 import { AppIcon, SearchIcon } from '@/components/icons'
+import { localizedCountry } from '@/lib/countries'
 import {
+  formatNcDate,
   getNonconformities,
   getNonconformityCountries,
   NONCONFORMITY_STATUSES,
@@ -122,37 +125,31 @@ export function CabNonconformitiesPage() {
     setPage(1)
   }
 
-  const statusLabel = (status: NonconformityStatus) => t(`cab.nonconformities.status.${status}`)
+  const statusLabel = (status: NonconformityStatus, tr = t) => tr(`cab.nonconformities.status.${status}`)
 
-  const exportColumns: TableColumn<NonconformityItem>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<NonconformityItem>[] => [
     { header: t('cab.nonconformities.table.ncId'), value: (row) => row.ncId },
     { header: t('cab.nonconformities.table.finding'), value: (row) => row.findingId },
     { header: t('cab.nonconformities.table.client'), value: (row) => row.clientName },
     { header: t('cab.nonconformities.fields.clientId'), value: (row) => row.clientId },
-    { header: t('cab.nonconformities.fields.country'), value: (row) => row.country },
-    { header: t('cab.nonconformities.table.classification'), value: (row) => row.classificationLabel },
-    { header: t('cab.nonconformities.fields.raisedDate'), value: (row) => row.raisedDate },
-    { header: t('cab.nonconformities.table.due'), value: (row) => row.dueDate },
+    { header: t('cab.nonconformities.fields.country'), value: (row) => localizedCountry(row.country, language) },
+    { header: t('cab.nonconformities.table.classification'), value: (row) => t(`cab.nonconformities.workflow.class.${row.classification}`, row.classificationLabel) },
+    { header: t('cab.nonconformities.fields.raisedDate'), value: (row) => formatNcDate(row.raisedDateRaw, language) },
+    { header: t('cab.nonconformities.table.due'), value: (row) => formatNcDate(row.dueDateRaw, language) },
     { header: t('cab.nonconformities.table.owner'), value: (row) => row.ownerName },
-    { header: t('cab.nonconformities.table.status'), value: (row) => statusLabel(row.status) },
+    { header: t('cab.nonconformities.table.status'), value: (row) => statusLabel(row.status, t) },
   ]
 
   const handleExportExcel = () => {
     setExporting(true)
     try {
-      downloadExcelCsv('nonconformities.xlsx', exportColumns, filtered)
+      downloadExcelCsv('nonconformities.xlsx', exportColumnsIn(t, i18n.language), filtered)
     } finally {
       setExporting(false)
     }
   }
-  const handleExportPdf = () => {
-    setExporting(true)
-    try {
-      downloadPdfFromTable('nonconformities.pdf', t('cab.nonconformities.title'), exportColumns, filtered)
-    } finally {
-      setExporting(false)
-    }
-  }
+  const handleExportPdf = () =>
+    downloadPdfFromTable('nonconformities.pdf', ({ t, lang }) => ({ title: t('cab.nonconformities.title'), columns: exportColumnsIn(t, lang), rows: filtered }))
 
   return (
     <CabLayout tourId="cab-nonconformities" tourSteps={tourSteps}>

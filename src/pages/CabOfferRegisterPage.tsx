@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { CabLayout } from '@/components/layout/CabLayout'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
 import { CabTourStep } from '@/components/dashboard/cab/CabDashboardTourStep'
@@ -347,9 +348,13 @@ export function CabOfferRegisterPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
+                                  onClick={async () => {
                                     setActiveMenuId(null)
+                                    const pdf = await askPdfLanguage()
+                                    if (!pdf) return
+                                    const { t, lang } = pdf
                                     void exportUnifiedDocumentPdf({
+                                      lang,
                                       fileBase: `offer_${offer.offerNumber}`,
                                       eyebrow: t('cab.offersPage.title', 'Quotation / Offer'),
                                       title: offer.offerNumber,

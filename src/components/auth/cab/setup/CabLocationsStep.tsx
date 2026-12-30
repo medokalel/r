@@ -19,6 +19,7 @@ import { createLocationRecord, type CabLocationRecord } from '@/lib/cabSetupForm
 import { timeZoneOptions, zoneName, zoneOfCountry } from '@/lib/timeZone'
 import { isValidFieldKind } from '@/lib/validators'
 import { useIpLocation } from '@/hooks/useIpLocation'
+import { SetupHelp, SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 /** Country-dependent city picker reused by the head office and each branch. */
@@ -77,6 +78,7 @@ function LocationRow({
         <TextField
           id={`cab-setup-location-name-${location.id}`}
           label={t('cab.setup.locations.locationName')}
+          labelExtra={<SetupHelp field="locations.locationName" />}
           required
           type="text"
           value={location.name}
@@ -87,6 +89,7 @@ function LocationRow({
         <SearchableSelect
           id={`cab-setup-location-type-${location.id}`}
           label={t('cab.setup.locations.locationType')}
+          labelExtra={<SetupHelp field="locations.locationType" />}
           required
           value={location.type}
           onChange={(type) => onChange({ type })}
@@ -100,6 +103,7 @@ function LocationRow({
         <SearchableSelect
           id={`cab-setup-location-country-${location.id}`}
           label={t('cab.setup.locations.country')}
+          labelExtra={<SetupHelp field="locations.country" />}
           value={location.country}
           onChange={(country) => onChange({ country: country as CountryCode, city: '' })}
           options={countries}
@@ -109,6 +113,7 @@ function LocationRow({
         <SearchableSelect
           id={`cab-setup-location-city-${location.id}`}
           label={t('cab.setup.locations.city')}
+          labelExtra={<SetupHelp field="locations.city" />}
           value={location.city}
           onChange={(city) => onChange({ city })}
           options={governorates.map((governorate) => ({ value: governorate.id, label: governorate.name }))}
@@ -120,6 +125,7 @@ function LocationRow({
       <TextField
         id={`cab-setup-location-address-${location.id}`}
         label={t('cab.setup.locations.address')}
+        labelExtra={<SetupHelp field="locations.address" />}
         required
         type="text"
         value={location.address}
@@ -130,7 +136,7 @@ function LocationRow({
       />
 
       <div className="space-y-2">
-        <FormLabel>{t('cab.setup.locations.locationActivities')}</FormLabel>
+        <FormLabel labelExtra={<SetupHelp field="locations.locationActivities" />}>{t('cab.setup.locations.locationActivities')}</FormLabel>
         <MultiSelect
           tags={location.activities}
           options={activityOptions}
@@ -231,35 +237,40 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
   return (
     <div className="w-full space-y-6">
 
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <SearchableSelect
-          id="cab-setup-country"
-          label={t('cab.setup.locations.headOfficeCountry')}
-          required
-          value={form.country}
-          onChange={(country) => {
-            onPatch({ country: country as CountryCode, city: '' })
-            if (country !== form.country) onPatchSetup({ timeZone: zoneOfCountry(country) })
-          }}
-          options={countries}
-          placeholder={t('register.countryPlaceholder')}
-          searchPlaceholder={t('common.search')}
-        />
-        <SearchableSelect
-          id="cab-setup-city"
-          label={t('cab.setup.locations.city')}
-          required
-          value={form.city}
-          onChange={(city) => onPatch({ city })}
-          options={governorates.map((governorate) => ({ value: governorate.id, label: governorate.name }))}
-          placeholder={form.country ? t('register.governoratePlaceholder') : t('register.selectCountryFirst')}
-          searchPlaceholder={t('common.search')}
-        />
-      </div>
+      <SetupTourStop id="office">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+          <SearchableSelect
+            id="cab-setup-country"
+            label={t('cab.setup.locations.headOfficeCountry')}
+            labelExtra={<SetupHelp field="locations.headOfficeCountry" />}
+            required
+            value={form.country}
+            onChange={(country) => {
+              onPatch({ country: country as CountryCode, city: '' })
+              if (country !== form.country) onPatchSetup({ timeZone: zoneOfCountry(country) })
+            }}
+            options={countries}
+            placeholder={t('register.countryPlaceholder')}
+            searchPlaceholder={t('common.search')}
+          />
+          <SearchableSelect
+            id="cab-setup-city"
+            label={t('cab.setup.locations.city')}
+            labelExtra={<SetupHelp field="locations.city" />}
+            required
+            value={form.city}
+            onChange={(city) => onPatch({ city })}
+            options={governorates.map((governorate) => ({ value: governorate.id, label: governorate.name }))}
+            placeholder={form.country ? t('register.governoratePlaceholder') : t('register.selectCountryFirst')}
+            searchPlaceholder={t('common.search')}
+          />
+        </div>
+      </SetupTourStop>
 
       <TextField
         id="cab-setup-address"
         label={t('cab.setup.locations.mainOfficeAddress')}
+        labelExtra={<SetupHelp field="locations.mainOfficeAddress" />}
         required
         type="text"
         value={form.address}
@@ -273,51 +284,59 @@ export function CabLocationsStep({ form, onPatch, onPatchSetup }: CabSetupStepPr
         }
       />
 
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <SearchableSelect
-          id="cab-setup-timezone"
-          label={t('cab.setup.locations.timeZone')}
-          required
-          value={timeZone}
-          onChange={(zone) => onPatchSetup({ timeZone: zone })}
-          options={timeZones}
-          placeholder={t('cab.setup.locations.timeZonePlaceholder')}
-          searchPlaceholder={t('common.search')}
-        />
-
-        <div id="cab-setup-languages" className="space-y-2">
-          <FormLabel required>{t('cab.setup.locations.languages')}</FormLabel>
-          <MultiSelect
-            tags={form.languages}
-            options={OPERATING_LANGUAGE_OPTIONS}
-            onChange={(languages) => onPatch({ languages })}
-            searchable
-            placeholder={t('cab.setup.locations.languagesPlaceholder')}
+      <SetupTourStop id="time">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+          <SearchableSelect
+            id="cab-setup-timezone"
+            label={t('cab.setup.locations.timeZone')}
+            labelExtra={<SetupHelp field="locations.timeZone" />}
+            required
+            value={timeZone}
+            onChange={(zone) => onPatchSetup({ timeZone: zone })}
+            options={timeZones}
+            placeholder={t('cab.setup.locations.timeZonePlaceholder')}
             searchPlaceholder={t('common.search')}
           />
+
+          <div id="cab-setup-languages" className="space-y-2">
+            <FormLabel required labelExtra={<SetupHelp field="locations.languages" />}>{t('cab.setup.locations.languages')}</FormLabel>
+            <MultiSelect
+              tags={form.languages}
+              options={OPERATING_LANGUAGE_OPTIONS}
+              onChange={(languages) => onPatch({ languages })}
+              searchable
+              placeholder={t('cab.setup.locations.languagesPlaceholder')}
+              searchPlaceholder={t('common.search')}
+            />
+          </div>
         </div>
-      </div>
+      </SetupTourStop>
 
       <SetupSection>
-        <label className="flex cursor-pointer items-center gap-3">
-          <Checkbox
-            checked={form.cabSetup.hasAdditionalLocations}
-            onChange={() => {
-              const next = !form.cabSetup.hasAdditionalLocations
-              onPatchSetup({
-                hasAdditionalLocations: next,
-                // Opening the drawer with nothing in it starts one blank branch.
-                locations: next && form.cabSetup.locations.length === 0
-                  ? [createLocationRecord()]
-                  : form.cabSetup.locations,
-              })
-            }}
-            aria-label={t('cab.setup.locations.hasAdditional')}
-          />
-          <span className="text-[13px] text-[var(--cab-ink)]">
-            {t('cab.setup.locations.hasAdditional')}
-          </span>
-        </label>
+        <SetupTourStop id="branches">
+          <div className="flex items-center gap-1.5">
+            <label className="flex cursor-pointer items-center gap-3">
+              <Checkbox
+                checked={form.cabSetup.hasAdditionalLocations}
+                onChange={() => {
+                  const next = !form.cabSetup.hasAdditionalLocations
+                  onPatchSetup({
+                    hasAdditionalLocations: next,
+                    // Opening the drawer with nothing in it starts one blank branch.
+                    locations: next && form.cabSetup.locations.length === 0
+                      ? [createLocationRecord()]
+                      : form.cabSetup.locations,
+                  })
+                }}
+                aria-label={t('cab.setup.locations.hasAdditional')}
+              />
+              <span className="text-[13px] text-[var(--cab-ink)]">
+                {t('cab.setup.locations.hasAdditional')}
+              </span>
+            </label>
+            <SetupHelp field="locations.hasAdditional" />
+          </div>
+        </SetupTourStop>
 
         {form.cabSetup.hasAdditionalLocations && (
           <div className="mt-4 space-y-4">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormLabel } from '@/components/ui/FormField'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
@@ -22,6 +22,8 @@ interface SearchableSelectProps {
   placeholder?: string
   searchPlaceholder?: string
   label?: string
+  /** Optional control rendered beside the label (e.g. a help button). */
+  labelExtra?: ReactNode
   required?: boolean
   disabled?: boolean
   id?: string
@@ -40,6 +42,7 @@ export function SearchableSelect({
   placeholder,
   searchPlaceholder,
   label,
+  labelExtra,
   required,
   disabled,
   id,
@@ -165,7 +168,7 @@ export function SearchableSelect({
 
   return (
     <div className="space-y-2">
-      <FormLabel htmlFor={id} required={required}>
+      <FormLabel htmlFor={id} required={required} labelExtra={labelExtra}>
         {label}
       </FormLabel>
       {field}

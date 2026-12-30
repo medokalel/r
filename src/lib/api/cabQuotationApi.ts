@@ -224,6 +224,14 @@ export function listQuotations(
   return authorizedRequest(`/cab/quotations${suffix ? `?${suffix}` : ''}`)
 }
 
+/** Every quotation with this status; the service gives at most 100 at a time. */
+export async function listAllQuotations(status: QuotationStatus): Promise<QuotationList['items']> {
+  const first = await listQuotations({ status, limit: 100 })
+  const items = [...first.items]
+  for (let page = 2; page <= Math.ceil(first.total / 100); page += 1) items.push(...(await listQuotations({ status, limit: 100, page })).items)
+  return items
+}
+
 export function getQuotation(quotationId: string): Promise<Quotation> {
   return authorizedRequest(quotationPath(quotationId))
 }

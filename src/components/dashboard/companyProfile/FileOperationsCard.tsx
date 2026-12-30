@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next'
 import { AppIcon, DownloadIcon, EyeIcon } from '@/components/icons'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { CardHeader } from './Primitives'
 import { buildProfileDocumentHtml, openProfileDocument } from './profileDocument'
 import { useProfileForm } from './ProfileFormContext'
 
 export function FileOperationsCard() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { form, branches } = useProfileForm()
 
-  const openDocument = (print: boolean) => {
-    const html = buildProfileDocumentHtml({ form, branches, t, lang: i18n.language })
+  const openDocument = async (print: boolean) => {
+    const pdf = await askPdfLanguage()
+    if (!pdf) return
+    const html = buildProfileDocumentHtml({ form, branches, ...pdf })
     openProfileDocument(html, { print })
   }
 
@@ -24,7 +27,7 @@ export function FileOperationsCard() {
           <button
             key={label}
             type="button"
-            onClick={() => openDocument(print)}
+            onClick={() => void openDocument(print)}
             className="flex h-20 items-center gap-3 rounded-[8px] border border-dashed border-primary/60 bg-[#f3f6fd] px-4 transition-colors hover:bg-[#e8edfc]"
           >
             <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">

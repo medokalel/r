@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
@@ -76,14 +77,14 @@ export function DashboardTasksPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const exportColumns: TableColumn<DashboardTask>[] = [
+  const exportColumnsIn = (t: TFunction): TableColumn<DashboardTask>[] => [
     { header: t('dashboard.tasks.applicantName'), value: (row) => row.applicantName },
     { header: t('dashboard.tasks.companyCode'), value: (row) => row.companyCode },
     { header: t('dashboard.tasks.taskType'), value: (row) => t(`dashboard.tasks.type.${row.taskType}`) },
     { header: t('dashboard.tasks.statusHeader'), value: (row) => t(`dashboard.tasks.status.${row.status}`), badge: true },
   ]
 
-  const exportFilters = useMemo(() => {
+  const exportFiltersIn = (t: TFunction) => {
     const statusLabel =
       statusFilter === 'all'
         ? t('dashboard.tasks.filters.allStatuses')
@@ -93,9 +94,9 @@ export function DashboardTasksPage() {
         ? t('dashboard.tasks.filters.allTypes')
         : t(`dashboard.tasks.type.${taskTypeFilter}`)
     return [statusLabel, typeLabel, appliedQuery.trim() ? `"${appliedQuery.trim()}"` : ''].filter(Boolean)
-  }, [appliedQuery, statusFilter, t, taskTypeFilter])
+  }
 
-  const exportCountSummary = useMemo(() => {
+  const exportCountSummaryIn = (t: TFunction) => {
     const byStatus = new Map<DashboardTaskStatus, number>()
     for (const row of filtered) {
       byStatus.set(row.status, (byStatus.get(row.status) ?? 0) + 1)
@@ -104,7 +105,16 @@ export function DashboardTasksPage() {
       .map(([st, count]) => `${t(`dashboard.tasks.status.${st}`)}: ${count}`)
       .join(' · ')
     return breakdown ? `${filtered.length} · ${breakdown}` : String(filtered.length)
-  }, [filtered, t])
+  }
+
+  const exportPdf = () =>
+    void downloadPdfFromTable('dashboard-tasks', ({ t }) => ({
+      title: t('dashboard.tasks.title'),
+      columns: exportColumnsIn(t),
+      rows: filtered,
+      filters: exportFiltersIn(t),
+      countSummary: exportCountSummaryIn(t),
+    }))
 
   const handleProcedureClick = (task: DashboardTask) => {
     if (task.targetPath) {
@@ -195,15 +205,7 @@ export function DashboardTasksPage() {
               <button
                 type="button"
                 disabled={filtered.length === 0}
-                onClick={() =>
-                  downloadPdfFromTable(
-                    'dashboard-tasks',
-                    t('dashboard.tasks.title'),
-                    exportColumns,
-                    filtered,
-                    { filters: exportFilters, countSummary: exportCountSummary },
-                  )
-                }
+                onClick={exportPdf}
                 className="hidden h-11 items-center gap-2 rounded-[8px] border-2 border-[#1236A3] px-4 text-[14px] font-medium disabled:opacity-50 min-[950px]:flex"
               >
                 <AppIcon icon={PdfFileIcon} size={22} />
@@ -213,10 +215,10 @@ export function DashboardTasksPage() {
                 type="button"
                 disabled={filtered.length === 0}
                 onClick={() =>
-                  downloadExcelCsv('dashboard-tasks', exportColumns, filtered, {
+                  downloadExcelCsv('dashboard-tasks', exportColumnsIn(t), filtered, {
                     title: t('dashboard.tasks.title'),
-                    filters: exportFilters,
-                    countSummary: exportCountSummary,
+                    filters: exportFiltersIn(t),
+                    countSummary: exportCountSummaryIn(t),
                   })
                 }
                 className="hidden h-11 items-center gap-2 rounded-[8px] border-2 border-[#1236A3] px-4 text-[14px] font-medium disabled:opacity-50 min-[950px]:flex"
@@ -244,15 +246,7 @@ export function DashboardTasksPage() {
                     className="z-50 min-w-[180px] rounded-[8px] border border-[#e2e2e2] bg-white p-1 shadow-lg"
                   >
                     <DropdownMenu.Item
-                      onSelect={() =>
-                        downloadPdfFromTable(
-                          'dashboard-tasks',
-                          t('dashboard.tasks.title'),
-                          exportColumns,
-                          filtered,
-                          { filters: exportFilters, countSummary: exportCountSummary },
-                        )
-                      }
+                      onSelect={exportPdf}
                       className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"
                     >
                       <AppIcon icon={PdfFileIcon} size={18} />
@@ -260,10 +254,10 @@ export function DashboardTasksPage() {
                     </DropdownMenu.Item>
                     <DropdownMenu.Item
                       onSelect={() =>
-                        downloadExcelCsv('dashboard-tasks', exportColumns, filtered, {
+                        downloadExcelCsv('dashboard-tasks', exportColumnsIn(t), filtered, {
                           title: t('dashboard.tasks.title'),
-                          filters: exportFilters,
-                          countSummary: exportCountSummary,
+                          filters: exportFiltersIn(t),
+                          countSummary: exportCountSummaryIn(t),
                         })
                       }
                       className="flex cursor-pointer select-none items-center gap-2 rounded-[6px] px-3 py-2.5 text-[13px] font-medium text-neutral-800 outline-none data-[highlighted]:bg-neutral-50"

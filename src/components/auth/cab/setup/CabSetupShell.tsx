@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
+import { SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import { OnboardingStepTransition } from '@/components/auth/OnboardingStepTransition'
 
 interface CabSetupShellProps {
@@ -63,17 +64,21 @@ export function CabSetupShell({
         <p className="mt-2 text-[15px] leading-[1.5] text-neutral-500">{subtitle}</p>
 
         {/* Progress rail */}
-        <div
-          className="mt-6 h-[6px] w-full overflow-hidden rounded-full bg-neutral-200"
-          role="progressbar"
-          aria-valuenow={current}
-          aria-valuemin={1}
-          aria-valuemax={total}
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
-            style={{ width: `${(current / total) * 100}%` }}
-          />
+        <div className="mt-6">
+          <SetupTourStop id="progress">
+            <div
+              className="h-[6px] w-full overflow-hidden rounded-full bg-neutral-200"
+              role="progressbar"
+              aria-valuenow={current}
+              aria-valuemin={1}
+              aria-valuemax={total}
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${(current / total) * 100}%` }}
+              />
+            </div>
+          </SetupTourStop>
         </div>
 
         <OnboardingStepTransition key={current} direction={direction} className="mt-8">
@@ -83,34 +88,38 @@ export function CabSetupShell({
         {error}
 
         {/* Footer — save link left, Back + Next right, the same pair the other steps use */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={onSaveAndExit}
-            className="text-body-3-medium text-neutral-500 underline underline-offset-2 hover:text-primary"
-          >
-            {t('common.saveAndContinueLater')}
-          </button>
-
-          <div className="flex items-center gap-5">
-            {onBack && (
+        <div className="mt-10">
+          <SetupTourStop id="footer">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <button
                 type="button"
-                onClick={onBack}
-                className="h-12 min-w-0 rounded-[var(--radius-sm)] border border-primary px-6 text-body-2-semibold text-primary transition-colors hover:bg-neutral-50 sm:min-w-[150px]"
+                onClick={onSaveAndExit}
+                className="text-body-3-medium text-neutral-500 underline underline-offset-2 hover:text-primary"
               >
-                {t('common.back')}
+                {t('common.saveAndContinueLater')}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onNext}
-              disabled={nextDisabled}
-              className="h-12 w-full min-w-0 rounded-[var(--radius-sm)] bg-primary text-body-2-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:px-3 sm:min-w-[267px] sm:w-[267px]"
-            >
-              {nextLabel}
-            </button>
-          </div>
+
+              <div className="flex items-center gap-5">
+                {onBack && (
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className="h-12 min-w-0 rounded-[var(--radius-sm)] border border-primary px-6 text-body-2-semibold text-primary transition-colors hover:bg-neutral-50 sm:min-w-[150px]"
+                  >
+                    {t('common.back')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onNext}
+                  disabled={nextDisabled}
+                  className="h-12 w-full min-w-0 rounded-[var(--radius-sm)] bg-primary text-body-2-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:px-3 sm:min-w-[267px] sm:w-[267px]"
+                >
+                  {nextLabel}
+                </button>
+              </div>
+            </div>
+          </SetupTourStop>
         </div>
       </main>
     </div>

@@ -51,7 +51,7 @@ export interface UnifiedDocumentSpec {
   cabSubtitle?: string
   logoUrl?: string
   owner?: string
-  lang?: 'ar' | 'en'
+  lang: 'ar' | 'en'
 }
 
 function esc(value: unknown): string {

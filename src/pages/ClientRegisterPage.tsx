@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
@@ -118,13 +119,13 @@ export function ClientRegisterPage() {
     setPage(1)
   }
 
-  const formatDate = (iso: string) => {
+  const formatDate = (iso: string, language = i18n.language) => {
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) return '—'
-    return new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+    return new Intl.DateTimeFormat(language, { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
   }
 
-  const exportColumns: TableColumn<ClientRegisterEntry>[] = [
+  const exportColumnsIn = (t: TFunction, language: string): TableColumn<ClientRegisterEntry>[] => [
     { header: t('cab.clientRegister.table.code'), value: (row) => row.code },
     { header: t('cab.clientRegister.table.client'), value: (row) => row.name },
     {
@@ -133,15 +134,15 @@ export function ClientRegisterPage() {
     },
     { header: t('cab.clientRegister.table.primaryContact'), value: (row) => row.contactName },
     { header: t('common.email', 'Email'), value: (row) => row.contactEmail },
-    { header: t('cab.clientRegister.table.updated'), value: (row) => formatDate(row.updatedAt) },
+    { header: t('cab.clientRegister.table.updated'), value: (row) => formatDate(row.updatedAt, language) },
   ]
 
   const exportRows = selectedIds.length > 0 ? filtered.filter((client) => selectedIds.includes(client.id)) : filtered
 
   const handleExportPdf = () =>
-    downloadPdfFromTable('client-register', t('cab.clientRegister.title'), exportColumns, exportRows)
+    downloadPdfFromTable('client-register', ({ t, lang }) => ({ title: t('cab.clientRegister.title'), columns: exportColumnsIn(t, lang), rows: exportRows }))
   const handleExportExcel = () =>
-    downloadExcelCsv('client-register', exportColumns, exportRows, {
+    downloadExcelCsv('client-register', exportColumnsIn(t, i18n.language), exportRows, {
       title: t('cab.clientRegister.title'),
     })
 
@@ -154,7 +155,7 @@ export function ClientRegisterPage() {
   ]
 
   return (
-    <CabLayout tourId="audit-clients-register" tourSteps={tourSteps}>
+    <CabLayout tourId="cab-audit-clients" tourSteps={tourSteps}>
       <CabTourStep steps={tourSteps} stepId="audit-clients-header">
         <div>
           <CabHeader title={t('cab.clientRegister.title')} notificationCount={3} />

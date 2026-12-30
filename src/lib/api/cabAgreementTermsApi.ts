@@ -1,7 +1,5 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
 
-export type AuditPlanGateMode = 'block' | 'warn'
-
 export interface AgreementSection {
   id: string
   titleEn: string
@@ -14,7 +12,6 @@ export interface AgreementTermsState {
   version: number
   savedBy: string
   savedAt: string
-  auditPlanGate: AuditPlanGateMode
   sections: AgreementSection[]
 }
 
@@ -214,7 +211,6 @@ export const DEFAULT_AGREEMENT_TERMS: AgreementTermsState = {
   version: 1,
   savedBy: '',
   savedAt: '',
-  auditPlanGate: 'block',
   sections: DEFAULT_AGREEMENT_SECTIONS,
 }
 
@@ -256,7 +252,6 @@ export function interpolateAgreementText(
 // --- Backend (GET/PUT /cab/agreement-terms) ---
 
 interface AgreementTermsDto {
-  auditPlanGate: AuditPlanGateMode
   version: number
   sections: AgreementSection[]
   savedBy: string | null
@@ -269,7 +264,6 @@ function fromDto(dto: AgreementTermsDto): AgreementTermsState {
     version: dto.version,
     savedBy: dto.savedBy ?? '',
     savedAt: `${savedAt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} · ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`,
-    auditPlanGate: dto.auditPlanGate,
     sections: dto.sections,
   }
 }
@@ -284,7 +278,8 @@ export async function fetchAgreementTerms(): Promise<AgreementTermsState | null>
 export async function persistAgreementTerms(state: AgreementTermsState): Promise<AgreementTermsState> {
   const dto = await authorizedRequest<AgreementTermsDto>('/cab/agreement-terms', {
     method: 'PUT',
-    body: JSON.stringify({ auditPlanGate: state.auditPlanGate, sections: state.sections }),
+    // the service still stores the old setting; an audit always needs the signed agreement now
+    body: JSON.stringify({ auditPlanGate: 'block', sections: state.sections }),
   })
   return fromDto(dto)
 }

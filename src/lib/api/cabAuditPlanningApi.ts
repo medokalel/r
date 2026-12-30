@@ -240,6 +240,7 @@ export interface AuditPlan {
   planNumber: string
   /** The audit client (organization) the plan is for. */
   organizationId?: string
+  applicationId?: string | null
   clientName: string
   clientCode: string
   country: string
@@ -322,8 +323,6 @@ export interface AuditPlanningClient {
   primaryContactName: string
   primaryContactEmail: string
   primaryContactPhone: string
-  agreementId: string
-  agreementActive: boolean
   options: ClientApplicationOption[]
 }
 

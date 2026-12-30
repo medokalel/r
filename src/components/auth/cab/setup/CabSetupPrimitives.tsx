@@ -36,11 +36,13 @@ const SETUP_MARK_LIMITS = fileUploadLimits(
 /** Tinted info panel aligned with iCasco card sections. */
 export function SetupSection({
   title,
+  help,
   action,
   children,
   className,
 }: {
   title?: string
+  help?: ReactNode
   action?: ReactNode
   children: ReactNode
   className?: string
@@ -54,7 +56,12 @@ export function SetupSection({
     >
       {(title || action) && (
         <div className="mb-3.5 flex items-center justify-between gap-3">
-          {title && <p className="text-[15px] font-semibold text-neutral-900">{title}</p>}
+          {title && (
+            <div className="flex items-center gap-1.5">
+              <p className="text-[15px] font-semibold text-neutral-900">{title}</p>
+              {help}
+            </div>
+          )}
           {action}
         </div>
       )}
@@ -172,11 +179,13 @@ export function SetupSwitch({
 /** Label + switch row, e.g. "Block mark use after expiry". */
 export function SetupToggleRow({
   label,
+  help,
   description,
   checked,
   onChange,
 }: {
   label: string
+  help?: ReactNode
   description?: string
   checked: boolean
   onChange: (checked: boolean) => void
@@ -184,7 +193,10 @@ export function SetupToggleRow({
   return (
     <div className="flex items-start justify-between gap-4 py-2">
       <div className="min-w-0">
-        <p className="text-[13px] text-[var(--cab-ink)]">{label}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-[13px] text-[var(--cab-ink)]">{label}</p>
+          {help}
+        </div>
         {description && <p className="mt-0.5 text-[12px] text-[var(--cab-muted)]">{description}</p>}
       </div>
       <SetupSwitch checked={checked} onChange={onChange} ariaLabel={label} />
@@ -365,6 +377,7 @@ export function SetupFileInput({
 export function SetupMarkUpload({
   id,
   label,
+  help,
   caption,
   imageUrl,
   onImageUrlChange,
@@ -373,6 +386,7 @@ export function SetupMarkUpload({
 }: {
   id: string
   label: string
+  help?: ReactNode
   caption: ReactNode
   imageUrl: string | null
   onImageUrlChange: (url: string | null) => void
@@ -412,7 +426,10 @@ export function SetupMarkUpload({
 
   return (
     <div className="flex flex-col items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[#7594f0] bg-[#f3f6fd] p-4 text-center">
-      <p className="text-[13px] font-bold text-[var(--cab-ink)]">{label}</p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-[13px] font-bold text-[var(--cab-ink)]">{label}</p>
+        {help}
+      </div>
 
       {imageUrl ? (
         <img src={resolvePublicAssetUrl(imageUrl)} alt={label} className="h-12 max-w-[140px] object-contain" />

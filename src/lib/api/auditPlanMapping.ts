@@ -343,6 +343,7 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     clientCode: shortCode(plan.organizationId),
     country: context.countryName(application?.country),
     stage: STAGE_FROM_BACKEND[plan.auditStage] ?? 'Special Audit',
+    applicationId: plan.applicationId,
     applicationNumber: application?.orderNumber ?? '',
     standardName: special && !certificates.length ? 'Special Audit' : certificates.join(', '),
     standards: certificates,

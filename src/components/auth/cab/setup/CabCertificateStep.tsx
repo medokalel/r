@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CERTIFICATE_TEMPLATE_LABELS } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { FormLabel, TextField } from '@/components/ui'
@@ -30,6 +30,7 @@ import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
 import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { UploadErrorBanner, UploadingStatus } from '@/components/ui/UploadFeedback'
 import { cn } from '@/lib/utils'
+import { SetupHelp, SetupTourStop } from '@/components/auth/cab/setup/SetupHelp'
 import type { CabSetupStepProps } from '@/components/auth/cab/setup/types'
 
 const SIGNATORY_IMAGE_ACCEPT = 'image/png,image/jpeg,.png,.jpg,.jpeg'
@@ -42,6 +43,7 @@ const SIGNATORY_IMAGE_LIMITS = fileUploadLimits('.png,.jpg,.jpeg', 10, [
 function SignatoryImageUpload({
   id,
   label,
+  labelExtra,
   hint,
   imageUrl,
   uploadLabel,
@@ -52,6 +54,7 @@ function SignatoryImageUpload({
 }: {
   id: string
   label: string
+  labelExtra?: ReactNode
   hint: string
   imageUrl: string | null
   uploadLabel: string
@@ -90,7 +93,7 @@ function SignatoryImageUpload({
 
   return (
     <div className="space-y-2">
-      <FormLabel required>{label}</FormLabel>
+      <FormLabel required labelExtra={labelExtra}>{label}</FormLabel>
       <div className="flex flex-col items-center gap-3 rounded-[var(--radius-sm)] border border-dashed border-[#7594f0] bg-[#f3f6fd] p-4 text-center">
         {imageUrl ? (
           <img src={resolvePublicAssetUrl(imageUrl)} alt={label} className="h-16 max-w-[160px] object-contain" />
@@ -246,82 +249,88 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {selectedSchemes.map((scheme) => {
-          const saved = records.find((record) => record.schemeId === scheme.id)
-          const incomplete =
-            saved && isCertificateBasicStarted(saved) && !isCertificateBasicComplete(saved)
-          return (
-            <button
-              key={scheme.id}
-              type="button"
-              aria-pressed={scheme.id === currentSchemeId}
-              onClick={() => setActiveSchemeId(scheme.id)}
-              className={cn(
-                'rounded-full border px-5 py-2 text-[12px] font-bold transition-colors',
-                scheme.id === currentSchemeId
-                  ? 'border-[var(--cab-primary)] bg-[var(--cab-subtle)] text-[var(--cab-primary)]'
-                  : 'border-[var(--cab-border)] bg-white text-[var(--cab-muted)] hover:border-[#b9c8e4]',
-                incomplete && scheme.id !== currentSchemeId && 'border-warning-400 text-warning-700'
-              )}
-            >
-              {scheme.label}
-              {incomplete ? ' •' : ''}
-            </button>
-          )
-        })}
-      </div>
+      <SetupTourStop id="scheme">
+        <div className="flex flex-wrap gap-2">
+          {selectedSchemes.map((scheme) => {
+            const saved = records.find((record) => record.schemeId === scheme.id)
+            const incomplete =
+              saved && isCertificateBasicStarted(saved) && !isCertificateBasicComplete(saved)
+            return (
+              <button
+                key={scheme.id}
+                type="button"
+                aria-pressed={scheme.id === currentSchemeId}
+                onClick={() => setActiveSchemeId(scheme.id)}
+                className={cn(
+                  'rounded-full border px-5 py-2 text-[12px] font-bold transition-colors',
+                  scheme.id === currentSchemeId
+                    ? 'border-[var(--cab-primary)] bg-[var(--cab-subtle)] text-[var(--cab-primary)]'
+                    : 'border-[var(--cab-border)] bg-white text-[var(--cab-muted)] hover:border-[#b9c8e4]',
+                  incomplete && scheme.id !== currentSchemeId && 'border-warning-400 text-warning-700'
+                )}
+              >
+                {scheme.label}
+                {incomplete ? ' •' : ''}
+              </button>
+            )
+          })}
+        </div>
+      </SetupTourStop>
 
       <SetupSection title={currentScheme.label}>
         <div className="space-y-4">
-          <div className="space-y-2">
-            <TextField
-              id={`cab-setup-cert-format-${activeRecord.schemeId}`}
-              label={t('cab.setup.certificate.numberFormat')}
-              required
-              type="text"
-              lang="en"
-              dir="ltr"
-              value={activeRecord.certificateNumberFormat}
-              placeholder="{CAB}-{SCHEME}-{YEAR}-{SEQ}"
-              valueKind="mixed"
-              onChange={(event) =>
-                updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
-                  certificateNumberFormat: event.target.value,
-                })
-              }
-              error={missingSeq ? t('cab.setup.certificate.seqRequired') : undefined}
-            />
+          <SetupTourStop id="number">
+            <div className="space-y-2">
+              <TextField
+                id={`cab-setup-cert-format-${activeRecord.schemeId}`}
+                label={t('cab.setup.certificate.numberFormat')}
+                labelExtra={<SetupHelp field="certificate.numberFormat" />}
+                required
+                type="text"
+                lang="en"
+                dir="ltr"
+                value={activeRecord.certificateNumberFormat}
+                placeholder="{CAB}-{SCHEME}-{YEAR}-{SEQ}"
+                valueKind="mixed"
+                onChange={(event) =>
+                  updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
+                    certificateNumberFormat: event.target.value,
+                  })
+                }
+                error={missingSeq ? t('cab.setup.certificate.seqRequired') : undefined}
+              />
 
-            <p className="text-[12px] text-[var(--cab-muted)]" lang="en" dir="ltr">
-              {t('cab.setup.certificate.example')}:{' '}
-              <span className="text-neutral-900">{exampleNumber}</span>
-            </p>
+              <p className="text-[12px] text-[var(--cab-muted)]" lang="en" dir="ltr">
+                {t('cab.setup.certificate.example')}:{' '}
+                <span className="text-neutral-900">{exampleNumber}</span>
+              </p>
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              {CERTIFICATE_NUMBER_TOKENS.map((token) => (
-                <button
-                  key={token}
-                  type="button"
-                  onClick={() =>
-                    updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
-                      certificateNumberFormat: `${activeRecord.certificateNumberFormat}${token}`,
-                    })
-                  }
-                  className="rounded-full border border-neutral-200 bg-white px-3 py-1 font-mono text-[12px] text-primary hover:border-primary hover:bg-primary-subtle"
-                  lang="en"
-                  dir="ltr"
-                >
-                  {token}
-                </button>
-              ))}
+              <div className="flex flex-wrap gap-2 pt-1">
+                {CERTIFICATE_NUMBER_TOKENS.map((token) => (
+                  <button
+                    key={token}
+                    type="button"
+                    onClick={() =>
+                      updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
+                        certificateNumberFormat: `${activeRecord.certificateNumberFormat}${token}`,
+                      })
+                    }
+                    className="rounded-full border border-neutral-200 bg-white px-3 py-1 font-mono text-[12px] text-primary hover:border-primary hover:bg-primary-subtle"
+                    lang="en"
+                    dir="ltr"
+                  >
+                    {token}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          </SetupTourStop>
 
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
             <SearchableSelect
               id={`cab-setup-cert-validity-${activeRecord.schemeId}`}
               label={t('cab.setup.certificate.validity')}
+              labelExtra={<SetupHelp field="certificate.validity" />}
               required
               value={activeRecord.certificateValidity}
               onChange={(certificateValidity) =>
@@ -334,6 +343,7 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
             <SearchableSelect
               id={`cab-setup-cert-language-${activeRecord.schemeId}`}
               label={t('cab.setup.certificate.language')}
+              labelExtra={<SetupHelp field="certificate.language" />}
               required
               value={activeRecord.certificateLanguage}
               onChange={(certificateLanguage) =>
@@ -345,53 +355,90 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
             />
           </div>
 
-          <SearchableSelect
-            id={`cab-setup-cert-template-${activeRecord.schemeId}`}
-            label={t('cab.setup.certificate.template')}
-            required
-            value={activeRecord.certificateTemplate}
-            onChange={(certificateTemplate) =>
-              updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, { certificateTemplate })
-            }
-            options={templateOptions}
-            placeholder={t('cab.setup.certificate.templatePlaceholder')}
-            searchPlaceholder={t('common.search')}
-          />
+          <SetupTourStop id="template" className="space-y-4">
+            <SearchableSelect
+              id={`cab-setup-cert-template-${activeRecord.schemeId}`}
+              label={t('cab.setup.certificate.template')}
+              labelExtra={<SetupHelp field="certificate.template" />}
+              required
+              value={activeRecord.certificateTemplate}
+              onChange={(certificateTemplate) =>
+                updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, { certificateTemplate })
+              }
+              options={templateOptions}
+              placeholder={t('cab.setup.certificate.templatePlaceholder')}
+              searchPlaceholder={t('common.search')}
+            />
 
-          <div className="grid grid-cols-1 gap-8 border-t border-neutral-200 pt-4 sm:grid-cols-2">
-            <TextField
-              id={`cab-setup-cert-signatory-name-${activeRecord.schemeId}`}
-              label={t('cab.setup.certificate.signatoryName')}
-              required
-              type="text"
-              value={activeRecord.signatoryName}
-              placeholder={t('cab.setup.certificate.signatoryNamePlaceholder')}
-              valueKind="text"
-              onChange={(event) =>
-                updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
-                  signatoryName: event.target.value,
-                })
-              }
-            />
-            <TextField
-              id={`cab-setup-cert-signatory-title-${activeRecord.schemeId}`}
-              label={t('cab.setup.certificate.signatoryTitle')}
-              required
-              type="text"
-              value={activeRecord.signatoryTitle}
-              placeholder={t('cab.setup.certificate.signatoryTitlePlaceholder')}
-              valueKind="text"
-              onChange={(event) =>
-                updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
-                  signatoryTitle: event.target.value,
-                })
-              }
-            />
-          </div>
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <TextField
+                id={`cab-setup-cert-form-code-${activeRecord.schemeId}`}
+                label={t('cab.setup.certificate.formCode')}
+                labelExtra={<SetupHelp field="certificate.formCode" />}
+                type="text"
+                dir="ltr"
+                maxLength={100}
+                value={activeRecord.formCode}
+                placeholder={t('cab.setup.certificate.formCodePlaceholder')}
+                onChange={(event) =>
+                  updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, { formCode: event.target.value })
+                }
+              />
+              <TextField
+                id={`cab-setup-cert-form-version-${activeRecord.schemeId}`}
+                label={t('cab.setup.certificate.formVersion')}
+                labelExtra={<SetupHelp field="certificate.formVersion" />}
+                type="text"
+                dir="ltr"
+                maxLength={50}
+                value={activeRecord.formVersion}
+                placeholder="Rev.00"
+                onChange={(event) =>
+                  updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, { formVersion: event.target.value })
+                }
+              />
+            </div>
+          </SetupTourStop>
+
+          <SetupTourStop id="signatory">
+            <div className="grid grid-cols-1 gap-8 border-t border-neutral-200 pt-4 sm:grid-cols-2">
+              <TextField
+                id={`cab-setup-cert-signatory-name-${activeRecord.schemeId}`}
+                label={t('cab.setup.certificate.signatoryName')}
+                labelExtra={<SetupHelp field="certificate.signatoryName" />}
+                required
+                type="text"
+                value={activeRecord.signatoryName}
+                placeholder={t('cab.setup.certificate.signatoryNamePlaceholder')}
+                valueKind="text"
+                onChange={(event) =>
+                  updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
+                    signatoryName: event.target.value,
+                  })
+                }
+              />
+              <TextField
+                id={`cab-setup-cert-signatory-title-${activeRecord.schemeId}`}
+                label={t('cab.setup.certificate.signatoryTitle')}
+                labelExtra={<SetupHelp field="certificate.signatoryTitle" />}
+                required
+                type="text"
+                value={activeRecord.signatoryTitle}
+                placeholder={t('cab.setup.certificate.signatoryTitlePlaceholder')}
+                valueKind="text"
+                onChange={(event) =>
+                  updateSchemeRecord(activeRecord.schemeId, activeRecord.schemeName, {
+                    signatoryTitle: event.target.value,
+                  })
+                }
+              />
+            </div>
+          </SetupTourStop>
 
           <SignatoryImageUpload
             id={`cab-setup-cert-signatory-image-${activeRecord.schemeId}`}
             label={t('cab.setup.certificate.signatoryImage')}
+            labelExtra={<SetupHelp field="certificate.signatoryImage" />}
             hint={t('cab.setup.certificate.signatoryImageHint')}
             imageUrl={activeRecord.signatoryImageUrl}
             uploadLabel={t('cab.setup.marks.upload')}
@@ -410,23 +457,28 @@ export function CabCertificateStep({ form, onPatchSetup }: CabSetupStepProps) {
         </div>
       </SetupSection>
 
-      <SetupSection title={t('cab.setup.certificate.displayRules')}>
-        <SetupToggleRow
-          label={t('cab.setup.certificate.showCabLogo')}
-          checked={setup.showCabLogo}
-          onChange={(showCabLogo) => onPatchSetup({ showCabLogo })}
-        />
-        <SetupToggleRow
-          label={t('cab.setup.certificate.showAccreditationMark')}
-          checked={setup.showAccreditationMark}
-          onChange={(showAccreditationMark) => onPatchSetup({ showAccreditationMark })}
-        />
-        <SetupToggleRow
-          label={t('cab.setup.certificate.showQrCode')}
-          checked={setup.showQrCode}
-          onChange={(showQrCode) => onPatchSetup({ showQrCode })}
-        />
-      </SetupSection>
+      <SetupTourStop id="display">
+        <SetupSection title={t('cab.setup.certificate.displayRules')}>
+          <SetupToggleRow
+            label={t('cab.setup.certificate.showCabLogo')}
+            help={<SetupHelp field="certificate.showCabLogo" />}
+            checked={setup.showCabLogo}
+            onChange={(showCabLogo) => onPatchSetup({ showCabLogo })}
+          />
+          <SetupToggleRow
+            label={t('cab.setup.certificate.showAccreditationMark')}
+            help={<SetupHelp field="certificate.showAccreditationMark" />}
+            checked={setup.showAccreditationMark}
+            onChange={(showAccreditationMark) => onPatchSetup({ showAccreditationMark })}
+          />
+          <SetupToggleRow
+            label={t('cab.setup.certificate.showQrCode')}
+            help={<SetupHelp field="certificate.showQrCode" />}
+            checked={setup.showQrCode}
+            onChange={(showQrCode) => onPatchSetup({ showQrCode })}
+          />
+        </SetupSection>
+      </SetupTourStop>
 
       <SetupNote>{t('cab.setup.certificate.optionalNote')}</SetupNote>
     </div>

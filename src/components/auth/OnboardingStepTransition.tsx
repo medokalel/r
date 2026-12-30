@@ -16,8 +16,8 @@ export function OnboardingStepTransition({
     <div
       className={cn(
         direction === 'back'
-          ? 'onboarding-step-enter-back motion-safe:animate-[onboardingStepInBack_0.38s_ease-out_both]'
-          : 'onboarding-step-enter-forward motion-safe:animate-[onboardingStepInForward_0.38s_ease-out_both]',
+          ? 'onboarding-step-enter-back motion-safe:animate-[onboardingStepInBack_0.38s_ease-out_backwards]'
+          : 'onboarding-step-enter-forward motion-safe:animate-[onboardingStepInForward_0.38s_ease-out_backwards]',
         className
       )}
     >

@@ -1,38 +1,39 @@
-import { fetchAgreementTerms, type AuditPlanGateMode } from './cabAgreementTermsApi'
-import { listCertificationAgreements } from './cabCertificationAgreementsApi'
-import type { AuditStageType } from './cabAuditPlanningApi'
+import { useCallback, useEffect, useState } from 'react'
+import { getCabCertificationApplication } from './cabCertificationApplicationApi'
+import { useLive } from '@/lib/live'
 
-/** Stages that need the client's certification agreement to be active before the plan is sent. */
-const GATED_STAGES: AuditStageType[] = ['Stage 1', 'Stage 2', 'Recertification']
-
+/** Whether the application's agreement is signed by both sides. The server decides it and refuses an audit without it. */
 export interface AgreementGate {
-  /** The stage needs an active agreement. */
-  required: boolean
-  /** The gate lets the plan through: the stage needs no agreement or the client has an active one. */
-  satisfied: boolean
-  /** The client has an active agreement, whatever the stage. */
-  active: boolean
-  /** Reference of the client's active agreement (else its latest), for example `AGR-0001 v1`; empty when there is none. */
-  agreement: string
-  /** What the CAB chose to happen when it is missing: stop the plan or only warn. */
-  mode: AuditPlanGateMode
+  ready: boolean
+  /** What is missing: a key of `cab.auditPlanning.gate`. */
+  step: 'agreementPreparing' | 'agreementSent' | 'agreementSigned' | 'agreementEnded' | null
+  /** Number of the agreement, for example `AGR-0001`; null when there is none. */
+  number: string | null
+  version: number | null
 }
 
-/** The CAB's audit plan gate (agreement terms) applied to one client and stage. */
-export async function evaluateAgreementGate(organizationId: string, stage: AuditStageType): Promise<AgreementGate> {
-  const [terms, agreements] = await Promise.all([
-    fetchAgreementTerms().catch(() => null),
-    listCertificationAgreements().catch(() => []),
-  ])
-  const owned = agreements.filter((agreement) => (agreement as { clientId?: string }).clientId === organizationId)
-  const active = owned.find((agreement) => agreement.status === 'active')
-  const latest = active ?? owned[0]
-  const required = GATED_STAGES.includes(stage)
-  return {
-    required,
-    satisfied: !required || Boolean(active),
-    active: Boolean(active),
-    agreement: latest ? `${latest.reference} v${latest.version}` : '',
-    mode: terms?.auditPlanGate ?? 'block',
-  }
+/** The gate of one application, read again when someone signs; null until it is known. */
+export function useAgreementGate(applicationId: string | null | undefined): AgreementGate | null {
+  const [result, setResult] = useState<{ id: string; gate: AgreementGate | null } | null>(null)
+  const read = useCallback(async () => {
+    if (!applicationId) return
+    try {
+      const { auditAgreement } = await getCabCertificationApplication(applicationId)
+      setResult({ id: applicationId, gate: auditAgreement ?? null })
+    } catch {
+      // the page keeps what it shows; the server refuses what is not allowed
+    }
+  }, [applicationId])
+  useEffect(() => {
+    const first = window.setTimeout(read)
+    window.addEventListener('focus', read)
+    return () => {
+      window.clearTimeout(first)
+      window.removeEventListener('focus', read)
+    }
+  }, [read])
+  useLive(read)
+  return result && result.id === applicationId ? result.gate : null
 }
+
+export const agreementName = (gate: AgreementGate): string => (gate.number ? `${gate.number} v${gate.version}` : '')

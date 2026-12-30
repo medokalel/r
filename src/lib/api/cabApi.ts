@@ -62,6 +62,8 @@ export interface CabCertificateSignatory {
   certificateValidity?: string | null
   certificateLanguage?: string | null
   certificateTemplate?: string | null
+  formCode?: string | null
+  formVersion?: string | null
   signatoryName?: string | null
   signatoryTitle?: string | null
   signatoryImageUrl?: string | null

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -356,7 +357,67 @@ export function CabManageCertificationCyclePage() {
   const isMigrated = cycle.migrated
   const openCertificate = () => navigate(cabPrepareCertificatePath(cycle.id))
   /** Opens the certificate page, which saves the PDF and comes straight back. */
-  const downloadCertificate = () => navigate(`${cabPrepareCertificatePath(cycle.id)}?download=1`)
+  const downloadCertificate = async () => {
+    const pdf = await askPdfLanguage()
+    if (pdf) navigate(`${cabPrepareCertificatePath(cycle.id)}?download=${pdf.lang}`)
+  }
+  const printSummary = async () => {
+    const pdf = await askPdfLanguage()
+    if (!pdf) return
+    const { t, lang } = pdf
+    // dates and statuses come translated, so they are read again in the picked language
+    const cycle = await getCertificationCycleDetail(cycleId, lang)
+    if (!cycle) return
+    const allEvents = [
+      ...(cycle.nextEvent ? [cycle.nextEvent] : []),
+      ...cycle.upcomingEvents.filter((ev) => ev.id !== cycle.nextEvent?.id),
+    ]
+    void exportUnifiedDocumentPdf({
+      fileBase: `cycle_${cycle.certificate.certificateNumber || cycle.cycleId}`,
+      lang,
+      eyebrow: t('cab.manageCycle.title', 'Manage certification cycle'),
+      title: `${cycle.clientName} — ${cycle.certificate.certificateNumber}`,
+      heroMeta: `${cycle.certificate.standardLabel} · ${cycle.certificate.statusLabel}`,
+      metadata: [
+        { label: t('cab.certification.fields.client', 'Client'), value: cycle.clientName },
+        { label: t('cab.certificateRegister.table.number', 'Certificate No.'), value: cycle.certificate.certificateNumber },
+        { label: t('cab.certificateRegister.table.standard', 'Standard'), value: cycle.certificate.standardLabel },
+        { label: t('cab.certificateRegister.table.status', 'Status'), value: cycle.certificate.statusLabel },
+        { label: t('cab.manageCycle.fields.validFrom', 'Valid from'), value: cycle.certificate.validFrom },
+        { label: t('cab.certificateRegister.table.validUntil', 'Valid until'), value: cycle.certificate.validUntil },
+      ],
+      sections: [
+        {
+          title: t('cab.certification.fields.primaryContact', 'Primary Contact & Cycle Window'),
+          fields: [
+            { label: t('cab.certification.fields.primaryContact', 'Primary contact'), value: cycle.primaryContactName },
+            { label: t('common.email', 'Email'), value: cycle.primaryContactEmail },
+            { label: t('cab.auditSchedule.filters.country', 'Country'), value: cycle.country },
+            { label: t('cab.manageCycle.fields.cycleRange', 'Cycle range'), value: cycle.cycleRangeLabel },
+          ],
+        },
+        ...(allEvents.length > 0
+          ? [
+              {
+                title: t('cab.manageCycle.tabs.cycle', 'Certification Cycle Events'),
+                table: {
+                  columns: [
+                    { label: t('cab.auditSchedule.columns.stage', 'Event') },
+                    { label: t('cab.auditSchedule.columns.dates', 'Target Window') },
+                    { label: t('cab.auditSchedule.columns.status', 'Status') },
+                  ],
+                  rows: allEvents.map((ev) => [
+                    ev.typeLabel,
+                    `${ev.windowStart} – ${ev.windowEnd}`,
+                    ev.statusLabel,
+                  ]),
+                },
+              },
+            ]
+          : []),
+      ],
+    })
+  }
 
   return (
     <CabLayout tourId="cab-manage-certification-cycle" tourSteps={tourSteps}>
@@ -426,61 +487,12 @@ export function CabManageCertificationCyclePage() {
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content align="end" sideOffset={4} className={dropdownMenuContentClassName}>
-                    <DropdownMenu.Item className={dropdownMenuItemClassName} disabled={isMigrated} onSelect={downloadCertificate}>
+                    <DropdownMenu.Item className={dropdownMenuItemClassName} disabled={isMigrated} onSelect={() => void downloadCertificate()}>
                       {t('cab.manageCycle.actions.downloadCertificate', 'Download certificate')}
                     </DropdownMenu.Item>
                     <DropdownMenu.Item
                       className={dropdownMenuItemClassName}
-                      onSelect={() => {
-                        const allEvents = [
-                          ...(nextEvent ? [nextEvent] : []),
-                          ...cycle.upcomingEvents.filter((ev) => ev.id !== nextEvent?.id),
-                        ]
-                        void exportUnifiedDocumentPdf({
-                          fileBase: `cycle_${certificate.certificateNumber || cycle.cycleId}`,
-                          eyebrow: title,
-                          title: `${cycle.clientName} — ${certificate.certificateNumber}`,
-                          heroMeta: `${certificate.standardLabel} · ${certificate.statusLabel}`,
-                          metadata: [
-                            { label: t('cab.certification.fields.client', 'Client'), value: cycle.clientName },
-                            { label: t('cab.certificateRegister.table.number', 'Certificate No.'), value: certificate.certificateNumber },
-                            { label: t('cab.certificateRegister.table.standard', 'Standard'), value: certificate.standardLabel },
-                            { label: t('cab.certificateRegister.table.status', 'Status'), value: certificate.statusLabel },
-                            { label: t('cab.manageCycle.fields.validFrom', 'Valid from'), value: certificate.validFrom },
-                            { label: t('cab.certificateRegister.table.validUntil', 'Valid until'), value: certificate.validUntil },
-                          ],
-                          sections: [
-                            {
-                              title: t('cab.certification.fields.primaryContact', 'Primary Contact & Cycle Window'),
-                              fields: [
-                                { label: t('cab.certification.fields.primaryContact', 'Primary contact'), value: cycle.primaryContactName },
-                                { label: t('common.email', 'Email'), value: cycle.primaryContactEmail },
-                                { label: t('cab.auditSchedule.filters.country', 'Country'), value: cycle.country },
-                                { label: t('cab.manageCycle.fields.cycleRange', 'Cycle range'), value: cycle.cycleRangeLabel },
-                              ],
-                            },
-                            ...(allEvents.length > 0
-                              ? [
-                                  {
-                                    title: t('cab.manageCycle.tabs.cycle', 'Certification Cycle Events'),
-                                    table: {
-                                      columns: [
-                                        { label: t('cab.auditSchedule.columns.stage', 'Event') },
-                                        { label: t('cab.auditSchedule.columns.dates', 'Target Window') },
-                                        { label: t('cab.auditSchedule.columns.status', 'Status') },
-                                      ],
-                                      rows: allEvents.map((ev) => [
-                                        ev.typeLabel,
-                                        `${ev.windowStart} – ${ev.windowEnd}`,
-                                        ev.statusLabel,
-                                      ]),
-                                    },
-                                  },
-                                ]
-                              : []),
-                          ],
-                        })
-                      }}
+                      onSelect={() => void printSummary()}
                     >
                       {t('cab.manageCycle.actions.printSummary', 'Print cycle summary')}
                     </DropdownMenu.Item>

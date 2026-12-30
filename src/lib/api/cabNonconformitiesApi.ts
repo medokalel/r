@@ -219,9 +219,9 @@ const EVENT_TEXT: Record<NcEventCode, string> = {
   closed: 'Closed after verification',
 }
 
-const fmtDate = (iso: string) =>
+export const formatNcDate = (iso: string, language = 'en') =>
   iso && /^\d{4}-\d{2}-\d{2}/.test(iso)
-    ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(language.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : ''
 
 export type NonconformityRecord = NonconformityItem & { view: NcView }
@@ -239,9 +239,9 @@ export function toItem(nc: StoredNonconformity, today = todayIso()): Nonconformi
     classification: nc.classification,
     classificationLabel: CLASS_LABELS[nc.classification],
     description: nc.statement,
-    raisedDate: fmtDate(nc.raisedDate),
+    raisedDate: formatNcDate(nc.raisedDate),
     raisedDateRaw: nc.raisedDate,
-    dueDate: fmtDate(nc.dueDate),
+    dueDate: formatNcDate(nc.dueDate),
     dueDateRaw: nc.dueDate,
     overdue: view.overdue,
     ownerName: nc.ownerName,
@@ -255,7 +255,7 @@ export function toItem(nc: StoredNonconformity, today = todayIso()): Nonconformi
       stageLabel: STAGE_LABELS[s.stage],
       description: s.text,
       ownerName: s.ownerName,
-      dueDate: fmtDate(s.dueDate),
+      dueDate: formatNcDate(s.dueDate),
       status: s.status,
       statusLabel: STAGE_STATUS_LABELS[s.status],
     })),

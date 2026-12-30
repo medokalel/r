@@ -420,6 +420,8 @@ export function mapFormToCabSetupDraft(
           certificateValidity: nullIfEmpty(basic.certificateValidity),
           certificateLanguage: nullIfEmpty(basic.certificateLanguage),
           certificateTemplate: nullIfEmpty(basic.certificateTemplate),
+          formCode: nullIfEmpty(basic.formCode),
+          formVersion: nullIfEmpty(basic.formVersion),
           signatoryName: nullIfEmpty(basic.signatoryName),
           signatoryTitle: nullIfEmpty(basic.signatoryTitle),
           signatoryImageUrl: basic.signatoryImageUrl,
@@ -469,6 +471,8 @@ function mapCertificateBasicFromApi(
     certificateValidity?: string | null
     certificateLanguage?: string | null
     certificateTemplate?: string | null
+    formCode?: string | null
+    formVersion?: string | null
     signatoryName?: string | null
     signatoryTitle?: string | null
     signatoryImageUrl?: string | null
@@ -498,6 +502,8 @@ function mapCertificateBasicFromApi(
       DEFAULT_CERTIFICATE_LANGUAGE,
     certificateTemplate:
       resolveCertificateTemplateStyle(signatory.certificateTemplate ?? globalDefaults?.certificateTemplate),
+    formCode: signatory.formCode ?? '',
+    formVersion: signatory.formVersion ?? '',
     signatoryName: signatory.signatoryName?.trim() ?? '',
     signatoryTitle: signatory.signatoryTitle?.trim() ?? '',
     signatoryImageUrl: signatory.signatoryImageUrl ?? null,
