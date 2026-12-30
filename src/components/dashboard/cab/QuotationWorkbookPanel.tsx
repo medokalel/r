@@ -62,6 +62,10 @@ export function QuotationWorkbookPanel({
   const [sources, setSources] = useState(() => readAnswer(certificates, ['iso50001.energySourcesCount']))
   const [seus, setSeus] = useState(() => readAnswer(certificates, ['iso50001.seuCount']))
 
+  // ISO 50001 counts only the people who affect energy use; without an answer the server uses the employees in scope
+  const inScope = Math.max(1, branches.reduce((acc, b) => acc + (Number(b.employeesInScope ?? b.employees ?? 0) || 0), 0))
+  const enmsPersonnel = Math.ceil(Number(readAnswer(certificates, ['iso50001.enmsEffectivePersonnel']))) || 0
+
   const [qmsRisk, setQmsRisk] = useState<'' | 'HIGH' | 'MEDIUM' | 'LOW'>('')
   const [md9DistributionOnly, setMd9DistributionOnly] = useState(false)
 
@@ -97,8 +101,10 @@ export function QuotationWorkbookPanel({
       return 80
     }
     if (standards.includes('ISO_27001')) return 70
-    return 0
-  }, [standardsKey])
+    // Stage 1 of a food safety audit, about a third, is on site; the server checks the exact days
+    const food = standards.includes('ISO_22000') || standards.includes('FSSC_22000_V6')
+    return food && !['SURVEILLANCE', 'RECERTIFICATION', 'TRANSFER_CLEAN'].includes(auditType) ? 34 : 0
+  }, [standardsKey, auditType])
   const maxRemoteAllowed = 100 - maxOnsiteFloor
   const matrixSuggestion = useMemo(
     () => (standards.length >= 2 ? suggestMd11ReductionPct(Number(integrationPct), Number(abilityPct)) : 0),
@@ -212,10 +218,6 @@ export function QuotationWorkbookPanel({
   ])
 
   useEffect(() => {
-    const personnel = Math.max(
-      1,
-      branches.reduce((acc, b) => acc + (Number(b.employeesInScope ?? b.employees ?? 0) || 0), 0),
-    )
     const canPreview =
       Boolean(auditType) &&
       (auditType !== 'TRANSFER_CLEAN' || Boolean(inheritedEvent)) &&
@@ -235,7 +237,7 @@ export function QuotationWorkbookPanel({
 
     const timer = setTimeout(() => {
       previewWorkbookCalculation({
-        effectivePersonnel: personnel,
+        effectivePersonnel: inScope,
         auditType,
         inheritedCycleEvent: inheritedEvent,
         sitesCount: Math.max(1, Math.floor(Number(sitesCount) || 1)),
@@ -260,6 +262,7 @@ export function QuotationWorkbookPanel({
                 energyConsumptionTJ: Number(tj),
                 energySources: Number(sources),
                 significantEnergyUses: Number(seus),
+                ...(enmsPersonnel >= 1 ? { effectivePersonnel: enmsPersonnel } : {}),
               }
             : {}),
         })),
@@ -270,7 +273,8 @@ export function QuotationWorkbookPanel({
 
     return () => clearTimeout(timer)
   }, [
-    branches.length,
+    inScope,
+    enmsPersonnel,
     standardsKey,
     complexitiesJson,
     hasEnms,
@@ -338,6 +342,10 @@ export function QuotationWorkbookPanel({
               onChange={(e) => setSeus(e.target.value)}
             />
           </div>
+          <p className="text-[13px] text-neutral-700">
+            {t(`cab.quotationFlow.workbook.${enmsPersonnel >= 1 ? 'enmsPersonnel' : 'enmsPersonnelMissing'}`)}:{' '}
+            <WesternDigits><strong>{enmsPersonnel >= 1 ? enmsPersonnel : inScope}</strong></WesternDigits>
+          </p>
           {enmsCalc && (
             <p className="rounded-[8px] border border-[#dbe6ff] bg-[#f4f7ff] px-3 py-2 text-[13px] font-medium text-primary">
               {t('cab.quotationFlow.workbook.derivedComplexity')}:{' '}

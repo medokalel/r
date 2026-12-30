@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 const TONES: Record<string, StatusBadgeTone> = {
   PENDING_PLAN: 'neutral', PENDING_REVIEW: 'warning', PENDING: 'warning', REJECTED: 'error',
-  ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error',
+  ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error', EXPIRED: 'neutral', USED_UP: 'neutral',
 }
 export function StatusPill({ status, className }: { status: string; className?: string }) {
   const { t } = useTranslation()
@@ -220,7 +220,8 @@ export function PriceBox({ selection }: { selection: Selection }) {
   const { t } = useTranslation()
   const format = useSubscriptionFormat()
   const money = (amount: string) => <span className="shrink-0">{format.money(amount, selection.currency)}</span>
-  const { billingPeriod: period, total } = selection
+  const { billingPeriod: period, total, coupon } = selection
+  const net = Number(selection.subtotal) - Number(coupon?.discount ?? 0)
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-1.5 text-body-sm text-neutral-800">
@@ -238,13 +239,20 @@ export function PriceBox({ selection }: { selection: Selection }) {
           <span>{t(`subscription.totalPer.${period}`)}</span>
           {money(selection.subtotal)}
         </li>
+        {coupon && (
+          <li className="flex justify-between gap-3 font-medium text-success-700">
+            <span className="min-w-0 break-words">{t('subscription.coupon.line', { code: `\u2066${coupon.code}\u2069`, percent: coupon.percent })}</span>
+            {money(`-${coupon.discount}`)}
+          </li>
+        )}
       </ul>
-      <PayBox label={t(`subscription.youPay.${period}`)} total={money(total)}>
+      <PayBox label={t(coupon ? 'subscription.coupon.youPay' : `subscription.youPay.${period}`)} total={money(total)}>
         {Number(selection.vatRate) > 0 && (
           <p>
-            {t('subscription.vatLine', { amount: format.money(selection.subtotal, selection.currency), vat: format.money(selection.vatAmount, selection.currency), rate: Number(selection.vatRate) })}
+            {t('subscription.vatLine', { amount: format.money(net, selection.currency), vat: format.money(selection.vatAmount, selection.currency), rate: Number(selection.vatRate) })}
           </p>
         )}
+        {coupon && <p>{t('subscription.coupon.once')}</p>}
         {period === 'YEARLY' && <p>{t('subscription.equalsMonthly', { price: format.money(Number(total) / 12, selection.currency) })}</p>}
       </PayBox>
     </div>

@@ -235,16 +235,6 @@ export function WorkspacePage() {
         icon: TaskSquareIcon,
       },
       {
-        key: 'salesHub',
-        title: t('cab.workspace.apps.salesHub', 'Sales Hub'),
-        description: t(
-          'cab.workspace.appDesc.salesHub',
-          'Track every lead from client registration to a signed agreement.',
-        ),
-        route: ROUTES.cabSalesHub,
-        icon: ReportIcon,
-      },
-      {
         key: 'agreementTerms',
         title: t('cab.workspace.apps.agreementTerms', 'Agreement terms'),
         description: t(
@@ -294,7 +284,6 @@ export function WorkspacePage() {
 
   const groups = [
     { key: 'setup', title: 'Set up your body', description: 'Start here: profile, schemes, people and competence.', apps: ['companyProfile', 'competence', 'agreementTerms', 'travelPolicy'] },
-    { key: 'sales', title: 'Sales & business development', description: 'Capture every lead and move it to a signed agreement.', apps: ['salesHub'] },
     { key: 'clients', title: 'Clients', description: 'Register the organisations you certify and their contacts.', apps: ['auditClients'] },
     { key: 'application', title: 'Application', description: 'Receive the application and confirm you can certify it.', apps: ['applications', 'applicationReceipt', 'applicationReview', 'informationRequired', 'technicalFeasibility'] },
     { key: 'quotation', title: 'Quotation & contract', description: 'Price the audit, approve it and send the offer.', apps: ['quotation', 'quotationApproval', 'certificationAgreements'] },

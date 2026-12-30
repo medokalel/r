@@ -11,7 +11,7 @@ import { RequireAuditeeOnboarded } from "@/components/auth/RequireAuditeeOnboard
 import { DirectionProvider } from "@/context/DirectionContext";
 import { CabSidebarProvider } from "@/context/CabSidebarContext";
 import { PageLoadingSkeleton, RouteSkeletonOverlay } from "@/components/routing/PageLoadingSkeleton";
-import { PLAN_PAGE, SUPER_ADMIN_HOME, SUPER_ADMIN_INVOICES, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
+import { PLAN_PAGE, SUPER_ADMIN_COUPONS, SUPER_ADMIN_HOME, SUPER_ADMIN_INVOICES, SUPER_ADMIN_PLANS, TEAM_PAGE } from "@/lib/subscription/access";
 import { ScrollToTop } from "@/components/routing/ScrollToTop";
 import { ValidationFocus } from "@/components/routing/ValidationFocus";
 import { PdfLanguageDialog } from "@/components/ui/PdfLanguageDialog";
@@ -34,6 +34,7 @@ import {
   CabSsoSettingsPage,
   CabPlanPage,
   CabTeamLimitPage,
+  SuperAdminCouponsPage,
   SuperAdminInvoicesPage,
   SuperAdminPlansPage,
   SuperAdminSubscriptionsPage,
@@ -91,8 +92,6 @@ import {
   CabNonconformityResponsePage,
   CabCertificateRegisterPage,
   CabPrepareCertificatePage,
-  CabSalesHubPage,
-  CabAddLeadPage,
   CabAgreementTermsPage,
   CabCertificationAgreementsPage,
   CabCertificationAgreementDetailsPage,
@@ -239,6 +238,7 @@ export default function App() {
               <Route path={TEAM_PAGE} element={<RequireAuth><CabTeamLimitPage /></RequireAuth>} />
               <Route path={SUPER_ADMIN_HOME} element={<RequireAuth><SuperAdminSubscriptionsPage /></RequireAuth>} />
               <Route path={SUPER_ADMIN_PLANS} element={<RequireAuth><SuperAdminPlansPage /></RequireAuth>} />
+              <Route path={SUPER_ADMIN_COUPONS} element={<RequireAuth><SuperAdminCouponsPage /></RequireAuth>} />
               <Route path={SUPER_ADMIN_INVOICES} element={<RequireAuth><SuperAdminInvoicesPage /></RequireAuth>} />
               <Route
                 path={ROUTES.cabSubscription}
@@ -721,36 +721,6 @@ export default function App() {
                   <RequireAuth>
                     <RequireCabOnboarded>
                       <CabPrepareCertificatePage />
-                    </RequireCabOnboarded>
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path={ROUTES.cabSalesHub}
-                element={
-                  <RequireAuth>
-                    <RequireCabOnboarded>
-                      <CabSalesHubPage />
-                    </RequireCabOnboarded>
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path={ROUTES.cabSalesHubNew}
-                element={
-                  <RequireAuth>
-                    <RequireCabOnboarded>
-                      <CabAddLeadPage />
-                    </RequireCabOnboarded>
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path={ROUTES.cabSalesHubEdit}
-                element={
-                  <RequireAuth>
-                    <RequireCabOnboarded>
-                      <CabAddLeadPage />
                     </RequireCabOnboarded>
                   </RequireAuth>
                 }

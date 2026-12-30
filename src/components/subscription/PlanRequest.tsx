@@ -9,6 +9,8 @@ import { ArrowRightIcon, LockIcon, SuccessCircleIcon } from '@/components/icons'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { FormLabel } from '@/components/ui/FormField'
+import { TextField } from '@/components/ui/TextField'
 import { useDirection } from '@/context/DirectionContext'
 import type { BankTransferDetails } from '@/lib/api/cabQuotationApi'
 import { getOffer, getQuote, priceFor, requestPlan, type BillingPeriod, type CabAccess, type Limits, type Offer, type Plan, type PlanChoice, type Selection } from '@/lib/api/subscriptionApi'
@@ -32,6 +34,8 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
   const [period, setPeriod] = useState<BillingPeriod | null>(null)
   const [from, setFrom] = useState<Plan | null>(null)
   const [checkout, setCheckout] = useState<{ choice: PlanChoice; selection: Awaited<ReturnType<typeof getQuote>> } | null>(null)
+  /** The code entered above the plans; a request that was rejected keeps its own when it is sent again. */
+  const [coupon, setCoupon] = useState(access?.request?.state === 'REJECTED' ? access.request.selection?.coupon : undefined)
   const plansRef = useRef<HTMLDivElement>(null)
   const builderRef = useRef<HTMLDivElement>(null)
 
@@ -59,9 +63,24 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
   const canBuild = offer.custom.enabled && offer.custom.modules.length > 0
   if (!offer.plans.length) return <Card>{t('subscription.noPlans')}</Card>
 
+  const quote = async (choice: PlanChoice) => {
+    const selection = await getQuote(choice)
+    setCoupon(selection.coupon)
+    setCheckout({ choice, selection })
+  }
+  /** A code counts for every plan, so any plan on sale can check it. */
+  const sample = PERIODS.flatMap((billingPeriod) => offer.plans.filter((p) => priceFor(p, billingPeriod) !== null).map((p) => ({ planId: p.id, billingPeriod })))[0]
+  const applyCode = async (couponCode?: string) => setCoupon(couponCode ? (await getQuote({ ...sample, couponCode })).coupon : undefined)
   const choose = async (choice: PlanChoice) => {
+    const { couponCode, ...plain } = choice
     try {
-      setCheckout({ choice, selection: await getQuote(choice) })
+      // a coupon that stopped working must not stand in the way of the plan
+      await (couponCode
+        ? quote(choice).catch((error) => {
+            toast.error(getUserErrorMessage(error, t))
+            return quote(plain)
+          })
+        : quote(plain))
     } catch (error) {
       toast.error(getUserErrorMessage(error, t))
       setCheckout(null)
@@ -91,6 +110,12 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
             </div>
             {Number(offer.vatRate) > 0 && <p className="text-body-sm text-neutral-600">{t('subscription.beforeVat', { rate: Number(offer.vatRate) })}</p>}
           </div>
+          {sample && (
+            <div className="mb-5 max-w-[440px]">
+              <CouponField id="promo-code" coupon={coupon} onUse={applyCode} />
+              {coupon && <p className="mt-1.5 text-body-sm text-neutral-600">{t('subscription.coupon.choosePlan')}</p>}
+            </div>
+          )}
           {intro && <p className="mb-5 text-body-sm text-neutral-600">{intro}</p>}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {offer.plans.map((plan) => {
@@ -108,7 +133,7 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
                   </p>
                   <PlanSummary plan={plan} currency={offer.currency} period={period} catalogue={offer.catalogue} />
                   <div className="mt-auto flex flex-col gap-2 pt-5">
-                    <Button variant={action === 'switch' || action === 'cycle' ? 'secondary' : 'primary'} size="sm" disabled={!sold} onClick={() => void choose({ planId: plan.id, billingPeriod: period })}>
+                    <Button variant={action === 'switch' || action === 'cycle' ? 'secondary' : 'primary'} size="sm" disabled={!sold} onClick={() => void choose({ planId: plan.id, billingPeriod: period, couponCode: coupon?.code })}>
                       {t(`subscription.action.${action}`, { plan: plan.name, cycle: t(`subscription.cycle.${period}`) })}
                     </Button>
                     {canBuild && (
@@ -133,17 +158,17 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
       {canBuild && (
         <div ref={builderRef} className="scroll-mt-5">
           <Card title={t('subscription.builderTitle')}>
-            <PlanBuilder offer={offer} period={period} onPeriod={setPeriod} from={from} onFrom={setFrom} last={last} activeMembers={access?.usage.teamMembers ?? 0} onContinue={choose} />
+            <PlanBuilder offer={offer} period={period} onPeriod={setPeriod} from={from} onFrom={setFrom} last={last} activeMembers={access?.usage.teamMembers ?? 0} onContinue={(choice) => choose({ ...choice, couponCode: coupon?.code })} />
           </Card>
         </div>
       )}
-      {checkout && <Checkout {...checkout} access={access} startsOn={checkout.selection.startsOn} onChanged={() => choose(checkout.choice)} onClose={() => setCheckout(null)} />}
+      {checkout && <Checkout {...checkout} access={access} startsOn={checkout.selection.startsOn} onChanged={() => choose(checkout.choice)} onQuote={quote} onClose={() => setCheckout(null)} />}
     </>
   )
 }
 
 /** The summary of the selection, then the payment. The prices are the server's, and it checks the total again. */
-function Checkout({ choice, selection, access, startsOn, onChanged, onClose }: { choice: PlanChoice; selection: Selection; access: CabAccess | null; startsOn: string | null; onChanged: () => Promise<void>; onClose: () => void }) {
+function Checkout({ choice, selection, access, startsOn, onChanged, onQuote, onClose }: { choice: PlanChoice; selection: Selection; access: CabAccess | null; startsOn: string | null; onChanged: () => Promise<void>; onQuote: (choice: PlanChoice) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation()
   const { dir } = useDirection()
   const format = useSubscriptionFormat()
@@ -183,11 +208,68 @@ function Checkout({ choice, selection, access, startsOn, onChanged, onClose }: {
             ) : (
               <SelectionSummary selection={selection} />
             )}
+            <CouponField id="plan-coupon" coupon={selection.coupon} onUse={(couponCode) => onQuote({ ...choice, couponCode })} />
             <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : access?.current ? t('subscription.replaces', { plan: format.planName(access.current) }) : t('subscription.startsOnApproval')}</p>
           </PaymentForm>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/** `onUse` asks the server about the code, or takes it off again. */
+function CouponField({ id, coupon, onUse }: { id: string; coupon: Selection['coupon']; onUse: (code?: string) => Promise<void> }) {
+  const { t } = useTranslation()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const use = async (couponCode?: string) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await onUse(couponCode)
+      setCode('')
+    } catch (failure) {
+      setError(getUserErrorMessage(failure, t))
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (coupon) {
+    return (
+      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] bg-success-50 px-4 py-2.5 text-body-sm font-medium text-success-800">
+        <span className="min-w-0 break-words">{t('subscription.coupon.applied', { code: `\u2066${coupon.code}\u2069`, percent: coupon.percent })}</span>
+        <Button type="button" variant="link" size="sm" disabled={busy} onClick={() => void use()}>{t('subscription.coupon.remove')}</Button>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <FormLabel htmlFor={id}>{t('subscription.coupon.label')}</FormLabel>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <TextField
+            id={id}
+            dir="ltr"
+            maxLength={100}
+            autoComplete="off"
+            value={code}
+            error={error || undefined}
+            onChange={(event) => {
+              setCode(event.target.value.toUpperCase())
+              setError('')
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault() // it would send the payment form
+              if (code.trim()) void use(code.trim())
+            }}
+          />
+        </div>
+        <Button type="button" variant="secondary" disabled={busy || !code.trim()} onClick={() => void use(code.trim())}>{t('subscription.coupon.apply')}</Button>
+      </div>
+    </div>
   )
 }
 
@@ -220,7 +302,7 @@ function Comparison({ access, selection }: { access: CabAccess; selection: Selec
         <div className="min-w-0 rounded-[var(--radius-sm)] border border-primary bg-primary-50 p-4">
           <p className="text-caption font-medium text-primary">{t('subscription.newPlan')}</p>
           <p className="mt-0.5 break-words text-body-lg font-semibold text-neutral-900">{format.planName(selection)}</p>
-          <p className="mt-1 text-body-sm font-semibold text-neutral-900">{format.price({ ...selection, price: selection.total })}</p>
+          <p className="mt-1 text-body-sm font-semibold text-neutral-900">{format.price({ ...selection, price: String(Number(selection.subtotal) * (1 + Number(selection.vatRate) / 100)) })}</p>
         </div>
       </div>
       <ul className="divide-y divide-neutral-100 rounded-[var(--radius-sm)] border border-neutral-100">

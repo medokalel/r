@@ -18,10 +18,9 @@ import type { EnmsInputsPayload, WorkbookQuotationInputs } from '@/lib/api/workb
 import { AppIcon, DownloadIcon } from '@/components/icons'
 import { exportQuotationPdf } from '@/lib/export/exportQuotationPdf'
 import { Button } from '@/components/ui/Button'
-import { FormField, FormLabel, MultiSelect, SelectField, TextField, Textarea } from '@/components/ui'
+import { FormField, SelectField, TextField, Textarea } from '@/components/ui'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { toIsoDate } from '@/components/dashboard/companyProfile/mappers'
-import { useAuditors } from '@/lib/teamSelection/useAuditors'
 import {
   getCabApplicationQuotation,
   listQuotationApplications,
@@ -67,8 +66,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [step, setStep] = useState(1)
   const [offerEnd, setOfferEnd] = useState('')
   const [rateInput, setRateInput] = useState<string | null>(null)
-  const [auditors, setAuditors] = useState<string[]>([])
-  const [experts, setExperts] = useState<string[]>([])
   const [travel, setTravel] = useState('')
   const [charges, setCharges] = useState<ChargeRow[]>([])
   const [notes, setNotes] = useState('')
@@ -88,7 +85,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
   const [creatingNewAfterReject, setCreatingNewAfterReject] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const today = useMemo(() => isoToday(), [])
-  const personnel = useAuditors()
   const workflowOverrides = useMemo(
     () =>
       quotation && !creatingNewAfterReject
@@ -109,8 +105,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     status: data?.application?.status,
     overrides: workflowOverrides,
   })
-  // Any auditor can also go as the technical expert, as on the audit plan, but nobody is both.
-  const namesExcept = (taken: string[]) => [...new Set(personnel.map((person) => person.name.trim()))].filter((name) => !taken.includes(name))
 
   useEffect(() => {
     let cancelled = false
@@ -194,7 +188,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     workbookState.valid
   const stepOk = [
     Boolean(offerEnd && offerEnd >= today && Number(rate) > 0 && standardsOk),
-    auditors.length > 0,
     travel.trim() !== '' && Number(travel) >= 0 && chargesValid,
   ]
   const allOk = stepOk.every(Boolean)
@@ -217,8 +210,6 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
           ...(Object.keys(workbookState.workbookInputs).length ? { workbookInputs: workbookState.workbookInputs } : {}),
           offerEndDate: offerEnd,
           notes: notes.trim() || null,
-          // ponytail: the API has no audit-team field, so the team travels in internalNotes (never shown to the client).
-          internalNotes: `${t('cab.applications.quotation.stats.auditTeam')}: ${auditors.join(', ')}${experts.length ? ` | ${t('cab.quotationEditor.technicalExperts')}: ${experts.join(', ')}` : ''}`,
         }),
       )
       setCreatingNewAfterReject(false)
@@ -239,7 +230,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
     })
   }
 
-  const stepLabels = [t('cab.quotationFlow.stepTerms'), t('cab.applications.quotation.stats.auditTeam'), t('cab.quotationEditor.travelStep'), t('cab.quotationFlow.stepReview')]
+  const stepLabels = [t('cab.quotationFlow.stepTerms'), t('cab.quotationEditor.travelStep'), t('cab.quotationFlow.stepReview')]
   const progress = (
     <nav className="flex flex-wrap gap-1 border-b border-[#ececec]" aria-label={t('cab.quotationEditor.prepare')}>
       {stepLabels.map((label, index) => (
@@ -308,19 +299,9 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
             <p className="text-[13px] text-neutral-500">{t('cab.quotationFlow.autoDaysHint')}</p>
           </div>
         {step === 2 && (
-          <div className="space-y-5">
-            <div className="space-y-2"><FormLabel htmlFor="quotation-auditors" required>{t('cab.quotationEditor.auditorNames')}</FormLabel><MultiSelect tags={auditors} options={namesExcept(experts)} onChange={setAuditors} searchable searchPlaceholder={t('common.search')} /></div>
-            <div className="space-y-2"><FormLabel htmlFor="quotation-experts">{t('cab.quotationEditor.expertNames')}</FormLabel><MultiSelect tags={experts} options={namesExcept(auditors)} onChange={setExperts} searchable searchPlaceholder={t('common.search')} /></div>
-            <p className="text-[13px] text-neutral-500">{t('cab.quotationEditor.teamHint')}</p>
-          </div>
-        )}
-        {step === 3 && (
           <div className="space-y-6">
             <CanRead need="QUOTATIONS_TRAVEL">
               <TravelEstimatePanel
-                auditors={auditors.length + experts.length}
-                auditDays={3}
-                daysEditable
                 siteHints={[application.legalInfo?.city ?? ''].filter(Boolean)}
                 siteCountry={application.legalInfo?.country}
                 applyCurrency={pricing?.currency}
@@ -349,14 +330,13 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
             </div>
           </div>
         )}
-        {step === 4 && (
+        {step === 3 && (
           <div className="space-y-4 text-[14px]">
             <p>{t('cab.quotationFlow.reviewIntro')}</p>
             <dl className="grid gap-3 sm:grid-cols-2">
               <div><dt className="text-neutral-500">{t('cab.quotationFlow.offerEnd')}</dt><dd className="font-semibold">{offerEnd}</dd></div>
               <div><dt className="text-neutral-500">{t('cab.quotationEditor.dailyRate')}</dt><dd className="font-semibold">{rate} {pricing?.currency}</dd></div>
               <div><dt className="text-neutral-500">{t('cab.quotationEditor.travelExpenses')}</dt><dd className="font-semibold">{travel} {pricing?.currency}</dd></div>
-              <div><dt className="text-neutral-500">{t('cab.applications.quotation.stats.auditTeam')}</dt><dd className="font-semibold">{auditors.join(', ')}</dd></div>
               <div><dt className="text-neutral-500">{t('cab.quotationEditor.additionalCosts')}</dt><dd className="font-semibold">{charges.map((row) => `${row.name} (${row.cost})`).join(', ') || '—'}</dd></div>
             </dl>
             {createError && <p role="alert" className="text-error-500">{createError}</p>}
@@ -364,7 +344,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
         )}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" disabled={step === 1} onClick={() => setStep(step - 1)}>{t('common.back')}</Button>
-          {step < 4 ? (
+          {step < 3 ? (
             <Button type="button" disabled={!stepOk[step - 1]} onClick={() => setStep(step + 1)}>{t('common.next')}</Button>
           ) : (
             <Button type="button" disabled={!allOk || creating} onClick={() => void create()}>

@@ -65,6 +65,7 @@ export interface WorkbookCalculationResult {
     S10_minimumFloorDays: number
     S11_perStandardDaysPerSite: number
     S12_minOnsiteSharePct: number
+    foodTrace?: object | null
   }>
   ims: {
     S13_sumIndividualTimes: number

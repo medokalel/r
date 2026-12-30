@@ -28,6 +28,10 @@ export function CabSubscriptionPage() {
   const open = request && request.state !== 'REJECTED'
   const plan = format.planName(current)
   const showPlans = () => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const enterCode = () => {
+    showPlans()
+    document.getElementById('promo-code')?.focus({ preventScroll: true })
+  }
   const support = format.limits(current).find(({ key }) => key === 'supportHours')
 
   return (
@@ -45,10 +49,13 @@ export function CabSubscriptionPage() {
             <p className="mt-1 text-[14px] text-neutral-500">{t('subscription.subtitle')}</p>
           </div>
           {!open && (
-            <Button className="max-sm:w-full" onClick={showPlans}>
-              <CrownIcon size={20} aria-hidden />
-              {t('subscription.changePlan')}
-            </Button>
+            <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
+              <Button type="button" variant="secondary" onClick={enterCode}>{t('subscription.coupon.enter')}</Button>
+              <Button type="button" onClick={showPlans}>
+                <CrownIcon size={20} aria-hidden />
+                {t('subscription.changePlan')}
+              </Button>
+            </div>
           )}
         </div>
 

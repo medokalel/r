@@ -1,192 +1,90 @@
 import { loadCabApplicationOverlay } from '@/lib/api/cabCertificationApplicationApi'
 import { getCabDisplayName } from '@/lib/api/cabApi'
-import type {
-  ApplicationConsultantInfo,
-  ApplicationStatus,
-} from '@/lib/api/certificationApplicationApi'
+import { deriveClientCode } from '@/lib/api/clientRegistrationApi'
+import type { ApplicationStatus } from '@/lib/api/certificationApplicationApi'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 
-export type WorkflowStepStatus = 'completed' | 'inProgress' | 'pending'
-
-const LANGUAGE_NAMES = new Map(LANGUAGE_OPTIONS.map((option) => [option.code.toUpperCase(), option.name]))
-
-/**
- * The receipt prints one line, so every language the management system was set up
- * in is listed on it, in the order the applicant chose them.
- */
-function receiptAuditLanguage(consultantInfo?: ApplicationConsultantInfo): string {
-  const codes = consultantInfo?.systemLanguages?.length
-    ? consultantInfo.systemLanguages
-    : consultantInfo?.systemLanguage
-      ? [consultantInfo.systemLanguage]
-      : []
-  const names = codes.map((code) => {
-    const upper = code.toUpperCase()
-    return LANGUAGE_NAMES.get(upper) ?? upper
-  })
-  return names.length > 0 ? names.join(' / ') : 'English'
-}
-
 export interface CabApplicationReceipt {
-  applicationId: string
-  status: 'received'
-  /** The application's real status; the receipt itself has no server record (finding 11). */
-  applicationStatus: ApplicationStatus
+  id: string
+  /** The order number, or the id of an application that has none yet. */
+  referenceNo: string
+  status: ApplicationStatus
   clientName: string
-  applicationType: string
+  requestType: 'NEW' | 'RENEWAL'
   certificationBody: string
+  accreditationBody: string
+  /** The person of the CAB who took the application in; '' while nobody has. */
   receivedBy: string
-  receivedByInitials: string
+  /** '' while the client has not sent the application. */
   receivedOnDate: string
   receivedOnTime: string
-  receivedOn: string
-  primaryStandards: string[]
-  requestedCertificationDate: string
-  accreditationBody: string
+  standards: string[]
+  /** The earliest date the client expects Stage 1, over its sites. */
+  expectedStage1Date: string
   numberOfSites: number
-  auditLanguage: string
-  applicationDate: string
-  applicationReceivedDate: string
-  referenceNo: string
+  /** English names of the languages the management system is kept in. */
+  languages: string[]
   client: {
-    name: string
-    logoUrl?: string
-    clientId: string
+    logoUrl: string
+    code: string
     organizationType: string
     country: string
-    countryCode: string
     legalEntityName: string
     registrationLicenseNo: string
     industry: string
   }
-  scopeSummary: string
-  nextSteps: Array<{
-    key: string
-    status: WorkflowStepStatus
-  }>
-  workflowSteps: Array<{
-    key: string
-    status: WorkflowStepStatus
-  }>
-  documents: {
-    total: number
-    uploaded: number
-    pending: number
-    rejected: number
-  }
+  scopeEn: string
+  scopeAr: string
+  documents: { total: number; reviewed: number }
 }
 
-/** Empty receipt: only real application data is ever shown; nothing is invented. */
-const MOCK_RECEIPT: CabApplicationReceipt = {
-  applicationStatus: 'SUBMITTED',
-  applicationId: '',
-  status: 'received',
-  clientName: '',
-  applicationType: '',
-  certificationBody: '',
-  receivedBy: '',
-  receivedByInitials: '',
-  receivedOnDate: '',
-  receivedOnTime: '',
-  receivedOn: '',
-  primaryStandards: [],
-  requestedCertificationDate: '',
-  accreditationBody: '',
-  numberOfSites: 0,
-  auditLanguage: '',
-  applicationDate: '',
-  applicationReceivedDate: '',
-  referenceNo: '',
-  client: { name: '', clientId: '', organizationType: '', country: '', countryCode: '', legalEntityName: '', registrationLicenseNo: '', industry: '' },
-  scopeSummary: '',
-  nextSteps: [
-    { key: 'applicationReview', status: 'inProgress' },
-    { key: 'informationRequired', status: 'pending' },
-    { key: 'technicalFeasibility', status: 'pending' },
-    { key: 'proceedToQuotation', status: 'pending' },
-  ],
-  workflowSteps: [
-    { key: 'application', status: 'completed' },
-    { key: 'applicationReview', status: 'pending' },
-    { key: 'quotation', status: 'pending' },
-    { key: 'applicationReceipt', status: 'inProgress' },
-    { key: 'quotationApproval', status: 'pending' },
-    { key: 'payment', status: 'pending' },
-    { key: 'invoicing', status: 'pending' },
-    { key: 'contracting', status: 'pending' },
-    { key: 'auditPlanning', status: 'pending' },
-    { key: 'auditExecution', status: 'pending' },
-    { key: 'reporting', status: 'pending' },
-    { key: 'surveillance', status: 'pending' },
-  ],
-  documents: { total: 0, uploaded: 0, pending: 0, rejected: 0 },
-}
+const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
-
+/** Only what the application and the CAB's profile really hold; null when the application cannot be read. */
 export async function getCabApplicationReceipt(
-  applicationId?: string,
+  applicationId: string,
   clientId?: string,
-): Promise<CabApplicationReceipt> {
-  const overlay = await loadCabApplicationOverlay(applicationId, clientId)
-  if (!overlay) {
-    await delay()
-    return MOCK_RECEIPT
-  }
+): Promise<CabApplicationReceipt | null> {
+  const [overlay, cabName] = await Promise.all([loadCabApplicationOverlay(applicationId, clientId), getCabDisplayName()])
+  if (!overlay) return null
 
-  const { application, standards, submittedDate, clientName, clientId: resolvedClientId } = overlay
-  const uploaded = application.documents?.length ?? 0
-  const displayName = clientName || MOCK_RECEIPT.clientName
-  const resolvedCabName = (await getCabDisplayName())?.trim() || '—'
-  const dateFmt = new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-  const timeFmt = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-  const formattedDate = dateFmt.format(submittedDate)
-  const formattedTime = timeFmt.format(submittedDate)
+  const { application, standards } = overlay
+  const { legalInfo, consultantInfo, declarationInfo, receipt } = application
+  const branches = application.branches ?? []
+  const total = application.documents?.length ?? 0
+  const received = application.submittedAt ? new Date(application.submittedAt) : null
+  const stage1 = branches.flatMap((branch) => branch.phase1ExpectedDate ?? []).sort()[0]
+  const codes = consultantInfo?.systemLanguages?.length
+    ? consultantInfo.systemLanguages
+    : [consultantInfo?.systemLanguage ?? ''].filter(Boolean)
 
   return {
-    ...MOCK_RECEIPT,
-    applicationId: application.orderNumber || application.id,
-    applicationStatus: application.status,
-    clientName: displayName,
-    certificationBody: resolvedCabName,
-    applicationType: application.legalInfo?.requestType === 'RENEWAL' ? 'Renewal' : 'Initial Certification',
-    receivedOnDate: formattedDate,
-    receivedOnTime: formattedTime,
-    receivedOn: `${formattedDate} ${formattedTime}`,
-    primaryStandards: standards.length > 0 ? standards.map((s) => s.replace(/_/g, ' ')) : MOCK_RECEIPT.primaryStandards,
-    numberOfSites: Math.max(1, application.branches?.length ?? 1),
-    auditLanguage: receiptAuditLanguage(application.consultantInfo),
-    applicationDate: formattedDate,
-    applicationReceivedDate: `${formattedDate} ${formattedTime}`,
+    id: application.id,
     referenceNo: application.orderNumber || application.id,
+    status: application.status,
+    clientName: overlay.clientName,
+    requestType: legalInfo?.requestType === 'RENEWAL' ? 'RENEWAL' : 'NEW',
+    certificationBody: cabName.trim(),
+    accreditationBody: receipt?.accreditationBody ?? '',
+    receivedBy: receipt?.receivedBy ?? '',
+    receivedOnDate: received ? day.format(received) : '',
+    receivedOnTime: received ? time.format(received) : '',
+    standards: standards.map((name) => name.replace(/_/g, ' ')),
+    expectedStage1Date: stage1 ? day.format(new Date(stage1)) : '',
+    numberOfSites: Math.max(1, branches.length),
+    languages: codes.map((code) => LANGUAGE_OPTIONS.find((option) => option.code.toUpperCase() === code.toUpperCase())?.name ?? code),
     client: {
-      ...MOCK_RECEIPT.client,
-      organizationType: application.legalInfo?.organizationNature ?? '',
-      name: displayName,
-      clientId: resolvedClientId.slice(0, 8).toUpperCase() || MOCK_RECEIPT.client.clientId,
-      country: application.legalInfo?.country || '',
-      countryCode: application.legalInfo?.country || MOCK_RECEIPT.client.countryCode,
-      legalEntityName: displayName,
-      registrationLicenseNo: application.legalInfo?.commercialRegisterNumber || '—',
-      industry: application.legalInfo?.mainActivity || MOCK_RECEIPT.client.industry,
+      logoUrl: receipt?.clientLogoUrl ?? '',
+      code: deriveClientCode(overlay.clientId),
+      organizationType: legalInfo?.organizationNature ?? '',
+      country: legalInfo?.country ?? '',
+      legalEntityName: legalInfo?.organizationName ?? '',
+      registrationLicenseNo: legalInfo?.commercialRegisterNumber ?? '',
+      industry: legalInfo?.mainActivity ?? '',
     },
-    scopeSummary:
-      application.declarationInfo?.certificateScopeEn ||
-      application.legalInfo?.mainActivity ||
-      MOCK_RECEIPT.scopeSummary,
-    documents: {
-      total: Math.max(uploaded, 1),
-      uploaded,
-      pending: 0,
-      rejected: 0,
-    },
+    scopeEn: declarationInfo?.certificateScopeEn ?? '',
+    scopeAr: declarationInfo?.certificateScopeAr ?? '',
+    documents: { total, reviewed: receipt?.documentsReviewed ? total : 0 },
   }
 }

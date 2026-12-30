@@ -35,7 +35,6 @@ const primaryItems = [
 ]
 
 const moreItems = [
-  { icon: ReportIcon, labelKey: 'cab.sidebar.salesHub', href: ROUTES.cabSalesHub },
   { icon: UsersIcon, labelKey: 'cab.sidebar.auditClients', href: ROUTES.cabAuditClients },
   { icon: TaskSquareIcon, labelKey: 'cab.sidebar.auditPlanning', href: ROUTES.cabAuditPlanning },
   { icon: FileTextIcon, labelKey: 'cab.sidebar.auditExecution', href: ROUTES.cabAuditExecutionList },

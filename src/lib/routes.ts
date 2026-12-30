@@ -96,9 +96,6 @@ export const ROUTES = {
   cabNonconformityResponse: "/cab/nonconformities/:ncId/response",
   cabCertificates: "/cab/certificates",
   cabPrepareCertificate: "/cab/certificates/:certificateId/prepare",
-  cabSalesHub: "/cab/sales-hub",
-  cabSalesHubNew: "/cab/sales-hub/new",
-  cabSalesHubEdit: "/cab/sales-hub/:leadId/edit",
   cabAgreementTerms: "/cab/agreement-terms",
   cabCertificationAgreements: "/cab/certification-agreements",
   cabCertificationAgreementDetails: "/cab/certification-agreements/:agreementId",
@@ -234,9 +231,6 @@ export function certificationRequestFormPath(
   view: "feedback" | "status",
 ): string {
   return `${ROUTES.certificationRequestNew}?id=${id}&view=${view}`;
-}
-export function cabSalesHubEditPath(leadId: string): string {
-  return `/cab/sales-hub/${encodeURIComponent(leadId)}/edit`;
 }
 export function clientAgreementDetailsPath(agreementId: string): string {
   return `/agreements/${encodeURIComponent(agreementId)}`;

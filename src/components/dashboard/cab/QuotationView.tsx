@@ -556,6 +556,9 @@ export function QuotationView({
                     <span>{t('cab.quotationFlow.workbook.sampledSites')}: <strong>{trace.multiSite.S17_sitesToSample}</strong></span>
                   )}
                 </div>
+                {quotation.auditEngineTrace?.initial?.perStandard.some((s) => s.foodTrace) && (
+                  <p className="mt-1.5 text-neutral-600">{t('cab.quotationFlow.workbook.foodOnsiteNote')}</p>
+                )}
                 {trace.output.S25_warnings.length > 0 && (
                   <p className="mt-1.5 text-[#92400e]">{trace.output.S25_warningText}</p>
                 )}

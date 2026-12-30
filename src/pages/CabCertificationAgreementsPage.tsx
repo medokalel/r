@@ -218,7 +218,7 @@ export function CabCertificationAgreementsPage() {
           </section>
         )}
 
-        {/* iCASCO 4 KPI Cards (Matches SalesHubKpiCards standard) */}
+        {/* iCASCO 4 KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((card) => {
             const isSelected = statusFilter === card.key

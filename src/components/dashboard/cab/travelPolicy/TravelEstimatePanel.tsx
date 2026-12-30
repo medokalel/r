@@ -15,11 +15,6 @@ import type { TravelPolicyInput } from '@/lib/travelPolicyTypes'
 import { useTravelCityOptions } from '@/lib/useTravelCityOptions'
 
 interface TravelEstimatePanelProps {
-  /** People travelling. */
-  auditors: number
-  /** Audit days on site (the starting value when `daysEditable`). */
-  auditDays: number
-  daysEditable?: boolean
   /** Names to try, in order, when guessing the audit site's city (a city, or an address split into parts). */
   siteHints?: string[]
   /** Country of the site: ISO code or English name. */
@@ -41,9 +36,6 @@ const toIsoCountry = (country?: string) => {
  * rates per country and city, transport rules, per diem, visa, contingency and insurance.
  */
 export function TravelEstimatePanel({
-  auditors,
-  auditDays,
-  daysEditable,
   siteHints = [],
   siteCountry,
   applyCurrency,
@@ -57,7 +49,8 @@ export function TravelEstimatePanel({
   const [failed, setFailed] = useState(false)
   const [fromKey, setFromKey] = useState('')
   const [toKey, setToKey] = useState('')
-  const [days, setDays] = useState(String(auditDays))
+  const [days, setDays] = useState('3')
+  const [people, setPeople] = useState('1')
   const [estimate, setEstimate] = useState<TravelEstimate | null>(null)
   const [converted, setConverted] = useState<{ amount: number; rate: number } | null>(null)
 
@@ -90,6 +83,7 @@ export function TravelEstimatePanel({
   }, [hintsKey, siteCountry])
 
   const daysValue = Math.max(Number(days) || 0, 0)
+  const auditors = Math.max(Math.floor(Number(people)) || 0, 0)
   useEffect(() => {
     let active = true
     if (!policy || !fromKey || !toKey || !auditors) return
@@ -142,7 +136,7 @@ export function TravelEstimatePanel({
         <p className="mt-0.5 text-[12px] text-neutral-500">{t('cab.travelEstimate.hint')}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SearchableSelect id="travel-estimate-from" label={t('cab.travelEstimate.from')} value={fromKey} onChange={setFromKey} options={cityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
         <SearchableSelect id="travel-estimate-to" label={t('cab.travelEstimate.to')} value={toKey} onChange={setToKey} options={cityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
         <label className="flex flex-col gap-2 text-[14px] font-medium text-neutral-800">
@@ -152,14 +146,24 @@ export function TravelEstimatePanel({
             min="0"
             step="0.5"
             value={days}
-            disabled={!daysEditable}
             onChange={(event) => setDays(event.target.value)}
-            className="h-11 rounded-[10px] border border-neutral-200 bg-white px-3 text-[14px] disabled:bg-neutral-50"
+            className="h-11 rounded-[10px] border border-neutral-200 bg-white px-3 text-[14px]"
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] font-medium text-neutral-800">
+          {t('cab.travelEstimate.people')}
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={people}
+            onChange={(event) => setPeople(event.target.value)}
+            className="h-11 rounded-[10px] border border-neutral-200 bg-white px-3 text-[14px]"
           />
         </label>
       </div>
 
-      {!auditors && <p className="text-[13px] text-warning-700">{t('cab.travelEstimate.noTeam')}</p>}
+      {!auditors && <p className="text-[13px] text-warning-700">{t('cab.travelEstimate.noPeople')}</p>}
       {auditors > 0 && (!fromKey || !toKey) && <p className="text-[13px] text-neutral-600">{t('cab.travelEstimate.pickCities')}</p>}
 
       {shown && (

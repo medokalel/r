@@ -30,6 +30,7 @@ export const TEAM_PAGE = '/cab/team-limit'
 export const SUPER_ADMIN_HOME = '/admin/subscriptions'
 export const SUPER_ADMIN_PLANS = '/admin/plans'
 export const SUPER_ADMIN_INVOICES = '/admin/invoices'
+export const SUPER_ADMIN_COUPONS = '/admin/coupons'
 const HOME = '/workspace'
 const FEASIBILITY = /\/technical-feasibility$/
 const ONBOARDING = '/onboarding'
@@ -38,7 +39,6 @@ export const PROFILE_PAGE = '/cab/company-profile'
 /** First match wins. An empty module = open to every active CAB. */
 const PAGES: [RegExp, string][] = [
   [/^\/cab\/(workspace|company-profile|settings|subscription|onboarding|activity-log)$/, ''],
-  [/^\/cab\/sales-hub(\/|$)/, 'SALES_HUB'],
   [/^\/cab\/contacts(\/|$)/, 'CONTACTS'],
   [/^\/cab\/offers(\/|$)/, 'OFFERS'],
   [/^\/cab\/invoices(\/|$)/, 'INVOICES'],
@@ -156,7 +156,7 @@ export const isSoon = (code: string): boolean => code.startsWith('EXTRA_')
 
 /** The groups of the CAB's menu (cab.sidebar.groups); `extra` holds what the Super Admin added. */
 const GROUPS: [string, string[]][] = [
-  ['customerCommercial', ['SALES_HUB', 'CLIENTS', 'CONTACTS', 'APPLICATIONS', 'QUOTATIONS', 'OFFERS', 'AGREEMENTS', 'INVOICES']],
+  ['customerCommercial', ['CLIENTS', 'CONTACTS', 'APPLICATIONS', 'QUOTATIONS', 'OFFERS', 'AGREEMENTS', 'INVOICES']],
   ['auditOperations', ['AUDIT_PLANNING', 'AUDIT_EXECUTION', 'AUDIT_REPORTING', 'NONCONFORMITIES']],
   ['certification', ['DECISIONS', 'CERTIFICATION_CYCLES', 'CERTIFICATES']],
   ['peoplePortals', ['COMPETENCE', 'CLIENT_PORTAL']],

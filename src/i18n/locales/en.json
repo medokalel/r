@@ -4304,7 +4304,6 @@
       "auditTeams": "Audit Teams",
       "freelancers": "Freelancers",
       "help": "Help",
-      "salesHub": "Sales Hub",
       "agreementTerms": "Agreement terms",
       "certificationAgreements": "Certification agreements",
       "subscription": "Subscription"
@@ -7505,7 +7504,6 @@
         "technicalFeasibility": "Technical Feasibility",
         "quotation": "Quotation",
         "quotationApproval": "All quotations",
-        "salesHub": "Sales Hub",
         "agreementTerms": "Agreement terms",
         "certificationAgreements": "Certification agreements",
         "auditExecution": "Audit Execution",
@@ -7538,7 +7536,6 @@
         "technicalFeasibility": "Assess scope, resources, competence, and delivery feasibility.",
         "quotation": "Prepare the commercial quotation for an application.",
         "quotationApproval": "See every quotation, the client’s answer and its payment.",
-        "salesHub": "Track every lead from client registration to a signed agreement.",
         "agreementTerms": "Your agreement template, its variables and the audit plan gate.",
         "certificationAgreements": "Send the certification agreement, collect e-signatures and keep everything together.",
         "auditExecution": "Run the audit on site: checklists, evidence, meetings and findings.",
@@ -7569,10 +7566,6 @@
         "setup": {
           "title": "Set up your body",
           "description": "Start here: profile, schemes, people and competence."
-        },
-        "sales": {
-          "title": "Sales & business development",
-          "description": "Capture every lead and move it to a signed agreement."
         },
         "clients": {
           "title": "Clients",
@@ -9328,7 +9321,7 @@
       },
       "receipt": {
         "title": "Application Receipt",
-        "subtitle": "The application has been received successfully and is under preliminary processing.",
+        "subtitle": "The application the client sent, with its details and documents.",
         "selectApplication": "Select an application receipt",
         "selectApplicationHint": "Search and select a submitted application to view its receipt.",
         "openSelected": "View receipt",
@@ -9381,7 +9374,7 @@
           "applicationDate": "Application date"
         },
         "successTitle": "Application received successfully.",
-        "successDescription": "The application has been logged in our system.",
+        "successDescription": "Received on {{date}} and logged in the system.",
         "sections": {
           "applicationDetails": "Application Details",
           "clientSummary": "Client Summary",
@@ -9393,7 +9386,7 @@
         "fields": {
           "applicationType": "Application Type",
           "primaryStandard": "Primary Standard / Scheme",
-          "requestedCertificationDate": "Requested Certification Date",
+          "expectedStage1Date": "Expected Stage 1 Date",
           "certificationBody": "CAB",
           "accreditationBody": "Accreditation Body",
           "numberOfSites": "Number of Sites",
@@ -9459,9 +9452,8 @@
         },
         "documents": {
           "total": "Total Documents",
-          "uploaded": "Uploaded",
-          "pending": "Pending",
-          "rejected": "Rejected"
+          "reviewed": "Reviewed",
+          "waiting": "Waiting for review"
         },
         "actions": {
           "downloadReceipt": "Download Receipt",
@@ -9472,9 +9464,9 @@
         "emailConfirmation": "The client gets a confirmation email when an application is submitted.",
         "footer": {
           "copyright": "© iCASCO. All rights reserved.",
-          "privacyPolicy": "Privacy Policy",
-          "termsOfUse": "Terms of Use"
-        }
+          "privacyPolicy": "Privacy Policy"
+        },
+        "notReceivedYet": "Waiting for review"
       },
       "review": {
         "title": "Application Review",
@@ -11088,14 +11080,10 @@
       "startDate": "Proposed audit start date",
       "endDate": "Proposed audit end date",
       "scheduleHint": "The quotation uses {{days}} audit days from your CAB profile. The proposed date range does not change the priced audit days.",
-      "auditorNames": "Auditor names",
-      "expertNames": "Technical expert names (optional)",
-      "teamHint": "Enter one name per line. Include the lead auditor in the auditor list.",
       "back": "Back",
       "next": "Next: audit team",
       "generate": "Generate quotation",
       "editPreparation": "Edit audit dates and team",
-      "technicalExperts": "Technical experts",
       "dateOrderError": "The audit end date must be on or after the start date."
     },
     "travelCosts": {
@@ -11147,7 +11135,6 @@
       "to": "Audit site city",
       "selectCity": "Select a city",
       "days": "Audit days on site",
-      "noTeam": "Select the audit team first to estimate the travel cost.",
       "pickCities": "Choose both cities to see the estimate.",
       "summary": "{{mode}} · {{km}} km · about {{hours}} h one way · {{nights}} hotel nights · {{count}} travelling",
       "total": "Estimated travel total",
@@ -11172,7 +11159,9 @@
         "visa": "Visa",
         "contingency": "Contingency",
         "insurance": "Travel insurance"
-      }
+      },
+      "people": "People travelling",
+      "noPeople": "Enter how many people travel."
     },
     "travelPolicy": {
       "title": "Travel policy",
@@ -11880,109 +11869,6 @@
         "password_login_blocked": "Password sign-in blocked",
         "break_glass_login": "Break-glass password sign-in"
       },
-      "salesHub": {
-        "title": "Sales Hub",
-        "subtitle": "Every lead in one place, from client registration to a signed certification agreement.",
-        "breadcrumbWorkspace": "Workspace",
-        "resetDemoData": "Reset demo data",
-        "addLead": "Add lead",
-        "portalCallout": "Client portal registrations arrive here automatically as New leads. Work each lead through the stages; a stage closes when its checklist is complete.",
-        "currencySar": "SAR",
-        "workflowTitle": "Business development workflow",
-        "viewLabel": "View",
-        "dragHint": "Drag a card to another stage to move it.",
-        "noLeadsHere": "No leads here",
-        "tasks": "tasks",
-        "sitesLabel": "sites",
-        "employeesLabel": "employees",
-        "stageChecklist": "Stage checklist",
-        "moveStage": "Move to stage",
-        "maintenance": {
-          "title": "Scheduled maintenance",
-          "message": "iCASCO will be unavailable on Friday from 01:00 to 02:00 (KSA time) for planned maintenance."
-        },
-        "views": {
-          "list": "List",
-          "pipeline": "Pipeline"
-        },
-        "kpi": {
-          "openLeads": "Open leads",
-          "everyLeadHasOwner": "Every lead has an owner",
-          "unassignedLeads": "{{count}} unassigned",
-          "viewPipeline": "View pipeline",
-          "pipelineValue": "Pipeline value",
-          "noValuesYet": "No values yet",
-          "activePipelineLeads": "Across {{count}} open leads",
-          "viewList": "View list",
-          "weightedForecast": "Weighted forecast",
-          "weightedSubtitle": "{{pct}}% of pipeline value, weighted by stage",
-          "winRate": "Win rate",
-          "wonLostSummary": "Won {{won}} · Lost {{lost}}",
-          "needsAction": "Needs action",
-          "nothingOverdue": "Nothing overdue",
-          "overdueCount": "{{count}} overdue"
-        },
-        "filters": {
-          "search": "Search",
-          "searchPlaceholder": "Search leads by company, contact or standard",
-          "owner": "Owner",
-          "allOwners": "All owners",
-          "source": "Source",
-          "allSources": "All sources"
-        },
-        "stages": {
-          "new_lead": {
-            "label": "New lead",
-            "description": "Received from the portal or added by the team."
-          },
-          "qualified": {
-            "label": "Qualified",
-            "description": "Contact made and fit with our scope confirmed."
-          },
-          "needs_analysis": {
-            "label": "Needs analysis",
-            "description": "Scope, sites and headcount collected."
-          },
-          "proposal_sent": {
-            "label": "Proposal sent",
-            "description": "Audit time calculated and quotation sent."
-          },
-          "negotiation": {
-            "label": "Negotiation",
-            "description": "Terms and price being agreed."
-          },
-          "won": {
-            "label": "Won",
-            "description": "Signed certification agreement received."
-          }
-        },
-        "table": {
-          "company": "Company",
-          "contact": "Contact",
-          "standards": "Standards",
-          "stage": "Stage",
-          "estimatedValue": "Estimated value",
-          "owner": "Owner",
-          "source": "Source",
-          "actions": "Actions"
-        },
-        "modal": {
-          "title": "New lead",
-          "companyName": "Company name",
-          "companyNameRequired": "Company name is required",
-          "contactPerson": "Contact person",
-          "email": "Email",
-          "phone": "Phone",
-          "city": "City",
-          "sector": "Sector",
-          "standards": "Standards (comma separated)",
-          "employees": "Employees",
-          "sites": "Sites",
-          "estimatedValue": "Estimated value (SAR)",
-          "source": "Source",
-          "owner": "Owner"
-        }
-      },
       "certificationAgreements": {
         "title": "Certification agreements"
       }
@@ -12498,41 +12384,6 @@
         "none": "Nothing matches your search"
       },
       "title": "Certification agreements"
-    },
-    "salesHub": {
-      "title": "Sales Hub",
-      "table": {
-        "company": "Company",
-        "contact": "Contact",
-        "standards": "Standards",
-        "stage": "Stage",
-        "estimatedValue": "Estimated value",
-        "owner": "Owner",
-        "source": "Source"
-      },
-      "modal": {
-        "city": "City"
-      },
-      "stages": {
-        "new_lead": {
-          "label": "New lead"
-        },
-        "qualified": {
-          "label": "Qualified"
-        },
-        "needs_analysis": {
-          "label": "Needs analysis"
-        },
-        "proposal_sent": {
-          "label": "Proposal sent"
-        },
-        "negotiation": {
-          "label": "Negotiation"
-        },
-        "won": {
-          "label": "Won"
-        }
-      }
     }
   },
   "signAgreement": {
@@ -12964,7 +12815,9 @@
       "ACTIVE": "Active",
       "APPROVED": "Approved",
       "ENDED": "Ended",
-      "DEACTIVATED": "Deactivated"
+      "DEACTIVATED": "Deactivated",
+      "EXPIRED": "Expired",
+      "USED_UP": "Used up"
     },
     "modules": {
       "CLIENTS": "Clients",
@@ -13020,7 +12873,13 @@
       "priceChanged": "The price has changed. Check the new total and send your receipt again.",
       "noCustomPlan": "This CAB has no running custom plan.",
       "moduleExists": "There is already a module with this name.",
-      "moduleUsed": "This module is in a plan, so it cannot be deleted. Take it out of the plans first."
+      "moduleUsed": "This module is in a plan, so it cannot be deleted. Take it out of the plans first.",
+      "couponInvalid": "This coupon code is not valid.",
+      "couponExpired": "This coupon has expired.",
+      "couponUsed": "You have already used this coupon.",
+      "couponUsedUp": "This coupon has already been used the maximum number of times.",
+      "couponOver": "This coupon is off, expired or used up, so it was not sent.",
+      "couponExists": "There is already a coupon with this code."
     },
     "fsmsNotInPlan": "Food safety audit duration is not in your plan, so a food safety quotation cannot be made. Change your plan to add it.",
     "customPlan": "Custom plan",
@@ -13116,7 +12975,18 @@
     "gained": "Modules you get ({{n}})",
     "lost": "Modules that will be locked ({{n}})",
     "dataKept": "Your data in these modules is kept. You can see it again after you add them back.",
-    "soon": "Coming soon"
+    "soon": "Coming soon",
+    "coupon": {
+      "label": "Promo or coupon code (optional)",
+      "apply": "Apply",
+      "remove": "Remove",
+      "applied": "{{code}} applied: {{percent}}% off",
+      "line": "Coupon {{code}} (−{{percent}}%)",
+      "youPay": "You pay now",
+      "once": "The coupon is for this payment only. The next one is at the full price.",
+      "enter": "Enter a promo code",
+      "choosePlan": "Now choose a plan. You will see the new price before you pay."
+    }
   },
   "superAdmin": {
     "title": "Super Admin",
@@ -13279,6 +13149,39 @@
     "moduleName": "Module name",
     "moduleAdded": "Module added.",
     "moduleDeleted": "Module deleted.",
-    "deleteModule": "Delete {{module}}?"
+    "deleteModule": "Delete {{module}}?",
+    "coupons": {
+      "title": "Coupons",
+      "hint": "A coupon takes a percentage off a plan. Create one, then email it to the CABs you choose. They enter the code when they choose a plan.",
+      "new": "New coupon",
+      "edit": "Edit {{code}}",
+      "editHint": "Requests that already used this coupon keep their price.",
+      "code": "Coupon code",
+      "discount": "Discount",
+      "discountField": "Discount (%)",
+      "used": "Used",
+      "usesField": "Number of uses",
+      "validUntil": "Valid until",
+      "status": "Status",
+      "actions": "Actions",
+      "off": "Off",
+      "send": "Send to CABs",
+      "empty": "No coupons yet.",
+      "saved": "Coupon saved.",
+      "rules": "Each CAB can use the coupon once, for one monthly or yearly payment. Renewals after that are at the full price.",
+      "badCode": "Enter at least 2 characters, without spaces.",
+      "badPercent": "Enter a number above 0 and up to 99.",
+      "badUses": "Enter a whole number, {{min}} or more.",
+      "badDate": "Choose today or a later day.",
+      "sendTitle": "Send {{code}}",
+      "sendHint": "Each CAB you choose gets an email with the code and {{percent}}% off.",
+      "sendTo": "Send email ({{n}})",
+      "sending": "Sending…",
+      "sent": "Coupon emails sent: {{n}}",
+      "notSent": "Not sent to: {{names}}",
+      "all": "All CABs in this list ({{n}})",
+      "tooMany": "Choose at most {{n}} CABs at once.",
+      "fewUses": "You chose more CABs than the uses left ({{n}}). The first ones to use it get the discount."
+    }
   }
 }

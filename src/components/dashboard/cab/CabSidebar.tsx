@@ -62,11 +62,6 @@ const navGroups: CabNavGroup[] = [
     labelKey: 'cab.sidebar.groups.customerCommercial',
     items: [
       {
-        icon: ReportIcon,
-        labelKey: 'cab.sidebar.salesHub',
-        href: ROUTES.cabSalesHub,
-      },
-      {
         icon: UsersIcon,
         labelKey: 'cab.sidebar.auditClients',
         href: ROUTES.cabAuditClients,

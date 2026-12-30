@@ -9,6 +9,13 @@ import type {
 export interface CabCertificationApplication extends ApplicationResponse {
   /** The CAB's technical feasibility assessment; null until someone saves one. */
   technicalFeasibility?: FeasibilityChange | null
+  /** What the receipt page shows besides the client's own answers. */
+  receipt?: {
+    receivedBy: string | null
+    accreditationBody: string | null
+    clientLogoUrl: string | null
+    documentsReviewed: boolean
+  }
   clientName?: string | null
   organizationName?: string | null
   organization?: {

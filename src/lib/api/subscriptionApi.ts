@@ -36,7 +36,7 @@ const learnAccess = <T extends CabAccess>(access: T): T => {
 }
 
 /** What a CAB picks: a ready-made plan, or a custom one: the plan it starts from, its modules and its total team size. */
-export type PlanChoice = { billingPeriod: BillingPeriod } & ({ planId: string } | { basePlanId: string; modules: string[]; teamMembers: number })
+export type PlanChoice = { billingPeriod: BillingPeriod; couponCode?: string } & ({ planId: string } | { basePlanId: string; modules: string[]; teamMembers: number })
 export type PriceLine =
   | { kind: 'PLAN'; name: string; amount: string }
   | { kind: 'MODULE'; code: string; amount: string }
@@ -57,6 +57,8 @@ export interface Selection extends Limits {
   vatRate: string
   vatAmount: string
   total: string
+  /** Comes off the subtotal, before the VAT, for this one payment. */
+  coupon?: { code: string; percent: number; discount: string }
 }
 
 export interface SubscriptionInfo extends Limits {
@@ -187,7 +189,7 @@ export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection & { 
 /** `total` is the total on the screen: the server refuses the request when it is not the real one. */
 export const requestPlan = (choice: PlanChoice, total: string, receipt: File, details: BankTransferDetails) => {
   const body = new FormData()
-  for (const [key, value] of Object.entries(choice)) for (const one of [value].flat()) body.append(key, String(one))
+  for (const [key, value] of Object.entries(choice)) for (const one of [value ?? []].flat()) body.append(key, String(one))
   body.append('expectedTotal', total)
   for (const [name, value] of Object.entries(details)) body.append(name, value ?? '')
   body.append('receipt', receipt)
@@ -206,8 +208,25 @@ export const savePricing = (pricing: Pricing) => authorizedRequest<Pricing>(`${A
 export const createModule = (name: string) => authorizedRequest<{ id: string; code: string; name: string }>(`${ADMIN}/modules`, json('POST', { name }))
 export const deleteModule = (id: string) => authorizedRequest<void>(`${ADMIN}/modules/${id}`, json('DELETE'))
 export const deletePlan = (id: string) => authorizedRequest<void>(`${ADMIN}/plans/${id}`, json('DELETE'))
+export interface Coupon {
+  id: string
+  code: string
+  discountPercentage: number
+  /** How many CABs can use it: each CAB once. */
+  usageLimit: number
+  usedCount: number
+  expiresAt: string
+  isActive: boolean
+}
+export const listCoupons = (page: number, limit: number) =>
+  authorizedRequest<{ items: Coupon[]; pagination: { totalPages: number } }>(`${ADMIN}/coupons?page=${page}&limit=${limit}`)
+export const saveCoupon = (id: string | null, coupon: Partial<Omit<Coupon, 'id' | 'usedCount'>>) =>
+  authorizedRequest<Coupon>(id ? `${ADMIN}/coupons/${id}` : `${ADMIN}/coupons`, json(id ? 'PATCH' : 'POST', coupon))
+/** Emails it to these CABs. `failed` holds the names of those that did not get it. */
+export const sendCoupon = (id: string, cabIds: string[]) => authorizedRequest<{ sent: number; failed: string[] }>(`${ADMIN}/coupons/${id}/send`, json('POST', { cabIds }))
+
 /** Empty values are ignored. `planId` is a plan's id or CUSTOM; a "to" is the first moment that no longer counts. */
-export const listCabs = (query: Record<'search' | 'status' | 'planId' | 'startFrom' | 'startTo' | 'registeredFrom' | 'registeredTo' | 'page', string>) =>
+export const listCabs = (query: Partial<Record<'search' | 'status' | 'planId' | 'startFrom' | 'startTo' | 'registeredFrom' | 'registeredTo' | 'page' | 'limit', string>>) =>
   authorizedRequest<{ items: CabRow[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
     `${ADMIN}/subscriptions?${new URLSearchParams(query)}`,
   )
