@@ -102,7 +102,6 @@ export interface AbSetupForm {
   documentLanguage: string
   decisionSignatory: string
   template: string
-  showQrCode: boolean
 
   // Screen 9 — key roles
   roleInvites: AbRoleInvite[]
@@ -148,7 +147,6 @@ export const emptyAbSetupForm: AbSetupForm = {
   documentLanguage: 'EN_AR',
   decisionSignatory: '',
   template: 'ICASCO_DEFAULT',
-  showQrCode: true,
 
   roleInvites: [],
 }
