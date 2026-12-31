@@ -313,6 +313,17 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
   const canReject = inReview
   const canSendToFeasibility =
     mayDecide && ((application.status === 'UNDER_REVIEW' && allSectionsComplete) || application.status === 'APPROVED')
+  /** Why the review can not go on yet, in words, for whoever is looking at the grey buttons. */
+  const waitingFor = !inReview
+    ? ''
+    : !mayDecide
+      ? t('memberAccess.who.decideApplication')
+      : allSectionsComplete
+        ? ''
+        : t('cab.applications.review.reviewActions.completeAllSectionsHint', {
+            reviewed: reviewedSectionsCount,
+            total: REVIEW_SECTIONS.length,
+          })
   const rejectReasonTooShort = rejectReason.trim().length < REJECT_REASON_MIN_LENGTH
   const receivedOn = application.submittedAt || application.createdAt
   const documents = application.documents ?? []
@@ -509,6 +520,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                         </Button>
                       </div>
                     </div>
+                    {waitingFor && <p role="status" className="mt-3 text-[13px] text-neutral-600 sm:text-end">{waitingFor}</p>}
                   </div>
                 </DashboardTourStep>
 
@@ -1027,16 +1039,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                             : t('cab.applications.review.reviewActions.approveCompleteness')}
                         </Button>
                       </May>
-                      {mayDecide && inReview && !allSectionsComplete && (
-                        <p className="text-[12px] leading-relaxed text-neutral-500">
-                          {t('cab.applications.review.reviewActions.completeAllSectionsHint', {
-                            reviewed: reviewedSectionsCount,
-                            total: REVIEW_SECTIONS.length,
-                            defaultValue:
-                              'Complete all {{total}} review sections ({{reviewed}}/{{total}} reviewed) with Complete or Not Applicable before approving.',
-                          })}
-                        </p>
-                      )}
+                      {mayDecide && waitingFor && <p className="text-[12px] leading-relaxed text-neutral-500">{waitingFor}</p>}
                       <May do="decideApplication">
                         <Button
                           variant="destructive"
@@ -1050,7 +1053,7 @@ function ReviewFlow({ applicationId }: { applicationId: string }) {
                             : t('cab.applications.review.reviewActions.rejectApplication')}
                         </Button>
                       </May>
-                      {inReview && !mayDecide && <p className="text-[12px] leading-relaxed text-neutral-500">{t('memberAccess.who.decideApplication')}</p>}
+                      {!mayDecide && waitingFor && <p className="text-[12px] leading-relaxed text-neutral-500">{waitingFor}</p>}
                       {!inReview && (
                         <p className="text-[12px] leading-relaxed text-neutral-500">
                           {t('cab.applications.review.reviewActions.closedNotice')}

@@ -117,6 +117,7 @@ export interface Quotation {
   notes?: string | null
   rejectionReason?: string | null
   rejectedAt?: string | null
+  acceptedAt?: string | null
   lastRejection?: { reason: string | null; at: string } | null
   paymentReceipt?: PaymentReceiptInfo
   receiptStatus?: PaymentReceiptStatus

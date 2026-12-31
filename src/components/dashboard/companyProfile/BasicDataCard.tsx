@@ -83,7 +83,7 @@ export function BasicDataCard({ identityReadOnly = true }: { identityReadOnly?: 
               {...fieldProps('commercialRegisterNumber')}
             />
           </FormField>
-          <FormField label={t('companyProfile.basicDataCard.serialNumberLabel')}>
+          <FormField label={t('companyProfile.basicDataCard.serialNumberLabel')} required>
             <TextField
               type="text"
               placeholder={t('companyProfile.basicDataCard.serialNumberPlaceholder')}

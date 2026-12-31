@@ -17,13 +17,13 @@ import {
 } from '@/components/dashboard/DocumentUploadField'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import type { YesNo } from '@/components/dashboard/entityData/applicationTypes'
-import { formatFileSize } from '@/lib/files'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
+import { uploadedDocumentFile } from '@/components/dashboard/entityData/uploadedDocumentFile'
 import { cn } from '@/lib/utils'
 import { asksDesign, isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
 
 export function ConsultingReadinessStep() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const {
     form,
     update,
@@ -37,12 +37,7 @@ export function ConsultingReadinessStep() {
 
   const consultantCvFiles: UploadedDocumentFile[] = form.documents
     .filter((doc) => doc.slotId === 'consultantCv')
-    .map((doc) => ({
-      id: doc.localId,
-      name: doc.originalName || doc.fileName,
-      sizeLabel: formatFileSize(doc.fileSize),
-      url: doc.fileUrl,
-    }))
+    .map((doc) => uploadedDocumentFile(doc, i18n.language))
 
   const yesNoOptions = [
     { value: 'yes', label: t('accreditation.form.yes') },

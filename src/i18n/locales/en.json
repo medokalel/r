@@ -1037,6 +1037,13 @@
         "requiredSubtitle": "Please attach all mandatory documents shown below to complete the certification procedures.",
         "otherTitle": "Other documents",
         "otherSubtitle": "You can upload additional documents",
+        "report": {
+          "document": "Document",
+          "fileName": "File name",
+          "fileSize": "Size",
+          "uploadedAt": "Uploaded on",
+          "none": "No documents were uploaded."
+        },
         "attachAdditional": "Attach additional document",
         "uploading": "Uploading...",
         "waitingForUpload": "Waiting for upload",
@@ -9703,6 +9710,7 @@
         "reviewActions": {
           "title": "Review Actions",
           "requestInformation": "Request Information",
+          "completeAllSectionsHint": "Review all {{total}} sections as Complete or Not Applicable first ({{reviewed}} of {{total}} done).",
           "approveCompleteness": "Approve Completeness",
           "holdReview": "Hold Review",
           "rejectApplication": "Reject Application",
@@ -12530,6 +12538,7 @@
       "SPECIAL": "Special audit"
     },
     "who": {
+      "commentQuotation": "The Applications Receiver, the Technical Manager and the Accountant write here.",
       "decideApplication": "The Technical Manager approves or rejects the application.",
       "quote": "There is no quotation for this application yet. The Applications Receiver prepares it.",
       "reviewReceipt": "The Accountant approves or rejects this receipt.",
@@ -12621,6 +12630,7 @@
         "decideApplication": "Approved an application",
         "approveDays": "Approved the audit days",
         "reviewReceipt": "Confirmed a payment",
+        "commentQuotation": "Wrote a comment on a quotation",
         "sendQuotation": "Prepared, sent or changed the state of a quotation",
         "approveAgreement": "Approved an agreement",
         "countersign": "Countersigned an agreement",

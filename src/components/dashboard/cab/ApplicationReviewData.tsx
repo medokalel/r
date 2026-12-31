@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { answerText } from '@/lib/applicationAnswers'
 import { distinctDocuments } from '@/lib/documentSlots'
 import { Button } from '@/components/ui/Button'
 import { FlagToggle } from '@/components/dashboard/ApplicationFeedbackChat'
@@ -116,7 +117,7 @@ function CurrentSystemList({ systems }: { systems: unknown }) {
 }
 
 function ReviewValue({ value, fieldKey }: { value: unknown; fieldKey?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   if (fieldKey === 'sectors') return <SectorCards sectors={value} />
   if (fieldKey === 'answers') return <AnswerList answers={value} />
   if (fieldKey === 'currentSystems') return <CurrentSystemList systems={value} />
@@ -127,7 +128,7 @@ function ReviewValue({ value, fieldKey }: { value: unknown; fieldKey?: string })
   if (Array.isArray(value)) {
     if (value.length === 0) return <span>—</span>
     if (value.every((item) => item == null || typeof item !== 'object')) {
-      return <span>{value.map((item) => formatScalar(item, t)).join(', ')}</span>
+      return <span>{answerText(fieldKey ?? '', value, t, i18n.language) || '—'}</span>
     }
     return (
       <div className="flex flex-col gap-3">
@@ -143,7 +144,7 @@ function ReviewValue({ value, fieldKey }: { value: unknown; fieldKey?: string })
   if (typeof value === 'string' && value.includes('/uploads/')) {
     return <DocumentFileList documents={[{ id: value, fileUrl: value, originalName: fieldLabel(fieldKey ?? 'documents', t) } as ApplicationDocument]} />
   }
-  return <span>{formatScalar(value, t)}</span>
+  return <span>{answerText(fieldKey ?? '', value, t, i18n.language) || '—'}</span>
 }
 
 function Entries({ data, section }: { data: Record<string, unknown>; section?: string }) {
@@ -157,7 +158,7 @@ function Entries({ data, section }: { data: Record<string, unknown>; section?: s
   return (
     <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
       {rows.map(([key, value]) => {
-        const wide = key === 'sectors' || key === 'answers' || key === 'currentSystems' || Array.isArray(value) || isRecord(value) || String(value).includes('/uploads/')
+        const wide = key === 'sectors' || key === 'answers' || key === 'currentSystems' || (Array.isArray(value) && value.some((item) => typeof item === 'object')) || isRecord(value) || String(value).includes('/uploads/')
         return (
           <div key={key} className={cn('min-w-0', wide && 'sm:col-span-2')}>
             <dt className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#000000]">

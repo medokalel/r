@@ -28,6 +28,7 @@ import {
   formValuesFromApplication,
   payloadFromForm,
   prefillFromOrganization,
+  withProfileDocuments,
   profilePayloadFromForm,
   saveApplicationLocalExtras,
 } from "@/components/dashboard/entityData/applicationMappers";
@@ -35,7 +36,7 @@ import { listClientQuotations } from "@/lib/api/clientQuotationsApi";
 import { listClientAgreements } from "@/lib/api/cabCertificationAgreementsApi";
 import type { ApplicationFormContextValue } from "@/components/dashboard/entityData/ApplicationFormContext";
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
-import { documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
+import { commercialRegisterUrl, documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
@@ -156,7 +157,10 @@ export function useApplicationState(): ApplicationState {
     setLoadError(null);
     (async () => {
       try {
-        const app = await getApplication(id);
+        const [app, organization] = await Promise.all([
+          getApplication(id),
+          getOrganizationProfile().catch(() => null),
+        ]);
         if (cancelled) return;
         setApplicationId(app.id);
         setStatus(app.status);
@@ -168,7 +172,7 @@ export function useApplicationState(): ApplicationState {
         if (app.legalInfo?.country || app.legalInfo?.mobile) {
           ipDefaultsBlockedRef.current = true;
         }
-        setForm(values);
+        setForm(app.status === "DRAFT" ? withProfileDocuments(values, organization?.documents) : values);
       } catch (error) {
         if (cancelled) return;
         if (error instanceof ApiError && error.status === 401) {
@@ -396,11 +400,10 @@ export function useApplicationState(): ApplicationState {
           originalName: stampedOriginalName(slotId, file.name),
           mimeType: result.mimeType,
           fileSize: result.sizeBytes,
+          uploadedAt: new Date().toISOString(),
         };
         setForm((prev) => ({
           ...prev,
-          // One file per document: a slot that asks for a document another slot
-          // already holds replaces it instead of storing a second copy.
           documents: withUploadedDocument(prev.documents, entry),
           // The legal identity step keeps the commercial register on the
           // application's legal info, so either upload point fills that field.
@@ -446,11 +449,10 @@ export function useApplicationState(): ApplicationState {
       setForm((prev) => ({
         ...prev,
         documents: prev.documents.filter((entry) => entry.localId !== localId),
-        // Removing the commercial register anywhere clears the legal info field
-        // it is mirrored on, so the other upload point shows it as gone too.
+        // The legal info field mirrors the newest commercial register that is left.
         commercialRegisterFile:
           documentGroupForSlot(doc.slotId) === 'commercialRegister'
-            ? ''
+            ? commercialRegisterUrl(prev.documents.filter((entry) => entry.localId !== localId))
             : prev.commercialRegisterFile,
       }));
     },

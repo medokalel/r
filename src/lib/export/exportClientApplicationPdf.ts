@@ -1,7 +1,7 @@
 import { APPLICATION_STATUS_LABEL_KEYS } from '@/lib/applicationStatus'
 import { getApplication } from '@/lib/api/certificationApplicationApi'
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
-import { localizedCountry } from '@/lib/countries'
+import { applicationAnswerSections } from '@/lib/applicationAnswers'
 import { askPdfLanguage } from '@/lib/pdfLanguage'
 
 export async function exportClientApplicationPdf(applicationId: string): Promise<void> {
@@ -28,7 +28,6 @@ export async function exportClientApplicationPdf(applicationId: string): Promise
   }
 
   const legal = app.legalInfo ?? {}
-  const op = app.operationalInfo ?? {}
   const decl = app.declarationInfo ?? {}
   const standards = (app.certificates ?? [])
     .map((c) => (c.certificateName || c.certificateCode || '').replace(/_/g, ' '))
@@ -42,8 +41,6 @@ export async function exportClientApplicationPdf(applicationId: string): Promise
       : isAr
         ? 'منح شهادة جديدة'
         : 'Initial Certification'
-
-  const branches = app.branches ?? []
 
   await exportUnifiedDocumentPdf({
     lang,
@@ -68,67 +65,6 @@ export async function exportClientApplicationPdf(applicationId: string): Promise
         value: fmtDate(app.submittedAt || app.createdAt),
       },
     ],
-    sections: [
-      {
-        title: isAr ? 'بيانات الكيان القانوني والتواصل' : 'Legal Identity & Contact Details',
-        fields: [
-          {
-            label: isAr ? 'ممثل المنظمة' : 'Authorized Representative',
-            value: [legal.representativeName, legal.jobTitle].filter(Boolean).join(' — ') || '—',
-          },
-          { label: isAr ? 'البريد الإلكتروني' : 'Email', value: legal.email || '—' },
-          { label: isAr ? 'رقم الجوال' : 'Mobile', value: legal.mobile || '—' },
-          {
-            label: isAr ? 'الدولة / المدينة' : 'Country / City',
-            value: [legal.country && localizedCountry(legal.country, lang), legal.city].filter(Boolean).join(' · ') || '—',
-          },
-          {
-            label: isAr ? 'عنوان المقر الرئيسي' : 'Head Office Address',
-            value: legal.headOfficeAddress || legal.auditSiteAddress || '—',
-          },
-          { label: isAr ? 'النشاط الرئيسي' : 'Main Activity', value: legal.mainActivity || '—' },
-        ],
-      },
-      {
-        title: isAr ? 'نطاق الشهادة والبيانات التشغيلية' : 'Certification Scope & Operations',
-        fields: [
-          {
-            label: isAr ? 'الاسم على الشهادة (EN)' : 'Certificate Name (EN)',
-            value: decl.certificateNameEn || legal.organizationName || '—',
-          },
-          {
-            label: isAr ? 'الاسم على الشهادة (AR)' : 'Certificate Name (AR)',
-            value: decl.certificateNameAr || legal.organizationName || '—',
-          },
-          { label: isAr ? 'مجال العمل' : 'Field of Work', value: op.fieldOfWork || '—' },
-          {
-            label: isAr ? 'المنتجات والخدمات' : 'Products & Services',
-            value: op.productsServices || '—',
-          },
-        ],
-        paragraphs: [
-          (isAr ? decl.certificateScopeAr : decl.certificateScopeEn) || decl.certificateScopeAr || decl.certificateScopeEn || '',
-        ].filter(Boolean),
-      },
-      ...(branches.length > 0
-        ? [
-            {
-              title: isAr ? `الفروع والمواقع (${branches.length})` : `Branches & Sites (${branches.length})`,
-              table: {
-                columns: [
-                  { label: isAr ? 'اسم الفرع' : 'Branch Name' },
-                  { label: isAr ? 'العنوان' : 'Address' },
-                  { label: isAr ? 'عدد الموظفين' : 'Employees', align: 'center' as const },
-                ],
-                rows: branches.map((b) => [
-                  b.branchName || '—',
-                  b.address || '—',
-                  b.employees ?? b.employeesInScope ?? '—',
-                ]),
-              },
-            },
-          ]
-        : []),
-    ],
+    sections: applicationAnswerSections(app, t, lang),
   })
 }

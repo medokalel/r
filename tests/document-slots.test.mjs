@@ -121,9 +121,9 @@ test('a file stored under one slot answers the other slots of its document', () 
   assert.equal(slots.documentAnswersSlot({ slotId: 'documentarySystem' }, 'qualityPolicy'), false)
 })
 
-test('uploading the same document again replaces its file instead of adding a copy', () => {
-  const first = { localId: 'a', slotId: 'commercialRegister', fileName: 'register.pdf' }
-  const second = { localId: 'b', slotId: 'commercialRegistry', fileName: 'register-2.pdf' }
+test('uploading the same document again keeps the earlier version below the new one', () => {
+  const first = { localId: 'a', slotId: 'commercialRegister', fileName: 'register.pdf', fileUrl: 'u1' }
+  const second = { localId: 'b', slotId: 'commercialRegistry', fileName: 'register-2.pdf', fileUrl: 'u2' }
   const vat = { localId: 'c', slotId: 'vatCertificate', fileName: 'vat.pdf' }
 
   let documents = slots.withUploadedDocument([], first)
@@ -131,12 +131,14 @@ test('uploading the same document again replaces its file instead of adding a co
 
   // The second upload is from the other slot but the same document.
   documents = slots.withUploadedDocument(documents, second)
-  assert.equal(documents.length, 1)
-  assert.equal(documents[0].localId, 'b')
+  assert.equal(documents.map((doc) => doc.localId).join(','), 'b,a')
+  // the legal info follows the newest version, and falls back to the older one when that is removed
+  assert.equal(slots.commercialRegisterUrl(documents), 'u2')
+  assert.equal(slots.commercialRegisterUrl([first]), 'u1')
+  assert.equal(slots.commercialRegisterUrl([]), '')
 
   documents = slots.withUploadedDocument(documents, vat)
-  assert.equal(documents.length, 2)
-  assert.equal(documents.map((doc) => doc.localId).join(','), 'c,b')
+  assert.equal(documents.map((doc) => doc.localId).join(','), 'c,b,a')
 })
 
 // ------------------------------------------------------------- what the UI shows
@@ -153,10 +155,6 @@ test('three extra documents stay three documents', () => {
   for (const extra of extras) documents = slots.withUploadedDocument(documents, extra)
   assert.equal(documents.length, 3)
   assert.equal(documents.map((doc) => doc.fileName).join(','), 'c.pdf,b.pdf,a.pdf')
-  assert.equal(slots.slotTakesManyFiles('other'), true)
-  // A named document still replaces itself.
-  assert.equal(slots.slotTakesManyFiles('vatCertificate'), false)
-  assert.equal(slots.slotTakesManyFiles('commercialRegistry'), false)
 })
 
 test('both upload points read the document by its group, not by their own slot id', () => {
@@ -175,7 +173,7 @@ test('the commercial register has one upload path, and removing it clears both p
   assert.equal(STATE.includes('withUploadedDocument(prev.documents, entry)'), true)
   assert.equal(STATE.includes("documentGroupForSlot(slotId) === 'commercialRegister'"), true)
   assert.equal(STATE.includes("documentGroupForSlot(doc.slotId) === 'commercialRegister'"), true)
-  assert.equal(LEGAL_IDENTITY_STEP.includes('void removeDocument(commercialRegisterDoc.localId)'), true)
+  assert.equal(LEGAL_IDENTITY_STEP.includes('void removeDocument(fileId)'), true)
 })
 
 // ------------------------------------------------------- a saved request reopens

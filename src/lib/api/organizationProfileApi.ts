@@ -83,6 +83,7 @@ export interface OrgDocument {
   mimeType?: string | null
   fileSize?: number | null
   createdAt?: string | null
+  uploadedAt?: string | null
 }
 
 export interface OriginalRegistrationData {

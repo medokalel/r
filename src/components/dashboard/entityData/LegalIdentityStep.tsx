@@ -28,8 +28,8 @@ import {
   type StandardKey,
 } from '@/components/dashboard/entityData/fieldTypes'
 import { isFieldRequired } from '@/components/dashboard/entityData/applicationFieldRules'
-import { documentAnswersSlot, unstampedOriginalName } from '@/lib/documentSlots'
-import { formatFileSize } from '@/lib/files'
+import { documentAnswersSlot } from '@/lib/documentSlots'
+import { uploadedDocumentFile } from '@/components/dashboard/entityData/uploadedDocumentFile'
 
 interface LegalIdentityStepProps {
   selectedStandards?: StandardKey[]
@@ -40,7 +40,7 @@ export function LegalIdentityStep({
   selectedStandards,
   onSelectedStandardsChange,
 }: LegalIdentityStepProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const {
     form,
     update,
@@ -51,25 +51,12 @@ export function LegalIdentityStep({
     dismissDocumentUploadError,
   } = useApplicationForm()
 
-  // The commercial register is one document: the file stored for it here is the
-  // same file the documents step shows, whichever of the two uploaded it. Older
+  // The commercial register is one document: the files stored for it here are the
+  // same ones the documents step shows, whichever of the two uploaded them. Older
   // requests carry only the legal info URL, so that stays a fallback.
-  const commercialRegisterDoc = form.documents.find((doc) =>
-    documentAnswersSlot(doc, 'commercialRegister'),
-  )
-  const commercialRegisterFiles: UploadedDocumentFile[] = commercialRegisterDoc
-    ? [
-        {
-          id: commercialRegisterDoc.localId,
-          name:
-            unstampedOriginalName(
-              commercialRegisterDoc.originalName,
-              commercialRegisterDoc.documentType,
-            ) || commercialRegisterDoc.fileName,
-          sizeLabel: formatFileSize(commercialRegisterDoc.fileSize),
-          url: commercialRegisterDoc.fileUrl,
-        },
-      ]
+  const commercialRegisterDocs = form.documents.filter((doc) => documentAnswersSlot(doc, 'commercialRegister'))
+  const commercialRegisterFiles: UploadedDocumentFile[] = commercialRegisterDocs.length
+    ? commercialRegisterDocs.map((doc) => uploadedDocumentFile(doc, i18n.language))
     : form.commercialRegisterFile
       ? [
           {
@@ -276,11 +263,11 @@ const { fieldProps } = useFieldValidation(form, {
                 : undefined
             }
             onSelectFile={(file) => void uploadCommercialRegister(file)}
-            // Removing it here removes the one stored copy, so the documents step
+            // Removing one here removes its stored copy, so the documents step
             // shows it as gone too. A URL that only lives on the legal info has no
             // stored row, so clearing the reference is all there is to do.
-            onDeleteFile={() => {
-              if (commercialRegisterDoc) void removeDocument(commercialRegisterDoc.localId)
+            onDeleteFile={(fileId) => {
+              if (commercialRegisterDocs.length) void removeDocument(fileId)
               else update('commercialRegisterFile', '')
             }}
             onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}

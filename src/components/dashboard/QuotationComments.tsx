@@ -18,7 +18,7 @@ interface QuotationCommentsProps {
   /** Which side is reading: it picks the API and which messages count as "mine". */
   scope: 'cab' | 'client'
   quotationId: string
-  /** False once the thread is closed for this side (the quotation was decided). */
+  /** False once the quotation was decided (client), or for a team role that only reads it (CAB). */
   canPost: boolean
   /** CAB company display name so CAB messages show the company name rather than an individual employee name. */
   cabName?: string | null
@@ -198,7 +198,9 @@ export function QuotationComments({
         </div>
       ) : (
         <p className="text-[12px] text-neutral-500">
-          {t('quotationComments.closed', 'Comments are closed because this offer has been decided.')}
+          {scope === 'cab'
+            ? t('memberAccess.who.commentQuotation')
+            : t('quotationComments.closed', 'Comments are closed because this offer has been decided.')}
         </p>
       )}
     </section>

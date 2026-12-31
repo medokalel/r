@@ -202,7 +202,7 @@ export function QuotationView({
     quotation.status === 'ACCEPTED' || quotation.status === 'REJECTED'
       ? {
           decision: quotation.status === 'ACCEPTED' ? ('accepted' as const) : ('rejected' as const),
-          at: quotation.status === 'REJECTED' ? rejectionAt : quotation.updatedAt,
+          at: quotation.status === 'REJECTED' ? rejectionAt : quotation.acceptedAt ?? quotation.updatedAt,
           reason: quotation.status === 'REJECTED' ? rejectionReason : null,
         }
       : null
@@ -520,7 +520,7 @@ export function QuotationView({
           key={quotation.id}
           scope="cab"
           quotationId={quotation.id}
-          canPost
+          canPost={may('commentQuotation')}
           cabName={quotation.cabName}
         />
       )}

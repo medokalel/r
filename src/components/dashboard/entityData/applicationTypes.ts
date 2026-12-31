@@ -73,6 +73,8 @@ export interface ApplicationDocumentEntry {
   originalName: string
   mimeType: string
   fileSize: number
+  /** When the file was uploaded (ISO). */
+  uploadedAt: string
 }
 
 export interface ApplicationFormValues {

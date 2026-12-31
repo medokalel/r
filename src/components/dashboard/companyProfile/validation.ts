@@ -36,7 +36,7 @@ export function basicDataRules(
     organizationName: mixed(t, optional),
     tradeName: mixed(t, optional),
     commercialRegisterNumber: mixed(t, optional),
-    unifiedNumber: mixed(t, true),
+    unifiedNumber: mixed(t, optional),
     logoUrl: (value) => urlRule(t)(value ?? ''),
     authorizedPersonName: textRule(t, { kind: identityEditable ? 'text' : undefined, optional }),
     email: emailRule(t, optional),

@@ -4,11 +4,16 @@ import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import {
   SLOT_BY_DOCUMENT_TYPE,
+  documentGroupForSlot,
+  documentTypeForSlot,
+  slotAppliesToCountry,
   slotFromStampedOriginalName,
+  stampedOriginalName,
 } from '@/lib/documentSlots'
 import { asksDesign } from '@/components/dashboard/entityData/applicationFieldRules'
 import { isoDay } from '@/lib/timeZone'
 import type {
+  OrgDocument,
   OrganizationProfileData,
   SaveProfileRequest,
 } from '@/lib/api/organizationProfileApi'
@@ -398,6 +403,40 @@ function addressLine(address: NonNullable<OrganizationProfileData['address']>): 
   )
 }
 
+/** The files the company profile and the application both ask for. A Tax Card is not the VAT certificate, so it stays out. */
+const PROFILE_DOCUMENT_SLOTS = { COMMERCIAL_REGISTER: 'commercialRegister', NATIONAL_ADDRESS_CERTIFICATE: 'nationalAddress' } as const
+
+/** Adds the files already uploaded to the company profile, for each document the application does not hold yet. */
+export function withProfileDocuments(form: ApplicationFormValues, profileDocuments?: OrgDocument[] | null): ApplicationFormValues {
+  const added = Object.entries(PROFILE_DOCUMENT_SLOTS).flatMap(([type, slotId]): ApplicationDocumentEntry[] => {
+    const file = profileDocuments?.find((doc) => doc.documentType === type && doc.fileUrl)
+    const held =
+      form.documents.some((doc) => documentGroupForSlot(doc.slotId) === slotId) ||
+      (slotId === 'commercialRegister' && Boolean(form.commercialRegisterFile))
+    if (!file?.fileUrl || held || !slotAppliesToCountry(slotId, form.country)) return []
+    return [{
+      localId: `profile-${file.id}`,
+      slotId,
+      documentType: documentTypeForSlot(slotId),
+      fileUrl: file.fileUrl,
+      filePath: '',
+      // no server key: removing it here must never delete the profile's own file
+      fileName: '',
+      originalName: stampedOriginalName(slotId, file.originalName || file.fileName || ''),
+      mimeType: file.mimeType ?? '',
+      fileSize: file.fileSize ?? 0,
+      uploadedAt: file.uploadedAt ?? '',
+    }]
+  })
+  if (!added.length) return form
+  const register = added.find((doc) => doc.slotId === 'commercialRegister')
+  return {
+    ...form,
+    documents: [...form.documents, ...added],
+    commercialRegisterFile: register?.fileUrl ?? form.commercialRegisterFile,
+  }
+}
+
 /**
  * Prefills a fresh application form from the organization profile. Only empty
  * fields are filled so nothing the user typed (or a loaded draft) is lost.
@@ -416,7 +455,7 @@ export function prefillFromOrganization(
       ? (address.country.toUpperCase() as CountryCode)
       : null
 
-  return {
+  return withProfileDocuments({
     ...form,
     organizationName:
       form.organizationName || profile.organizationName || data.organizationName || '',
@@ -441,7 +480,7 @@ export function prefillFromOrganization(
     excludedReason: form.excludedReason || profile.inactiveReason || '',
     mainActivity:
       form.mainActivity || data.originalRegistrationData?.activity || '',
-  }
+  }, data.documents)
 }
 
 // Maps the shared legal-identity fields into a partial organization-profile
@@ -755,6 +794,7 @@ export function formValuesFromApplication(
       originalName: doc.originalName ?? doc.fileName ?? '',
       mimeType: doc.mimeType ?? '',
       fileSize: doc.fileSize ?? 0,
+      uploadedAt: doc.uploadedAt ?? '',
     }
     return entry
   })

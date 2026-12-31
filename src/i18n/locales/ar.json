@@ -1042,6 +1042,13 @@
         "requiredSubtitle": "يرجى إرفاق كافة الوثائق الإلزامية الموضحة أدناه لاستكمال إجراءات منح الشهادة.",
         "otherTitle": "مستندات أخرى",
         "otherSubtitle": "يمكنك رفع مستندات إضافية",
+        "report": {
+          "document": "المستند",
+          "fileName": "اسم الملف",
+          "fileSize": "الحجم",
+          "uploadedAt": "تاريخ ووقت الرفع",
+          "none": "لم يتم رفع أي مستندات."
+        },
         "attachAdditional": "إرفاق مستند إضافي",
         "uploading": "جاري الرفع...",
         "waitingForUpload": "بإنتظار الرفع",
@@ -9917,6 +9924,7 @@
         "reviewActions": {
           "title": "إجراءات المراجعة",
           "requestInformation": "طلب معلومات",
+          "completeAllSectionsHint": "راجع جميع الأقسام أولاً كمكتمل أو لا ينطبق (تم {{reviewed}} من {{total}}).",
           "approveCompleteness": "الموافقة على الاكتمال",
           "holdReview": "تعليق المراجعة",
           "rejectApplication": "رفض الطلب",
@@ -12739,6 +12747,7 @@
       "SPECIAL": "تدقيق خاص"
     },
     "who": {
+      "commentQuotation": "يكتب هنا مستقبل الطلبات والمدير الفني والمحاسب.",
       "decideApplication": "يعتمد المدير الفني الطلب أو يرفضه.",
       "quote": "لا يوجد عرض سعر لهذا الطلب بعد. يقوم مستقبل الطلبات بإعداده.",
       "reviewReceipt": "يعتمد المحاسب هذا الإيصال أو يرفضه.",
@@ -12830,6 +12839,7 @@
         "decideApplication": "وافق على طلب",
         "approveDays": "اعتمد أيام التدقيق",
         "reviewReceipt": "أكد دفعة",
+        "commentQuotation": "كتب تعليقًا على عرض سعر",
         "sendQuotation": "أعدّ عرض سعر أو أرسله أو غيّر حالته",
         "approveAgreement": "اعتمد اتفاقية",
         "countersign": "وقّع اتفاقية",

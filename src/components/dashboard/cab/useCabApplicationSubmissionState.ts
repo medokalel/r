@@ -40,7 +40,7 @@ import {
 } from '@/components/dashboard/entityData/applicationMappers'
 import type { ApplicationFormContextValue } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
-import { documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
+import { commercialRegisterUrl, documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
@@ -341,6 +341,7 @@ export function useCabApplicationSubmissionState() {
             originalName: stampedOriginalName(slotId, file.name),
             mimeType: result.mimeType,
             fileSize: result.sizeBytes,
+            uploadedAt: new Date().toISOString(),
           }
           setForm((previous) => ({
             ...previous,
@@ -383,7 +384,9 @@ export function useCabApplicationSubmissionState() {
         ...previous,
         documents: previous.documents.filter((entry) => entry.localId !== localId),
         commercialRegisterFile:
-          documentGroupForSlot(document.slotId) === 'commercialRegister' ? '' : previous.commercialRegisterFile,
+          documentGroupForSlot(document.slotId) === 'commercialRegister'
+            ? commercialRegisterUrl(previous.documents.filter((entry) => entry.localId !== localId))
+            : previous.commercialRegisterFile,
       }))
     },
     [form.documents, handleApiError],

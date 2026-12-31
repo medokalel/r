@@ -3,22 +3,18 @@ import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, DownloadIcon, EyeIcon, TrashIcon } from '@/components/icons'
 import { DocumentIcon, type DocumentIconKey } from '@/components/icons/documentIcons'
-import {
-  DocumentUploadField,
-  type UploadedDocumentFile,
-} from '@/components/dashboard/DocumentUploadField'
+import { DocumentUploadField } from '@/components/dashboard/DocumentUploadField'
 import { DocumentsSectionHeader } from '@/components/dashboard/entityData/DocumentsSectionHeader'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
-import type { ApplicationDocumentEntry } from '@/components/dashboard/entityData/applicationTypes'
+import { uploadedDocumentFile } from '@/components/dashboard/entityData/uploadedDocumentFile'
 import {
   documentAnswersSlot,
   DOCUMENT_SLOTS,
   slotAppliesToCountry,
   slotAppliesToStandards,
-  unstampedOriginalName,
 } from '@/lib/documentSlots'
 import { fieldBodyTextClassName, fieldTitleClassName } from '@/components/ui'
-import { formatFileSize, formatUploadedFileName } from '@/lib/files'
+import { formatUploadedFileName } from '@/lib/files'
 import { cn } from '@/lib/utils'
 
 interface DocumentItem {
@@ -56,18 +52,10 @@ export function EntityDataDocumentsStep() {
 
   const docKey = (key: string) => t(`accreditation.entityData.documents.items.${key}`)
 
-  const toUploadedFile = (doc: ApplicationDocumentEntry): UploadedDocumentFile => ({
-    id: doc.localId,
-    name: unstampedOriginalName(doc.originalName, doc.documentType) || doc.fileName,
-    sizeLabel: formatFileSize(doc.fileSize),
-    dateLabel: new Date().toLocaleDateString(i18n.language),
-    url: doc.fileUrl,
-  })
-
   // A document uploaded once answers every slot that asks for it, so the same file
   // is not requested again on another slot.
   const filesForSlot = (slotId: string) =>
-    form.documents.filter((doc) => documentAnswersSlot(doc, slotId)).map(toUploadedFile)
+    form.documents.filter((doc) => documentAnswersSlot(doc, slotId)).map((doc) => uploadedDocumentFile(doc, i18n.language))
 
   const otherDocuments = form.documents.filter((doc) => doc.slotId === 'other')
   const otherUploading = uploadingSlots.includes('other')
@@ -188,7 +176,7 @@ export function EntityDataDocumentsStep() {
                 {formatUploadedFileName(doc.originalName || doc.fileName, doc.fileUrl, t('accreditation.entityData.documents.otherTitle'))}
               </p>
               <p className="text-[14px] leading-[1.6] text-neutral-600">
-                {formatFileSize(doc.fileSize)}
+                {[uploadedDocumentFile(doc, i18n.language).sizeLabel, uploadedDocumentFile(doc, i18n.language).dateLabel].filter(Boolean).join(' | ')}
               </p>
             </div>
 

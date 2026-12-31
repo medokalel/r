@@ -28,12 +28,6 @@ export interface DocumentSlotDefinition {
   documentType: ApplicationDocumentType
   /** What this document is, in the CAB's words. Shown beside the file's own name. */
   label: string
-  /**
-   * Whether the slot takes more than one file. The "other documents" slot is a
-   * pile of unrelated attachments, so each upload is its own document; every
-   * other slot asks for one named document and a new upload replaces the old.
-   */
-  repeatable?: boolean
   /** The standards that ask for this document; left out when every request asks for it. */
   standards?: string[]
 }
@@ -60,7 +54,7 @@ export const DOCUMENT_SLOTS: DocumentSlotDefinition[] = [
   { id: 'energyPolicy', group: 'energyPolicy', documentType: 'OTHER', label: 'Energy policy', standards: ['iso50001'] },
   { id: 'continuityPolicy', group: 'continuityPolicy', documentType: 'OTHER', label: 'Business continuity policy', standards: ['iso22301'] },
   { id: 'consultantCv', group: 'consultantCv', documentType: 'OTHER', label: 'Consultant CV' },
-  { id: 'other', group: 'other', documentType: 'OTHER', label: 'Other document', repeatable: true },
+  { id: 'other', group: 'other', documentType: 'OTHER', label: 'Other document' },
 ]
 
 /**
@@ -206,27 +200,14 @@ export function documentAnswersSlot(
   return documentGroupForSlot(document.slotId) === documentGroupForSlot(slotId)
 }
 
-/** Whether a slot takes several files, so its uploads add up instead of replacing. */
-export function slotTakesManyFiles(slotId: string): boolean {
-  return slotFor(slotId)?.repeatable === true
+/** The document list after an upload: the newest file first, every earlier version of it stays below. */
+export function withUploadedDocument<T extends { slotId: string }>(documents: T[], entry: T): T[] {
+  return [entry, ...documents]
 }
 
-interface StoredDocument {
-  slotId: string
-}
-
-/**
- * The document list after an upload from `slotId`.
- *
- * A named document answers every slot in its group, so the new file replaces
- * whatever the group held before: one document, one stored file. A slot that takes
- * many files (the extra documents pile) keeps every earlier upload, otherwise
- * attaching three extra documents would leave only the last one.
- */
-export function withUploadedDocument<T extends StoredDocument>(documents: T[], entry: T): T[] {
-  if (slotTakesManyFiles(entry.slotId)) return [entry, ...documents]
-  const group = documentGroupForSlot(entry.slotId)
-  return [entry, ...documents.filter((doc) => documentGroupForSlot(doc.slotId) !== group)]
+/** The address of the newest commercial register left in the list, '' when there is none. */
+export function commercialRegisterUrl(documents: readonly { slotId: string; fileUrl: string }[]): string {
+  return documents.find((doc) => documentAnswersSlot(doc, 'commercialRegister'))?.fileUrl ?? ''
 }
 
 /**

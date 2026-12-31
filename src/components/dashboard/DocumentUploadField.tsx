@@ -197,18 +197,19 @@ export function DocumentUploadField({
 }: DocumentUploadFieldProps) {
   const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const pendingOriginalNameRef = useRef<string | null>(null)
+  /** The name of the file just picked, and the files that were here before it. */
+  const pendingRef = useRef<{ name: string; before: string[] } | null>(null)
   const [expanded, setExpanded] = useState(true)
 
   const uploaded = files.length > 0
 
   useEffect(() => {
-    if (!pendingOriginalNameRef.current || files.length === 0) return
-    const newest = files[0]
-    if (newest) {
-      rememberUploadedFileName(newest.url || newest.name, pendingOriginalNameRef.current)
-      rememberUploadedFileName(newest.name, pendingOriginalNameRef.current)
-      pendingOriginalNameRef.current = null
+    const pending = pendingRef.current
+    const added = pending && files.find((file) => !pending.before.includes(file.id))
+    if (added) {
+      rememberUploadedFileName(added.url || added.name, pending.name)
+      rememberUploadedFileName(added.name, pending.name)
+      pendingRef.current = null
     }
   }, [files])
 
@@ -216,7 +217,7 @@ export function DocumentUploadField({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || readOnly || !onSelectFile) return
-    pendingOriginalNameRef.current = file.name
+    pendingRef.current = { name: file.name, before: files.map((entry) => entry.id) }
     onSelectFile(file)
     setExpanded(true)
   }
