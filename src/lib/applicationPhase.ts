@@ -2,7 +2,7 @@
  * Where an application stands: the step of the bar and what it is waiting for. The server decides it from the
  * application's records (`application-phase.js`), so the client's page and the CAB's always show the same step.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TFunction } from 'i18next'
 import type { ApplicationPhase, ApplicationResponse, ApplicationStatus } from '@/lib/api/certificationApplicationApi'
 import { useLive } from '@/lib/live'
@@ -24,7 +24,6 @@ export const REQUEST_STAGE_KEYS = [
 export type RequestStageKey = (typeof REQUEST_STAGE_KEYS)[number]
 
 const DRAFT_PHASE: ApplicationPhase = { stage: 'application', step: 'draft', audit: null }
-const REREAD_MS = 60_000
 
 const auditName = (t: TFunction, phase: ApplicationPhase) => ({ audit: phase.audit ? t(`memberAccess.stages.${phase.audit}`) : '' })
 
@@ -39,7 +38,7 @@ export const cabPhaseText = (t: TFunction, phase: ApplicationPhase) => t(`cab.ap
 
 /**
  * The application's phase, kept up to date while the page is open: read again when its status changes here, when
- * someone at the CAB saves something, when the page is looked at again, and once a minute.
+ * someone saves something, and when the page is looked at again.
  */
 export function useApplicationPhase(
   id: string | null,
@@ -47,11 +46,14 @@ export function useApplicationPhase(
   read: (id: string) => Promise<ApplicationResponse>,
 ): { phase: ApplicationPhase | null; status: ApplicationStatus } {
   const [latest, setLatest] = useState<ApplicationResponse | null>(null)
+  const asked = useRef(0)
 
   const reread = useCallback(async () => {
     if (!id || status === 'DRAFT' || document.visibilityState !== 'visible') return
+    const mine = ++asked.current
     try {
-      setLatest(await read(id))
+      const answer = await read(id)
+      if (mine === asked.current) setLatest(answer) // a slow older answer never replaces a newer one
     } catch {
       // the bar keeps what it shows; the next reading corrects it
     }
@@ -59,11 +61,9 @@ export function useApplicationPhase(
 
   useEffect(() => {
     const first = window.setTimeout(reread)
-    const timer = window.setInterval(reread, REREAD_MS)
     document.addEventListener('visibilitychange', reread)
     return () => {
       window.clearTimeout(first)
-      window.clearInterval(timer)
       document.removeEventListener('visibilitychange', reread)
     }
   }, [reread])

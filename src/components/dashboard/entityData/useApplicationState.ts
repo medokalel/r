@@ -25,8 +25,6 @@ import {
   type OrgBranch,
 } from "@/lib/api/organizationProfileApi";
 import {
-  applyApplicationLocalExtras,
-  clearApplicationLocalExtras,
   formValuesFromApplication,
   payloadFromForm,
   prefillFromOrganization,
@@ -113,9 +111,8 @@ export function useApplicationState(): ApplicationState {
       if (key === 'mobileCountryCode') mobileCodeTouchedRef.current = true
       setForm((prev) => {
         const next = { ...prev, [key]: value }
-        saveApplicationLocalExtras(applicationId ?? 'draft:client', next, {
-          includeDraftSnapshot: true,
-        })
+        // a form that is not saved yet leaves nothing in the browser, so the next new one starts empty
+        if (applicationId) saveApplicationLocalExtras(applicationId, next, { includeDraftSnapshot: true })
         return next
       })
     },
@@ -229,9 +226,7 @@ export function useApplicationState(): ApplicationState {
           (branch) => branch.id,
         );
         if (!editingId) {
-          setForm((prev) =>
-            applyApplicationLocalExtras("draft:client", prefillFromOrganization(prev, data)),
-          );
+          setForm((prev) => prefillFromOrganization(prev, data));
         }
       } catch {
         // Prefill is best-effort; the draft can still be saved without it
@@ -506,7 +501,6 @@ export function useApplicationState(): ApplicationState {
         setApplicationId(id);
         setStatus("DRAFT");
         setSearchParams({ id }, { replace: true });
-        clearApplicationLocalExtras("draft:client");
       }
       if (id) saveApplicationLocalExtras(id, form);
       await syncOrganizationProfile();
@@ -548,7 +542,6 @@ export function useApplicationState(): ApplicationState {
         setApplicationId(id);
         setStatus("DRAFT");
         setSearchParams({ id }, { replace: true });
-        clearApplicationLocalExtras("draft:client");
       }
       if (id) saveApplicationLocalExtras(id, form);
       const result = await submitApplication(id);
@@ -580,18 +573,15 @@ export function useApplicationState(): ApplicationState {
   // Persist local extras & readiness selections immediately so browser refresh never loses answers
   const hydratedRef = useRef(false);
   useEffect(() => {
-    if (loading) return;
+    if (loading || !applicationId) return;
     if (!hydratedRef.current) {
       hydratedRef.current = true;
-      if (!searchParams.get("id")) {
-        setForm((prev) => applyApplicationLocalExtras("draft:client", prev));
-      }
       return;
     }
-    saveApplicationLocalExtras(applicationId ?? "draft:client", form, {
+    saveApplicationLocalExtras(applicationId, form, {
       includeDraftSnapshot: status === "DRAFT",
     });
-  }, [applicationId, form, loading, searchParams, status]);
+  }, [applicationId, form, loading, status]);
 
   const contextValue = useMemo<ApplicationFormContextValue>(
     () => ({

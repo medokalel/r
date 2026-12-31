@@ -1,9 +1,9 @@
 import type { CabAccreditationRecord, CabProfile } from '@/lib/api/cabApi'
 
-const letters = (text: string) => text.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')
+const letters = (text: string) => text.toUpperCase().replace(/ISO\/IEC|\bVERSION \d+|[^\p{L}\p{N}]/gu, (part) => (part === 'ISO/IEC' ? 'ISO' : ''))
 
-/** "ISO 9001:2015" on a certificate and "ISO 9001 — QMS" in the CAB's setup are the same scheme. */
-const isScheme = (name: string, standard: string) => {
+/** "ISO 9001:2015" on a certificate and "ISO 9001 — QMS" in the CAB's setup are the same scheme, and so are "ISO/IEC 27001" and "ISO 27001 — ISMS". */
+export const isScheme = (name: string, standard: string) => {
   const key = letters(standard.split(/[:—–]/)[0])
   return key !== '' && letters(name).startsWith(key)
 }

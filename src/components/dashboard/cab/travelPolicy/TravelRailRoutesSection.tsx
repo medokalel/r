@@ -6,6 +6,7 @@ import { AddCircleIcon, AppIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { TextField } from '@/components/ui/TextField'
+import { fetchAllTravelCityOptions } from '@/lib/travelCities'
 import {
   createRailRow,
   removeRow,
@@ -52,10 +53,6 @@ export function TravelRailRoutesSection({ rows, cityOptions, getError, onChange 
           {rows.map((row) => {
             const update = (patch: Partial<TravelRailRow>) => onChange(updateRow(rows, row.id, patch))
             const toError = getError(rowErrorKey('railRoutes', row.id, 'to'))
-            const withSaved = (key: string) =>
-              cityOptions.some((option) => option.value === key)
-                ? cityOptions
-                : [{ value: key, label: key }, ...cityOptions]
             return (
               <div
                 key={row.id}
@@ -66,7 +63,8 @@ export function TravelRailRoutesSection({ rows, cityOptions, getError, onChange 
                   label={t('cab.travelPolicy.from')}
                   value={row.from}
                   onChange={(from) => update({ from })}
-                  options={withSaved(row.from)}
+                  options={cityOptions}
+                  moreOptions={fetchAllTravelCityOptions}
                   searchPlaceholder={t('common.search')}
                 />
                 <div>
@@ -75,7 +73,8 @@ export function TravelRailRoutesSection({ rows, cityOptions, getError, onChange 
                     label={t('cab.travelPolicy.to')}
                     value={row.to}
                     onChange={(to) => update({ to })}
-                    options={withSaved(row.to)}
+                    options={cityOptions}
+                    moreOptions={fetchAllTravelCityOptions}
                     searchPlaceholder={t('common.search')}
                   />
                   {toError && (

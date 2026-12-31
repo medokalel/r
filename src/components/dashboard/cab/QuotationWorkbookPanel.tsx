@@ -6,6 +6,8 @@ import type {
   ApplicationBranch,
   ApplicationCertificate,
 } from '@/lib/api/certificationApplicationApi'
+import { ApiError } from '@/lib/api/client'
+import type { FsmsDurationPayload } from '@/lib/api/fsmsDurationApi'
 import {
   computeEnmsComplexityLocal,
   formatHalfDayTrace,
@@ -23,6 +25,8 @@ interface QuotationWorkbookPanelProps {
   branches?: ApplicationBranch[]
   certificates?: ApplicationCertificate[]
   complexities: Record<string, string>
+  /** The food safety answers; null while they are not complete. */
+  fsmsInputs?: FsmsDurationPayload | null
   onChange: (state: {
     enmsInputs?: EnmsInputsPayload
     workbookInputs: WorkbookQuotationInputs
@@ -43,30 +47,38 @@ function readAnswer(certificates: ApplicationCertificate[], keys: string[]): str
 }
 
 export function QuotationWorkbookPanel({
-  standards,
+  standards: givenStandards,
   branches = [],
   certificates = [],
-  complexities,
+  complexities: givenComplexities,
+  fsmsInputs = null,
   onChange,
 }: QuotationWorkbookPanelProps) {
   const { t, i18n } = useTranslation()
+  // the page above makes new ones each time it is drawn; here they change only when what is in them does
+  const standardsKey = givenStandards.join(',')
+  const standards = useMemo(() => standardsKey.split(',').filter(Boolean), [standardsKey])
+  const complexitiesJson = JSON.stringify(givenComplexities)
+  const complexities = useMemo<Record<string, string>>(() => JSON.parse(complexitiesJson), [complexitiesJson])
   const isRtl = i18n.language.startsWith('ar')
   const numAlignStyle = isRtl ? ({ textAlign: 'right' } as const) : undefined
   const hasEnms = standards.includes('ISO_50001')
   const hasMd9 = standards.includes('ISO_13485')
-  const hasQmsOrBcms = standards.includes('ISO_9001') || standards.includes('ISO_22301')
   const has9001And13485 = standards.includes('ISO_9001') && standards.includes('ISO_13485')
   const hasOhs = standards.includes('ISO_45001')
+  const hasFood = standards.includes('ISO_22000') || standards.includes('FSSC_22000_V6')
 
   const [tj, setTj] = useState(() => readAnswer(certificates, ['iso50001.energyConsumptionTj', 'iso50001.annualEnergyConsumptionTj']))
   const [sources, setSources] = useState(() => readAnswer(certificates, ['iso50001.energySourcesCount']))
   const [seus, setSeus] = useState(() => readAnswer(certificates, ['iso50001.seuCount']))
 
-  // ISO 50001 counts only the people who affect energy use; without an answer the server uses the employees in scope
+  // The number of people the client gives for one standard; without an answer the server uses the employees in scope
   const inScope = Math.max(1, branches.reduce((acc, b) => acc + (Number(b.employeesInScope ?? b.employees ?? 0) || 0), 0))
-  const enmsPersonnel = Math.ceil(Number(readAnswer(certificates, ['iso50001.enmsEffectivePersonnel']))) || 0
+  const ownPersonnel = (key: string) => Math.ceil(Number(readAnswer(certificates, [key]))) || 0
+  const enmsPersonnel = ownPersonnel('iso50001.enmsEffectivePersonnel')
+  const ismsPersonnel = ownPersonnel('iso27001.personsUnderControlCount')
+  const md9Personnel = ownPersonnel('iso13485.effectiveQmsEmployeesCount')
 
-  const [qmsRisk, setQmsRisk] = useState<'' | 'HIGH' | 'MEDIUM' | 'LOW'>('')
   const [md9DistributionOnly, setMd9DistributionOnly] = useState(false)
 
   const [auditType, setAuditType] = useState<'' | WorkbookAuditType>('')
@@ -84,12 +96,13 @@ export function QuotationWorkbookPanel({
   const [centralReductionPct, setCentralReductionPct] = useState('')
   const [remoteSharePct, setRemoteSharePct] = useState('')
   const [preview, setPreview] = useState<WorkbookCalculationResult | null>(null)
+  const [previewError, setPreviewError] = useState('')
 
-  const standardsKey = standards.join(',')
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  useEffect(() => {
+    onChangeRef.current = onChange
+  })
   const lastEmittedJsonRef = useRef('')
-  const complexitiesJson = JSON.stringify(complexities)
   const enmsCalc = useMemo(
     () => (hasEnms ? computeEnmsComplexityLocal(Number(tj), Number(sources), Number(seus)) : null),
     [hasEnms, tj, sources, seus],
@@ -102,9 +115,8 @@ export function QuotationWorkbookPanel({
     }
     if (standards.includes('ISO_27001')) return 70
     // Stage 1 of a food safety audit, about a third, is on site; the server checks the exact days
-    const food = standards.includes('ISO_22000') || standards.includes('FSSC_22000_V6')
-    return food && !['SURVEILLANCE', 'RECERTIFICATION', 'TRANSFER_CLEAN'].includes(auditType) ? 34 : 0
-  }, [standardsKey, auditType])
+    return hasFood && !['SURVEILLANCE', 'RECERTIFICATION', 'TRANSFER_CLEAN'].includes(auditType) ? 34 : 0
+  }, [standards, auditType, hasFood])
   const maxRemoteAllowed = 100 - maxOnsiteFloor
   const matrixSuggestion = useMemo(
     () => (standards.length >= 2 ? suggestMd11ReductionPct(Number(integrationPct), Number(abilityPct)) : 0),
@@ -113,7 +125,6 @@ export function QuotationWorkbookPanel({
 
   useEffect(() => {
     const enmsValid = !hasEnms || (tj.trim() !== '' && sources.trim() !== '' && seus.trim() !== '' && enmsCalc !== null)
-    const qmsValid = !hasQmsOrBcms || Boolean(qmsRisk)
     const auditTypeValid = Boolean(auditType) && (auditType !== 'TRANSFER_CLEAN' || Boolean(inheritedEvent))
     const adjEntries: Record<string, StandardAdjustmentPayload> = {}
     let adjValid = true
@@ -125,7 +136,6 @@ export function QuotationWorkbookPanel({
       if (!Number.isFinite(pctNum) || pctNum < -100 || pctNum > 200) adjValid = false
       if (pctNum !== 0 && reason.length < 3) adjValid = false
       adjEntries[code] = {
-        ...((code === 'ISO_9001' || code === 'ISO_22301') && qmsRisk ? { qmsRiskCategory: qmsRisk } : {}),
         ...(code === 'ISO_13485' ? { distributionOnlyScope: md9DistributionOnly } : {}),
         ...(pctNum !== 0 ? { adjustmentPct: pctNum, justification: reason } : {}),
       }
@@ -183,7 +193,7 @@ export function QuotationWorkbookPanel({
     const nextState = {
       enmsInputs: enmsPayload,
       workbookInputs,
-      valid: enmsValid && qmsValid && auditTypeValid && adjValid && capsValid,
+      valid: enmsValid && auditTypeValid && adjValid && capsValid,
     }
     const serialized = JSON.stringify(nextState)
     if (serialized !== lastEmittedJsonRef.current) {
@@ -196,9 +206,8 @@ export function QuotationWorkbookPanel({
     sources,
     seus,
     enmsCalc,
-    standardsKey,
+    standards,
     adjustments,
-    qmsRisk,
     md9DistributionOnly,
     has9001And13485,
     imsReductionPct,
@@ -221,17 +230,16 @@ export function QuotationWorkbookPanel({
     const canPreview =
       Boolean(auditType) &&
       (auditType !== 'TRANSFER_CLEAN' || Boolean(inheritedEvent)) &&
-      (!hasQmsOrBcms || Boolean(qmsRisk)) &&
       standards.length > 0 &&
       !standards.includes('ISO_17065') &&
-      !standards.includes('ISO_22000') &&
-      !standards.includes('FSSC_22000_V6') &&
+      (!hasFood || Boolean(fsmsInputs)) &&
       (!standards.includes('ISO_14001') || (complexities.ISO_14001 && complexities.ISO_14001 !== 'SPECIAL')) &&
       (!standards.includes('ISO_45001') || Boolean(complexities.ISO_45001)) &&
       (!hasEnms || (tj.trim() !== '' && sources.trim() !== '' && seus.trim() !== '' && enmsCalc !== null))
 
     if (!canPreview) {
       setPreview(null)
+      setPreviewError('')
       return
     }
 
@@ -253,10 +261,12 @@ export function QuotationWorkbookPanel({
         standards: standards.map((code) => ({
           standardCode: code,
           complexity: complexities[code],
-          qmsRiskCategory: qmsRisk || 'MEDIUM',
           distributionOnlyScope: md9DistributionOnly,
           scopeCoversDesignOrManufacture: !md9DistributionOnly,
           adjustmentPct: Number(adjustments[code]?.pct || 0),
+          ...(fsmsInputs && (code === 'ISO_22000' || code === 'FSSC_22000_V6') ? { fsmsInputs } : {}),
+          ...(code === 'ISO_27001' && ismsPersonnel >= 1 ? { effectivePersonnel: ismsPersonnel } : {}),
+          ...(code === 'ISO_13485' && md9Personnel >= 1 ? { effectivePersonnel: md9Personnel } : {}),
           ...(code === 'ISO_50001' && enmsCalc
             ? {
                 energyConsumptionTJ: Number(tj),
@@ -267,16 +277,24 @@ export function QuotationWorkbookPanel({
             : {}),
         })),
       })
-        .then(setPreview)
-        .catch(() => setPreview(null))
+        .then((result) => {
+          setPreview(result)
+          setPreviewError('')
+        })
+        .catch((failure) => {
+          setPreview(null)
+          setPreviewError(failure instanceof ApiError ? failure.message : '')
+        })
     }, 250)
 
     return () => clearTimeout(timer)
   }, [
     inScope,
     enmsPersonnel,
-    standardsKey,
-    complexitiesJson,
+    ismsPersonnel,
+    md9Personnel,
+    standards,
+    complexities,
     hasEnms,
     tj,
     sources,
@@ -294,9 +312,10 @@ export function QuotationWorkbookPanel({
     has9001And13485,
     imsReductionPct,
     remoteSharePct,
-    qmsRisk,
     md9DistributionOnly,
     adjustments,
+    hasFood,
+    fsmsInputs,
   ])
 
   return (
@@ -357,24 +376,14 @@ export function QuotationWorkbookPanel({
         </div>
       )}
 
-      {hasQmsOrBcms && (
-        <SelectField
-          id="qms-risk-category"
-          label={`${[
-            standards.includes('ISO_9001') ? 'ISO 9001' : '',
-            standards.includes('ISO_22301') ? 'ISO 22301' : '',
-          ]
-            .filter(Boolean)
-            .join(' / ')} — ${t('cab.quotationFlow.workbook.qmsRiskLabel')}`}
-          required
-          value={qmsRisk}
-          placeholder={t('cab.quotationFlow.complexity.placeholder')}
-          options={(['HIGH', 'MEDIUM', 'LOW'] as const).map((v) => ({
-            value: v,
-            label: t(`cab.quotationFlow.complexity.${v}`),
-          }))}
-          onChange={(v) => setQmsRisk(v as 'HIGH' | 'MEDIUM' | 'LOW')}
-        />
+      {([['ISO_27001', 'ISO/IEC 27001', ismsPersonnel], ['ISO_13485', 'ISO 13485', md9Personnel]] as const).map(
+        ([code, name, people]) =>
+          standards.includes(code) && (
+            <p key={code} className="text-[13px] text-neutral-700">
+              {t(`cab.quotationFlow.workbook.${people >= 1 ? 'ownPersonnel' : 'ownPersonnelMissing'}`, { standard: name })}:{' '}
+              <WesternDigits><strong>{people >= 1 ? people : inScope}</strong></WesternDigits>
+            </p>
+          ),
       )}
 
       {hasMd9 && (
@@ -559,6 +568,9 @@ export function QuotationWorkbookPanel({
                       />
                     </div>
                   )}
+                  {hasFood && (
+                    <p className="text-[12px] text-neutral-500 sm:col-span-3">{t('cab.quotationFlow.workbook.imsFoodHint')}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -625,6 +637,12 @@ export function QuotationWorkbookPanel({
           </div>
         </div>
       </div>
+
+      {previewError && (
+        <p role="alert" className="rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]">
+          {previewError}
+        </p>
+      )}
 
       {preview && (() => {
         const split = formatHalfDayTrace(preview.output.S22_totalAuditDays, preview.output.S23_minOnsiteDays)

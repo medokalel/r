@@ -45,7 +45,7 @@ export function agendaClash<T extends Slot>(slot: Slot, agenda: T[], teamSize: n
     return others.filter((other) => other.startTime <= at && at < other.endTime).length >= teamSize
   })
   if (full) return { reason: 'team', other: full }
-  const same = others.find((item) => item.auditors[0] && item.auditors[0] === slot.auditors[0])
+  const same = others.find((item) => item.auditors.some((name) => name && slot.auditors.includes(name)))
   return same ? { reason: 'auditor', other: same } : null
 }
 

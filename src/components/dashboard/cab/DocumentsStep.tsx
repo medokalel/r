@@ -79,14 +79,10 @@ export function DocumentsStep({ form, onPatch }: DocumentsStepProps) {
   // Running row-count offset per category group, so the white/blue zebra
   // stripe continues across category boundaries instead of restarting at
   // white after every group header.
-  const groupRowOffsets = useMemo(() => {
-    let running = 0
-    return groupedDocuments.map((group) => {
-      const offset = running
-      running += group.documents.length
-      return offset
-    })
-  }, [groupedDocuments])
+  const groupRowOffsets = useMemo(
+    () => groupedDocuments.map((_, index) => groupedDocuments.slice(0, index).reduce((rows, group) => rows + group.documents.length, 0)),
+    [groupedDocuments],
+  )
 
   const updateDocument = (id: string, patch: Partial<DocumentRecord>) => {
     onPatch({

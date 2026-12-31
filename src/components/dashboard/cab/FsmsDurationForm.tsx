@@ -13,7 +13,7 @@ import {
 interface FsmsDurationFormProps {
   branches?: ApplicationBranch[]
   certificates?: ApplicationCertificate[]
-  hasOtherStandards?: boolean
+  hasIso22000?: boolean
   isFssc?: boolean
   onChange: (state: {
     payload: FsmsDurationPayload | null
@@ -24,7 +24,7 @@ interface FsmsDurationFormProps {
 export function FsmsDurationForm({
   branches = [],
   certificates = [],
-  hasOtherStandards = false,
+  hasIso22000 = false,
   isFssc = false,
   onChange,
 }: FsmsDurationFormProps) {
@@ -84,8 +84,8 @@ export function FsmsDurationForm({
   const [mainShift, setMainShift] = useState(defaultMainShift)
   const [seasonal, setSeasonal] = useState('0')
   const [nonProduction, setNonProduction] = useState('0')
-  const [reductionPct, setReductionPct] = useState('0')
-  const [reductionJustification, setReductionJustification] = useState('')
+  const [shiftDays, setShiftDays] = useState('0')
+  const [shiftReason, setShiftReason] = useState('')
 
   const categoryOptions = useMemo(
     () =>
@@ -102,15 +102,15 @@ export function FsmsDurationForm({
     main: string
     seas: string
     nonProd: string
-    redPct: string
-    redReason: string
+    shift: string
+    reason: string
   }) => {
     const mainNum = Number(next.main || 0)
     const seasonalNum = Number(next.seas || 0)
     const nonProdNum = Number(next.nonProd || 0)
     const totalFte = Math.round(mainNum + seasonalNum + nonProdNum)
     const studiesNum = Number(next.st)
-    const rNum = Number(next.redPct || 0)
+    const shiftNum = Number(next.shift || 0)
 
     const valid =
       (!isFssc || Boolean(fsscVersion)) &&
@@ -119,10 +119,10 @@ export function FsmsDurationForm({
       studiesNum >= 1 &&
       [mainNum, seasonalNum, nonProdNum].every((n) => Number.isFinite(n) && n >= 0) &&
       totalFte >= 1 &&
-      Number.isFinite(rNum) &&
-      rNum >= 0 &&
-      rNum <= 20 &&
-      (rNum === 0 || next.redReason.trim().length >= 3)
+      Number.isFinite(shiftNum) &&
+      shiftNum >= 0 &&
+      shiftNum <= 10 &&
+      (shiftNum === 0 || next.reason.trim().length >= 3)
 
     if (!valid) {
       onChange({ payload: null, valid: false })
@@ -141,8 +141,9 @@ export function FsmsDurationForm({
           nonProduction: Math.round(nonProdNum),
         },
         fteEmployees: totalFte,
-        integrationReductionPct: rNum,
-        integrationReductionJustification: rNum > 0 ? next.redReason.trim() : null,
+        ...(shiftNum > 0
+          ? { shiftReductionDays: shiftNum, shiftReductionJustification: next.reason.trim() }
+          : {}),
       },
     })
   }
@@ -150,7 +151,6 @@ export function FsmsDurationForm({
   const fteTotal = Math.round(
     Number(mainShift || 0) + Number(seasonal || 0) + Number(nonProduction || 0),
   )
-  const rNum = Number(reductionPct || 0)
   const lastFsscVersionRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -162,8 +162,8 @@ export function FsmsDurationForm({
         main: mainShift,
         seas: seasonal,
         nonProd: nonProduction,
-        redPct: reductionPct,
-        redReason: reductionJustification,
+        shift: shiftDays,
+        reason: shiftReason,
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,8 +202,8 @@ export function FsmsDurationForm({
                 main: mainShift,
                 seas: seasonal,
                 nonProd: nonProduction,
-                redPct: reductionPct,
-                redReason: reductionJustification,
+                shift: shiftDays,
+                reason: shiftReason,
               })
             }}
             searchable
@@ -228,8 +228,8 @@ export function FsmsDurationForm({
               main: mainShift,
               seas: seasonal,
               nonProd: nonProduction,
-              redPct: reductionPct,
-              redReason: reductionJustification,
+              shift: shiftDays,
+              reason: shiftReason,
             })
           }}
         />
@@ -259,8 +259,8 @@ export function FsmsDurationForm({
               main,
               seas: seasonal,
               nonProd: nonProduction,
-              redPct: reductionPct,
-              redReason: reductionJustification,
+              shift: shiftDays,
+              reason: shiftReason,
             })
           }}
         />
@@ -280,8 +280,8 @@ export function FsmsDurationForm({
               main: mainShift,
               seas,
               nonProd: nonProduction,
-              redPct: reductionPct,
-              redReason: reductionJustification,
+              shift: shiftDays,
+              reason: shiftReason,
             })
           }}
         />
@@ -301,76 +301,71 @@ export function FsmsDurationForm({
               main: mainShift,
               seas: seasonal,
               nonProd,
-              redPct: reductionPct,
-              redReason: reductionJustification,
+              shift: shiftDays,
+              reason: shiftReason,
             })
           }}
         />
       </div>
 
-      {/* Integration Reduction R (0 - 20%) */}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <TextField
-            id="fsms-reduction-pct"
-            label={t('cab.quotationFlow.fsms.reductionPct', 'Integration reduction R (0–20%)')}
-            type="number"
-            min="0"
-            max="20"
-            step="0.5"
-            value={reductionPct}
-            onChange={(e) => {
-              const redPct = e.target.value
-              setReductionPct(redPct)
-              emit({
-                cats: foodCategories,
-                st: studies,
-                main: mainShift,
-                seas: seasonal,
-                nonProd: nonProduction,
-                redPct,
-                redReason: reductionJustification,
-              })
-            }}
-          />
-          {hasOtherStandards && (
-            <p className="text-[12px] text-neutral-500">
-              {t('cab.quotationFlow.fsms.imsDetectedHint', 'Integrated standards detected on this application (max 20%).')}
-            </p>
-          )}
-        </div>
-
-        {rNum > 0 && (
-          <div className="space-y-2">
-            <FormLabel htmlFor="fsms-reduction-reason" required>
-              {t('cab.quotationFlow.fsms.reductionJustification', 'Integration reduction justification')}
-            </FormLabel>
-            <Textarea
-              id="fsms-reduction-reason"
-              rows={2}
-              maxLength={1000}
-              placeholder={t(
-                'cab.quotationFlow.fsms.reductionJustificationPlaceholder',
-                'Document level of integration (shared policy, internal audits, management review)...',
-              )}
-              value={reductionJustification}
+      {/* Shift reduction (B.3.1); the integration reduction is with the other changes to the combined days */}
+      {hasIso22000 && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <TextField
+              id="fsms-shift-days"
+              label={t('cab.quotationFlow.fsms.shiftDays')}
+              type="number"
+              min="0"
+              max="10"
+              step="0.25"
+              value={shiftDays}
               onChange={(e) => {
-                const redReason = e.target.value
-                setReductionJustification(redReason)
+                const shift = e.target.value
+                setShiftDays(shift)
                 emit({
                   cats: foodCategories,
                   st: studies,
                   main: mainShift,
                   seas: seasonal,
                   nonProd: nonProduction,
-                  redPct: reductionPct,
-                  redReason,
+                  shift,
+                  reason: shiftReason,
                 })
               }}
             />
+            <p className="text-[12px] text-neutral-500">{t('cab.quotationFlow.fsms.shiftHint')}</p>
           </div>
-        )}
-      </div>
+
+          {Number(shiftDays || 0) > 0 && (
+            <div className="space-y-2">
+              <FormLabel htmlFor="fsms-shift-reason" required>
+                {t('cab.quotationFlow.fsms.shiftReason')}
+              </FormLabel>
+              <Textarea
+                id="fsms-shift-reason"
+                rows={2}
+                maxLength={1000}
+                placeholder={t('cab.quotationFlow.fsms.shiftReasonPlaceholder')}
+                value={shiftReason}
+                onChange={(e) => {
+                  const reason = e.target.value
+                  setShiftReason(reason)
+                  emit({
+                    cats: foodCategories,
+                    st: studies,
+                    main: mainShift,
+                    seas: seasonal,
+                    nonProd: nonProduction,
+                    shift: shiftDays,
+                    reason,
+                  })
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
     </div>
   )

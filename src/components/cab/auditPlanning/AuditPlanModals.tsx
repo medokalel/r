@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AuditStageType, AuditTeamMember } from '@/lib/api/cabAuditPlanningApi'
 import { IsoDateField } from '@/components/cab/auditPlanning/shared'
-import { SelectField } from '@/components/ui/Select'
 import { ScrollLock } from '@/components/ui/ScrollLock'
 
 interface AgendaActivityModalProps {
@@ -16,7 +15,7 @@ interface AgendaActivityModalProps {
   endTime: string
   /** The time zone of the audit, as shown beside its times. */
   zone: string
-  auditor: string
+  auditors: string[]
   duration: number
   /** Why the activity cannot be at this time; empty when it can. */
   timeError: string
@@ -24,7 +23,7 @@ interface AgendaActivityModalProps {
   onChangeTitle: (val: string) => void
   onChangeDate: (val: string) => void
   onChangeTimes: (start: string, end: string) => void
-  onChangeAuditor: (val: string) => void
+  onChangeAuditors: (val: string[]) => void
   onChangeDuration: (val: number) => void
   onDelete?: () => void
   onClose: () => void
@@ -41,14 +40,14 @@ export function AgendaActivityModal({
   startTime,
   endTime,
   zone,
-  auditor,
+  auditors,
   duration,
   timeError,
   teamMembers,
   onChangeTitle,
   onChangeDate,
   onChangeTimes,
-  onChangeAuditor,
+  onChangeAuditors,
   onChangeDuration,
   onDelete,
   onClose,
@@ -128,17 +127,25 @@ export function AgendaActivityModal({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-[13px] font-medium text-neutral-800">
-              {t('cab.auditPlanning.modals.auditor', 'Auditor')} <span className="text-error-500">*</span>
-            </label>
-            <SelectField
-              value={auditor}
-              onChange={onChangeAuditor}
-              options={teamMembers.map((m) => ({ value: m.name, label: m.name }))}
-              className="h-11"
-            />
-          </div>
+          <fieldset>
+            <legend className="mb-1 block text-[13px] font-medium text-neutral-800">
+              {t('cab.buildAuditPlan.agenda.columns.auditors', 'Auditor(s)')} <span className="text-error-500">*</span>
+            </legend>
+            <div className="space-y-2 rounded-[8px] border border-[#e2e2e2] bg-white px-3.5 py-3">
+              {/* someone who left the team stays listed until taken off the activity */}
+              {[...new Set([...teamMembers.map((m) => m.name), ...auditors])].map((name) => (
+                <label key={name} className="flex items-center gap-2.5 text-[14px] text-neutral-900">
+                  <input
+                    type="checkbox"
+                    checked={auditors.includes(name)}
+                    onChange={(e) => onChangeAuditors(e.target.checked ? [...auditors, name] : auditors.filter((other) => other !== name))}
+                    className="size-4 accent-[#1236a3]"
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <div>
             <label className="mb-1 block text-[13px] font-medium text-neutral-800">
@@ -197,15 +204,14 @@ export function AgendaActivityModal({
 }
 
 interface RescheduleAuditPlanModalProps {
-  isOpen: boolean
   startDate: string
   endDate: string
   onClose: () => void
   onConfirm: (startDate: string, endDate: string, reason: string) => void | Promise<void>
 }
 
+/** Shown while the page renders it, so it always starts from the plan's own dates. */
 export function RescheduleAuditPlanModal({
-  isOpen,
   startDate,
   endDate,
   onClose,
@@ -218,23 +224,12 @@ export function RescheduleAuditPlanModal({
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (isOpen) {
-      setDraftStart(startDate)
-      setDraftEnd(endDate)
-      setReason('')
-    }
-  }, [isOpen, startDate, endDate])
-
-  useEffect(() => {
-    if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isOpen, onClose])
-
-  if (!isOpen) return null
+  }, [onClose])
 
   const datesValid = Boolean(draftStart) && Boolean(draftEnd) && draftEnd >= draftStart
   const canConfirm = datesValid && reason.trim().length > 0 && !submitting

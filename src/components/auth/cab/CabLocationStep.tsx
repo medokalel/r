@@ -57,10 +57,6 @@ export function CabLocationStep({ form, onPatch }: CabLocationStepProps) {
   }, [ipLocation, governorates, form.country, form.city])
 
   useEffect(() => {
-    if (!form.country) {
-      setGovernorates([])
-      return
-    }
     let cancelled = false
     fetchGovernorateOptions(form.country).then((options) => {
       if (!cancelled) setGovernorates(options)

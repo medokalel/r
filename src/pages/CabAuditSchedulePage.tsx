@@ -110,7 +110,6 @@ export function CabAuditSchedulePage() {
   const [page, setPage] = useState(1)
 
   useEffect(() => {
-    setIsLoading(true)
     fetchAuditPlans()
       .then(setAllPlans)
       .finally(() => setIsLoading(false))

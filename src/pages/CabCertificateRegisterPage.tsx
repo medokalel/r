@@ -76,7 +76,6 @@ export function CabCertificateRegisterPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     listCabCertificates()
       .then((data) => {
         if (!cancelled) setCertificates(data)

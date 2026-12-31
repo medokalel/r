@@ -391,6 +391,13 @@ export function ClientFindingResponsePage() {
               ))}
             </div>
 
+            {response?.revisionRequested && status === 'in_progress' && response.reviewerComments && (
+              <div role="status" className="rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
+                <p className="font-medium">{t('clientFindings.detail.returned')}</p>
+                <p className="mt-1 whitespace-pre-wrap">{response.reviewerComments}</p>
+              </div>
+            )}
+
             {notice.length > 0 && (
               <div role="alert" className="rounded-[10px] border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
                 <p className="font-medium">{t('cab.nonconformities.workflow.blockedTitle', { defaultValue: 'This action was not completed' })}</p>

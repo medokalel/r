@@ -163,6 +163,7 @@ export async function verifyResetCode(
 
 export async function resetPassword(payload: {
   email: string
+  code: string
   newPassword: string
   confirmNewPassword: string
 }): Promise<{ message: string }> {

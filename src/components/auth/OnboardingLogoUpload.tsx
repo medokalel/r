@@ -48,6 +48,7 @@ export function OnboardingLogoUpload({
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once; a logo picked here must not be replaced
   }, [target])
 
   const onLogoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {

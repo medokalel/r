@@ -26,16 +26,18 @@ export function GoogleMapUrlField({
         <span className="pointer-events-none absolute start-3 z-10">
           <GoogleMapIcon />
         </span>
-        <TextField
-          type="url"
-          dir="ltr"
-          placeholder={placeholder}
-          className="w-full ps-10"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onBlur}
-          error={error}
-        />
+        <div className="w-full">
+          <TextField
+            type="url"
+            dir="ltr"
+            placeholder={placeholder}
+            className="ps-10"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onBlur}
+            error={error}
+          />
+        </div>
       </div>
     </FormField>
   )

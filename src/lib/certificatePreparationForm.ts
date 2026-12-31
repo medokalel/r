@@ -132,5 +132,5 @@ export function buildInitialEdits(preparation: CertificatePreparation): Certific
 export function editsPayload(edits: CertificateEdits) {
   const { shortName: _s, logoUrl: _l, watermarkUrl: _w, ...issuer } = edits.issuer
   const { clientLogoUrl: _c, ...content } = edits.content
-  return { issuer, content, standard: { systemNames: edits.standard.systemNames }, signatoryName: edits.signatoryName.trim(), signatoryTitle: edits.signatoryTitle, signatorySignature: edits.signature.trim() }
+  return { issuer, content, standard: { systemNames: edits.standard.systemNames, code: edits.standard.code.trim() }, signatoryName: edits.signatoryName.trim(), signatoryTitle: edits.signatoryTitle, signatorySignature: edits.signature.trim() }
 }

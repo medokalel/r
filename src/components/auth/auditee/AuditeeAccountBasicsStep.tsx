@@ -35,10 +35,6 @@ export function AuditeeAccountBasicsStep({ form, onPatch }: AuditeeAccountBasics
   const mobileCodeTouchedRef = useRef(false)
 
   useEffect(() => {
-    if (!form.country) {
-      setGovernorates([])
-      return
-    }
     let cancelled = false
     fetchGovernorateOptions(form.country).then((options) => {
       if (!cancelled) setGovernorates(options)

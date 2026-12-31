@@ -47,7 +47,6 @@ const KNOWN_MESSAGES: ReadonlyArray<{ pattern: RegExp; key: string }> = [
   { pattern: /no (document |image )?file provided/i, key: 'errors.noFile' },
   { pattern: /required meeting attendees are missing/i, key: 'errors.meetingAttendeesMissing' },
   { pattern: /last request is still being reviewed/i, key: 'subscription.errors.waiting' },
-  { pattern: /next plan is already approved/i, key: 'subscription.errors.scheduled' },
   { pattern: /this plan is not available/i, key: 'subscription.errors.planGone' },
   { pattern: /this plan is not sold for this/i, key: 'subscription.errors.periodGone' },
   { pattern: /some of these modules are not for sale/i, key: 'subscription.errors.moduleGone' },

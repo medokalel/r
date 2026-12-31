@@ -972,7 +972,7 @@ export function PortalCompanyProfilePage() {
                   </label>
                   <select
                     value={newDocType}
-                    onChange={(e) => setNewDocType(e.target.value as any)}
+                    onChange={(e) => setNewDocType(e.target.value as typeof newDocType)}
                     className="h-11 w-full rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[14px] text-neutral-900 focus:border-primary focus:outline-none"
                   >
                     <option value="Legal">Legal</option>

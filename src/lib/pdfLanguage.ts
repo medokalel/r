@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import i18n from '@/i18n'
+import i18n, { loadBothLanguages } from '@/i18n'
 
 /** The language picked for one PDF, with its texts. The page itself stays in the site's language. */
 export interface PdfLanguage {
@@ -20,6 +20,7 @@ export async function askPdfLanguage(): Promise<PdfLanguage | null> {
   })
   // the question must be off the screen before a page is printed
   await new Promise((resolve) => setTimeout(resolve, 50))
+  if (lang) await loadBothLanguages()
   return lang && { lang, t: i18n.getFixedT(lang) }
 }
 

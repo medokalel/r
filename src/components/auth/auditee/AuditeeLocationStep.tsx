@@ -27,10 +27,6 @@ export function AuditeeLocationStep({ form, onPatch }: AuditeeLocationStepProps)
   const ipLocation = useIpLocation()
 
   useEffect(() => {
-    if (!form.country) {
-      setGovernorates([])
-      return
-    }
     let cancelled = false
     fetchGovernorateOptions(form.country).then((options) => {
       if (!cancelled) setGovernorates(options)

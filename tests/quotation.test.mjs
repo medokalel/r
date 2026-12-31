@@ -17,31 +17,13 @@ function load(name, dependencies = {}) {
   return exports
 }
 
-const pricing = { auditDays: 2.5, dailyRate: 100.10, currency: 'USD' }
-const money = load('lib/cabQuotation')
+const pricing = { isActive: true, standardId: null, dailyRate: 100.10, currency: 'USD' }
 const { REVIEW_SECTIONS } = load('lib/api/cabApplicationReviewApi')
 const complete = Object.fromEntries(REVIEW_SECTIONS.map((key) => [key, 'complete']))
 
-test('quotation workflow: precise prices, completed reviews, API failures, and profile persistence', async () => {
-  const travel = { id: 'travel', description: 'Travel', amount: '50.20' }
-  const other = { id: 'other', description: 'Other', amount: '0.10' }
-  assert.equal(money.calculateQuotation(pricing, []).total, 250.25)
-  assert.equal(money.calculateQuotation(pricing, [travel, other]).total, 300.55)
-  assert.equal(money.calculateQuotation(pricing, [{ ...travel, amount: '25.00' }]).total, 275.25)
-  assert.equal(money.calculateQuotation(pricing, [other]).total, 250.35)
-  assert.equal(money.calculateQuotation({ ...pricing, auditDays: 0.5, dailyRate: 0.03 }, []).total, 0.02)
-  for (const amount of ['', ' ', '-1', 'NaN', 'Infinity', '0.001', '9007199254740991']) {
-    assert.equal(money.calculateQuotation(pricing, [{ ...travel, amount }]), null, amount)
-  }
-  assert.equal(money.calculateQuotation(pricing, [{ ...travel, description: ' ' }]), null)
-  for (const value of [undefined, {}, { ...pricing, auditDays: 0 }, { ...pricing, dailyRate: -1 },
-    { ...pricing, dailyRate: 0.001 }, { ...pricing, auditDays: Infinity },
-    { ...pricing, currency: 'invalid' }]) {
-    assert.equal(money.readQuotationPricing(value), null)
-  }
-
+test('quotation workflow: completed reviews, the live quotation, API failures, and profile persistence', async () => {
   let currentSections = complete
-  let currentPricing = pricing
+  let currentConfigs = [{ ...pricing, isActive: false }, { ...pricing, standardId: 'iso-9001' }, pricing]
   let fail = false
   const reviewRequests = []
   const applications = [
@@ -51,14 +33,23 @@ test('quotation workflow: precise prices, completed reviews, API failures, and p
     { id: 'rejected', status: 'REJECTED' },
   ]
   const api = load('lib/api/cabApplicationQuotationApi', {
-    '@/lib/cabQuotation': money,
     '@/lib/api/cabApi': { getCabProfile: async () => ({
-      cab: { legalEntityName: 'Real CAB', certificateSettings: { quotationDefaults: currentPricing } },
+      cab: { legalEntityName: 'Real CAB' },
     }) },
     '@/lib/api/cabApplicationRegisterApi': { listCabApplications: async () => applications },
     '@/lib/api/cabCertificationApplicationApi': { getCabCertificationApplication: async (id) => ({
       id, status: 'UNDER_REVIEW', orderNumber: 'APP-123',
     }) },
+    '@/lib/subscription/store': { inPlan: () => true },
+    '@/lib/api/cabApplicationTechnicalFeasibilityApi': { isStoredFeasibilityComplete: (stored) => stored === 'complete' },
+    '@/lib/api/cabQuotationApi': {
+      listPricingConfigs: async () => currentConfigs,
+      listQuotations: async () => ({ items: [
+        { id: 'old', status: 'REJECTED', createdAt: '2026-12-01' },
+        { id: 'live', status: 'ISSUED', createdAt: '2026-12-02' },
+        { id: 'cancelled', status: 'CANCELLED', createdAt: '2026-12-03' },
+      ] }),
+    },
     '@/lib/api/cabApplicationReviewApi': {
       REVIEW_SECTIONS,
       listSectionReviews: async (id) => {
@@ -85,10 +76,12 @@ test('quotation workflow: precise prices, completed reviews, API failures, and p
   assert.equal(quote.application.orderNumber, 'APP-123')
   assert.equal(quote.cab.legalEntityName, 'Real CAB')
   assert.equal(quote.pricing.dailyRate, 100.10)
+  assert.equal(quote.quotation.id, 'live')
+  assert.equal(quote.feasible, false)
   assert.equal(quote.reviewComplete, true)
   currentSections = { ...complete, documents: 'incomplete' }
   assert.equal((await api.getCabApplicationQuotation('done')).reviewComplete, false)
-  currentPricing = undefined
+  currentConfigs = []
   assert.equal((await api.getCabApplicationQuotation('done')).pricing, null)
   fail = true
   await assert.rejects(api.listQuotationApplications(), /Unavailable/)
@@ -99,6 +92,7 @@ test('quotation workflow: precise prices, completed reviews, API failures, and p
   const mapper = load('lib/cabSetupMapper', {
     '@/lib/cabSetupForm': setup,
     '@/lib/api/cabSetupApi': { getSchemeOptions: () => [] },
+    '@/lib/timeZone': { zoneName: (zone) => zone },
   })
   const form = { cabSetup: setup.emptyCabSetupForm, languages: [], legalEntityName: 'Updated CAB' }
   const draft = mapper.mapFormToCabSetupDraft(form, {

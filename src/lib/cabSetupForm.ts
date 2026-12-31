@@ -581,7 +581,6 @@ export function isSchemesStepComplete(form: CabSetupForm): boolean {
     (scheme) =>
       isValidFieldKind(scheme.name, 'text') &&
       isValidFieldKind(scheme.owner, 'text') &&
-      isValidFieldKind(scheme.normativeDocument, 'mixed') &&
       isValidFieldKind(scheme.version, 'mixed')
   )
   return (
@@ -787,7 +786,6 @@ export function getCabSetupReviewSections(
     (scheme) =>
       (scheme.name && !isValidFieldKind(scheme.name, 'text')) ||
       (scheme.owner && !isValidFieldKind(scheme.owner, 'text')) ||
-      (scheme.normativeDocument && !isValidFieldKind(scheme.normativeDocument, 'mixed')) ||
       (scheme.version && !isValidFieldKind(scheme.version, 'mixed')),
   )
   if (invalidCustom) {

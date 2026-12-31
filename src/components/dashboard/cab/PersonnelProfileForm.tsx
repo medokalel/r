@@ -182,6 +182,8 @@ export function PersonnelProfileForm({
     [form.baseCountry],
   )
 
+  const [error, setError] = useState('')
+  const [errorDetails, setErrorDetails] = useState<string[]>([])
   const [cabSchemes, setCabSchemes] = useState<string[]>([])
   useEffect(() => {
     getCabProfile()
@@ -213,16 +215,12 @@ export function PersonnelProfileForm({
     ...form.schemes,
   ])
 
-  const sectorOptions = includeSavedOptions(
-    SECTOR_OPTIONS.map((sector) => ({
-      value: t(`companyProfile.profileHeader.sectors.${sector.key}`, { lng: 'en' }),
-      label: t(`companyProfile.profileHeader.sectors.${sector.key}`),
-    })),
-    [form.authorizedScope],
-  )
+  const baseSectorOptions = SECTOR_OPTIONS.map((sector) => ({
+    value: t(`companyProfile.profileHeader.sectors.${sector.key}`, { lng: 'en' }),
+    label: t(`companyProfile.profileHeader.sectors.${sector.key}`),
+  }))
+  const sectorOptions = includeSavedOptions(baseSectorOptions, [form.authorizedScope])
 
-  const [error, setError] = useState('')
-  const [errorDetails, setErrorDetails] = useState<string[]>([])
   const [readingImage, setReadingImage] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -343,7 +341,7 @@ export function PersonnelProfileForm({
         ),
       )
       .finally(() => setLoadingQuals(false))
-  }, [person?.id, i18n.language])
+  }, [person?.id, i18n.language, t])
 
   const uploadImage = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -448,7 +446,10 @@ export function PersonnelProfileForm({
           : {}),
         ...(form.baseCountry.trim() ? { baseCountry: form.baseCountry.trim() } : {}),
         ...(form.baseCity.trim() ? { baseCity: form.baseCity.trim() } : {}),
-        ...(form.authorizedScope ? { authorizedSectors: [form.authorizedScope] } : {}),
+        // the register's copy of a person can hold a text made of all their IAF names: never save that
+        ...(baseSectorOptions.some((option) => option.value === form.authorizedScope)
+          ? { authorizedSectors: [form.authorizedScope] }
+          : {}),
         ...(form.country ? { scopeCountry: form.country } : {}),
         ...(form.expiryDate ? { scopeExpiryDate: form.expiryDate } : {}),
       }

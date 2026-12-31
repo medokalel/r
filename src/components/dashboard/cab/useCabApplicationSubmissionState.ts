@@ -31,10 +31,7 @@ import type { OrganizationProfileData, OrgBranch } from '@/lib/api/organizationP
 import {
   formatCertificationSubmitError,
 } from '@/components/dashboard/entityData/applicationFieldErrors'
-import { fillApplicationForm } from '@/components/dashboard/entityData/applicationSampleFill'
 import {
-  applyApplicationLocalExtras,
-  clearApplicationLocalExtras,
   formValuesFromApplication,
   payloadFromForm,
   prefillFromOrganization,
@@ -43,6 +40,7 @@ import {
 } from '@/components/dashboard/entityData/applicationMappers'
 import type { ApplicationFormContextValue } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { acceptedFormatsLabel } from '@/lib/fileUpload'
+import { documentGroupForSlot, stampedOriginalName, withUploadedDocument } from '@/lib/documentSlots'
 import {
   createEmptyBranch,
   DOCUMENT_SLOT_TYPES,
@@ -73,6 +71,7 @@ export function useCabApplicationSubmissionState() {
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const uploadState = useUploadState<string>()
+  const { setError: setUploadError, dismissError: dismissUploadError, run: runUpload } = uploadState
   const [notification, setNotification] = useState<ApplicationNotification | null>(null)
   const [loadError, setLoadError] = useState<
     'rateLimit' | 'generic' | 'notFound' | 'forbidden' | 'network' | null
@@ -85,21 +84,19 @@ export function useCabApplicationSubmissionState() {
   const ipLocation = useIpLocation()
   const ipDefaultsBlockedRef = useRef(false)
   const mobileCodeTouchedRef = useRef(false)
+  const createdIdRef = useRef<string | null>(null)
 
   const update = useCallback(
     <K extends keyof ApplicationFormValues>(key: K, value: ApplicationFormValues[K]) => {
       if (key === 'mobileCountryCode') mobileCodeTouchedRef.current = true
       setForm((previous) => {
         const next = { ...previous, [key]: value }
-        if (clientId || applicationId) {
-          saveApplicationLocalExtras(applicationId ?? `draft:cab:${clientId}`, next, {
-            includeDraftSnapshot: true,
-          })
-        }
+        // a form that is not saved yet leaves nothing in the browser, so the next new one starts empty
+        if (applicationId) saveApplicationLocalExtras(applicationId, next, { includeDraftSnapshot: true })
         return next
       })
     },
-    [applicationId, clientId],
+    [applicationId],
   )
 
   const notify = useCallback((value: ApplicationNotification) => setNotification(value), [])
@@ -126,15 +123,11 @@ export function useCabApplicationSubmissionState() {
 
   const persistIds = useCallback(
     (nextClientId: string, nextApplicationId: string) => {
+      createdIdRef.current = nextApplicationId
       setApplicationId(nextApplicationId)
-      const nextParams: Record<string, string> = {
-        clientId: nextClientId,
-        id: nextApplicationId,
-      }
-      if (searchParams.get('fill') === '1') nextParams.fill = '1'
-      setSearchParams(nextParams, { replace: true })
+      setSearchParams({ clientId: nextClientId, id: nextApplicationId }, { replace: true })
     },
-    [searchParams, setSearchParams],
+    [setSearchParams],
   )
 
   useEffect(() => {
@@ -142,6 +135,9 @@ export function useCabApplicationSubmissionState() {
       setLoading(false)
       return
     }
+    // the first save only put the new draft's id in the address: what is on the page stays
+    if (applicationParam && applicationParam === createdIdRef.current) return
+    createdIdRef.current = null
 
     let cancelled = false
     setLoading(true)
@@ -165,25 +161,9 @@ export function useCabApplicationSubmissionState() {
           setOrderNumber(application.orderNumber ?? null)
           const values = formValuesFromApplication(application)
           nextBranchIdRef.current = Math.max(values.branches.length + 1, 2)
-          let nextForm =
-            application.status === 'DRAFT'
-              ? prefillFromOrganization(values, profile)
-              : values
-          if (searchParams.get('fill') === '1' && application.status === 'DRAFT') {
-            nextForm = fillApplicationForm(nextForm)
-            nextBranchIdRef.current = Math.max(nextForm.branches.length + 1, 2)
-          }
-          setForm(nextForm)
+          setForm(application.status === 'DRAFT' ? prefillFromOrganization(values, profile) : values)
         } else {
-          setForm((previous) => {
-            const prefills = applyApplicationLocalExtras(
-              `draft:cab:${clientId}`,
-              prefillFromOrganization(previous, profile),
-            )
-            return searchParams.get('fill') === '1'
-              ? fillApplicationForm(prefills)
-              : prefills
-          })
+          setForm((previous) => prefillFromOrganization(previous, profile))
         }
       } catch (error) {
         if (cancelled) return
@@ -209,7 +189,7 @@ export function useCabApplicationSubmissionState() {
     return () => {
       cancelled = true
     }
-  }, [applicationParam, clientId, navigate, reloadKey, searchParams])
+  }, [applicationParam, clientId, navigate, reloadKey])
 
   useEffect(() => {
     if (loading || ipDefaultsBlockedRef.current || !ipLocation?.countryCode) return
@@ -251,15 +231,15 @@ export function useCabApplicationSubmissionState() {
   // Auto-persist readiness & local extras on change so browser refresh never wipes answers
   const hydratedRef = useRef(false)
   useEffect(() => {
-    if (loading || !clientId) return
+    if (loading || !applicationId) return
     if (!hydratedRef.current) {
       hydratedRef.current = true
       return
     }
-    saveApplicationLocalExtras(applicationId ?? `draft:cab:${clientId}`, form, {
+    saveApplicationLocalExtras(applicationId, form, {
       includeDraftSnapshot: status === 'DRAFT',
     })
-  }, [applicationId, clientId, form, loading, status])
+  }, [applicationId, form, loading, status])
 
   const updateBranch = useCallback((localId: number, patch: Partial<BranchFormValues>) => {
     setForm((previous) => ({
@@ -344,36 +324,36 @@ export function useCabApplicationSubmissionState() {
     async (slotId: string, file: File) => {
       const rejection = documentUploadRejection(file)
       if (rejection) {
-        uploadState.setError(slotId, uploadRejectionMessage(rejection, file))
+        setUploadError(slotId, uploadRejectionMessage(rejection, file))
         return
       }
-      uploadState.dismissError(slotId)
-      await uploadState.run(slotId, async () => {
+      dismissUploadError(slotId)
+      await runUpload(slotId, async () => {
         try {
           const result = await uploadApplicationDocument(file)
+          const entry = {
+            localId: crypto.randomUUID(),
+            slotId,
+            documentType: DOCUMENT_SLOT_TYPES[slotId] ?? 'OTHER',
+            fileUrl: result.fileUrl,
+            filePath: result.filePath,
+            fileName: result.fileName,
+            originalName: stampedOriginalName(slotId, file.name),
+            mimeType: result.mimeType,
+            fileSize: result.sizeBytes,
+          }
           setForm((previous) => ({
             ...previous,
-            documents: [
-              {
-                localId: crypto.randomUUID(),
-                slotId,
-                documentType: DOCUMENT_SLOT_TYPES[slotId] ?? 'OTHER',
-                fileUrl: result.fileUrl,
-                filePath: result.filePath,
-                fileName: result.fileName,
-                originalName: file.name,
-                mimeType: result.mimeType,
-                fileSize: result.sizeBytes,
-              },
-              ...previous.documents,
-            ],
+            documents: withUploadedDocument(previous.documents, entry),
+            commercialRegisterFile:
+              documentGroupForSlot(slotId) === 'commercialRegister' ? result.fileUrl : previous.commercialRegisterFile,
           }))
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) {
             handleApiError(error)
             return
           }
-          uploadState.setError(slotId, getUserErrorMessage(error, t))
+          setUploadError(slotId, getUserErrorMessage(error, t))
         }
       })
     },
@@ -381,9 +361,9 @@ export function useCabApplicationSubmissionState() {
       handleApiError,
       t,
       uploadRejectionMessage,
-      uploadState.dismissError,
-      uploadState.run,
-      uploadState.setError,
+      dismissUploadError,
+      runUpload,
+      setUploadError,
     ],
   )
 
@@ -402,45 +382,15 @@ export function useCabApplicationSubmissionState() {
       setForm((previous) => ({
         ...previous,
         documents: previous.documents.filter((entry) => entry.localId !== localId),
+        commercialRegisterFile:
+          documentGroupForSlot(document.slotId) === 'commercialRegister' ? '' : previous.commercialRegisterFile,
       }))
     },
     [form.documents, handleApiError],
   )
 
-  const uploadCommercialRegister = useCallback(
-    async (file: File) => {
-      const slotId = 'commercialRegister'
-      const rejection = documentUploadRejection(file)
-      if (rejection) {
-        uploadState.setError(slotId, uploadRejectionMessage(rejection, file))
-        return
-      }
-      uploadState.dismissError(slotId)
-      await uploadState.run(slotId, async () => {
-        try {
-          const result = await uploadApplicationDocument(file)
-          setForm((previous) => ({
-            ...previous,
-            commercialRegisterFile: result.fileUrl,
-          }))
-        } catch (error) {
-          if (error instanceof ApiError && error.status === 401) {
-            handleApiError(error)
-            return
-          }
-          uploadState.setError(slotId, getUserErrorMessage(error, t))
-        }
-      })
-    },
-    [
-      handleApiError,
-      t,
-      uploadRejectionMessage,
-      uploadState.dismissError,
-      uploadState.run,
-      uploadState.setError,
-    ],
-  )
+  // one document with two upload points, as on the client's form
+  const uploadCommercialRegister = useCallback((file: File) => uploadDocument('commercialRegister', file), [uploadDocument])
 
   const syncClientProfile = useCallback(async () => {
     if (!clientId) return
@@ -481,7 +431,6 @@ export function useCabApplicationSubmissionState() {
         const created = await createCabClientCertificationApplication(clientId, payload)
         id = created.id
         persistIds(clientId, id)
-        clearApplicationLocalExtras(`draft:cab:${clientId}`)
       }
       if (id) saveApplicationLocalExtras(id, form)
       await syncClientProfile()
@@ -508,19 +457,6 @@ export function useCabApplicationSubmissionState() {
     waitForPendingBranchSaves,
   ])
 
-  const fillData = useCallback(() => {
-    if (status !== 'DRAFT') return
-    setForm((previous) => {
-      const filled = fillApplicationForm(previous)
-      nextBranchIdRef.current = Math.max(filled.branches.length + 1, 2)
-      return filled
-    })
-    setNotification({
-      type: 'success',
-      message: t('cab.applicationSubmission.dataFilled'),
-    })
-  }, [status, t])
-
   const submit = useCallback(async (): Promise<boolean> => {
     if (!clientId) return false
     if (status !== 'DRAFT') return true
@@ -536,7 +472,6 @@ export function useCabApplicationSubmissionState() {
         const created = await createCabClientCertificationApplication(clientId, payload)
         id = created.id
         persistIds(clientId, id)
-        clearApplicationLocalExtras(`draft:cab:${clientId}`)
       }
       const result = await submitCabClientCertificationApplication(clientId, id)
       setStatus(result.status)
@@ -633,6 +568,5 @@ export function useCabApplicationSubmissionState() {
     reload,
     saveDraft,
     submit,
-    fillData,
   }
 }

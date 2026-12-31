@@ -25,6 +25,7 @@ import { cabWorkflowStepsForStage } from '@/lib/workflowSteps'
 import { toast } from '@/lib/toast'
 import {
   approveCabClientResponse,
+  reviewCabClientResponse,
   createCabInformationRequired,
   getCabApplicationInformationRequired,
   type CabApplicationInformationRequired,
@@ -528,12 +529,12 @@ function ResponsesSection({
                 <td className="px-4 py-3.5">
                   <div className="min-w-[110px]">
                     <SelectField
-                      value={row.approved === true ? 'yes' : 'no'}
+                      value={row.approved === true ? 'yes' : row.approved === false || row.sectionKey ? 'no' : ''}
                       onChange={(value) => {
                         if (value === 'yes') onApprove(row, true)
                         if (value === 'no') onApprove(row, false)
                       }}
-                      disabled={!row.sectionKey || approvingId === row.id}
+                      disabled={approvingId === row.id}
                       placeholder={t('cab.applications.informationRequired.responses.approvePlaceholder')}
                       options={[
                         { value: 'yes', label: t('common.yes') },
@@ -783,10 +784,11 @@ function InformationRequiredView({ applicationId }: { applicationId: string }) {
   }
 
   const approveResponse = async (row: ClientResponseRow, approved: boolean) => {
-    if (!row.sectionKey || !data) return
+    if (!data) return
     setApprovingId(row.id)
     try {
-      await approveCabClientResponse(applicationId, row.sectionKey, approved, data.applicationStatus)
+      if (row.sectionKey) await approveCabClientResponse(applicationId, row.sectionKey, approved, data.applicationStatus)
+      else await reviewCabClientResponse(applicationId, row.requestId, row.id, approved)
       setData(await load())
     } catch (err) {
       toast.error(getUserErrorMessage(err, t, { fallbackKey: 'cab.applications.review.flow.saveError' }))

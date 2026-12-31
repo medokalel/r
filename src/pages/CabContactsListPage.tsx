@@ -53,6 +53,7 @@ export function CabContactsListPage() {
 
   useEffect(() => {
     fetchContacts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the typed text counts when Search is pressed
   }, [selectedClient, selectedStatus])
 
   const handleSearch = (e?: React.FormEvent) => {

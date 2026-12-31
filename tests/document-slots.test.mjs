@@ -94,7 +94,7 @@ test('one row per stored file on the CAB list', () => {
     { fileUrl: '', fileName: 'same-name-but-other.pdf' },
   ]
   assert.equal(slots.distinctDocuments(documents).length, 3)
-  const cab = readFileSync(new URL('../src/pages/CabApplicationReviewPage.tsx', import.meta.url), 'utf8')
+  const cab = readFileSync(new URL('../src/components/dashboard/cab/ApplicationReviewData.tsx', import.meta.url), 'utf8')
   assert.equal(cab.includes('distinctDocuments(documents).map('), true)
 })
 

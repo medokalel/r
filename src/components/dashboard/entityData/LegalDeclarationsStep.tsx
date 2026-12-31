@@ -365,8 +365,10 @@ export function LegalDeclarationsStep() {
   const { t, i18n } = useTranslation()
   const { form, update } = useApplicationForm()
 
-  const standardNames = form.selectedStandards
-    .map((standard) => t(`accreditation.entityData.field.standards.${standard}`))
+  const standardNames = [
+    ...form.selectedStandards.map((standard) => t(`accreditation.entityData.field.standards.${standard}`)),
+    ...(form.otherStandardSelected ? [form.otherStandard] : []),
+  ]
     .join(i18n.dir() === 'rtl' ? '، ' : ', ')
 
   const cbName =

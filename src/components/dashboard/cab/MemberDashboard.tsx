@@ -21,6 +21,7 @@ import { CabShell } from '@/components/layout/CabLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { getMemberHome, type MemberCard, type MemberHome } from '@/lib/api/memberApi'
 import { notificationPath, TASK_PATHS } from '@/lib/api/notificationsApi'
+import { useLive } from '@/lib/live'
 import { cabBuildAuditPlanPath, ROUTES } from '@/lib/routes'
 import { canOpenPage, type AccessState } from '@/lib/subscription/access'
 import { cn } from '@/lib/utils'
@@ -51,7 +52,6 @@ const CARDS: Record<MemberCard, { icon: AppIconComponent; tone: string; to: stri
   paymentsApproved: { icon: SuccessCircleIcon, tone: TEAL, to: ROUTES.cabApplicationQuotation },
 }
 
-const POLL_MS = 60_000
 const cardClass = 'rounded-[16px] border border-[#ececec] bg-white'
 
 /** The home page of a team member: what their role counts, what waits for them, and their audits. */
@@ -71,9 +71,8 @@ export function MemberDashboard({ access }: { access: AccessState }) {
   }, [])
   useEffect(() => {
     load()
-    const timer = window.setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS)
-    return () => window.clearInterval(timer)
   }, [load])
+  useLive(load)
 
   const member = access.member!
   const date = (iso: string, zone?: string) => new Date(iso).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric', ...(zone && { timeZone: zone }) })

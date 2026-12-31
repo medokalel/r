@@ -29,5 +29,7 @@ test('the accreditation mark follows the accreditation record of the scheme', ()
   assert.equal(lib.isAccreditedForStandards(cab(), 'ISO 45001'), false) // not offered
   assert.equal(lib.isAccreditedForStandards(cab(), 'ISO 9001, ISO 14001'), false) // every standard counts
   assert.equal(lib.isAccreditedForStandards(cab(), ''), false)
+  assert.ok(lib.isScheme('ISO 27001 — ISMS', 'ISO/IEC 27001') && lib.isScheme('ISO/IEC 27001', 'ISO 27001:2022'))
+  assert.ok(lib.isScheme('FSSC 22000 — Food Safety', 'FSSC 22000 Version 6') && !lib.isScheme('ISO 22000 — FSMS', 'FSSC 22000 Version 6'))
   assert.equal(lib.isAccreditedForStandards(cab('APPLICANT'), 'ISO 9001'), false)
 })

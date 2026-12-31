@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { MessageBubble, eventMessage } from '@/components/dashboard/entityData/EntityDataFeedbackStep'
 import { getCabApplicationInformationRequired, type CabApplicationInformationRequired } from '@/lib/api/cabApplicationInformationRequiredApi'
+import { useLive } from '@/lib/live'
 import { getFeedbackThread, sendFeedback, type FeedbackEvent, type FeedbackMessage, type FeedbackSide } from '@/lib/api/applicationFeedbackApi'
 
 /** Fields the CAB reviewer ticked as wrong while reviewing; read by FlagToggle. Null outside the review. */
@@ -39,9 +40,8 @@ export function ApplicationFeedbackChat({ applicationId, side }: { applicationId
   const load = useCallback(() => getFeedbackThread(applicationId, side).then((r) => { setMessages(r.messages); setEvents(r.events); setClosed(r.closed) }, () => undefined), [applicationId, side])
   useEffect(() => {
     void load()
-    const timer = setInterval(() => void load(), 15000)
-    return () => clearInterval(timer)
   }, [load])
+  useLive(load)
 
   const send = async () => {
     if (!text.trim()) return

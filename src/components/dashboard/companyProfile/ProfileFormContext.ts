@@ -12,7 +12,6 @@ export interface ProfileFormContextValue {
   refreshDocuments: () => Promise<void>
   editingBranch: OrgBranch | null
   setEditingBranch: (branch: OrgBranch | null) => void
-  refreshProfile: () => Promise<void>
   saveDraft: () => Promise<boolean>
   saving: boolean
   notify: (notification: ProfileNotification) => void

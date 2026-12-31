@@ -136,20 +136,18 @@ export function BasicDataCard({ identityReadOnly = true }: { identityReadOnly?: 
                   : 'h-12 rounded-[var(--radius-sm)] border border-neutral-200'
               }
             >
-              <TextField
-                type="tel"
-                dir="ltr"
-                readOnly={identityReadOnly}
-                placeholder={t('companyProfile.basicDataCard.phonePlaceholder')}
-                className={
-                  identityReadOnly
-                    ? 'flex-1 cursor-default border-[#e2e8f0] bg-[#f8fafc] font-medium text-neutral-800'
-                    : 'flex-1'
-                }
-                value={form.phoneNumber}
-                onChange={(e) => update('phoneNumber', e.target.value)}
-                {...fieldProps('phoneNumber')}
-              />
+              <div className="min-w-0 flex-1">
+                <TextField
+                  type="tel"
+                  dir="ltr"
+                  readOnly={identityReadOnly}
+                  placeholder={t('companyProfile.basicDataCard.phonePlaceholder')}
+                  className={identityReadOnly ? 'cursor-default border-[#e2e8f0] bg-[#f8fafc] font-medium text-neutral-800' : undefined}
+                  value={form.phoneNumber}
+                  onChange={(e) => update('phoneNumber', e.target.value)}
+                  {...fieldProps('phoneNumber')}
+                />
+              </div>
             </PhoneInputRow>
           </FormField>
           <FormField label={t('companyProfile.basicDataCard.companyStatusLabel')} required>

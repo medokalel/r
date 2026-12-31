@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CabLayout } from '@/components/layout/CabLayout'
@@ -122,6 +122,8 @@ export function CabAddFindingPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [errors, setErrors] = useState<FindingSubmitErrorCode[]>([])
   const [isDirty, setIsDirty] = useState(false)
+  // Pressing twice saved the finding, and its nonconformity, twice.
+  const saving = useRef(false)
   const [showCancel, setShowCancel] = useState(false)
   const [showScheme, setShowScheme] = useState(false)
 
@@ -169,32 +171,37 @@ export function CabAddFindingPage() {
   // A draft keeps the entered fields but is never attached to the checklist
   // item, so it does not clear the NC-without-finding blocker.
   const handleSaveDraft = async () => {
-    if (locked) return
+    if (locked || saving.current) return
+    saving.current = true
     try {
       setExisting(await saveFindingRecord(buildRecord('Draft', null)))
     } catch (error) {
       appToast.error(getUserErrorMessage(error, t))
       return
+    } finally {
+      saving.current = false
     }
     setIsDirty(false)
     setErrors([])
     show(tr('cab.auditReporting.findingDraftSaved', 'Finding draft saved - incomplete later-stage data allowed in draft.'))
   }
   const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (locked || saving.current) return
+    saving.current = true
     try {
-      await submitFinding(e)
+      if (await submitFinding()) return // stays closed until the page is left
     } catch (error) {
       appToast.error(getUserErrorMessage(error, t))
     }
+    saving.current = false
   }
-  const submitFinding = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (locked) return
+  const submitFinding = async () => {
     const res = validateFindingForSubmit({ findingType, classification, requirementRef, evidenceText, evidenceLinks, statement })
     setErrors(res.errors)
     if (!res.ok) {
       show(tr('cab.auditReporting.submitBlocked', 'Submission blocked - resolve the listed gates first. Draft preserved.'))
-      return
+      return false
     }
     setIsDirty(false)
     if (isBound && boundPlan) {
@@ -218,12 +225,13 @@ export function CabAddFindingPage() {
       await syncNonconformitiesFromFindings()
       show(tr('cab.auditReporting.findingSubmitted', 'Finding submitted. Classification follows configured scheme rules.'))
       window.setTimeout(() => navigate(fallbackTarget), 1100)
-      return
+      return true
     }
     await saveFindingRecord(buildRecord('Submitted', null))
     await syncNonconformitiesFromFindings()
     show(tr('cab.auditReporting.findingSubmitted', 'Finding submitted. Classification follows configured scheme rules.'))
     window.setTimeout(() => navigate(fallbackTarget), 1100)
+    return true
   }
   const handleCancel = () => {
     if (isDirty) setShowCancel(true)

@@ -7,7 +7,6 @@ export interface EnmsInputsPayload {
 }
 
 export interface StandardAdjustmentPayload {
-  qmsRiskCategory?: 'HIGH' | 'MEDIUM' | 'LOW'
   adjustmentPct?: number
   justification?: string
   distributionOnlyScope?: boolean

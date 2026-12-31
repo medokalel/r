@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { getAnnualValidityDate } from '@/components/dashboard/cab/certificate/certificateTemplates'
 import { apiRequest } from '@/lib/api/client'
+import { todayIso } from '@/lib/api/nonconformityRegister'
 
 interface Verification {
   certificateNumber: string
@@ -12,6 +14,11 @@ interface Verification {
   effectiveDate: string | null
   expiryDate: string | null
 }
+
+const localDate = (iso: string) => new Date(`${iso}T00:00:00`)
+/** As printed: one year, or the end of the cycle when that is sooner. */
+const annualValidity = ({ effectiveDate, expiryDate }: Verification) =>
+  effectiveDate && expiryDate ? todayIso(getAnnualValidityDate(localDate(effectiveDate), localDate(expiryDate))) : expiryDate
 
 /** Public page a certificate's QR code opens: confirms the certificate exists and shows its live status. */
 export function VerifyCertificatePage() {
@@ -26,7 +33,7 @@ export function VerifyCertificatePage() {
 
   const valid = result && result !== 'notFound' && result.status === 'ISSUED'
   const rows = result && result !== 'notFound'
-    ? [['Certificate No.', result.certificateNumber], ['Client', result.clientName], ['Standard', result.standard], ['Scope', result.scope], ['Issued by', result.issuedBy], ['Valid from', result.effectiveDate], ['Valid until', result.expiryDate]]
+    ? [['Certificate No.', result.certificateNumber], ['Client', result.clientName], ['Standard', result.standard], ['Scope', result.scope], ['Issued by', result.issuedBy], ['Valid from', result.effectiveDate], ['Certificate validity date', annualValidity(result)], ['Cycle end', result.expiryDate]]
     : []
 
   return (

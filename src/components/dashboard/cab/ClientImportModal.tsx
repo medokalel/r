@@ -155,7 +155,7 @@ export function ClientImportModal({ open, onOpenChange, onImported }: ClientImpo
               <input
                 ref={inputRef}
                 type="file"
-                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 className="hidden"
                 onChange={(event) => onFile(event.target.files?.[0])}
               />

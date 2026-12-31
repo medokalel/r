@@ -2,10 +2,6 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { toEnglishDigits } from '@/lib/englishDigits'
-import en from './locales/en.json'
-import ar from './locales/ar.json'
-import { specUpdateAr, specUpdateEn } from './specQuestionsUpdateCopy'
-import { workbookAr, workbookEn } from './workbookEngineCopy'
 
 export function getBrowserLanguage(): 'en' | 'ar' {
   if (typeof navigator === 'undefined') return 'en'
@@ -22,15 +18,32 @@ const englishDigitsPostProcessor = {
   },
 }
 
-i18n
+type Language = 'en' | 'ar'
+const languageOf = (value: string | undefined): Language => (value?.toLowerCase().startsWith('ar') ? 'ar' : 'en')
+const files = { en: () => import('./en'), ar: () => import('./ar') }
+
+/** Reads a language's texts, once. */
+async function loadLanguage(language: Language): Promise<void> {
+  if (i18n.hasResourceBundle(language, 'translation')) return
+  for (const texts of (await files[language]()).default) i18n.addResourceBundle(language, 'translation', texts, true, true)
+}
+
+/** Both languages: for a PDF or a text in the language the page is not in. */
+export const loadBothLanguages = () => Promise.all([loadLanguage('en'), loadLanguage('ar')])
+
+/** Switches the site's language once its texts are there. */
+export async function changeLanguage(language: Language): Promise<void> {
+  await loadLanguage(language)
+  await i18n.changeLanguage(language)
+}
+
+/** The page is drawn after this: English, which fills any gap, and Arabic only for someone who reads it. */
+export const i18nReady = i18n
   .use(LanguageDetector)
   .use(englishDigitsPostProcessor)
   .use(initReactI18next)
   .init({
-    resources: {
-      en: { translation: en },
-      ar: { translation: ar },
-    },
+    resources: {},
     // Always fall back to English, never to the browser-derived language: a user whose
     // browser is Arabic but whose UI language is English must not see Arabic text for
     // a key that is missing from en.json. Missing keys fall back to the component default.
@@ -45,12 +58,6 @@ i18n
       lookupLocalStorage: 'icasco-lang',
     },
   })
-
-i18n.addResourceBundle('en', 'translation', en, true, true)
-i18n.addResourceBundle('ar', 'translation', ar, true, true)
-i18n.addResourceBundle('en', 'translation', specUpdateEn, true, true)
-i18n.addResourceBundle('ar', 'translation', specUpdateAr, true, true)
-i18n.addResourceBundle('en', 'translation', workbookEn, true, true)
-i18n.addResourceBundle('ar', 'translation', workbookAr, true, true)
+  .then(() => Promise.all([loadLanguage('en'), loadLanguage(languageOf(i18n.language))]))
 
 export default i18n

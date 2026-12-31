@@ -26,10 +26,9 @@ import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
 import {
   FORGOT_RESET_STATUS_MESSAGES,
-  FORGOT_SEND_STATUS_MESSAGES,
   VERIFY_CODE_STATUS_MESSAGES,
 } from '@/lib/authErrors'
-import { isValidRequiredEmail, passwordsMatch as doPasswordsMatch } from '@/lib/authValidation'
+import { isValidPassword, isValidRequiredEmail, passwordsMatch as doPasswordsMatch } from '@/lib/authValidation'
 
 const OTP_LENGTH = 6
 const RESEND_SECONDS = 40
@@ -100,7 +99,7 @@ export function ForgotPasswordPage() {
       setStep(2)
       restart()
     } catch (error) {
-      toast.error(getUserErrorMessage(error, t, { statusMessages: FORGOT_SEND_STATUS_MESSAGES }))
+      toast.error(getUserErrorMessage(error, t))
     } finally {
       setIsSubmitting(false)
     }
@@ -131,20 +130,21 @@ export function ForgotPasswordPage() {
       setOtp(emptyOtp())
       restart()
     } catch (error) {
-      toast.error(getUserErrorMessage(error, t, { statusMessages: FORGOT_SEND_STATUS_MESSAGES }))
+      toast.error(getUserErrorMessage(error, t))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handleResetPassword = async () => {
-    if (!passwordsMatch || isSubmitting) return
+    if (!passwordsMatch || !isValidPassword(password) || isSubmitting) return
 
     setIsSubmitting(true)
 
     try {
       await resetPassword({
         email: email.trim(),
+        code: otp.join(''),
         newPassword: password,
         confirmNewPassword: confirmPassword,
       })
@@ -155,6 +155,11 @@ export function ForgotPasswordPage() {
       // this step with a toast so the user can simply try again.
       if (error instanceof ApiError) {
         toast.error(getUserErrorMessage(error, t, { statusMessages: FORGOT_RESET_STATUS_MESSAGES }))
+        if (error.status === 400 || error.status === 403) {
+          setOtp(emptyOtp()) // the code ran out while the password was being chosen
+          setStep(2)
+          return
+        }
         setResetFeedback('error')
         setStep(4)
         return
@@ -189,7 +194,7 @@ export function ForgotPasswordPage() {
   const primaryDisabled =
     (step === 1 && (!emailValid || isSubmitting)) ||
     (step === 2 && (!otpComplete || isSubmitting)) ||
-    (step === 3 && (!passwordsMatch || isSubmitting))
+    (step === 3 && (!passwordsMatch || !isValidPassword(password) || isSubmitting))
 
   const primaryLabel =
     step === 1
@@ -254,7 +259,14 @@ export function ForgotPasswordPage() {
           <h1 className="text-h1 text-neutral-900 mb-2">{title}</h1>
           <p className="text-body-1 text-neutral-500 mb-10">{subtitle}</p>
 
-          <div className="space-y-6">
+          <form
+            noValidate
+            className="space-y-6"
+            onSubmit={(event) => {
+              event.preventDefault()
+              handlePrimary()
+            }}
+          >
             {step === 1 && (
               <TextField
                 id="forgot-email"
@@ -279,6 +291,7 @@ export function ForgotPasswordPage() {
                   placeholder={t('auth.password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  error={password && !isValidPassword(password) ? t('validation.passwordTooShort') : undefined}
                   trailing={
                     <button
                       type="button"
@@ -319,10 +332,9 @@ export function ForgotPasswordPage() {
             )}
 
             <Button
-              type="button"
+              type="submit"
               variant="primary"
               disabled={primaryDisabled}
-              onClick={handlePrimary}
               className="w-full h-12 rounded-[var(--radius-sm)] text-[16px] font-medium text-white"
             >
               {primaryLabel}
@@ -352,7 +364,7 @@ export function ForgotPasswordPage() {
                 )}
               </p>
             )}
-          </div>
+          </form>
 
           {step !== 2 && (
             <p className="text-center text-body-2 text-neutral-500 mt-6">

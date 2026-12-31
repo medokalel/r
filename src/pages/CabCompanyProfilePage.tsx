@@ -48,7 +48,6 @@ import {
   CAB_TAX_FIELD_IDS,
   emptyCabTaxForm,
   isCabTaxFormChanged,
-  isSaudiArabia,
   mapCabProfileToTaxForm,
   mapTaxFormToPayload,
   validateCabTaxForm,
@@ -134,7 +133,9 @@ export function CabCompanyProfilePage() {
   const page = pages[pageIndex]
   const isLastPage = pageIndex === pages.length - 1
   const currentPageRef = useRef<CabProfilePage>(page)
-  currentPageRef.current = page
+  useEffect(() => {
+    currentPageRef.current = page
+  })
 
   // the login session is a snapshot, so read the phone from the account itself
   useEffect(() => {
@@ -230,8 +231,8 @@ export function CabCompanyProfilePage() {
   )
 
   /**
-   * Saves the whole form as a draft (pricing has its own save). The tax invoice details live on
-   * the identity page and go to PATCH /cab-profile, only when they changed.
+   * Saves the whole form as a draft (pricing has its own save). The bank account lives on
+   * the identity page and go to PATCH /cab-profile, only when it changed.
    * Returns whether it succeeded.
    */
   const savePage = async (): Promise<boolean> => {
@@ -247,8 +248,7 @@ export function CabCompanyProfilePage() {
         toast.error(t('cab.companyProfile.tax.fixErrors'), {
           fields: invalidFields.map((field) => ({
             id: CAB_TAX_FIELD_IDS[field],
-            // addressStreet is worded under tax.street
-            label: t(`cab.companyProfile.tax.${field.replace(/^address(.)/, (_, first: string) => first.toLowerCase())}`),
+            label: t(`cab.companyProfile.tax.${field}`),
             onClick: () => focusField(CAB_TAX_FIELD_IDS[field]),
           })),
           action: {
@@ -470,7 +470,6 @@ export function CabCompanyProfilePage() {
                           value={tax}
                           onChange={setTax}
                           errors={taxErrors}
-                          vatRequired={isSaudiArabia(form.country)}
                         />
                       </div>
                     )}

@@ -44,6 +44,7 @@ export type NotificationKind =
   | 'planSent'
   | 'planRescheduled'
   | 'nonconformityRaised'
+  | 'nonconformityReturned'
   | 'nonconformityClosed'
   | 'stageReportIssued'
   | 'certificateIssued'
@@ -106,6 +107,8 @@ export const TASK_PATHS: Record<MemberTask['kind'], (id: string) => string> = {
   fixTeam: cabBuildAuditPlanPath,
   answerAssignment: cabBuildAuditPlanPath,
   planAudit: () => ROUTES.cabAuditPlanNew,
+  planStage2: () => ROUTES.cabAuditPlanNew,
+  prepareAgreement: () => ROUTES.cabCertificationAgreements,
 }
 
 /** Where tapping a notification goes. */
@@ -123,7 +126,7 @@ export function notificationPath(n: Pick<NotificationDto, 'kind' | 'entityId' | 
     if (n.kind === 'agreementSent' || n.kind === 'agreementActive') return clientAgreementDetailsPath(n.entityId)
     if (n.kind === 'invoiceIssued') return ROUTES.invoices
     if (n.kind === 'auditPlanSent') return clientAuditPlanPath(n.entityId)
-    if (n.kind === 'nonconformityRaised' || n.kind === 'nonconformityClosed') return clientFindingPath(n.entityId)
+    if (n.kind === 'nonconformityRaised' || n.kind === 'nonconformityReturned' || n.kind === 'nonconformityClosed') return clientFindingPath(n.entityId)
     if (n.kind === 'stageReportIssued') return clientAuditReportPath(n.entityId)
     if (n.kind === 'certificateIssued' || n.kind === 'certificateReissued') return clientCertificatePath(n.entityId)
     return ROUTES.certificationRequests

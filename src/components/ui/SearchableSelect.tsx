@@ -19,6 +19,8 @@ interface SearchableSelectProps {
   value: string
   onChange: (value: string) => void
   options: SearchableSelectOption[]
+  /** A long list read only when the dropdown is opened, or to name a chosen value that is not in `options`. */
+  moreOptions?: () => Promise<SearchableSelectOption[]>
   placeholder?: string
   searchPlaceholder?: string
   label?: string
@@ -38,7 +40,8 @@ interface SearchableSelectProps {
 export function SearchableSelect({
   value,
   onChange,
-  options,
+  options: firstOptions,
+  moreOptions,
   placeholder,
   searchPlaceholder,
   label,
@@ -55,6 +58,18 @@ export function SearchableSelect({
   const rootRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+
+  const [more, setMore] = useState<SearchableSelectOption[]>([])
+  const options = useMemo(() => (more.length ? [...firstOptions, ...more] : firstOptions), [firstOptions, more])
+  const wantsMore = Boolean(moreOptions) && !more.length && (open || (value !== '' && !firstOptions.some((option) => option.value === value)))
+  useEffect(() => {
+    if (!wantsMore) return
+    let active = true
+    moreOptions?.().then((list) => active && setMore(list))
+    return () => {
+      active = false
+    }
+  }, [wantsMore, moreOptions])
 
   const selected = useMemo(() => options.find((option) => option.value === value), [options, value])
   // Only filter while open, and cap rendering, so very long lists (all cities) don't slow every re-render.

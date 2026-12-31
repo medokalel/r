@@ -15,6 +15,7 @@ import {
   updateOfferStatus,
   type OfferItem,
   type OfferFilterParams,
+  type OfferStatus,
 } from '@/lib/api/cabOffersApi'
 import { exportUnifiedDocumentPdf } from '@/lib/export/exportDocument'
 import { downloadExcelCsv, type TableColumn } from '@/lib/tableTools'
@@ -54,6 +55,7 @@ export function CabOfferRegisterPage() {
 
   useEffect(() => {
     loadOffers()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the filters count when Search is pressed
   }, [])
 
   const handleSearch = (e?: React.FormEvent) => {
@@ -78,7 +80,7 @@ export function CabOfferRegisterPage() {
     }
   }
 
-  const handleStatusChange = async (id: string, newStatus: any) => {
+  const handleStatusChange = async (id: string, newStatus: OfferStatus) => {
     await updateOfferStatus(id, newStatus)
     setActiveMenuId(null)
     loadOffers()

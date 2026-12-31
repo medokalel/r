@@ -1,6 +1,8 @@
 import { EMAIL_PATTERN } from '@/lib/validators'
 
 export const MIN_PASSWORD_LENGTH = 8
+/** What the server keeps of a password. */
+export const MAX_PASSWORD_BYTES = 72
 
 /** Required-field check — an empty value is considered invalid. */
 export function isValidRequiredEmail(value: string): boolean {
@@ -21,7 +23,7 @@ export function normalizeLoginIdentifier(value: string): string {
 }
 
 export function isValidPassword(value: string): boolean {
-  return value.length >= MIN_PASSWORD_LENGTH
+  return value.length >= MIN_PASSWORD_LENGTH && new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES
 }
 
 export function passwordsMatch(password: string, confirmPassword: string): boolean {

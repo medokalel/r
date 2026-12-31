@@ -208,10 +208,8 @@ export const AUDIT_SEED_AR: Record<string, string> = {
   "ISO 50001 Energy management system": "نظام إدارة الطاقة ISO 50001",
   "ISO 22301 Business continuity management system": "نظام إدارة استمرارية الأعمال ISO 22301",
   "ISO 13485 Medical devices quality management system": "نظام إدارة جودة الأجهزة الطبية ISO 13485",
-  "ISO 37001 Anti-bribery management system": "نظام إدارة مكافحة الرشوة ISO 37001",
   "ISO/IEC 20000-1 Service management system": "نظام إدارة الخدمات ISO/IEC 20000-1",
   "ISO 39001 Road traffic safety management system": "نظام إدارة السلامة المرورية ISO 39001",
-  "ISO 41001 Facility management system": "نظام إدارة المرافق ISO 41001",
   "ISO 21001 Management system for educational organizations": "نظام الإدارة للمنظمات التعليمية ISO 21001"
 ,
   "Confirm operational records and staff awareness.": "أكّد السجلات التشغيلية ووعي العاملين.",

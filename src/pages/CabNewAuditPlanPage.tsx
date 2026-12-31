@@ -87,31 +87,29 @@ export function CabNewAuditPlanPage() {
 
   const isSpecialAudit = selectedOption?.type === 'special'
   const [lastNonSpecialOptionId, setLastNonSpecialOptionId] = useState('')
-  const [existingPlan, setExistingPlan] = useState<AuditPlan | null>(null)
+  const [plans, setPlans] = useState<AuditPlan[]>([])
 
   // The artifact shows a notice when an existing plan already covers the chosen client + stage.
   useEffect(() => {
     let cancelled = false
-    setExistingPlan(null)
     if (selectedClient && selectedOption && !isSpecialAudit) {
       fetchAuditPlans()
-        .then((plans) => {
-          if (cancelled) return
-          setExistingPlan(
-            plans.find(
-              (plan) =>
-                plan.organizationId === selectedClient.organizationId &&
-                plan.applicationNumber === selectedOption.applicationNumber &&
-                plan.stage === selectedOption.stage,
-            ) || null,
-          )
-        })
+        .then((list) => !cancelled && setPlans(list))
         .catch(() => {})
     }
     return () => {
       cancelled = true
     }
   }, [selectedClient, selectedOption, isSpecialAudit])
+  const existingPlan =
+    selectedClient && selectedOption && !isSpecialAudit
+      ? plans.find(
+          (plan) =>
+            plan.organizationId === selectedClient.organizationId &&
+            plan.applicationNumber === selectedOption.applicationNumber &&
+            plan.stage === selectedOption.stage,
+        )
+      : undefined
 
   const dueStageOption = selectedClient?.options.find((o) => o.type !== 'special') || null
   const toggleSpecialMode = () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -19,11 +19,12 @@ import {
   type AppNotification,
   type NotificationKind,
 } from '@/lib/api/notificationsApi'
+import { useLive } from '@/lib/live'
 import { cn } from '@/lib/utils'
 import { canOpenPage } from '@/lib/subscription/access'
 import { currentCabAccess } from '@/lib/subscription/store'
 
-// The API allows 100 requests per 15 minutes per address, so the bell asks once a minute, and not while the tab is hidden.
+const GATHER_MS = 3000
 
 /** Icon and tint by what the notification is about. */
 function kindStyle(kind: NotificationKind): { icon: AppIconComponent; bg: string } {
@@ -60,15 +61,20 @@ export function NotificationsBell() {
 
   useEffect(() => {
     refresh()
-    const timer = setInterval(() => {
-      if (!document.hidden) refresh()
-    }, 60_000)
     window.addEventListener('focus', refresh)
     return () => {
-      clearInterval(timer)
+      window.clearTimeout(due.current)
       window.removeEventListener('focus', refresh)
     }
   }, [refresh])
+  // colleagues who type in a shared draft save often: the list is read once for all of it
+  const due = useRef<number | undefined>(undefined)
+  useLive(() => {
+    due.current ??= window.setTimeout(() => {
+      due.current = undefined
+      refresh()
+    }, GATHER_MS)
+  }, true)
 
   // nothing about modules the CAB's plan does not have
   const access = currentCabAccess()

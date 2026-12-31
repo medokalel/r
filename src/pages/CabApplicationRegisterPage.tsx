@@ -121,8 +121,6 @@ export function CabApplicationRegisterPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setLoadError(false);
     listCabApplications()
       .then((data) => {
         if (!cancelled) setApplications(data);

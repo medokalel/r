@@ -49,7 +49,6 @@ export function DashboardTasksPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     getDashboardTasks()
       .then((result) => {
         if (!cancelled) setTasks(result)

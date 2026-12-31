@@ -415,106 +415,6 @@ function AssessmentTable({
   )
 }
 
-function AuditTeamCard({
-  data,
-  t,
-  disabled,
-  onToggleMember,
-}: {
-  data: CabApplicationTechnicalFeasibility
-  t: Translate
-  disabled?: boolean
-  onToggleMember: (memberId: string) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const selectedIds = new Set(data.auditTeam.map((member) => member.id))
-  const showPicker = !disabled && (editing || (data.auditTeam.length === 0 && data.availablePersonnel.length > 0))
-
-  return (
-    <section className={cn(cardClassName, 'min-w-0 p-5')}>
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className="text-[14px] font-bold text-[#1236a3]">
-          {t('cab.applications.technicalFeasibility.auditTeam.title')}
-        </h3>
-        {!disabled && (
-          <button
-            type="button"
-            onClick={() => setEditing((prev) => !prev)}
-            className="shrink-0 rounded-[6px] border border-[#d6e0fa] bg-[#f4f7ff] px-2.5 py-1 text-[12px] font-semibold text-[#1236a3] transition-colors hover:bg-[#e8edfc]"
-          >
-            {editing ? t('common.done', { defaultValue: 'Done' }) : t('cab.applications.technicalFeasibility.auditTeam.edit')}
-          </button>
-        )}
-      </div>
-      {data.auditTeam.length === 0 && (
-        <p className="mb-3 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2.5 text-[12px] font-medium text-[#92400e]">
-          {t('cab.applications.technicalFeasibility.auditTeam.emptyWarning', {
-            defaultValue: 'No proposed audit team assigned yet. Assign at least one qualified auditor to confirm feasibility.',
-          })}
-        </p>
-      )}
-      {showPicker && (
-        <div className="mb-4 space-y-2 rounded-[10px] border border-[#ececec] bg-[#fafafa] p-3">
-          {data.availablePersonnel.length === 0 ? (
-            <p className="text-[12px] text-neutral-500">
-              {t('cab.applications.technicalFeasibility.auditTeam.noPersonnel', {
-                defaultValue: 'No auditors found in the competence register.',
-              })}
-            </p>
-          ) : (
-            data.availablePersonnel.map((person) => {
-              const checked = selectedIds.has(person.id)
-              return (
-                <button
-                  key={person.id}
-                  type="button"
-                  onClick={() => onToggleMember(person.id)}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-[8px] border px-3 py-2 text-start text-[12px] transition-colors',
-                    checked ? 'border-[#1236a3] bg-[#eef2fc] font-semibold text-[#1236a3]' : 'border-[#e2e2e2] bg-white text-neutral-800 hover:border-[#b6c6f5]',
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        'flex size-4 shrink-0 items-center justify-center rounded-[4px] border text-[10px] font-bold',
-                        checked ? 'border-[#1236a3] bg-[#1236a3] text-white' : 'border-neutral-300 bg-white text-transparent',
-                      )}
-                      aria-hidden
-                    >
-                      ✓
-                    </span>
-                    <span>{person.name}</span>
-                  </span>
-                  <span className="text-[11px]">{t(`cab.impartialityRegister.roles.${person.roleKey}`)}</span>
-                </button>
-              )
-            })
-          )}
-        </div>
-      )}
-      {data.auditTeam.length > 0 && (
-        <ul className="space-y-4">
-          {data.auditTeam.map((member) => (
-            <li key={member.id} className="flex items-start gap-3">
-              <AvatarInitials initials={member.initials} color={member.color} size="lg" />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[13px] font-bold text-[#000000]">{member.name}</p>
-                  <span className="rounded-full bg-[#e8edfc] px-2.5 py-0.5 text-[10px] font-semibold text-[#1236a3]">
-                    {t(`cab.impartialityRegister.roles.${member.roleKey}`)}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] font-medium text-[#989898]">{member.certification}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
 function ResourcesCard({ data, t }: { data: CabApplicationTechnicalFeasibility; t: Translate }) {
   return (
     <section className={cn(cardClassName, 'min-w-0 p-5')}>
@@ -568,13 +468,6 @@ function RecommendationCard({
       t('cab.applications.technicalFeasibility.recommendation.notFeasibleBlocker', {
         count: data.notFeasibleCount,
         defaultValue: '{{count}} area(s) are marked Not Feasible.',
-      }),
-    )
-  }
-  if (data.auditTeam.length === 0) {
-    blockers.push(
-      t('cab.applications.technicalFeasibility.recommendation.noTeamBlocker', {
-        defaultValue: 'No proposed audit team has been assigned.',
       }),
     )
   }
@@ -755,10 +648,10 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     window.clearTimeout(saveTimer.current)
     const change = pending.current
     const rows = { ...filledIn?.rows, ...change.rows }
-    if (!rawId || !(Object.keys(change).length || (all && (Object.keys(rows).length || filledIn?.teamIds)))) return true
+    if (!rawId || !(Object.keys(change).length || (all && Object.keys(rows).length))) return true
     pending.current = {}
     try {
-      await saveFeasibility(rawId, { ...filledIn, ...change, rows })
+      await saveFeasibility(rawId, { rows })
       setData((now) => now && { ...now, filledIn: {} })
       return true
     } catch (error) {
@@ -769,7 +662,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
   }, [rawId, filledIn, t])
   useEffect(() => () => void flush(), [flush]) // leaving the page saves the last words too
   const change = (next: CabApplicationTechnicalFeasibility, changed: FeasibilityChange) => {
-    setData({ ...next, ...computeFeasibilityMetrics(next.assessments, next.auditTeam) })
+    setData({ ...next, ...computeFeasibilityMetrics(next.assessments) })
     pending.current = { ...pending.current, ...changed, rows: { ...pending.current.rows, ...changed.rows } }
     window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => void flush(), 600)
@@ -793,7 +686,7 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
     )
   }
 
-  // Finding 1 & #11: feasibility does not hand a rejected or unassessed/teamless application to quotation.
+  // Finding 1 & #11: feasibility does not hand a rejected or unassessed application to quotation.
   const isRejected = data.applicationStatus === 'REJECTED'
   const readOnly = isRejected || !mayAssess
   const canProceed = !isRejected && data.isFeasible
@@ -808,14 +701,6 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
       { ...data, assessments: data.assessments.map((item) => (item === row ? next : item)) },
       { rows: { [areaKey]: { status: next.status, comments: next.comments } } },
     )
-  }
-
-  const toggleTeamMember = (memberId: string) => {
-    const auditTeam = data.auditTeam.some((member) => member.id === memberId)
-      ? data.auditTeam.filter((member) => member.id !== memberId)
-      : data.availablePersonnel.filter((person) => person.id === memberId || data.auditTeam.some((m) => m.id === person.id))
-    const resources = data.resources.map((res) => (res.key === 'technicalExpertsOnCall' ? { ...res, available: auditTeam.length > 0 } : res))
-    change({ ...data, auditTeam, resources }, { teamIds: auditTeam.map((member) => member.id) })
   }
 
   // The server refuses a quotation until the whole assessment is on it.
@@ -991,7 +876,6 @@ function TechnicalFeasibilityView({ applicationId }: { applicationId: string }) 
                     </div>
                     <DashboardTourStep steps={tourSteps} stepId="audit-team">
                       <div className="flex min-w-0 flex-col gap-4">
-                        <AuditTeamCard data={data} t={t} disabled={readOnly} onToggleMember={toggleTeamMember} />
                         <ResourcesCard data={data} t={t} />
                         <RecommendationCard data={data} t={t} disabled={isRejected} onProceed={proceedToQuotation} />
                         <KeyInformationCard data={data} t={t} />

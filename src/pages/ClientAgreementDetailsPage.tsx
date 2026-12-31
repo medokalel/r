@@ -18,6 +18,7 @@ import {
   type CertificationAgreement,
   type SignaturePayload,
 } from '@/lib/api/cabCertificationAgreementsApi'
+import { useLive } from '@/lib/live'
 import { ROUTES } from '@/lib/routes'
 import { toast } from '@/lib/toast'
 
@@ -49,15 +50,10 @@ export function ClientAgreementDetailsPage() {
     }
   }, [agreementId])
 
-  // After signing, the CAB countersigns from its own session: re-read now and then until it is active.
-  const awaitingCountersign = agreement?.status === 'client_signed'
-  useEffect(() => {
-    if (!agreementId || !awaitingCountersign) return
-    const timer = setInterval(() => {
-      getClientAgreement(agreementId).then(setAgreement).catch(() => undefined)
-    }, 15000)
-    return () => clearInterval(timer)
-  }, [agreementId, awaitingCountersign])
+  // After signing, the CAB countersigns from its own session.
+  useLive(async () => {
+    if (agreementId && agreement?.status === 'client_signed') setAgreement(await getClientAgreement(agreementId))
+  })
 
   /** Runs inside the dialog: a failure is thrown back so the dialog can show it. */
   const handleSign = async (payload: SignaturePayload) => {

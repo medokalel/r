@@ -566,7 +566,7 @@ export function CabCreateOfferPage() {
                       <div className="relative">
                         <select
                           value={travelCosts}
-                          onChange={(e: any) => setTravelCosts(e.target.value)}
+                          onChange={(e) => setTravelCosts(e.target.value as typeof travelCosts)}
                           className="h-11 w-full appearance-none rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[14px] text-neutral-900 pr-8 focus:border-primary focus:outline-none"
                         >
                           <option value="Excluded">Excluded</option>

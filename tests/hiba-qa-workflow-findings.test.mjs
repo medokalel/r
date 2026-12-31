@@ -32,7 +32,7 @@ function loadModule(relPath, requires = {}, globals = {}) {
   return exports
 }
 
-test('#11: feasibility is NOT feasible when 5 items are pending or auditTeam is empty', () => {
+test('#11: feasibility is NOT feasible while an area is pending or refused, and needs no audit team', () => {
   const feasibility = loadModule(
     '../src/lib/api/cabApplicationTechnicalFeasibilityApi.ts',
     {},
@@ -42,29 +42,27 @@ test('#11: feasibility is NOT feasible when 5 items are pending or auditTeam is 
     { id: 1, areaKey: 'scopeComplexity', assessment: 'ok', status: 'feasible', comments: '' },
     { id: 2, areaKey: 'applicableStandards', assessment: 'ok', status: 'feasible', comments: '' },
     { id: 3, areaKey: 'siteAccessibility', assessment: 'ok', status: 'feasible', comments: '' },
-    { id: 4, areaKey: 'auditTeamAvailability', assessment: 'Not assessed yet', status: 'pending', comments: '' },
     { id: 5, areaKey: 'technicalExpertise', assessment: 'Not assessed yet', status: 'pending', comments: '' },
     { id: 6, areaKey: 'resourceAvailability', assessment: 'Not assessed yet', status: 'pending', comments: '' },
     { id: 7, areaKey: 'timelineScheduling', assessment: 'Not assessed yet', status: 'pending', comments: '' },
     { id: 8, areaKey: 'regulatoryRequirements', assessment: 'Not assessed yet', status: 'pending', comments: '' },
   ]
-  const partialMetrics = feasibility.computeFeasibilityMetrics(rows, [])
-  assert.equal(partialMetrics.totalAssessments, 8)
+  const partialMetrics = feasibility.computeFeasibilityMetrics(rows)
+  assert.equal(partialMetrics.totalAssessments, 7)
   assert.equal(partialMetrics.feasibleCount, 3)
-  assert.equal(partialMetrics.unassessedCount, 5)
-  assert.equal(partialMetrics.feasibilityPercent, 38)
+  assert.equal(partialMetrics.unassessedCount, 4)
+  assert.equal(partialMetrics.feasibilityPercent, 43)
   assert.equal(partialMetrics.isFeasible, false)
 
-  // Even if all 8 rows are assessed feasible, empty auditTeam still blocks isFeasible
   const allAssessed = rows.map((r) => ({ ...r, status: 'feasible' }))
-  assert.equal(feasibility.computeFeasibilityMetrics(allAssessed, []).isFeasible, false)
+  const done = feasibility.computeFeasibilityMetrics(allAssessed)
+  assert.deepEqual([done.isFeasible, done.feasibilityPercent], [true, 100])
+  assert.equal(feasibility.computeFeasibilityMetrics([...allAssessed.slice(1), { ...rows[0], status: 'notFeasible' }]).isFeasible, false)
 
-  // Once team is assigned and all rows assessed without notFeasible -> isFeasible = true
-  const withTeam = feasibility.computeFeasibilityMetrics(allAssessed, [
-    { id: 'p1', name: 'Dr Ahmed', initials: 'DA', roleKey: 'leadAuditor', certification: 'ISO 9001', experience: '8', color: '#1236a3' },
-  ])
-  assert.equal(withTeam.isFeasible, true)
-  assert.equal(withTeam.feasibilityPercent, 100)
+  // what is saved decides the same way, also when an older assessment still holds the removed area
+  const saved = { rows: Object.fromEntries(allAssessed.map((r) => [r.areaKey, { status: 'feasible', comments: '' }])) }
+  assert.equal(feasibility.isStoredFeasibilityComplete(saved), true)
+  assert.equal(feasibility.isStoredFeasibilityComplete({ rows: { ...saved.rows, auditTeamAvailability: { status: 'pending', comments: '' } } }), true)
 })
 
 test('#12 & #28: quotationApproval is not marked completed on rejection and Workflow Progress reflects downstream reality', () => {

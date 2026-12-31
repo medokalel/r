@@ -2,6 +2,7 @@ import i18n from '@/i18n'
 import { getCabProfile, type CabProfile } from '@/lib/api/cabApi'
 import { getOrganizationProfile, type OrganizationProfileData } from '@/lib/api/organizationProfileApi'
 import { getAuthSession, getAuthToken, isAuditClientSession } from '@/lib/authStorage'
+import { savedCityName } from '@/lib/governorates'
 import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { currentZone, isoToday } from '@/lib/timeZone'
 
@@ -60,6 +61,7 @@ function roleLabel(rawRole: string | undefined, lang: 'ar' | 'en'): string {
 function sanitizeFileSegment(value: string): string {
   const cleaned = value
     .trim()
+    // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
     .replace(/[<>:"/\\|?*\u0000-\u001F]+/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
@@ -96,9 +98,9 @@ async function ensureBrandingHydrated(): Promise<void> {
 
   if (!cachedCab) {
     inflightCab ??= getCabProfile()
-      .then((res) => {
-        cachedCab = res.cab
-        return res.cab
+      .then(async ({ cab }) => {
+        cachedCab = { ...cab, city: await savedCityName(cab.country, cab.city) }
+        return cachedCab
       })
       .catch(() => null)
       .finally(() => {

@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/client'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 
 export type DecisionReviewStatus = 'ready_for_decision' | 'decided_granted' | 'decided_deferred' | 'decided_refused'
 export type DecisionOutcome = 'grant' | 'defer' | 'refuse'
@@ -57,7 +57,8 @@ export interface DecisionDetail extends DecisionQueueItem {
   recommendationBy: string; recommendationDate: string; recommendationText: string
   technicalReviewCompleted: boolean; record: DecisionRecord
   decisionMakers: DecisionMakerOption[]
-  activity: Array<{ id: string; text: string; by: string; at: string }>
+  /** A deferral that was decided again later keeps its reasons. */
+  activity: Array<{ id: string; text: string; by: string; at: string; reasons?: string[]; findingIds?: string[]; rationale?: string }>
 }
 /** Stable field keys shared by CAB + portal. Do not rename without migration. */
 export const DECISION_FIELD_KEYS = {
@@ -269,8 +270,7 @@ const BASE = '/cab/certification-decisions'
 
 /** The server lists only applications whose Stage 1 and Stage 2 audits are completed and reports issued. */
 export async function getDecisionQueue(p?: DecisionFilterParams): Promise<DecisionQueueItem[]> {
-  const res = await authorizedRequest<{ items: DecisionDto[] }>(`${BASE}?limit=100`)
-  let list = res.items.map(toQueueItem)
+  let list = (await everyItem<DecisionDto>(BASE)).map(toQueueItem)
   if (p?.searchQuery) {
     const q = p.searchQuery.toLowerCase().trim()
     list = list.filter((d) => d.decisionId.toLowerCase().includes(q) || d.applicationId.toLowerCase().includes(q) || d.clientName.toLowerCase().includes(q) || d.clientId.toLowerCase().includes(q))

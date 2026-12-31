@@ -34,7 +34,7 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
   const [period, setPeriod] = useState<BillingPeriod | null>(null)
   const [from, setFrom] = useState<Plan | null>(null)
   const [checkout, setCheckout] = useState<{ choice: PlanChoice; selection: Awaited<ReturnType<typeof getQuote>> } | null>(null)
-  /** The code entered above the plans; a request that was rejected keeps its own when it is sent again. */
+  /** The code used in the last checkout; a request that was rejected keeps its own when it is sent again. */
   const [coupon, setCoupon] = useState(access?.request?.state === 'REJECTED' ? access.request.selection?.coupon : undefined)
   const plansRef = useRef<HTMLDivElement>(null)
   const builderRef = useRef<HTMLDivElement>(null)
@@ -68,9 +68,6 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
     setCoupon(selection.coupon)
     setCheckout({ choice, selection })
   }
-  /** A code counts for every plan, so any plan on sale can check it. */
-  const sample = PERIODS.flatMap((billingPeriod) => offer.plans.filter((p) => priceFor(p, billingPeriod) !== null).map((p) => ({ planId: p.id, billingPeriod })))[0]
-  const applyCode = async (couponCode?: string) => setCoupon(couponCode ? (await getQuote({ ...sample, couponCode })).coupon : undefined)
   const choose = async (choice: PlanChoice) => {
     const { couponCode, ...plain } = choice
     try {
@@ -110,12 +107,6 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
             </div>
             {Number(offer.vatRate) > 0 && <p className="text-body-sm text-neutral-600">{t('subscription.beforeVat', { rate: Number(offer.vatRate) })}</p>}
           </div>
-          {sample && (
-            <div className="mb-5 max-w-[440px]">
-              <CouponField id="promo-code" coupon={coupon} onUse={applyCode} />
-              {coupon && <p className="mt-1.5 text-body-sm text-neutral-600">{t('subscription.coupon.choosePlan')}</p>}
-            </div>
-          )}
           {intro && <p className="mb-5 text-body-sm text-neutral-600">{intro}</p>}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {offer.plans.map((plan) => {
@@ -162,13 +153,13 @@ export function PlanRequest({ intro, reveal }: { intro?: string; reveal?: boolea
           </Card>
         </div>
       )}
-      {checkout && <Checkout {...checkout} access={access} startsOn={checkout.selection.startsOn} onChanged={() => choose(checkout.choice)} onQuote={quote} onClose={() => setCheckout(null)} />}
+      {checkout && <Checkout {...checkout} access={access} onChanged={() => choose(checkout.choice)} onQuote={quote} onClose={() => setCheckout(null)} />}
     </>
   )
 }
 
 /** The summary of the selection, then the payment. The prices are the server's, and it checks the total again. */
-function Checkout({ choice, selection, access, startsOn, onChanged, onQuote, onClose }: { choice: PlanChoice; selection: Selection; access: CabAccess | null; startsOn: string | null; onChanged: () => Promise<void>; onQuote: (choice: PlanChoice) => Promise<void>; onClose: () => void }) {
+function Checkout({ choice, selection, access, onChanged, onQuote, onClose }: { choice: PlanChoice; selection: Awaited<ReturnType<typeof getQuote>>; access: CabAccess | null; onChanged: () => Promise<void>; onQuote: (choice: PlanChoice) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation()
   const { dir } = useDirection()
   const format = useSubscriptionFormat()
@@ -209,7 +200,7 @@ function Checkout({ choice, selection, access, startsOn, onChanged, onQuote, onC
               <SelectionSummary selection={selection} />
             )}
             <CouponField id="plan-coupon" coupon={selection.coupon} onUse={(couponCode) => onQuote({ ...choice, couponCode })} />
-            <p className="text-body-sm text-neutral-600">{startsOn ? t('subscription.changeBody', { date: format.date(startsOn) }) : access?.current ? t('subscription.replaces', { plan: format.planName(access.current) }) : t('subscription.startsOnApproval')}</p>
+            <p className="text-body-sm text-neutral-600">{selection.renewsFrom ? t('subscription.renews', { date: format.date(selection.renewsFrom) }) : access?.current ? t('subscription.replaces', { plan: format.planName(access.current) }) : t('subscription.startsOnApproval')}</p>
           </PaymentForm>
         </Dialog.Content>
       </Dialog.Portal>

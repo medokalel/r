@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { OrgDocumentType } from '@/lib/api/organizationProfileApi'
 import { fileUploadLimits } from '@/lib/fileUpload'
 
@@ -51,14 +52,14 @@ export const SECTOR_OPTIONS = [
 
 export const BRANCH_SECTOR_OPTIONS = SECTOR_OPTIONS
 
-export function getLocalizedSectorOptions(t: any) {
+export function getLocalizedSectorOptions(t: TFunction) {
   return SECTOR_OPTIONS.map((item) => ({
     value: item.value,
     label: t(`companyProfile.profileHeader.sectors.${item.key}`, { defaultValue: item.legacyValue }),
   }))
 }
 
-export function getLocalizedBranchSectorOptions(t: any) {
+export function getLocalizedBranchSectorOptions(t: TFunction) {
   return BRANCH_SECTOR_OPTIONS.map((item) => ({
     value: item.value,
     label: t(`companyProfile.profileHeader.sectors.${item.key}`, { defaultValue: item.legacyValue }),

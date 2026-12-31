@@ -5,7 +5,20 @@ import { SUPER_ADMIN_HOME } from '@/lib/subscription/access'
 const TOKEN_KEY = 'icasco_auth_token'
 const SESSION_KEY = 'icasco_auth_session'
 
+/** The key of something one account keeps in this browser, so the next account to sign in here does not see it. */
+export const accountKey = (key: string): string => {
+  const id = getAuthSession()?.user?.id
+  return id ? `${key}:${id}` : key
+}
+
+const forgetters: (() => void)[] = []
+/** Runs when the account changes: whatever a module holds in memory belongs to the one that left. */
+export const onAccountChange = (forget: () => void): void => {
+  forgetters.push(forget)
+}
+
 export function saveAuthSession(data: LoginResponseData, remember: boolean): void {
+  if (getAuthSession()?.user?.id !== data.user?.id) forgetters.forEach((forget) => forget())
   // Always clear the other storage first: otherwise a stale token in
   // localStorage would shadow the fresh sessionStorage token (getAuthToken
   // reads localStorage first) and the user gets kicked back to /login.
@@ -118,6 +131,7 @@ export function getPostLoginRedirect(session: LoginResponseData): string {
 }
 
 export function clearAuthSession(): void {
+  forgetters.forEach((forget) => forget())
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(SESSION_KEY)
   sessionStorage.removeItem(TOKEN_KEY)

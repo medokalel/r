@@ -38,15 +38,10 @@ export const LOGIN_STATUS_MESSAGES: Partial<Record<number, string>> = {
   401: 'auth.errors.invalidCredentials',
 }
 
-/** /auth/forgot-password/send-code and resend-code */
-export const FORGOT_SEND_STATUS_MESSAGES: Partial<Record<number, string>> = {
-  404: 'auth.errors.emailNotFound',
-}
-
 /** /auth/forgot-password/reset-password */
 export const FORGOT_RESET_STATUS_MESSAGES: Partial<Record<number, string>> = {
-  403: 'auth.errors.accountInactive',
-  404: 'auth.errors.emailNotFound',
+  400: 'register.invalidCode',
+  403: 'register.invalidCode',
 }
 
 export function getRegistrationAuthError(

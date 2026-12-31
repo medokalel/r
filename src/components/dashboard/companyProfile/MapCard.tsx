@@ -1,19 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
-import { AppIcon, LocationAddIcon, MapPinIcon } from '@/components/icons'
+import { AppIcon, MapPinIcon } from '@/components/icons'
 import {
   LocationPicker,
-  getCountryDefaultCenter,
   type GeocodeResult,
   type LatLng,
 } from '@/components/maps/LocationPicker'
-import { useIpLocation } from '@/hooks/useIpLocation'
 import { profileCardClassName } from './constants'
 import { CardHeader } from './Primitives'
 import { useProfileForm } from './ProfileFormContext'
-
-const DEFAULT_FALLBACK_LOCATION: LatLng = { lat: 30.0444, lng: 31.2357 }
 
 interface MapCardProps {
   location: LatLng | null
@@ -25,40 +21,8 @@ interface MapCardProps {
 export function MapCard({ location, countryCode, onLocationChange, onGeocodeResult }: MapCardProps) {
   const { t } = useTranslation()
   const { form } = useProfileForm()
-  const ipLocation = useIpLocation()
   const [address, setAddress] = useState('')
-  const [locating, setLocating] = useState(false)
   const effectiveCountry = countryCode ?? form.country ?? form.countryCode
-
-  const handleButtonClick = () => {
-    if (location) {
-      onLocationChange(null)
-      setAddress('')
-      return
-    }
-
-    const countryCenter = getCountryDefaultCenter(effectiveCountry)
-    const fallback: LatLng =
-      countryCenter ??
-      (ipLocation ? { lat: ipLocation.lat, lng: ipLocation.lng } : DEFAULT_FALLBACK_LOCATION)
-
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      setLocating(true)
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLocating(false)
-          onLocationChange({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-        },
-        () => {
-          setLocating(false)
-          onLocationChange(fallback)
-        },
-        { enableHighAccuracy: true, timeout: 4000 }
-      )
-    } else {
-      onLocationChange(fallback)
-    }
-  }
 
   return (
     <div className={profileCardClassName}>
@@ -77,21 +41,11 @@ export function MapCard({ location, countryCode, onLocationChange, onGeocodeResu
           <p className="text-[14px] leading-[1.6] text-neutral-700">{address}</p>
         </div>
       )}
-      <Button
-        variant="outline"
-        size="lg"
-        className="w-full"
-        disabled={locating}
-        icon={<AppIcon icon={LocationAddIcon} size={20} />}
-        iconPosition="start"
-        onClick={handleButtonClick}
-      >
-        {locating
-          ? t('common.loading')
-          : location
-            ? t('companyProfile.mapCard.changeLocation')
-            : t('companyProfile.mapCard.setLocation')}
-      </Button>
+      {location && (
+        <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => onLocationChange(null)}>
+          {t('companyProfile.mapCard.changeLocation')}
+        </Button>
+      )}
     </div>
   )
 }

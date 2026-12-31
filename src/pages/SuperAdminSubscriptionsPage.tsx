@@ -251,7 +251,7 @@ function CabDialog({ cab, onChange, onActive, onClose }: { cab: CabDetails; onCh
             {waiting && (
               <section className="flex flex-col gap-3">
                 <h2 className={heading}>{t('superAdmin.waitingForYou')}</h2>
-                <PaymentCard payment={waiting} email={cab.email} startsOn={request?.effectiveDate ? format.date(request.effectiveDate) : t('subscription.onApproval')} />
+                <PaymentCard payment={waiting} email={cab.email} startsOn={t('subscription.onApproval')} />
               </section>
             )}
 
@@ -276,7 +276,6 @@ function CabDialog({ cab, onChange, onActive, onClose }: { cab: CabDetails; onCh
                         </div>
                         <p className={cn('text-[12px] font-semibold', current ? 'text-primary' : 'text-error-600')}>
                           {current ? t('superAdmin.endsIn', { when: format.inDays(shown.endDate) }) : t('subscription.status.ENDED')}
-                          {request?.state === 'SCHEDULED' && ` · ${t('superAdmin.thenStarts', { plan: format.planName(request), date: format.date(request.effectiveDate) })}`}
                         </p>
                       </>
                     )}
@@ -329,8 +328,8 @@ function CabDialog({ cab, onChange, onActive, onClose }: { cab: CabDetails; onCh
             description={
               deciding === 'reject'
                 ? t('superAdmin.rejectBody')
-                : request?.effectiveDate
-                  ? t('superAdmin.approveLater', { plan: format.planName(request), date: format.date(request.effectiveDate) })
+                : request?.renewsFrom
+                  ? t('superAdmin.approveRenewal', { plan: format.planName(request), date: format.date(request.renewsFrom) })
                   : t(current ? 'superAdmin.approveReplace' : 'superAdmin.approveNow', { plan: request && format.planName(request), current: current && format.planName(current) })
             }
             confirmLabel={t(deciding === 'reject' ? 'superAdmin.reject' : 'superAdmin.approve')}

@@ -92,10 +92,7 @@ export function employeeToPerson(employee: CabEmployee): PersonnelSeedEntry {
 }
 
 async function fetchRegister(): Promise<PersonnelRegister> {
-  const listed = await listCabEmployees({ limit: 100 })
-  const employees = (Array.isArray(listed) ? listed : (listed.employees ?? listed.items ?? [])).filter(
-    (employee) => employee.status === 'ACTIVE',
-  )
+  const employees = (await listCabEmployees()).filter((employee) => employee.status === 'ACTIVE')
   const people = employees.map(employeeToPerson)
 
   const impartiality = inPlan('COMPETENCE_IMPARTIALITY') ? await getCabImpartialityRegister().catch(() => ({ register: [] })) : { register: [] }

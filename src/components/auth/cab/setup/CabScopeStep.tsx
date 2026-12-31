@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FormLabel } from '@/components/ui'
-import { IafCodeSelect } from '@/components/ui/IafCodeSelect'
+import { ScopeCodesField } from '@/components/auth/cab/setup/ScopeCodesField'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { fetchGovernorateOptions, type GovernorateOption } from '@/lib/governorates'
 import {
@@ -110,7 +109,10 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
                   labelExtra={<SetupHelp field="scope.scheme" />}
                   required
                   value={scope.scheme}
-                  onChange={(scheme) => updateScope(scope.id, { scheme })}
+                  onChange={(scheme) => {
+                    // every scheme has its own code list
+                    if (scheme !== scope.scheme) updateScope(scope.id, { scheme, codes: [] })
+                  }}
                   options={schemeOptions}
                   placeholder={t('cab.setup.scope.schemePlaceholder')}
                   searchPlaceholder={t('common.search')}
@@ -144,15 +146,15 @@ export function CabScopeStep({ form, onPatchSetup }: CabSetupStepProps) {
               searchPlaceholder={t('common.search')}
             />
 
-            <div className="space-y-2">
-              <FormLabel labelExtra={<SetupHelp field="scope.codes" />}>{t('cab.setup.scope.codes')}</FormLabel>
-              <IafCodeSelect
-                tags={scope.codes}
+            {scope.scheme && (
+              <ScopeCodesField
+                key={scope.scheme}
+                id={scope.id}
+                schemeName={schemeOptions.find((option) => option.value === scope.scheme)?.label ?? scope.scheme}
+                codes={scope.codes}
                 onChange={(codes) => updateScope(scope.id, { codes })}
-                layout="stacked"
-                placeholder={t('cab.setup.scope.codesPlaceholder')}
               />
-            </div>
+            )}
           </SetupRecordCard>
         ))}
       </div>

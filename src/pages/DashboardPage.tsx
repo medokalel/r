@@ -37,7 +37,6 @@ export function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     Promise.all([
       getDashboardStats(),
       getDashboardTasks(),

@@ -1,7 +1,8 @@
 import { getCountryOptions } from '@/lib/countries'
+import { savedCityName } from '@/lib/governorates'
 import { getCabProfile } from './cabApi'
 import { getCabCertificationApplication } from './cabCertificationApplicationApi'
-import { listQuotations, type Quotation } from './cabQuotationApi'
+import { listAllQuotations, type Quotation } from './cabQuotationApi'
 import {
   fetchAuditPlans,
   type AuditPlanningClient,
@@ -26,8 +27,8 @@ const STAGES: [string, AuditStageType][] = [
 const shortCode = (id: string): string => id.replace(/-/g, '').slice(0, 8).toUpperCase()
 
 export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]> {
-  const [{ items: quotations }, plans] = await Promise.all([
-    listQuotations({ status: 'ACCEPTED', limit: 100 }),
+  const [quotations, plans] = await Promise.all([
+    listAllQuotations('ACCEPTED'),
     fetchAuditPlans(),
   ])
   const newest = new Map<string, Quotation>()
@@ -38,7 +39,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
   const countries = new Map<string, string>(getCountryOptions('en').map((option) => [option.code, option.name]))
   const clients = new Map<string, AuditPlanningClient>()
   const cab = (await getCabProfile().catch(() => null))?.cab
-  const cabLocation = [cab?.mainOfficeAddress, cab?.city].filter(Boolean).join(', ')
+  const cabLocation = [cab?.mainOfficeAddress, await savedCityName(cab?.country, cab?.city)].filter(Boolean).join(', ')
 
   for (const application of applications) {
     const quotation = newest.get(application.id)!
@@ -46,14 +47,14 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
     const number = application.orderNumber ?? shortCode(application.id)
     const standards = (application.certificates ?? []).map((c) => c.certificateName || c.certificateCode || '').filter(Boolean)
     const standardName = standards.join(', ')
-    // "No Branch" / "N/A" is a placeholder: the site is then the CAB's own registered location.
+    // "No Branch" / "N/A" is a placeholder: the audit is then at the client's own address.
     const real = ((application.branches ?? [])[0] as { id?: string; branchName?: string; address?: string } | undefined)
     const branch = real && real.branchName !== 'No Branch' ? real : undefined
     const legal = application.legalInfo
     const site = {
       siteCode: `SITE-${shortCode(branch?.id ?? application.id).slice(0, 4)}`,
       siteName: branch?.branchName || legal?.organizationName || application.organization?.name || '',
-      siteAddress: (branch?.address !== 'N/A' && branch?.address) || cabLocation || legal?.auditSiteAddress || legal?.headOfficeAddress || '',
+      siteAddress: (branch?.address !== 'N/A' && branch?.address) || legal?.auditSiteAddress || legal?.headOfficeAddress || cabLocation,
     }
     const scope = application.declarationInfo?.certificateScopeEn || application.declarationInfo?.certificateScopeAr || ''
     const present = STAGES.filter(([code]) => quotation.events.some((event) => event.auditEventType === code))

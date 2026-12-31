@@ -1,14 +1,17 @@
 /**
- * The signed-in CAB's access, shared by every page and re-read from the server while a page is open:
- * every few seconds, on returning to the tab, and at once when a request is refused.
+ * The signed-in CAB's access, shared by every page and re-read from the server while a page is open: when
+ * something is saved (lib/live.ts), on returning to the tab, at once when a request is refused, and now and then
+ * for what nobody saves, like an end date that passes.
  */
 import { useSyncExternalStore } from 'react'
 import { getCabAccess, type CabAccess } from '@/lib/api/subscriptionApi'
+import { onLive } from '@/lib/live'
 import { ACCESS_DENIED_EVENT, ACCOUNT_DEACTIVATED, ApiError } from '@/lib/api/client'
 import { getAuthSession, getAuthToken } from '@/lib/authStorage'
 import { may, waitsForProfile } from '@/lib/subscription/access'
 
-const POLL_MS = 5000
+const POLL_MS = 60_000
+const RETURN_MS = 5000 // coming back to the tab reads again, but not twice in a row
 
 interface Snapshot {
   token: string | null
@@ -24,6 +27,7 @@ let asked = 0
 let answered = 0
 let lastRefresh = 0
 let timer: number | undefined
+let stopLive: (() => void) | undefined
 const listeners = new Set<() => void>()
 
 function publish(next: Snapshot) {
@@ -58,13 +62,14 @@ export async function refreshCabAccess(): Promise<void> {
 }
 
 const refreshIfDue = () => {
-  if (document.visibilityState === 'visible' && Date.now() - lastRefresh >= POLL_MS - 500) void refreshCabAccess()
+  if (document.visibilityState === 'visible' && Date.now() - lastRefresh >= RETURN_MS) void refreshCabAccess()
 }
 const refreshNow = () => void refreshCabAccess()
 
 function subscribe(listener: () => void) {
   if (!listeners.size) {
     timer = window.setInterval(refreshIfDue, POLL_MS)
+    stopLive = onLive(refreshNow, true)
     document.addEventListener('visibilitychange', refreshIfDue)
     window.addEventListener(ACCESS_DENIED_EVENT, refreshNow)
   }
@@ -75,6 +80,7 @@ function subscribe(listener: () => void) {
     listeners.delete(listener)
     if (listeners.size) return
     window.clearInterval(timer)
+    stopLive?.()
     document.removeEventListener('visibilitychange', refreshIfDue)
     window.removeEventListener(ACCESS_DENIED_EVENT, refreshNow)
   }

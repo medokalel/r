@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18nInstance, { getBrowserLanguage } from '@/i18n'
+import i18nInstance, { changeLanguage, getBrowserLanguage } from '@/i18n'
 
 type Direction = 'ltr' | 'rtl'
 
@@ -24,11 +24,11 @@ const DirectionContext = createContext<DirectionContextValue>({
   dir: initialResolvedLang === 'ar' ? 'rtl' : 'ltr',
   lang: initialResolvedLang,
   setLanguage: (next) => {
-    void i18nInstance.changeLanguage(next)
+    void changeLanguage(next)
   },
   toggleLanguage: () => {
     const next = resolveCurrentLang() === 'ar' ? 'en' : 'ar'
-    void i18nInstance.changeLanguage(next)
+    void changeLanguage(next)
   },
 })
 
@@ -44,9 +44,7 @@ export function DirectionProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = (next: AppLanguage) => {
     if (activeLang !== next) {
-      document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr'
-      document.documentElement.lang = next
-      void i18n.changeLanguage(next)
+      void changeLanguage(next) // the direction follows once the texts are there
     }
   }
 

@@ -38,6 +38,7 @@ export interface InformationRequestItem {
 
 export interface ClientResponseRow {
   id: string
+  requestId: string
   item: string
   text: string
   attachments: Array<{ name: string; url: string }>
@@ -153,6 +154,7 @@ function toResponseRows(
       .sort((a, b) => Date.parse(a.submittedOn) - Date.parse(b.submittedOn))
       .map((response) => ({
         id: response.id,
+        requestId: item.id,
         item: item.informationItem,
         text: response.response ?? '',
         attachments: response.attachments.map((file) => ({
@@ -164,7 +166,9 @@ function toResponseRows(
         submittedBy: response.submittedBy?.fullName ?? '—',
         status: responseRowStatus(item, response.status, sectionStatuses),
         sectionKey: isReviewSectionKey(item.referenceClause) ? item.referenceClause : null,
-        approved: responseApproval(item.referenceClause, sectionStatuses),
+        approved: isReviewSectionKey(item.referenceClause)
+          ? responseApproval(item.referenceClause, sectionStatuses)
+          : response.status === 'ACCEPTED' ? true : response.status === 'REJECTED' ? false : null,
       })),
   )
 }
@@ -185,6 +189,14 @@ export async function approveCabClientResponse(
     )
   }
   await persistSectionReviewStatus(applicationId, sectionKey, approved ? 'complete' : 'partiallyComplete')
+}
+
+/** An answer to a request made with Add Request, which belongs to no section of the review. */
+export function reviewCabClientResponse(applicationId: string, requestId: string, responseId: string, approved: boolean): Promise<unknown> {
+  return authorizedRequest(`${cabPath(applicationId)}/${encodeURIComponent(requestId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ responseId, approved }),
+  })
 }
 
 export function createCabInformationRequired(
@@ -249,7 +261,7 @@ export async function getCabApplicationInformationRequired(
       responses: [],
     }))
   } catch {
-    reviewPartials = []
+    // the review is an extra here: without it the requests themselves are still shown
   }
   syncReviewSectionsWithInformationRequired(applicationId, sectionStatuses)
   const officialAll = list.informationRequired.map(withReviewSectionDueDate)
@@ -276,7 +288,8 @@ export async function getCabApplicationInformationRequired(
     .map((request) => request.dueDate as string)
     .sort()
   const decided = application.status === 'APPROVED' || application.status === 'REJECTED'
-  const approvable = responses.filter((row) => row.sectionKey)
+  // the last answer to each request counts: one that was returned may have been answered again
+  const approvable = [...new Map(responses.map((row) => [row.requestId, row])).values()]
   const allResponsesApproved =
     approvable.length > 0 && approvable.every((row) => row.approved === true)
 

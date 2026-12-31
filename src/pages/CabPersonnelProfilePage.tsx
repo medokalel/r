@@ -74,11 +74,8 @@ export function CabPersonnelProfilePage() {
               stored?.country ||
               'Saudi Arabia',
             schemes: employee.schemes?.length ? employee.schemes : stored?.schemes || [],
-            authorizedScope:
-              employee.authorizedSectors?.[0] ||
-              stored?.authorizedScope ||
-              (employee.iafCodes?.length ? `IAF: ${employee.iafCodes.join(', ')}` : '') ||
-              'Quality management systems',
+            // only what was chosen: the register's stand-in text of all IAF names must not land in the form
+            authorizedScope: employee.authorizedSectors?.[0] ?? '',
             expiryDate: backendExpiry || cleanStoredExpiry || '',
             status: employee.status === 'ACTIVE' ? 'Authorized' : 'Under review',
             avatarUrl:

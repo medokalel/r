@@ -86,6 +86,8 @@ export interface NonconformityResponse {
   targetDate: string
   effectivenessReviewDate: string
   effectivenessResult: EffectivenessResult
+  revisionRequested: boolean
+  clientResponded: boolean
   reviewerComments: string
   lastSavedAt: string | null
   lastSavedBy: string | null
@@ -137,6 +139,8 @@ function buildResponse(nc: StoredNonconformity, nonconformity: NonconformityItem
     targetDate: nc.targetDate || nc.dueDate,
     effectivenessReviewDate: nc.effectivenessReviewDate,
     effectivenessResult: nc.effectivenessResult,
+    revisionRequested: nc.revisionRequested,
+    clientResponded: Boolean(nc.clientResponded),
     reviewerComments: nc.reviewerComments,
     lastSavedAt: last ? new Date(last.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : null,
     lastSavedBy: last?.by ?? null,

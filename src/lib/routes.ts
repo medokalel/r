@@ -154,11 +154,9 @@ export function cabApplicationQuotationPath(
 export function cabApplicationSubmissionPath(
   clientId: string,
   applicationId?: string,
-  options?: { fill?: boolean },
 ): string {
   const params = new URLSearchParams({ clientId });
   if (applicationId) params.set("id", applicationId);
-  if (options?.fill) params.set("fill", "1");
   return `${ROUTES.cabApplicationSubmission}?${params.toString()}`;
 }
 

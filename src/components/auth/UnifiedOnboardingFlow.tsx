@@ -546,12 +546,7 @@ export function UnifiedOnboardingFlow() {
   }
 
   const persistCabSetupDraft = async () => {
-    let existing = null
-    try {
-      existing = (await getCabProfile()).cab
-    } catch {
-      existing = null
-    }
+    const existing = await getCabProfile().then(({ cab }) => cab, () => null)
 
     await saveCabSetupDraft(mapFormToCabSetupDraft(form, existing))
 

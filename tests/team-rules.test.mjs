@@ -24,7 +24,7 @@ const stubs = {
   },
 }
 let sessionUser = { id: 'u1', name: 'Admin One', email: 'one@cab.test' }
-stubs['@/lib/authStorage'] = { getAuthSession: () => (sessionUser ? { user: sessionUser } : null) }
+stubs['@/lib/authStorage'] = { getAuthSession: () => (sessionUser ? { user: sessionUser } : null), accountKey: (key) => (sessionUser ? `${key}:${sessionUser.id}` : key), onAccountChange: () => {} }
 const storage = new Map()
 globalThis.localStorage = {
   getItem: (key) => storage.get(key) ?? null,

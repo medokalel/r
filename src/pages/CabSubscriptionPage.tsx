@@ -28,10 +28,6 @@ export function CabSubscriptionPage() {
   const open = request && request.state !== 'REJECTED'
   const plan = format.planName(current)
   const showPlans = () => plansRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const enterCode = () => {
-    showPlans()
-    document.getElementById('promo-code')?.focus({ preventScroll: true })
-  }
   const support = format.limits(current).find(({ key }) => key === 'supportHours')
 
   return (
@@ -49,13 +45,10 @@ export function CabSubscriptionPage() {
             <p className="mt-1 text-[14px] text-neutral-500">{t('subscription.subtitle')}</p>
           </div>
           {!open && (
-            <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-              <Button type="button" variant="secondary" onClick={enterCode}>{t('subscription.coupon.enter')}</Button>
-              <Button type="button" onClick={showPlans}>
-                <CrownIcon size={20} aria-hidden />
-                {t('subscription.changePlan')}
-              </Button>
-            </div>
+            <Button type="button" className="max-sm:w-full" onClick={showPlans}>
+              <CrownIcon size={20} aria-hidden />
+              {t('subscription.changePlan')}
+            </Button>
           )}
         </div>
 
@@ -91,7 +84,7 @@ export function CabSubscriptionPage() {
                 items={[
                   [t('subscription.plan'), format.planName(request)],
                   [t('subscription.price'), format.price(request)],
-                  [t('subscription.startsOn'), request.effectiveDate ? format.date(request.effectiveDate) : t('subscription.onApproval')],
+                  [t('subscription.startsOn'), t('subscription.onApproval')],
                 ]}
               />
               {request.state === 'REJECTED' && (
@@ -99,8 +92,7 @@ export function CabSubscriptionPage() {
                   {request.rejectionReason}
                 </Alert>
               )}
-              {request.state === 'PENDING' && current.endDate && <Alert tone="warning" title={t(request.effectiveDate ? 'subscription.pendingChange' : 'subscription.pendingUpgrade', { plan, next: format.planName(request), date: format.date(current.endDate) })} />}
-              {request.state === 'SCHEDULED' && <Alert tone="success" title={t('subscription.scheduled', { plan: format.planName(request), date: format.date(request.effectiveDate) })} />}
+              {request.state === 'PENDING' && current.endDate && <Alert tone="warning" title={t(request.renewsFrom ? 'subscription.pendingChange' : 'subscription.pendingUpgrade', { plan, next: format.planName(request), date: format.date(current.endDate) })} />}
               {request.selection && (
                 <details className="w-full max-w-[640px] text-body-3 text-neutral-800">
                   <summary className="cursor-pointer font-medium text-primary">{t('subscription.showDetails')}</summary>
@@ -166,7 +158,7 @@ export function CabSubscriptionPage() {
           <div ref={plansRef} className="flex scroll-mt-5 flex-col gap-5">
             <PlanRequest
               reveal={Boolean((location.state as { choosePlan?: boolean } | null)?.choosePlan)}
-              intro={current.endDate ? t('subscription.changeIntro', { date: format.date(current.endDate) }) : t('subscription.changeNow')}
+              intro={t(current.endDate ? 'subscription.changeIntro' : 'subscription.changeNow')}
             />
           </div>
         )}

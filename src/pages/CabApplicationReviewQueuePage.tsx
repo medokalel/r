@@ -51,6 +51,7 @@ export function CabApplicationReviewQueuePage() {
 
   useEffect(() => {
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the filters count when Search is pressed
   }, [sortBy])
 
   const tourSteps = useReviewQueueTourSteps()

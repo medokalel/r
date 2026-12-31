@@ -105,11 +105,6 @@ export function useCompanyProfileState(): CompanyProfileState {
     if (data.address?.country) apiAddressRef.current = true
   }, [])
 
-  const refreshProfile = useCallback(async () => {
-    const data = await getOrganizationProfile()
-    applyProfileData(data)
-  }, [applyProfileData])
-
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -245,7 +240,6 @@ export function useCompanyProfileState(): CompanyProfileState {
       refreshDocuments,
       editingBranch,
       setEditingBranch,
-      refreshProfile,
       saveDraft,
       saving,
       notify,
@@ -260,7 +254,6 @@ export function useCompanyProfileState(): CompanyProfileState {
       documents,
       refreshDocuments,
       editingBranch,
-      refreshProfile,
       saveDraft,
       saving,
       notify,

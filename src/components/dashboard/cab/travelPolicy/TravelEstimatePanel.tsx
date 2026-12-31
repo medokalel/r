@@ -10,7 +10,7 @@ import { getCountryOptions } from '@/lib/countries'
 import { ROUTES } from '@/lib/routes'
 import { May } from '@/components/auth/InPlan'
 import { estimateTravelCost, type TravelEstimate, type TravelPlace } from '@/lib/travelCostEstimate'
-import { findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
+import { fetchAllTravelCityOptions, findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
 import type { TravelPolicyInput } from '@/lib/travelPolicyTypes'
 import { useTravelCityOptions } from '@/lib/useTravelCityOptions'
 
@@ -137,8 +137,8 @@ export function TravelEstimatePanel({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SearchableSelect id="travel-estimate-from" label={t('cab.travelEstimate.from')} value={fromKey} onChange={setFromKey} options={cityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
-        <SearchableSelect id="travel-estimate-to" label={t('cab.travelEstimate.to')} value={toKey} onChange={setToKey} options={cityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
+        <SearchableSelect id="travel-estimate-from" label={t('cab.travelEstimate.from')} value={fromKey} onChange={setFromKey} options={cityOptions} moreOptions={fetchAllTravelCityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
+        <SearchableSelect id="travel-estimate-to" label={t('cab.travelEstimate.to')} value={toKey} onChange={setToKey} options={cityOptions} moreOptions={fetchAllTravelCityOptions} placeholder={t('cab.travelEstimate.selectCity')} searchPlaceholder={t('common.search')} />
         <label className="flex flex-col gap-2 text-[14px] font-medium text-neutral-800">
           {t('cab.travelEstimate.days')}
           <input

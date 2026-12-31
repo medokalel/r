@@ -335,7 +335,7 @@ export async function listInformationRequired(
     : data && typeof data === 'object' && Array.isArray((data as { informationRequired?: unknown }).informationRequired)
       ? (data as { informationRequired: InformationRequiredItem[] }).informationRequired
       : []
-  let sectionStatuses: Partial<Record<string, string>> = {}
+  let sectionStatuses: Partial<Record<string, string>>
   try {
     const application = await getApplication(applicationId)
     sectionStatuses = sectionStatusesFromUnknown(application)

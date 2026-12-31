@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/client'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 
 export type CertificateStatus = 'DRAFT' | 'ISSUED' | 'SUSPENDED' | 'WITHDRAWN'
 
@@ -143,8 +143,8 @@ export interface IssueCertificatePayload {
   /** Edits of what the certificate prints; what is left out keeps the stored CAB / client value. */
   issuer?: Omit<CertificateIssuer, 'shortName' | 'logoUrl' | 'watermarkUrl'>
   content?: Omit<CertificatePreparation['content'], 'clientLogoUrl'>
-  /** Only the management-system name is editable; the standard itself is read-only. */
-  standard?: { systemNames: LocalizedText }
+  /** The management-system name, and the edition in the standard's name; the standard itself stays. */
+  standard?: { systemNames: LocalizedText; code: string }
   signatoryName?: string
   signatoryTitle?: LocalizedText
   /** The digital signature the signatory types; printed in script lettering. */
@@ -154,7 +154,7 @@ export interface IssueCertificatePayload {
 const BASE = '/cab/certificates'
 
 export function listCabCertificates(): Promise<CertificateRegisterItem[]> {
-  return authorizedRequest<CertificateRegisterItem[]>(BASE)
+  return everyItem<CertificateRegisterItem>(BASE)
 }
 
 /** An application whose decision is a recorded GRANT, i.e. one a certificate can be prepared for. */

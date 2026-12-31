@@ -20,15 +20,13 @@ import { getCountryOptions } from '@/lib/countries'
 import { useAutoVerifyOtp } from '@/hooks/useAutoVerifyOtp'
 
 interface AuditeeRegisterFlowProps {
-  /** Lets the user back out to entity-type selection from step 1. */
-  onBackToEntityType: () => void
   /** Lets the parent page hide chrome (e.g. the "Log in" link) on the final success screen. */
   onSubmittedChange?: (submitted: boolean) => void
 }
 
 const emptyOtp = () => Array.from({ length: 6 }, () => '')
 
-export function AuditeeRegisterFlow({ onBackToEntityType, onSubmittedChange }: AuditeeRegisterFlowProps) {
+export function AuditeeRegisterFlow({ onSubmittedChange }: AuditeeRegisterFlowProps) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [step, setStep] = useState<1 | 2>(1)
@@ -224,12 +222,12 @@ export function AuditeeRegisterFlow({ onBackToEntityType, onSubmittedChange }: A
 
       <AuthStepActions
         className="mt-8"
-        onBack={step === 1 ? onBackToEntityType : handleBackToBasics}
+        onBack={handleBackToBasics}
         onNext={handleNext}
         nextLabel={nextLabel}
         nextDisabled={nextDisabled}
         showNext={step === 1}
-        showBack
+        showBack={step === 2}
       />
     </>
   )

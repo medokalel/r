@@ -112,7 +112,7 @@ function findControl(path: string, label: string): HTMLElement | null {
       if (control && control.getClientRects().length > 0) return control
     }
   }
-  // other languages: the id of the control often ends with the field name ("cab-tax-street" for addressStreet)
+  // other languages: the id of the control often ends with the field name ("cab-bank-holder" for bankAccountHolder)
   return controls.find((c) => {
     const idWords = words(c.id).filter((w) => !['cab', 'tax', 'setup', 'form', 'input', 'field'].includes(w))
     return idWords.length > 0 && idWords.every((w) => leafWords.includes(w))

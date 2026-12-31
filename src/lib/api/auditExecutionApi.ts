@@ -6,7 +6,7 @@
  */
 
 import { inPlan } from '@/lib/subscription/store'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import type { AttendeeRecord, AuditExecutionData } from '@/lib/api/cabAuditPlanningApi'
 import type { FindingRecord } from '@/lib/api/cabAuditReportingApi'
 
@@ -65,9 +65,9 @@ export async function ensureExecution(planId: string): Promise<string> {
 
 export async function listExecutions(): Promise<BackendExecution[]> {
   if (!inPlan('AUDIT_EXECUTION')) return []
-  const list = await authorizedRequest<{ items: BackendExecution[] }>('/cab/audit-executions?limit=100')
-  for (const execution of list.items) executionByPlan.set(execution.auditPlanId, execution.id)
-  return list.items
+  const list = await everyItem<BackendExecution>('/cab/audit-executions')
+  for (const execution of list) executionByPlan.set(execution.auditPlanId, execution.id)
+  return list
 }
 
 const body = (record: FindingRecord) => ({

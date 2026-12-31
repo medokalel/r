@@ -153,7 +153,7 @@ export function CabBuildAuditPlanPage() {
   const [actDate, setActDate] = useState('2026-12-05')
   const [actStartTime, setActStartTime] = useState('09:00')
   const [actEndTime, setActEndTime] = useState('10:00')
-  const [actAuditor, setActAuditor] = useState('Omar Hassan')
+  const [actAuditors, setActAuditors] = useState<string[]>([])
   const [actDuration, setActDuration] = useState(1.0)
 
   // Step 3: Site & logistics
@@ -236,7 +236,7 @@ export function CabBuildAuditPlanPage() {
           fill('noConflictsDeclared', setNoConflictsDeclared)
           if (!quiet) {
             setActDate(data.proposedStartDate)
-            setActAuditor(planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor)
+            setActAuditors([planTeam.members.find((m) => m.role === 'TEAM_LEADER')?.name ?? data.leadAuditor])
           }
         // Open the step the plan is actually on, instead of always starting at the team step.
           if (quiet) setValidationTick((tick) => tick + 1)
@@ -367,21 +367,25 @@ export function CabBuildAuditPlanPage() {
     startTime: actStartTime,
     endTime: actEndTime,
     activity: actTitle,
-    auditors: [actAuditor],
+    auditors: actAuditors,
     durationHours: actDuration,
   }
-  // A whole-team activity at the same time goes on without the auditor who takes this one.
+  // A whole-team activity at the same time goes on without the auditors who take this one.
   const otherActivities = agenda
     .filter((a) => a.id !== draftActivity.id)
-    .map((a) => (a.auditors.length > 1 && slotsOverlap(a, draftActivity) ? { ...a, auditors: a.auditors.filter((name) => name !== actAuditor) } : a))
+    .map((a) => {
+      const left = a.auditors.filter((name) => !actAuditors.includes(name))
+      return left.length > 0 && slotsOverlap(a, draftActivity) ? { ...a, auditors: left } : a
+    })
   const timeError = (() => {
+    if (actAuditors.length === 0) return t('cab.buildAuditPlan.clash.noAuditor')
     if (actEndTime <= actStartTime) return t('cab.buildAuditPlan.clash.order')
     const clash = agendaClash(draftActivity, otherActivities, teamSize)
     if (!clash) return ''
     const reason = clash.reason === 'auditor' ? 'auditor' : teamSize === 1 ? 'one' : 'team'
     return t(`cab.buildAuditPlan.clash.${reason}`, {
       members: teamSize,
-      name: actAuditor,
+      name: actAuditors.filter((name) => clash.other.auditors.includes(name)).join(', '),
       activity: clash.other.activity,
       time: `${clash.other.startTime} – ${clash.other.endTime}`,
       interpolation: { escapeValue: false },
@@ -713,8 +717,7 @@ export function CabBuildAuditPlanPage() {
           />
         )}
 
-        <RescheduleAuditPlanModal
-          isOpen={isChangeModalOpen}
+        {isChangeModalOpen && <RescheduleAuditPlanModal
           startDate={proposedStartDate}
           endDate={proposedEndDate}
           onClose={() => setIsChangeModalOpen(false)}
@@ -732,7 +735,7 @@ export function CabBuildAuditPlanPage() {
             setIsChangeModalOpen(false)
             showToast(t('cab.buildAuditPlan.toast.rescheduled', 'Audit plan rescheduled.'))
           }}
-        />
+        />}
 
         {activeStep === 1 && (
           <BuildPlanTeamStep
@@ -837,7 +840,7 @@ export function CabBuildAuditPlanPage() {
                       setActDate(last?.date ?? proposedStartDate)
                       setActDuration(1)
                       updateTimesAndDuration(start, `${String(Math.min(23, Number(start.slice(0, 2)) + 1)).padStart(2, '0')}${start.slice(2)}`)
-                      setActAuditor(leadAuditor)
+                      setActAuditors([leadAuditor])
                       setIsActivityModalOpen(true)
                     }}
                     className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-[#1236a3] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
@@ -867,14 +870,14 @@ export function CabBuildAuditPlanPage() {
                 startTime={actStartTime}
                 endTime={actEndTime}
                 zone={zoneLabel(plan.timezone, plan.proposedStartDate)}
-                auditor={actAuditor}
+                auditors={actAuditors}
                 duration={actDuration}
                 timeError={timeError}
                 teamMembers={teamMembers}
                 onChangeTitle={setActTitle}
                 onChangeDate={setActDate}
                 onChangeTimes={updateTimesAndDuration}
-                onChangeAuditor={setActAuditor}
+                onChangeAuditors={setActAuditors}
                 onChangeDuration={setActDuration}
                 onDelete={
                   editingActivity
@@ -926,7 +929,7 @@ export function CabBuildAuditPlanPage() {
                               setActStartTime(item.startTime)
                               setActEndTime(item.endTime)
                               setActTitle(item.activity)
-                              setActAuditor(item.auditors[0] || leadAuditor)
+                              setActAuditors(item.auditors.length ? item.auditors : [leadAuditor])
                               setActDuration(item.durationHours)
                               setIsActivityModalOpen(true)
                             }}
@@ -1259,6 +1262,7 @@ export function CabBuildAuditPlanPage() {
               if (await persistPlan({ status: 'Draft' })) showToast(t('cab.buildAuditPlan.toast.draftSaved', 'Draft saved.'))
             }}
             onSendToClient={async () => {
+              if (isSaving) return
               if (!teamReady) {
                 showToast(t('cab.buildAuditPlan.warn.confirmTeam', 'Please confirm the audit team first.'), 'warning')
                 return

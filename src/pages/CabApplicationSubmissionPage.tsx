@@ -23,7 +23,7 @@ import { useApplicationDraftTourSteps } from '@/config/applicationDraftTourSteps
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { getCabCertificationApplication, startCabClientApplication } from '@/lib/api/cabCertificationApplicationApi'
+import { getCabCertificationApplication } from '@/lib/api/cabCertificationApplicationApi'
 import { deriveClientCode, listAllCabAuditClients, type CabAuditClientListItem } from '@/lib/api/clientRegistrationApi'
 import {
   ROUTES,
@@ -54,10 +54,8 @@ const viewTabCopyKeys: Record<
 function ClientPicker() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
   const [clients, setClients] = useState<CabAuditClientListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [starting, setStarting] = useState(false)
   const [selectedClientId, setSelectedClientId] = useState('')
 
   useEffect(() => {
@@ -91,23 +89,6 @@ function ClientPicker() {
     [clients],
   )
 
-  const start = async () => {
-    if (!selectedClientId) return
-    setStarting(true)
-    try {
-      const application = await startCabClientApplication(selectedClientId)
-      const fill = searchParams.get('fill') === '1'
-      navigate(
-        cabApplicationSubmissionPath(selectedClientId, application.id, { fill }),
-        { replace: true },
-      )
-    } catch (caught) {
-      toast.error(getUserErrorMessage(caught, t))
-    } finally {
-      setStarting(false)
-    }
-  }
-
   return (
     <section className="mx-auto w-full max-w-[640px] rounded-[var(--radius-md)] border border-[#ececec] bg-white p-6">
       <h2 className="text-[20px] font-semibold text-neutral-900">
@@ -128,21 +109,28 @@ function ClientPicker() {
               : t('cab.applicationSubmission.clientPlaceholder')
         }
         searchPlaceholder={t('cab.applicationSubmission.clientSearchPlaceholder')}
-        disabled={loading || starting || clients.length === 0}
+        disabled={loading || clients.length === 0}
       />
       <Button
         variant="primary"
         className="mt-5 w-full"
-        disabled={!selectedClientId || starting}
-        onClick={() => void start()}
+        disabled={!selectedClientId}
+        // an empty form: the draft is made by its first save, and an older draft is opened from the lists
+        onClick={() => navigate(cabApplicationSubmissionPath(selectedClientId), { replace: true })}
       >
-        {starting ? t('common.loading') : t('cab.applicationSubmission.startApplication')}
+        {t('cab.applicationSubmission.startApplication')}
       </Button>
     </section>
   )
 }
 
+/** Another client starts from the first step again, also when the sidebar link is pressed with a form open. */
 export function CabApplicationSubmissionPage() {
+  const [searchParams] = useSearchParams()
+  return <ApplicationSubmission key={searchParams.get('clientId')} />
+}
+
+function ApplicationSubmission() {
   const { t, i18n } = useTranslation()
   const isRTL = i18n.dir() === 'rtl'
   const navigate = useNavigate()
@@ -169,7 +157,6 @@ export function CabApplicationSubmissionPage() {
     reload,
     saveDraft,
     submit,
-    fillData,
   } = useCabApplicationSubmissionState()
 
   const isReadOnly = status !== 'DRAFT'
@@ -362,11 +349,6 @@ export function CabApplicationSubmissionPage() {
                 </span>
               )}
             </div>
-            {selectedClientId && !isStatusView && !isReadOnly && (
-              <Button variant="outline" size="sm" disabled={busy || loading} onClick={fillData}>
-                {t('cab.applicationRegister.fillData')}
-              </Button>
-            )}
           </nav>
 
           {!selectedClientId ? (

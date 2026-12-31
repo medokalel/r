@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import * as Dialog from '@radix-ui/react-dialog'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Button } from '@/components/ui/Button'
 import {
@@ -14,10 +16,71 @@ import { LocationPicker } from '@/components/maps/LocationPicker'
 import { cn } from '@/lib/utils'
 import type { OrgBranch } from '@/lib/api/organizationProfileApi'
 
+const phoneOf = (branch: OrgBranch) => (branch.phoneNumber ? `${branch.phoneCountryCode ?? ''}${branch.phoneNumber}` : '')
+const locationOf = ({ latitude, longitude }: OrgBranch) => (latitude != null && longitude != null ? { lat: latitude, lng: longitude } : null)
+
+/** Everything about one branch, with a map large enough to look around in. */
+function BranchDetails({ branch, onClose }: { branch: OrgBranch; onClose: () => void }) {
+  const { t, i18n } = useTranslation()
+  const sectorLabel = useSectorLabel()
+  const location = locationOf(branch)
+  const rows: [label: string, value: string, ltr?: boolean][] = [
+    [t('companyProfile.addBranch.registryLabel'), branch.commercialRegisterNumber ?? '', true],
+    [t('companyProfile.addBranch.branchTypeLabel'), t(`companyProfile.addBranch.${branch.branchType === 'TEMPORARY' ? 'temporary' : 'permanent'}`)],
+    [t('companyProfile.addBranch.managerLabel'), branch.branchManagerName ?? ''],
+    [t('companyProfile.addBranch.phoneLabel'), phoneOf(branch), true],
+    [t('companyProfile.addBranch.employeesLabel'), String(branch.employeeCount ?? 0)],
+    [t('companyProfile.addBranch.sectorLabel'), (branch.industry ?? '').split(', ').filter(Boolean).map(sectorLabel).join(i18n.dir() === 'rtl' ? '، ' : ', ')],
+    [t('companyProfile.addBranch.addressLabel'), branch.address ?? ''],
+  ]
+  return (
+    <Dialog.Root open onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Content
+          dir={i18n.dir()}
+          aria-describedby={undefined}
+          className="fixed start-1/2 top-1/2 z-50 flex max-h-[90vh] w-[min(1080px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] bg-white shadow-xl focus:outline-none rtl:translate-x-1/2"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#f0f0f0] px-6 py-4">
+            <Dialog.Title className="min-w-0 break-words text-[22px] font-semibold leading-[1.6] text-neutral-900">{branch.branchName}</Dialog.Title>
+            <Dialog.Close asChild>
+              <button type="button" aria-label={t('common.close')} className="flex size-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 hover:border-neutral-400 hover:text-neutral-700">
+                <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </Dialog.Close>
+          </div>
+          <div className="grid gap-6 overflow-y-auto px-6 py-5 lg:grid-cols-[2fr_3fr]">
+            <dl className="flex flex-col divide-y divide-neutral-100">
+              {rows.map(([label, value, ltr]) => (
+                <div key={label} className="py-3 first:pt-0">
+                  <dt className="text-[13px] text-neutral-600">{label}</dt>
+                  <dd className="mt-0.5 break-words text-[15px] font-medium text-neutral-900">{value ? <bdi dir={ltr ? 'ltr' : undefined}>{value}</bdi> : '—'}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex min-w-0 flex-col gap-3">
+              {location ? <LocationPicker readOnly value={location} className="h-[300px] w-full lg:h-[460px]" /> : <p className="text-[14px] text-neutral-600">{t('map.noPlace')}</p>}
+              {branch.googleMapUrl && (
+                <a href={branch.googleMapUrl} target="_blank" rel="noreferrer" className="text-[14px] font-medium text-primary hover:underline">
+                  {t('map.openInGoogle')}
+                </a>
+              )}
+            </div>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
 interface BranchCardProps {
   branch: OrgBranch
-  onDelete: (id: string) => void
-  onEdit: (branch: OrgBranch) => void
+  /** Left out where the branch can only be read. */
+  onDelete?: (id: string) => void
+  onEdit?: (branch: OrgBranch) => void
 }
 
 export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
@@ -25,11 +88,9 @@ export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
   const sectorLabel = useSectorLabel()
   const isPermanent = branch.branchType !== 'TEMPORARY'
   const sectors = branch.industry ? branch.industry.split(', ').filter(Boolean) : []
-  const phone = `${branch.phoneCountryCode ?? ''}${branch.phoneNumber ?? ''}`
-  const branchLocation =
-    branch.latitude != null && branch.longitude != null
-      ? { lat: branch.latitude, lng: branch.longitude }
-      : null
+  const phone = phoneOf(branch)
+  const [open, setOpen] = useState(false)
+  const branchLocation = locationOf(branch)
 
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-[#ececec] bg-white p-4">
@@ -46,7 +107,7 @@ export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
             {isPermanent ? t('companyProfile.addBranch.permanent') : t('companyProfile.addBranch.temporary')}
           </span>
         </div>
-        <DropdownMenu.Root>
+        {onDelete && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <button
               type="button"
@@ -73,36 +134,32 @@ export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+        </DropdownMenu.Root>}
       </div>
 
       <div className="flex items-center gap-2">
         <span className="text-[12px] text-[#666]">{t('companyProfile.branchesCard.registryLabel')}</span>
-        <span dir="ltr" className="whitespace-nowrap text-[14px] font-medium text-neutral-900"># {branch.commercialRegisterNumber}</span>
+        <span dir="ltr" className="whitespace-nowrap text-[14px] font-medium text-neutral-900">{branch.commercialRegisterNumber ? `# ${branch.commercialRegisterNumber}` : '—'}</span>
       </div>
 
       {/* Address — icon at start, text after */}
       <div className="flex items-center gap-1">
         <AppIcon icon={MapPinIcon} size={14} className="shrink-0 text-primary" />
-        <span className="text-[12px] font-light text-[#666]">{branch.address}</span>
+        <span className="text-[12px] font-light text-[#666]">{branch.address || '—'}</span>
       </div>
 
-      <LocationPicker
-        readOnly
-        value={branchLocation}
-        className="h-[140px] w-full"
-      />
+      {branchLocation && <LocationPicker readOnly value={branchLocation} className="h-[140px] w-full" />}
 
       {/* Manager and phone — icons at start */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
           <AppIcon icon={UserIcon} size={14} className="text-neutral-700" />
-          <span className="text-[12px] font-medium text-[#666]">{branch.branchManagerName}</span>
+          <span className="text-[12px] font-medium text-[#666]">{branch.branchManagerName || '—'}</span>
         </div>
         <div className="h-3 w-px bg-neutral-200" />
         <div className="flex items-center gap-1">
           <AppIcon icon={PhoneIcon} size={14} className="text-neutral-700" />
-          <span dir="ltr" className="text-[12px] font-medium text-[#666]">{phone}</span>
+          <span dir="ltr" className="text-[12px] font-medium text-[#666]">{phone || '—'}</span>
         </div>
       </div>
 
@@ -123,18 +180,16 @@ export function BranchCard({ branch, onDelete, onEdit }: BranchCardProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="outline" className="flex-1" onClick={() => onEdit(branch)}>
-          {t('companyProfile.branchesCard.edit')}
-        </Button>
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={() => branch.googleMapUrl && window.open(branch.googleMapUrl, '_blank')}
-          disabled={!branch.googleMapUrl}
-        >
+        {onEdit && (
+          <Button type="button" variant="outline" className="flex-1" onClick={() => onEdit(branch)}>
+            {t('companyProfile.branchesCard.edit')}
+          </Button>
+        )}
+        <Button type="button" variant="outline" className="flex-1" onClick={() => setOpen(true)}>
           {t('companyProfile.branchesCard.view')}
         </Button>
       </div>
+      {open && <BranchDetails branch={branch} onClose={() => setOpen(false)} />}
     </div>
   )
 }

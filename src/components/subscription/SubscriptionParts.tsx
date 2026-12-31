@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 const TONES: Record<string, StatusBadgeTone> = {
   PENDING_PLAN: 'neutral', PENDING_REVIEW: 'warning', PENDING: 'warning', REJECTED: 'error',
-  ACTIVE_ONBOARDING: 'info', SCHEDULED: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error', EXPIRED: 'neutral', USED_UP: 'neutral',
+  ACTIVE_ONBOARDING: 'info', ACTIVE: 'success', APPROVED: 'success', ENDED: 'error', DEACTIVATED: 'error', EXPIRED: 'neutral', USED_UP: 'neutral',
 }
 export function StatusPill({ status, className }: { status: string; className?: string }) {
   const { t } = useTranslation()

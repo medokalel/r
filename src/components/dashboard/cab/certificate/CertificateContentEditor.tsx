@@ -93,7 +93,10 @@ export function CertificateContentEditor({ edits, onChange, language, disabled }
 
       <h3 className="mb-3 mt-6 text-[14px] font-bold text-neutral-900">{label('standardSection')}</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input label={label('standardCode')} ltr locked value={standard.code} disabled={disabled} onChange={() => {}} />
+        <div>
+          <Input label={label('standardCode')} ltr value={standard.code} disabled={disabled} onChange={(v) => onChange({ ...edits, standard: { ...standard, code: v } })} />
+          <p className="mt-1 text-[12px] text-neutral-500">{label('standardCodeHint')}</p>
+        </div>
         <Input label={label('systemName')} value={standard.systemNames[language]} disabled={disabled} onChange={(v) => onChange({ ...edits, standard: { ...standard, systemNames: loc(standard.systemNames, v) } })} />
         <div className="sm:col-span-2">
           <FormLabel htmlFor="cert-edit-signature" variant="compact">{label('signature')}</FormLabel>

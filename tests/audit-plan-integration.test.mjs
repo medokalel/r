@@ -200,7 +200,7 @@ test('planned days: the reviewed days, else the agenda (8 h a day), else the dat
 test('the whole auditor list of an agenda item survives although the service keeps one assignee', () => {
   const extras = mapping.extrasOfPatch({ agendaActivities: [{ id: 'x', date: '2027-01-10', startTime: '09:00', endTime: '10:00', activity: 'Tour', auditors: ['Lena Lead', 'Ali Auditor'], durationHours: 1 }] })
   assert.deepEqual(extras.agendaAuditors, [['Lena Lead', 'Ali Auditor']])
-  const plan = toPage(backendPlan(), { agendaAuditors: [['Lena Lead', 'Ali Auditor'], ['Someone else']] })
+  const plan = toPage(backendPlan({ executionSharedData: { agendaAuditors: [['Lena Lead', 'Ali Auditor'], ['Someone else']] } }))
   assert.deepEqual(plan.agendaActivities[0].auditors, ['Lena Lead', 'Ali Auditor'])
   assert.deepEqual(plan.agendaActivities[1].auditors, ['Lena Lead'], 'a saved list that no longer starts with the assignee is ignored')
   assert.deepEqual(mapping.extrasOfPatch({ status: 'In progress', siteCode: 'S-1' }), { lifecycle: 'In progress', siteCode: 'S-1' })

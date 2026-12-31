@@ -23,7 +23,7 @@ const stubs = {
     },
   },
 }
-stubs['@/lib/authStorage'] = { getAuthSession: () => null }
+stubs['@/lib/authStorage'] = { getAuthSession: () => null, accountKey: (key) => key, onAccountChange: () => {} }
 const storage = new Map()
 globalThis.localStorage = {
   getItem: (key) => storage.get(key) ?? null,

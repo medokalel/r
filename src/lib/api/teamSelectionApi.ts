@@ -24,7 +24,7 @@ import { rankCandidates, suggestRole, toIsoDate, validateTeam, isCriticalCode } 
 import { getRegister } from '@/lib/teamSelection/personnelRegister'
 import { loadPersonnelRegister } from '@/lib/teamSelection/personnelRegisterApi'
 import { assignmentToTeamMember } from '@/lib/teamSelection/teamMember'
-import { getAuthSession } from '@/lib/authStorage'
+import { accountKey, getAuthSession, onAccountChange } from '@/lib/authStorage'
 import { validateRulesDraft } from '@/lib/teamRulesView'
 import type {
   Candidate,
@@ -224,7 +224,13 @@ let cachedStore: TeamSelectionStore | null = null
 
 function readSavedStore(): Partial<TeamSelectionStore> {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<TeamSelectionStore>
+    const own = localStorage.getItem(accountKey(STORAGE_KEY))
+    if (own) return JSON.parse(own) as Partial<TeamSelectionStore>
+    // Every account of this browser once shared one copy. What belongs to a plan is only read for that plan;
+    // the general rules are taken over only by the person who set them.
+    const shared = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<TeamSelectionStore>
+    const events = shared.events?.filter((event) => event.auditPlanId || event.actor === getActingAdmin())
+    return { ...shared, events, settings: events?.some((event) => !event.auditPlanId) ? shared.settings : undefined }
   } catch {
     return {}
   }
@@ -246,7 +252,7 @@ function loadStore(): TeamSelectionStore {
 
 function persistStore(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(loadStore()))
+    localStorage.setItem(accountKey(STORAGE_KEY), JSON.stringify(loadStore()))
   } catch {
     // Storage can be unavailable (private mode, quota); the in-memory copy keeps working.
   }
@@ -294,10 +300,11 @@ async function shareLocalTeam(plan: AuditPlan): Promise<AuditPlan> {
   }
 }
 
-/** Test helper: forget the in-memory copy so the next call reads storage again. */
+/** Forget the in-memory copy so the next call reads storage again. */
 export function resetTeamSelectionStore(): void {
   cachedStore = null
 }
+onAccountChange(resetTeamSelectionStore)
 
 // ---------------------------------------------------------------- helpers
 

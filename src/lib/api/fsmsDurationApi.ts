@@ -52,8 +52,8 @@ export interface FsmsDurationPayload {
   fte?: FsmsFteBreakdown
   fteEmployees?: number
   fsscVersion?: 'V6' | 'V7'
-  integrationReductionPct?: number
-  integrationReductionJustification?: string | null
+  shiftReductionDays?: number
+  shiftReductionJustification?: string
   reheatingOnly?: boolean
   sites?: FsmsSiteInput[]
 }

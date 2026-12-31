@@ -1,6 +1,6 @@
 ﻿import type { Approval } from '@/lib/api/memberApi'
 import { inPlan } from '@/lib/subscription/store'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import { DEFAULT_AGREEMENT_SECTIONS, type AgreementSection } from '@/lib/api/cabAgreementTermsApi'
 import { listApplications } from '@/lib/api/certificationApplicationApi'
 import { uploadOnboardingAsset } from '@/lib/api/uploadsApi'
@@ -325,8 +325,7 @@ async function request(path: string, init?: RequestInit): Promise<CertificationA
 
 export async function listCertificationAgreements(): Promise<CertificationAgreement[]> {
   if (!inPlan('AGREEMENTS')) return []
-  const items = await authorizedRequest<CertificationAgreementDto[]>('/cab/certification-agreements')
-  return items.map(fromDto)
+  return (await everyItem<CertificationAgreementDto>('/cab/certification-agreements')).map(fromDto)
 }
 
 export function getCertificationAgreementById(id: string): Promise<CertificationAgreement> {

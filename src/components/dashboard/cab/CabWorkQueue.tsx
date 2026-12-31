@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import type { WorkQueueItem, WorkQueuePriority } from '@/lib/api/cabDashboardApi'
@@ -23,10 +23,6 @@ export function CabWorkQueue({ items, onViewAll }: CabWorkQueueProps) {
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const paginatedItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
 
   const formatDate = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { month: 'short', day: '2-digit', year: 'numeric' }).format(

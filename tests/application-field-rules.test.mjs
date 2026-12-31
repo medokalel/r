@@ -271,3 +271,27 @@ test('a complete form has nothing missing; an empty one names each field with it
   errors.showMissingAnswers(missing, (key) => key, () => undefined)
   assert.equal(toasts.at(-1).fields.length, 2)
 })
+
+test('a standard written under "Other" is enough, is sent to the server and comes back', () => {
+  const form = completeForm({ selectedStandards: [], otherStandardSelected: true, otherStandard: 'FSSC 22000', economicFields: ['IAF_03'] })
+  assert.equal(rules.missingFields('legalIdentity', form).join(','), '')
+  assert.equal(rules.missingFields('legalIdentity', { ...form, otherStandard: '' }).join(','), 'otherStandard')
+  assert.equal(rules.missingFields('legalIdentity', { ...form, otherStandardSelected: false }).join(','), 'selectedStandards')
+
+  const mappers = run('../src/components/dashboard/entityData/applicationMappers.ts', {
+    'libphonenumber-js': { parsePhoneNumberFromString: () => undefined },
+    '@/lib/api/authApi': { formatPhoneNumber: () => '' },
+    '@/lib/timeZone': { isoDay: () => '2026-12-31' },
+    '@/lib/documentSlots': documentSlots,
+    '@/components/dashboard/entityData/applicationFieldRules': rules,
+    '@/components/dashboard/entityData/specQuestionOptions': run('../src/components/dashboard/entityData/specQuestionOptions.ts'),
+    '@/components/dashboard/entityData/applicationTypes': types,
+    '@/components/dashboard/entityData/fieldTypes': run('../src/components/dashboard/entityData/fieldTypes.ts'),
+  })
+  const [certificate] = mappers.payloadFromForm(form, (key) => key).certificates
+  assert.equal(certificate.certificateCode, 'FSSC 22000')
+  assert.equal(certificate.sectors[0].iafCodes[0].code, '03')
+  const back = mappers.formValuesFromApplication({ certificates: [certificate] })
+  assert.equal(back.otherStandardSelected, true)
+  assert.equal(back.otherStandard, 'FSSC 22000')
+})

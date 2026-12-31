@@ -3,10 +3,8 @@ import type { TFunction } from 'i18next'
 import type { CountryCode } from '@/lib/countries'
 import { formatPhoneNumber } from '@/lib/api/authApi'
 import {
-  documentAnswersSlot,
   SLOT_BY_DOCUMENT_TYPE,
   slotFromStampedOriginalName,
-  stampedOriginalName,
 } from '@/lib/documentSlots'
 import { asksDesign } from '@/components/dashboard/entityData/applicationFieldRules'
 import { isoDay } from '@/lib/timeZone'
@@ -232,21 +230,25 @@ function certificatesToApi(
   t: TFunction
 ): ApplicationCertificate[] {
   const answers = specAnswersByCertificate(form, t)
+  const sectorsOf = (standard: StandardKey) =>
+    sectorsForIafCodes(standard, form.economicFields).map(({ sector, codes }) => ({
+      sectorName: sector,
+      iafCodes: codes.map(({ code: iafCode, critical }) => ({ code: iafCode, critical: critical ?? false })),
+    }))
   const certificates: ApplicationCertificate[] = form.selectedStandards.map(
     (standard) => {
       const code = standardToCode(standard)
-      const sectors = sectorsForIafCodes(standard, form.economicFields).map(({ sector, codes }) => ({
-        sectorName: sector,
-        iafCodes: codes.map(({ code: iafCode, critical }) => ({ code: iafCode, critical: critical ?? false })),
-      }))
       return {
         certificateCode: code,
         certificateName: standardLabels[standard],
-        sectors,
+        sectors: sectorsOf(standard),
         answers: answers[code] ?? [],
       }
     }
   )
+  const other = form.otherStandardSelected ? text(form.otherStandard) : undefined
+  // ISO 9001 stands for "any standard" here: its list holds every IAF code
+  if (other) certificates.push({ certificateCode: other, certificateName: other, sectors: sectorsOf('iso9001'), answers: [] })
 
   // Answers for standards that weren't picked are dropped — the API rejects
   // certificates without sectors, so they cannot be stored on their own
@@ -388,6 +390,14 @@ export function payloadFromForm(
   return payload
 }
 
+/** The profile's address in one line. A street that already holds the whole line gets nothing added again. */
+function addressLine(address: NonNullable<OrganizationProfileData['address']>): string {
+  return [address.buildingNumber, address.district, address.city, address.postalCode].reduce<string>(
+    (line, part) => (!part || line.split(/,\s*/).includes(part) ? line : line ? `${line}, ${part}` : part),
+    address.street ?? '',
+  )
+}
+
 /**
  * Prefills a fresh application form from the organization profile. Only empty
  * fields are filled so nothing the user typed (or a loaded draft) is lost.
@@ -399,55 +409,19 @@ export function prefillFromOrganization(
   const profile = data.profile ?? {}
   const address = data.address ?? {}
 
-  const composedAddress = [
-    address.street,
-    address.buildingNumber,
-    address.district,
-    address.city,
-    address.postalCode,
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const composedAddress = addressLine(address)
 
   const countryCode =
     address.country && /^[A-Za-z]{2}$/.test(address.country)
       ? (address.country.toUpperCase() as CountryCode)
       : null
 
-  const commercialRegisterDoc = (data.documents ?? []).find(
-    (doc) => doc.documentType === 'COMMERCIAL_REGISTER'
-  )
-
-  // What the company profile already holds is not asked for again.
-  const profileDocuments = (data.documents ?? []).flatMap((doc): ApplicationDocumentEntry[] => {
-    const slotId = SLOT_BY_DOCUMENT_TYPE[doc.documentType]
-    if (!doc.fileUrl || !slotId || slotId === 'other') return []
-    if (form.documents.some((entry) => documentAnswersSlot(entry, slotId))) return []
-    return [
-      {
-        localId: `profile-${doc.id}`,
-        slotId,
-        documentType: DOCUMENT_SLOT_TYPES[slotId],
-        fileUrl: doc.fileUrl,
-        filePath: '',
-        // no stored key: the file belongs to the profile, so removing it here must not delete it there
-        fileName: '',
-        originalName: stampedOriginalName(slotId, doc.originalName || doc.fileName || ''),
-        mimeType: doc.mimeType ?? '',
-        fileSize: doc.fileSize ?? 0,
-      },
-    ]
-  })
-
   return {
     ...form,
-    documents: [...form.documents, ...profileDocuments],
     organizationName:
       form.organizationName || profile.organizationName || data.organizationName || '',
     commercialRegisterNumber:
       form.commercialRegisterNumber || profile.commercialRegisterNumber || '',
-    commercialRegisterFile:
-      form.commercialRegisterFile || commercialRegisterDoc?.fileUrl || '',
     email: form.email || profile.email || '',
     representativeName: form.representativeName || profile.authorizedPersonName || '',
     mobileNumber: form.mobileNumber || profile.phoneNumber || '',
@@ -474,7 +448,7 @@ export function prefillFromOrganization(
 // update. Only form-backed fields are sent so leftover profile rows cannot fail validation.
 export function profilePayloadFromForm(
   form: ApplicationFormValues,
-  _snapshot: OrganizationProfileData
+  snapshot: OrganizationProfileData
 ): SaveProfileRequest {
   const profile = compact({
     organizationName: text(form.organizationName) ?? null,
@@ -490,7 +464,8 @@ export function profilePayloadFromForm(
   const address = compact({
     country: form.country ?? undefined,
     city: text(form.city),
-    street: text(form.headOfficeAddress),
+    // the line made from the profile itself is not a new street
+    street: form.headOfficeAddress === addressLine(snapshot.address ?? {}) ? undefined : text(form.headOfficeAddress),
   })
 
   return {
@@ -573,15 +548,6 @@ export function saveApplicationLocalExtras(
     localStorage.setItem(`${APP_EXTRAS_STORAGE_PREFIX}${appId}`, JSON.stringify(extras))
   } catch {
     // Ignore storage quota errors
-  }
-}
-
-export function clearApplicationLocalExtras(appId: string): void {
-  if (!appId || typeof localStorage === 'undefined') return
-  try {
-    localStorage.removeItem(`${APP_EXTRAS_STORAGE_PREFIX}${appId}`)
-  } catch {
-    // Ignore storage errors
   }
 }
 
@@ -752,6 +718,10 @@ export function formValuesFromApplication(
   for (const certificate of app.certificates ?? []) {
     const standard = codeToStandard(certificate.certificateCode)
     if (standard) form.selectedStandards.push(standard)
+    else if (certificate.certificateName) {
+      form.otherStandardSelected = true
+      form.otherStandard = certificate.certificateName
+    }
     for (const answer of certificate.answers ?? []) {
       if (!answer.questionKey) continue
       const def = SPEC_QUESTIONS.find((q) => q.questionKey === answer.questionKey)

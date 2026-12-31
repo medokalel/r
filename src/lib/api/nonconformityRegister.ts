@@ -49,7 +49,7 @@ export const NC_EVIDENCE_MAX_BYTES = 700 * 1024
 
 export type NcBlocker =
   | 'closed' | 'notSubmitted' | 'correction' | 'rootCause' | 'correctiveAction'
-  | 'responsible' | 'targetDate' | 'evidence' | 'verification' | 'notEffective'
+  | 'responsible' | 'targetDate' | 'evidence' | 'verification' | 'notEffective' | 'revisionComment'
 
 /** Thrown by the mutators when a rule is not met. `blockers` lists every missing item. */
 export class NcRuleError extends Error {
@@ -84,6 +84,8 @@ export interface StoredNonconformity {
   ownerName: string
   status: NcStoredStatus
   revisionRequested: boolean
+  /** The client has written a response, so its fields are not the CAB's to change. */
+  clientResponded?: boolean
   contactName: string
   contactEmail: string
   responsiblePerson: string

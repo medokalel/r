@@ -19,7 +19,8 @@ interface BranchesListCardProps {
 
 export function BranchesListCard({ onAddBranch, isAddingBranch = false }: BranchesListCardProps = {}) {
   const { t, i18n } = useTranslation()
-  const { branches, refreshBranches, setEditingBranch, notify, handleApiError } = useProfileForm()
+  const { branches: saved, refreshBranches, setEditingBranch, notify, handleApiError } = useProfileForm()
+  const branches = [...saved].reverse() // the one just added comes first
   const [page, setPage] = useState(0)
   const [isCompact, setIsCompact] = useState(
     () => window.matchMedia(COMPACT_SCREEN_QUERY).matches

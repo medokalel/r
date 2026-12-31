@@ -126,7 +126,7 @@ function normalizeComment(raw: unknown): ApplicationComment | null {
     cleanAuthorName(raw.authorName) ||
     cleanAuthorName(raw.reviewerName)
   let authorId = ''
-  let authorName = ''
+  let authorName: string
   if (typeof createdByRaw === 'string') {
     if (UUID_PATTERN.test(createdByRaw.trim())) {
       authorId = createdByRaw.trim()

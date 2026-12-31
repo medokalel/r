@@ -313,6 +313,7 @@
     },
     "detail": {
       "notFound": "Finding not found",
+      "returned": "The certification body returned your response. Please correct this and send it again:",
       "notFoundHint": "This finding does not exist or is not addressed to your organization.",
       "backToFindings": "Back to findings",
       "audit": "Audit",
@@ -355,7 +356,8 @@
     "loadFailed": "Failed to load. Please try again.",
     "retry": "Retry",
     "issueDate": "Issue date",
-    "expiryDate": "Expiry date",
+    "expiryDate": "Cycle end",
+    "validityDate": "Certificate validity date",
     "status": {
       "superseded": "Superseded"
     },
@@ -434,6 +436,11 @@
   "common": {
     "comingSoon": "Coming soon",
     "searchIafCode": "Search IAF code",
+    "allCount": "All {{count}}",
+    "selectedCount": "{{count}} selected",
+    "clearSelection": "Clear",
+    "closeList": "Done",
+    "showItemsOf": "Show the items of {{name}}",
     "noMatches": "No matches",
     "remove": "Remove",
     "yes": "Yes",
@@ -492,8 +499,7 @@
     "login": "Log In",
     "errors": {
       "invalidCredentials": "The email or password is incorrect.",
-      "accountInactive": "Your account isn't active right now. Please contact admin support to resolve your issue.",
-      "emailNotFound": "No account is registered with this email address."
+      "accountInactive": "Your account isn't active right now. Please contact admin support to resolve your issue."
     },
     "loginTitle": "Log In",
     "loginSubtitle": "Welcome, nice to see you!",
@@ -578,7 +584,7 @@
     },
     "invalidEmail": "Please enter a valid email address",
     "invalidWebsite": "Please enter a valid website URL",
-    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordTooShort": "Password must be 8 to 72 characters",
     "invalidMobile": "Please enter a valid mobile number (8–15 digits)",
     "invalidDocumentType": "Please upload a PDF, PNG, or JPEG file",
     "fileTooLarge": "File must be {{size}} MB or smaller",
@@ -605,8 +611,6 @@
     },
     "title": "Create a new account",
     "chooseEntityType": "Please select the entity type",
-    "chooseRegistrationType": "Choose how you want to register",
-    "organizations": "Organizations",
     "selectedEntityLabel": "Registering as:",
     "account": {
       "subtitle": "Create your account first. You will choose your role and organization details after you sign in.",
@@ -828,7 +832,7 @@
     "verifyingEmail": "Verifying...",
     "emailAlreadyRegistered": "This email is already registered. Please sign in instead.",
     "invalidCode": "The verification code is incorrect or has expired. Please check it or request a new code.",
-    "tooManyAttempts": "You've exceeded the allowed number of attempts. Please request a new code."
+    "tooManyAttempts": "Too many attempts. Please wait a while, then request a new code."
   },
   "accreditation": {
     "title": "Certification Request",
@@ -1477,7 +1481,7 @@
     "title": "Forgot Password?",
     "subtitle": "Enter your email address and we'll send you a verification code",
     "otpTitle": "Enter OTP Code",
-    "otpSubtitle": "Enter the 6-digit code sent to your email",
+    "otpSubtitle": "If an account exists for this email, we sent it a 6-digit code. Enter it here.",
     "verifySubtitle": "Please enter the verification code sent to your email",
     "resetTitle": "Reset Password",
     "resetSubtitle": "Create a new password for your account",
@@ -1586,7 +1590,6 @@
     },
     "mapCard": {
       "title": "Company Location",
-      "setLocation": "Set Location on Map",
       "changeLocation": "Clear Location"
     },
     "basicDataCard": {
@@ -1683,16 +1686,7 @@
       "viewLarger": "View Larger",
       "notesTitle": "Connection Notes",
       "note1": "Address data was retrieved from the National Address platform and is certified and verified.",
-      "note2": "If any data does not match, you can edit it with justification in the next step.",
-      "lookup": {
-        "hint": "Enter the short address from your National Address certificate to fill the fields from Saudi Post.",
-        "button": "Look up National Address",
-        "invalid": "Enter 4 letters followed by 4 digits, e.g. RRRD2929.",
-        "filled": "Address found. The fields below were filled; check them before saving.",
-        "notFound": "No national address matches this short address.",
-        "unavailable": "National Address lookup is not available right now. Enter the address by hand.",
-        "failed": "Saudi Post could not be reached. Try again or enter the address by hand."
-      }
+      "note2": "If any data does not match, you can edit it with justification in the next step."
     },
     "officialDocs": {
       "title": "Official Documents",
@@ -4699,9 +4693,9 @@
         "viewLabel": "View",
         "columnEmpty": "Nothing here",
         "blockedTitle": "This action was not completed",
-        "evidenceHint": "PDF, DOCX, JPG, PNG (max 700 KB each, kept in this browser)",
-        "commentsLabel": "Comments (required to close)",
-        "commentsPlaceholder": "Add the verification comments. Required to close, not to save a draft.",
+        "evidenceHint": "PDF, DOCX, JPG, PNG (max 700 KB each)",
+        "commentsLabel": "Comments (required to close or to request a revision)",
+        "commentsPlaceholder": "Add the verification comments. Required to close or to request a revision, not to save a draft.",
         "blocked": {
           "closed": "This nonconformity is already closed and cannot be changed.",
           "notSubmitted": "The response must be submitted before this step.",
@@ -4713,6 +4707,7 @@
           "evidence": "Attach at least one evidence file.",
           "verification": "Record the verification: reviewer comments and an effectiveness result.",
           "notEffective": "The effectiveness result must be Effective to close. Otherwise request a revision.",
+          "revisionComment": "Write in Comments what the client must change.",
           "evidenceTooLarge": "A file is larger than 700 KB and was not added. Smaller files only for now.",
           "storageFull": "The browser has no room to keep this. Remove some files and try again.",
           "failed": "Something went wrong. Nothing was changed."
@@ -5589,6 +5584,7 @@
       },
       "clash": {
         "order": "The end time must be after the start time.",
+        "noAuditor": "Choose at least one auditor.",
         "one": "The audit team has one member, so activities must follow one another. “{{activity}}” is already at {{time}}.",
         "team": "The audit team has {{members}} members, so at most {{members}} activities can be at the same time. “{{activity}}” is already at {{time}}.",
         "auditor": "{{name}} already has “{{activity}}” at {{time}}. Choose another auditor or another time.",
@@ -6610,24 +6606,9 @@
         "bankAccountHolder": "Account holder name",
         "bankAccountNumber": "Account number or IBAN",
         "bankSwiftCode": "SWIFT code (optional)",
-        "title": "Tax invoice details (ZATCA)",
-        "hint": "Printed on your tax invoices. Needed for ZATCA e-invoicing when the CAB is registered in Saudi Arabia.",
-        "hintRequired": "Printed on every tax invoice. The VAT number is required before you can issue invoices in Saudi Arabia.",
-        "vatNumber": "VAT registration number",
-        "street": "Street",
-        "buildingNumber": "Building number",
-        "additionalNumber": "Additional number",
-        "district": "District",
-        "postalCode": "Postal code",
-        "cityNote": "City and country come from the main office on the Locations page.",
-        "fixErrors": "Check the tax invoice details before saving.",
+        "fixErrors": "Check the bank account details before saving.",
         "errors": {
-          "swift": "A SWIFT code has 8 or 11 letters and numbers.",
-          "vat": "VAT number must be 15 digits starting and ending with 3.",
-          "building": "Building number must be 1 to 4 digits.",
-          "additional": "Additional number must be 4 digits.",
-          "postal": "Postal code must be 5 digits.",
-          "tooLong": "This value is too long."
+          "swift": "A SWIFT code has 8 or 11 letters and numbers."
         }
       },
       "email": "Email",
@@ -6854,7 +6835,7 @@
         "customSchemeOwner": "Scheme owner",
         "customSchemeOwnerPlaceholder": "Select or enter name",
         "customSchemeDocument": "Normative document",
-        "customSchemeDocumentPlaceholder": "Enter normative document",
+        "customSchemeDocumentUpload": "Upload document (PDF or Word)",
         "customSchemeVersion": "Version",
         "customSchemeVersionPlaceholder": "Example: 2024",
         "servicesLabel": "Selected services",
@@ -6893,6 +6874,12 @@
         "headOfficeWithCity": "Head Office — {{city}}",
         "codes": "Approved scope codes",
         "codesPlaceholder": "Select scope codes",
+        "foodCodes": "Approved food chain categories (CATs)",
+        "enmsCodes": "Approved technical areas (EnMS)",
+        "md9Codes": "Approved medical device technical areas",
+        "description": "Scope description (optional)",
+        "noCodeList": "This scheme has no sector or technical-area code list: its accreditation scope is the standard itself.",
+        "searchCodes": "Search by code or name",
         "addScope": "+ Add scope",
         "uploadTitle": "Upload scope list (optional)",
         "uploadHint": "PDF / XLSX can be imported and mapped later.",
@@ -7101,7 +7088,7 @@
           "customSchemesLabel": "Add a scheme here only if it is not in the list above, for example a private or national scheme.",
           "customSchemeName": "The name of your own scheme, as you want to see it in the system.",
           "customSchemeOwner": "The organization that wrote and owns this scheme. Leave it empty if you do not know it.",
-          "customSchemeDocument": "The document that holds the rules of the scheme: its name or number.",
+          "customSchemeDocument": "The document that holds the rules of the scheme. Upload it as PDF or Word, up to 10 MB.",
           "customSchemeVersion": "The version or year of that document, for example 2024.",
           "servicesLabel": "The types of audits you do for clients. Choose all that you offer.",
           "primaryMarket": "Where most of your clients are. It is kept in your profile.",
@@ -7111,7 +7098,7 @@
           "scheme": "The scheme this scope is for. Only the schemes you chose in the previous step appear.",
           "accreditationRecord": "The accreditation that covers this scheme. It matters: without it, the accreditation mark cannot be printed on this scheme's certificates while \"Apply accreditation mark only to accredited schemes\" is on.",
           "location": "The office that handles this scheme: the head office or one of your branches.",
-          "codes": "The IAF business sector codes you are approved to certify under this scheme. You can leave it empty.",
+          "codes": "What you are approved to certify under this scheme. The list follows the scheme: IAF codes, food chain categories or technical areas. You can leave it empty.",
           "uploadTitle": "If you already have your scope list as a PDF or Excel file, keep a copy here. It is optional, and you still fill in the fields above."
         },
         "marks": {
@@ -9373,7 +9360,7 @@
           "auditExecution": "Conduct audit (Stage 1 & 2)",
           "reporting": "Report, findings & CAPA",
           "surveillance": "Surveillance & recertification",
-          "technicalFeasibility": "Assess scope, team and resources",
+          "technicalFeasibility": "Assess scope and resources",
           "informationRequired": "Clarifications requested from the client"
         },
         "documents": {
@@ -9904,7 +9891,7 @@
       },
       "technicalFeasibility": {
         "title": "Technical Feasibility",
-        "subtitle": "Assess technical feasibility based on scope, standards, team availability, and resource allocation.",
+        "subtitle": "Assess technical feasibility based on scope, standards, expertise, and resource allocation.",
         "openSelected": "Open Technical Feasibility",
         "help": "Help",
         "tour": {
@@ -9933,8 +9920,8 @@
             "description": "View overall evaluation completion percentage and number of feasible areas verified."
           },
           "auditTeam": {
-            "title": "Audit Team, Resources & Recommendation",
-            "description": "Inspect auditor competencies, technical experts, key info, and proceed to quotation."
+            "title": "Resources & Recommendation",
+            "description": "See the available resources, the recommendation and the key information, then go to the quotation."
           },
           "workflowProgress": {
             "title": "Workflow Progress",
@@ -9974,7 +9961,6 @@
           "areas": {
             "scopeComplexity": "Scope & Technical Complexity",
             "applicableStandards": "Applicable Standards",
-            "auditTeamAvailability": "Audit Team Availability",
             "technicalExpertise": "Technical Expertise",
             "siteAccessibility": "Site Accessibility",
             "resourceAvailability": "Resource Availability",
@@ -9995,16 +9981,6 @@
         "comments": {
           "empty": "No internal comments recorded yet.",
           "placeholder": "Write an internal technical note..."
-        },
-        "auditTeam": {
-          "title": "Assigned Audit Team (Proposed)",
-          "edit": "Edit Team",
-          "experience": "Experience: {{value}}",
-          "empty": "No auditors are registered in your CAB Competence Register yet.",
-          "roles": {
-            "leadAuditor": "Lead Auditor",
-            "auditor": "Auditor"
-          }
         },
         "resources": {
           "title": "Available Resources",
@@ -10400,7 +10376,6 @@
       "startApplication": "Start application",
       "reviewApplication": "Review application",
       "viewReceipt": "View receipt",
-      "dataFilled": "All application fields were filled with sample data.",
       "fieldErrors": {
         "title": "These fields still need to be completed:",
         "line": "{{field}} — {{reason}}",
@@ -10422,7 +10397,6 @@
       "title": "Application register",
       "subtitle": "View and manage certification applications.",
       "newApplication": "New application",
-      "fillData": "Fill data",
       "export": "Export",
       "exportPdf": "Export as PDF",
       "exportExcel": "Export as Excel",
@@ -10755,7 +10729,8 @@
         "clientAddress": "Client address",
         "scope": "Scope",
         "standardSection": "Standard and signature",
-        "standardCode": "Standard (from the application)",
+        "standardCode": "Standard and edition",
+        "standardCodeHint": "Only the edition can be changed, for example ISO 9001:2026.",
         "systemName": "Management system name",
         "signatoryName": "Signatory name",
         "signatoryTitle": "Signatory title",
@@ -10907,10 +10882,10 @@
         "fteSeasonal": "Seasonal workers FTE",
         "fteNonProduction": "Non-production food-safety FTE",
         "fteMinError": "Total effective FTE must be at least 1.",
-        "reductionPct": "Integration reduction R (0–20%)",
-        "imsDetectedHint": "Integrated standards detected on this application (max 20%).",
-        "reductionJustification": "Integration reduction justification",
-        "reductionJustificationPlaceholder": "Document level of integration (shared policy, internal audits, management review)...",
+        "shiftDays": "Repetitive shift reduction (days)",
+        "shiftHint": "Only for unusually repetitive shifts or processes (ISO 22003-1 B.3.1). Taken off before any percentage.",
+        "shiftReason": "Shift reduction justification",
+        "shiftReasonPlaceholder": "Explain which shifts or processes repeat and how you chose this number...",
         "enableMultiSite": "Apply ISO 22003-1 multi-site sampling & per-site duration",
         "centralFunction": "Central function",
         "breakdownTitle": "ISO 22000 Audit Duration Breakdown (ISO 22003-1:2022)",
@@ -12026,7 +12001,6 @@
       "errors": {
         "DUE_DATE_REQUIRED": "Choose a due date, today or later.",
         "BILLING_REQUIRED": "Write the client's billing address.",
-        "VAT_NUMBER_REQUIRED": "Add your VAT number in the company profile first. An invoice in Saudi Arabia needs it.",
         "BANK_ACCOUNT_REQUIRED": "Add your bank account in the company profile first. The invoice tells the client where to pay.",
         "INVOICE_ISSUED": "This invoice was already issued, so it cannot change.",
         "INVOICE_DRAFT": "Issue the invoice first.",
@@ -12388,6 +12362,7 @@
       "auditPlanAcknowledged": "The client confirmed audit plan {{reference}}",
       "auditPlanObjected": "The client submitted an objection on audit plan {{reference}}",
       "nonconformityRaised": "Nonconformity {{reference}} was raised: your corrective-action response is due",
+      "nonconformityReturned": "Your response to {{reference}} was returned: read the comments and correct it",
       "nonconformityResponded": "The client sent a corrective-action response for {{reference}}",
       "stageReportIssued": "The stage report for audit {{reference}} was issued",
       "receiptUploaded": "The client uploaded a payment receipt for quotation {{reference}}",
@@ -12542,7 +12517,9 @@
       "approveTeam": "Confirm the audit team of {{reference}}",
       "fixTeam": "Change the audit team of {{reference}}",
       "answerAssignment": "Accept or decline the audit {{reference}}",
-      "planAudit": "Plan the audit of {{reference}}"
+      "planAudit": "Plan the audit of {{reference}}",
+      "planStage2": "Plan the Stage 2 audit of {{reference}}",
+      "prepareAgreement": "Prepare the agreement of {{reference}}"
     },
     "stages": {
       "STAGE_1": "Stage 1",
@@ -12694,7 +12671,7 @@
     "limitTitle": "You reached your limit",
     "limitUpgrade": "All the team members in your plan are used ({{used}} of {{limit}}). Do you want to upgrade your plan to allow more users?",
     "limitUsed": "All the team members in your plan are used ({{used}} of {{limit}}).",
-    "limitWhen": "An upgrade starts as soon as we approve your receipt. To add someone now, deactivate a person first.",
+    "limitWhen": "A new plan starts as soon as we approve your receipt. To add someone now, deactivate a person first.",
     "limitWaiting": "You already asked for the {{plan}} plan. Your receipt is being reviewed.",
     "upgrade": "Upgrade plan",
     "notNow": "Not now",
@@ -12720,13 +12697,11 @@
     "endedBody": "Choose a plan and upload a new payment receipt to continue. All your data is kept.",
     "lastPlan": "Last plan",
     "endedOn": "Ended on",
-    "changeBody": "The new period starts on {{date}}, when your current one ends. You keep your current plan until then.",
-    "changeIntro": "An upgrade starts as soon as we approve your receipt. A renewal or a smaller plan starts on {{date}}, when your current period ends.",
+    "changeIntro": "A new plan starts as soon as we approve your receipt and replaces your current one. The days left are only kept when you renew the same plan.",
     "replaces": "This plan replaces {{plan}} as soon as we approve your receipt, and its period starts that day. The days left on {{plan}} are not added to it.",
     "pendingUpgrade": "You keep {{plan}} for now. {{next}} starts as soon as we approve your receipt. If it is not approved by {{date}}, your account waits until it is.",
     "changeNow": "Your current plan has no end date. A new plan starts as soon as it is approved.",
     "pendingChange": "You keep {{plan}} until {{date}}. If the receipt is not approved by then, your account waits until it is.",
-    "scheduled": "Approved. {{plan}} starts by itself on {{date}}.",
     "teamTitle": "Choose who stays active",
     "teamBody": "Your plan allows {{limit}} active team members and you have {{used}}. Choose who stays active. The others are deactivated, and their data is kept.",
     "teamSave": "Save active members",
@@ -12737,7 +12712,6 @@
       "PENDING": "Pending review",
       "REJECTED": "Rejected",
       "ACTIVE_ONBOARDING": "Onboarding",
-      "SCHEDULED": "Scheduled",
       "ACTIVE": "Active",
       "APPROVED": "Approved",
       "ENDED": "Ended",
@@ -12782,7 +12756,6 @@
     },
     "errors": {
       "waiting": "Your last request is still being reviewed.",
-      "scheduled": "Your next plan is already approved and scheduled.",
       "planGone": "This plan is not offered any more. Choose another one.",
       "teamFull": "All the team members in your plan are used. Deactivate someone or change your plan.",
       "certificatesFull": "All the certificates in your plan are used. Change your plan to issue more.",
@@ -12909,10 +12882,9 @@
       "applied": "{{code}} applied: {{percent}}% off",
       "line": "Coupon {{code}} (−{{percent}}%)",
       "youPay": "You pay now",
-      "once": "The coupon is for this payment only. The next one is at the full price.",
-      "enter": "Enter a promo code",
-      "choosePlan": "Now choose a plan. You will see the new price before you pay."
-    }
+      "once": "The coupon is for this payment only. The next one is at the full price."
+    },
+    "renews": "Your plan is renewed as soon as we approve your receipt. The new period is counted from {{date}}, so you lose no days."
   },
   "superAdmin": {
     "title": "Super Admin",
@@ -12974,7 +12946,6 @@
     "lastSubscription": "Last subscription",
     "approvedBy": "Approved by {{name}} on {{date}}",
     "endsIn": "Ends {{when}}",
-    "thenStarts": "{{plan}} starts on {{date}}",
     "usage": "Plan limits and usage",
     "usedUnit": "used",
     "activeUnit": "active",
@@ -13000,7 +12971,6 @@
     "approveTitle": "Approve this receipt?",
     "approveNow": "{{plan}} starts now and the CAB is emailed.",
     "approveReplace": "{{plan}} starts now and replaces {{current}}. The CAB is emailed.",
-    "approveLater": "{{plan}} starts on {{date}}, when the current period ends. The CAB is emailed.",
     "rejectTitle": "Reject this receipt?",
     "rejectBody": "The CAB sees your reason and gets it by email.",
     "emailFailed": "The email could not be sent",
@@ -13108,6 +13078,16 @@
       "all": "All CABs in this list ({{n}})",
       "tooMany": "Choose at most {{n}} CABs at once.",
       "fewUses": "You chose more CABs than the uses left ({{n}}). The first ones to use it get the discount."
-    }
+    },
+    "approveRenewal": "{{plan}} is renewed now. The new period is counted from {{date}}, so no days are lost. The CAB is emailed."
+  },
+  "map": {
+    "label": "Map",
+    "useMyLocation": "Use my current location",
+    "locating": "Finding your location…",
+    "pressHint": "Or press any place on the map.",
+    "locationFailed": "Your location could not be read. Allow location for this site in your browser, or press the place on the map.",
+    "noPlace": "No place on the map was saved for this branch.",
+    "openInGoogle": "Open in Google Maps"
   }
 }

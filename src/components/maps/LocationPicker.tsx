@@ -1,4 +1,7 @@
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
   APIProvider,
   Map,
@@ -6,6 +9,9 @@ import {
   useMapsLibrary,
   type MapMouseEvent,
 } from '@vis.gl/react-google-maps'
+import { AppIcon, MapPinIcon } from '@/components/icons'
+import { Button } from '@/components/ui/Button'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useIpLocation } from '@/hooks/useIpLocation'
 
@@ -166,68 +172,81 @@ function GeocoderLayer({ value, onAddress, onResult }: GeocoderLayerProps) {
   return null
 }
 
-function OsmFallbackMap({
-  center,
-  value,
-  readOnly,
-  onChange,
-  onAddressChange,
-  onGeocodeResult,
-  className,
-}: {
-  center: LatLng
-  value?: LatLng | null
-  readOnly: boolean
-  onChange?: (loc: LatLng) => void
-  onAddressChange?: (address: string) => void
-  onGeocodeResult?: (result: GeocodeResult) => void
-  className?: string
-}) {
-  const active = value ?? center
-  const delta = value ? 0.015 : 0.06
-  const bbox = `${(active.lng - delta).toFixed(5)}%2C${(active.lat - delta).toFixed(5)}%2C${(
-    active.lng + delta
-  ).toFixed(5)}%2C${(active.lat + delta).toFixed(5)}`
-  const markerParam = value
-    ? `&marker=${encodeURIComponent(value.lat)}%2C${encodeURIComponent(value.lng)}`
-    : ''
-  const embedSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${markerParam}`
+const PIN = L.divIcon({
+  className: '',
+  iconSize: [32, 40],
+  iconAnchor: [16, 38],
+  html: '<svg width="32" height="40" viewBox="0 0 32 40"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 26.500 16 39 16 39s15-12.500 15-23.200C31 7.600 24.300 1 16 1z" fill="#1236a3" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15.500" r="5.500" fill="#fff"/></svg>',
+})
+
+/** The map without a Google key: a press anywhere puts the pin there. */
+function OsmMap({ center, zoom, value, readOnly, onChange, onAddressChange, onGeocodeResult, className }: MapInit & Omit<LocationPickerProps, 'countryCode'>) {
+  const { t } = useTranslation()
+  const boxRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const pinRef = useRef<L.Marker | null>(null)
+  const pressedRef = useRef(false)
+  const pick = useEffectEvent((at: L.LatLng) => {
+    if (readOnly) return
+    const { lat, lng } = at.wrap()
+    pressedRef.current = true // the map stays where the person is looking
+    onChange?.({ lat, lng })
+  })
+  const start = useEffectEvent((box: HTMLDivElement) => L.map(box, { center, zoom, scrollWheelZoom: !readOnly }))
+  const show = useEffectEvent((res: GeocodeResult) => {
+    onAddressChange?.(res.formatted_address)
+    onGeocodeResult?.(res)
+  })
+  const clear = useEffectEvent(() => onAddressChange?.(''))
+  const wantsAddress = Boolean(onAddressChange || onGeocodeResult)
 
   useEffect(() => {
-    if (!value) {
-      onAddressChange?.('')
+    const box = boxRef.current!
+    const map = start(box)
+    mapRef.current = map
+    // OpenStreetMap refuses requests that do not say which site they come from
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map)
+    map.on('click', (event) => pick(event.latlng))
+    map.on('keypress', ({ originalEvent }) => {
+      if (originalEvent.key === 'Enter') pick(map.getCenter())
+    })
+    const resized = new ResizeObserver(() => map.invalidateSize())
+    resized.observe(box)
+    return () => {
+      resized.disconnect()
+      map.remove()
+      mapRef.current = pinRef.current = null
+    }
+  }, [])
+
+  const { lat, lng } = value ?? {}
+  useEffect(() => {
+    const map = mapRef.current!
+    pinRef.current?.remove()
+    pinRef.current = null
+    if (lat === undefined || lng === undefined) {
+      clear()
       return
     }
+    pinRef.current = L.marker([lat, lng], { icon: PIN, interactive: false, keyboard: false }).addTo(map)
+    if (!pressedRef.current) map.setView([lat, lng], 16)
+    pressedRef.current = false
+    if (!wantsAddress) return
     let cancelled = false
-    void reverseGeocodeWithNominatim(value).then((res) => {
-      if (cancelled || !res) return
-      onAddressChange?.(res.formatted_address)
-      onGeocodeResult?.(res)
+    void reverseGeocodeWithNominatim({ lat, lng }).then((res) => {
+      if (!cancelled && res) show(res)
     })
     return () => {
       cancelled = true
     }
-  }, [value, onAddressChange, onGeocodeResult])
+  }, [lat, lng, wantsAddress])
 
-  return (
-    <div className={cn('relative overflow-hidden rounded-[8px] border border-[#e5e9f2] bg-[#eef2f7]', className)}>
-      <iframe
-        title="Company Location Map"
-        src={embedSrc}
-        className="h-full w-full border-0"
-        loading="lazy"
-      />
-      {!readOnly && onChange && !value && (
-        <button
-          type="button"
-          onClick={() => onChange(center)}
-          className="absolute bottom-3 start-3 rounded-[8px] border border-[#1236a3]/20 bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-[#1236a3] shadow-md backdrop-blur-xs transition hover:bg-[#f3f6fd]"
-        >
-          📍 {center.lat.toFixed(4)}, {center.lng.toFixed(4)}
-        </button>
-      )}
-    </div>
-  )
+  // the country or the visitor's place can be known only after the map is drawn
+  useEffect(() => {
+    if (lat === undefined) mapRef.current!.setView([center.lat, center.lng], zoom)
+  }, [center.lat, center.lng, zoom, lat])
+
+  return <div ref={boxRef} dir="ltr" role="application" aria-label={t('map.label')} className={cn('isolate overflow-hidden rounded-[8px] border border-[#e5e9f2] bg-[#eef2f7]', !readOnly && 'cursor-crosshair', className)} />
 }
 
 interface MapInit {
@@ -245,7 +264,45 @@ interface LocationPickerProps {
   readOnly?: boolean
 }
 
-export function LocationPicker({
+/** Under every map that can be changed: the browser's own position, or a press on the map. */
+function WithMyLocation({ children, onChange }: { children: ReactNode; onChange: (loc: LatLng) => void }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const find = () => {
+    const failed = () => {
+      setBusy(false)
+      toast.error(t('map.locationFailed'))
+    }
+    if (!navigator.geolocation) return failed()
+    setBusy(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setBusy(false)
+        onChange({ lat: coords.latitude, lng: coords.longitude })
+      },
+      failed,
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    )
+  }
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {children}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={find} icon={<AppIcon icon={MapPinIcon} size={16} />}>
+          {t(busy ? 'map.locating' : 'map.useMyLocation')}
+        </Button>
+        <p className="text-[13px] text-neutral-600">{t('map.pressHint')}</p>
+      </div>
+    </div>
+  )
+}
+
+export function LocationPicker(props: LocationPickerProps) {
+  const map = <PickerMap {...props} />
+  return props.onChange && !props.readOnly ? <WithMyLocation onChange={props.onChange}>{map}</WithMyLocation> : map
+}
+
+function PickerMap({
   value,
   countryCode,
   onChange,
@@ -284,8 +341,8 @@ export function LocationPicker({
       )
     }
     return (
-      <OsmFallbackMap
-        center={mapInit.center}
+      <OsmMap
+        {...mapInit}
         value={value}
         readOnly={readOnly}
         onChange={onChange}

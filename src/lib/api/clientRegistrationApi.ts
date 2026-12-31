@@ -1,4 +1,5 @@
 import { ApiError, apiRequestWithAuth } from '@/lib/api/client'
+import { everyItem } from '@/lib/api/authorizedClient'
 import { getAuthToken } from '@/lib/authStorage'
 import type { ClientRegistrationForm } from '@/lib/clientRegistrationForm'
 import { getCountryCallingCode, getCountries, type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js'
@@ -235,15 +236,7 @@ export function createCabClientAccount(form: ClientRegistrationForm): Promise<Cr
   })
 }
 
-export async function listAllCabAuditClients(): Promise<CabAuditClientListItem[]> {
-  const data = await apiRequestWithAuth<CabAuditClientListItem[] | CabClientList>(
-    '/cab-clients',
-    requireToken(),
-  )
-  if (Array.isArray(data)) return data
-  if (data && typeof data === 'object' && Array.isArray(data.items)) return data.items
-  return []
-}
+export const listAllCabAuditClients = () => everyItem<CabAuditClientListItem>('/cab-clients')
 
 export interface ClientRegisterEntry {
   id: string

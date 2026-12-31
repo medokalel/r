@@ -69,7 +69,7 @@ export function isValidPhoneNumber(value: string, countryCode: CountryCode): boo
 export type FieldValueKind = 'number' | 'text' | 'mixed'
 
 const NUMBER_ONLY = /^\d+$/
-const TEXT_ONLY = /^[\p{L}\p{M}\s.'’&\-]+$/u
+const TEXT_ONLY = /^[\p{L}\p{M}\s.'’&-]+$/u
 const MIXED_VALUE = /^[\p{L}\p{M}\p{N}\s.,/#&()+\-_'’:@{}]+$/u
 
 /** Empty is valid; required-ness is checked separately. */
@@ -84,6 +84,6 @@ export function isValidFieldKind(value: string, kind: FieldValueKind): boolean {
 export function sanitizeFieldKind(value: string, kind: FieldValueKind): string {
   const cleaned = value.replace(INVISIBLE_MARKS, '')
   if (kind === 'number') return cleaned.replace(/\D/g, '')
-  if (kind === 'text') return cleaned.replace(/[^\p{L}\p{M}\s.'’&\-]/gu, '')
+  if (kind === 'text') return cleaned.replace(/[^\p{L}\p{M}\s.'’&-]/gu, '')
   return cleaned.replace(/[^\p{L}\p{M}\p{N}\s.,/#&()+\-_'’:@{}]/gu, '')
 }

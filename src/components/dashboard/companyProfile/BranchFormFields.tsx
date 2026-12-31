@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PhoneInputRow, type CountryCode } from '@/components/auth/CountryCodeSelect'
 import { FormField, RadioGroup, MultiSelect, TextField } from '@/components/ui'
@@ -85,6 +85,14 @@ export function BranchFormFields({
     if (location) set('googleMapUrl', googleMapsUrlFor(location))
   }
 
+  // The address of the pressed place, unless somebody wrote one
+  const foundRef = useRef('')
+  const onAddressChange = (address: string) => {
+    if (!address || (form.address.trim() && form.address !== foundRef.current)) return
+    foundRef.current = address
+    set('address', address)
+  }
+
   return (
     <>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -134,6 +142,7 @@ export function BranchFormFields({
       <LocationPicker
         value={form.location}
         onChange={onLocationChange}
+        onAddressChange={onAddressChange}
         className={mapClassName}
       />
 
@@ -156,15 +165,16 @@ export function BranchFormFields({
             aria-label={t('companyProfile.addBranch.phoneLabel')}
             className="h-12 rounded-[var(--radius-sm)] border border-neutral-200"
           >
-            <TextField
-              type="tel"
-              dir="ltr"
-              placeholder={t('companyProfile.basicDataCard.phonePlaceholder')}
-              className="flex-1"
-              value={form.phoneNumber}
-              onChange={(e) => set('phoneNumber', e.target.value)}
-              {...fieldProps('phoneNumber')}
-            />
+            <div className="min-w-0 flex-1">
+              <TextField
+                type="tel"
+                dir="ltr"
+                placeholder={t('companyProfile.basicDataCard.phonePlaceholder')}
+                value={form.phoneNumber}
+                onChange={(e) => set('phoneNumber', e.target.value)}
+                {...fieldProps('phoneNumber')}
+              />
+            </div>
           </PhoneInputRow>
         </FormField>
       </div>

@@ -90,7 +90,7 @@ export function CabInvoiceDetailsPage() {
   const name = invoice.number ?? t('cab.invoices.details.draftOf', { order: invoice.orderNumber })
   const draft = { dueDate: form.dueDate || null, poReference: form.poReference, billTo: form.billTo, taxRate: Number(form.tax) / 100 }
   const dueProblem = form.dueDate && form.dueDate < isoToday() ? t('cab.invoices.errors.DUE_DATE_REQUIRED') : undefined
-  const missing = !form.dueDate || dueProblem ? 'DUE_DATE_REQUIRED' : !form.billTo.trim() ? 'BILLING_REQUIRED' : invoice.needsVatNumber ? 'VAT_NUMBER_REQUIRED' : invoice.needsBankAccount && totals.total > 0 && invoice.receipt !== 'APPROVED' ? 'BANK_ACCOUNT_REQUIRED' : null
+  const missing = !form.dueDate || dueProblem ? 'DUE_DATE_REQUIRED' : !form.billTo.trim() ? 'BILLING_REQUIRED' : invoice.needsBankAccount && totals.total > 0 && invoice.receipt !== 'APPROVED' ? 'BANK_ACCOUNT_REQUIRED' : null
 
   /** Runs a change and shows what the server made of it. */
   const run = async (work: () => Promise<CabInvoice>, message: string) => {

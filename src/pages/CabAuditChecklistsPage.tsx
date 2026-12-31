@@ -36,6 +36,7 @@ import {
   replaceChecklist,
   sortChecklists,
 } from '@/lib/auditChecklistForm'
+import { loadBothLanguages } from '@/i18n'
 import type { AuditChecklist, AuditChecklistDraft, ChecklistSource } from '@/lib/auditChecklistTypes'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 import { toast } from '@/lib/toast'
@@ -117,6 +118,7 @@ export function CabAuditChecklistsPage() {
 
   const handleCopy = async (checklist: AuditChecklist) => {
     try {
+      await loadBothLanguages()
       const copy = await copyAuditChecklist(checklist.id, {
         en: t('cab.auditChecklists.copySuffix', { lng: 'en' }),
         ar: t('cab.auditChecklists.copySuffix', { lng: 'ar' }),

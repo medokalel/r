@@ -18,7 +18,7 @@ import { ROUTES } from '@/lib/routes'
 import { May } from '@/components/auth/InPlan'
 import { toast } from '@/lib/toast'
 import { estimateAuditTravel, type AuditTravelMode, type AuditTravelResult, type TravelPlace } from '@/lib/travelCostEstimate'
-import { findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
+import { fetchAllTravelCityOptions, findTravelCityByName, resolveTravelCity } from '@/lib/travelCities'
 import { findPersonByName } from '@/lib/teamSelection/personnelRegister'
 import type { TravelPolicyInput } from '@/lib/travelPolicyTypes'
 import { useTravelCityOptions } from '@/lib/useTravelCityOptions'
@@ -301,7 +301,7 @@ export function AuditTravelCostsPanel({
                   label={t('cab.travelCosts.city')}
                   value={site.cityKey}
                   onChange={(cityKey) => updateSite(site.key, { cityKey })}
-                  options={cityOptions}
+                  options={cityOptions} moreOptions={fetchAllTravelCityOptions}
                   placeholder={t('cab.travelCosts.findInAddress')}
                   searchPlaceholder={t('common.search')}
                 />
@@ -332,7 +332,7 @@ export function AuditTravelCostsPanel({
                   label={t('cab.travelCosts.travelsFrom')}
                   value={member.baseKey}
                   onChange={(baseKey) => updateMember(member.key, { baseKey })}
-                  options={cityOptions}
+                  options={cityOptions} moreOptions={fetchAllTravelCityOptions}
                   placeholder={t('cab.travelCosts.baseFromProfile')}
                   searchPlaceholder={t('common.search')}
                 />

@@ -1,8 +1,8 @@
 import type { TeamSelectionState } from '@/lib/api/teamSelectionApi'
 import type { Approval } from '@/lib/api/memberApi'
 import { inPlan } from '@/lib/subscription/store'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
-import { isAuditClientSession } from '@/lib/authStorage'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
+import { isAuditClientSession, onAccountChange } from '@/lib/authStorage'
 import { fetchExecutionWorkspaces, saveExecutionWorkspace } from '@/lib/api/auditExecutionApi'
 import { hydrateAuditStore } from '@/lib/api/auditStore'
 import { getCountryOptions } from '@/lib/countries'
@@ -398,20 +398,24 @@ let loading: Promise<AuditPlan[]> | null = null
 const forgetCache = () => {
   cache = null
 }
+onAccountChange(() => {
+  cache = null
+  loading = null
+})
 
-/** Every plan of the signed-in CAB (or sent to the signed-in client), newest first, in one request. ponytail: the newest 100; page through the service when a CAB has more. */
+/** Every plan of the signed-in CAB (or sent to the signed-in client), newest first. */
 async function loadPlans(): Promise<AuditPlan[]> {
   if (!inPlan('AUDIT_PLANNING')) return []
   const path = servicePath()
   if (cache && cache.path === path && Date.now() - cache.at < CACHE_MS) return cache.plans
   loading ??= (async () => {
     const [list, , workspaces] = await Promise.all([
-      authorizedRequest<BackendPlanList>(`${path}?limit=100&details=true`),
+      everyItem<BackendPlanList['items'][number]>(`${path}?details=true`),
       hydrateAuditStore(),
       // the audit client reads its progress from the plan itself; the workspaces are the CAB's
       isAuditClientSession() ? {} : fetchExecutionWorkspaces(),
     ])
-    const plans = list.items.map((plan) => {
+    const plans = list.map((plan) => {
       const workspaceExecution = executionFromWorkspace((workspaces as Record<string, unknown>)[plan.id])
       return planFromBackend(plan, workspaceExecution ? { execution: workspaceExecution } : {}, planContext)
     })
@@ -524,7 +528,8 @@ export async function saveAuditPlan(patch: Partial<AuditPlan> & { id?: string })
     if (Object.keys(changes).length) {
       await authorizedRequest(`/cab/audit-plans/${existing.id}`, { method: 'PATCH', body: JSON.stringify(changes) })
     }
-    if (patch.status === 'Planned' && (existing.status === 'Draft' || existing.status === 'Planned') && !existing.execution.preparation.planSentToClient) {
+    // Also a plan that was sent before: after an objection or a change the client answers the new version.
+    if (patch.status === 'Planned' && (existing.status === 'Draft' || existing.status === 'Planned')) {
       await authorizedRequest(`/cab/audit-plans/${existing.id}/send`, { method: 'POST', body: '{}' })
     }
   }

@@ -10,6 +10,7 @@ import {
   type QuotationComment,
 } from '@/lib/api/clientQuotationsApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
+import { onLive } from '@/lib/live'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
@@ -24,8 +25,6 @@ interface QuotationCommentsProps {
   /** Client organization display name. */
   clientName?: string | null
 }
-
-const REFRESH_MS = 20000
 
 /** The conversation between the CAB and the client about one quotation. */
 export function QuotationComments({
@@ -84,7 +83,7 @@ export function QuotationComments({
     if (scrollArea && followLatest.current) scrollArea.scrollTop = scrollArea.scrollHeight
   }, [newestId, orderedComments.length])
 
-  // The other side writes from their own session, so re-read now and then and when the tab regains focus.
+  // The other side writes from their own session, so re-read when something is saved and when the tab regains focus.
   useEffect(() => {
     let active = true
     let requestSequence = 0
@@ -97,11 +96,11 @@ export function QuotationComments({
       }).catch(() => undefined)
     }
     load()
-    const timer = setInterval(load, REFRESH_MS)
+    const stop = onLive(load)
     window.addEventListener('focus', load)
     return () => {
       active = false
-      clearInterval(timer)
+      stop()
       window.removeEventListener('focus', load)
     }
   }, [scope, quotationId])

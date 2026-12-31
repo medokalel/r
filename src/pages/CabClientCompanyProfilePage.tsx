@@ -25,6 +25,7 @@ import { SectionTitle } from '@/components/dashboard/SectionTitle'
 import { FormField, MultiSelect, RadioGroup, Textarea } from '@/components/ui'
 import { BasicDataCard } from '@/components/dashboard/companyProfile/BasicDataCard'
 import { AddressStep } from '@/components/dashboard/companyProfile/steps'
+import { BranchCard } from '@/components/dashboard/companyProfile/BranchCard'
 import { BranchFormFields } from '@/components/dashboard/companyProfile/BranchFormFields'
 import {
   ProfileFormContext,
@@ -256,12 +257,14 @@ function CabBasicDataStep() {
 }
 
 function CabBranchesStep({
+  mayEdit,
   clientId,
   branches,
   refresh,
   notify,
   handleError,
 }: {
+  mayEdit: boolean
   clientId: string
   branches: OrgBranch[]
   refresh: () => Promise<void>
@@ -318,6 +321,7 @@ function CabBranchesStep({
               <button
                 key={option}
                 type="button"
+                disabled={!mayEdit}
                 onClick={() => setHasBranches(option)}
                 className={cn(
                   'flex h-[52px] items-center gap-3 rounded-[50px] px-6 py-3 transition-colors',
@@ -349,12 +353,12 @@ function CabBranchesStep({
       </div>
 
       {hasBranches === 'yes' && (
-        <div className="grid gap-5 xl:grid-cols-2">
-          <div className={profileCardClassName}>
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          {mayEdit && <div className={profileCardClassName}>
             <h3 className="text-[18px] font-semibold text-primary">
               {t('companyProfile.addBranch.title')}
             </h3>
-            <BranchFormFields form={form} set={set} countryCode={countryCode} />
+            <BranchFormFields key={branches.length} form={form} set={set} countryCode={countryCode} />
             <Button
               variant="primary"
               size="lg"
@@ -363,7 +367,7 @@ function CabBranchesStep({
             >
               {saving ? t('common.loading') : t('companyProfile.addBranch.saveButton')}
             </Button>
-          </div>
+          </div>}
           <div className={profileCardClassName}>
             <h3 className="text-[18px] font-semibold text-primary">
               {t('companyProfile.branchesCard.title')}
@@ -374,15 +378,7 @@ function CabBranchesStep({
               </p>
             ) : (
               <div className="space-y-3">
-                {branches.map((branch) => (
-                  <div key={branch.id} className="rounded-[10px] border border-[#ececec] p-4">
-                    <p className="font-semibold text-neutral-900">{branch.branchName}</p>
-                    <p className="mt-1 text-[13px] text-neutral-500">{branch.address}</p>
-                    <p className="mt-1 text-[13px] text-neutral-500">
-                      {branch.commercialRegisterNumber} · {branch.branchType}
-                    </p>
-                  </div>
-                ))}
+                {[...branches].reverse().map((branch) => <BranchCard key={branch.id} branch={branch} />)}
               </div>
             )}
           </div>
@@ -623,10 +619,6 @@ export function CabClientCompanyProfilePage() {
     setDocuments(data.documents ?? [])
   }, [])
 
-  const refreshProfile = useCallback(async () => {
-    applyProfile(await getCabClientProfile(clientId))
-  }, [applyProfile, clientId])
-
   const handleError = useCallback(
     (error: unknown) => {
       setNotification({
@@ -737,7 +729,6 @@ export function CabClientCompanyProfilePage() {
       refreshDocuments,
       editingBranch: null,
       setEditingBranch: () => undefined,
-      refreshProfile,
       saveDraft,
       saving,
       notify: setNotification,
@@ -751,7 +742,6 @@ export function CabClientCompanyProfilePage() {
       profileStatus,
       refreshBranches,
       refreshDocuments,
-      refreshProfile,
       saveDraft,
       saving,
       update,
@@ -818,11 +808,12 @@ export function CabClientCompanyProfilePage() {
               {loading ? (
                 <ProfileLoadingSkeleton />
               ) : (
-                <fieldset disabled={!mayEdit} className="m-0 min-w-0 border-0 p-0">
+                <fieldset disabled={!mayEdit && activeStep !== 'branches'} className="m-0 min-w-0 border-0 p-0">
                   {activeStep === 'basicData' && <CabBasicDataStep />}
                   {activeStep === 'address' && <AddressStep />}
                   {activeStep === 'branches' && (
                     <CabBranchesStep
+                      mayEdit={mayEdit}
                       clientId={clientId}
                       branches={branches}
                       refresh={refreshBranches}

@@ -4,6 +4,7 @@ import { AppIcon, DownloadIcon, MoreIcon, TrashIcon } from '@/components/icons'
 import { FormLabel } from '@/components/ui/FormField'
 import { UploadErrorBanner } from '@/components/ui/UploadFeedback'
 import type { EvidenceFile } from '@/lib/api/cabNonconformityResponseApi'
+import { downloadRemoteFile } from '@/lib/downloadRemoteFile'
 import { fileUploadLimits, fileUploadRejection } from '@/lib/fileUpload'
 import { useUploadRejectionMessage } from '@/hooks/useUploadState'
 import { cn } from '@/lib/utils'
@@ -48,7 +49,6 @@ interface EvidenceUploadFieldProps {
   error?: string
   onSelectFiles: (files: File[]) => void
   onDeleteFile: (id: string) => void
-  onOpenFile?: (file: EvidenceFile) => void
   className?: string
 }
 
@@ -56,12 +56,10 @@ function EvidenceRow({
   file,
   disabled,
   onDelete,
-  onOpen,
 }: {
   file: EvidenceFile
   disabled?: boolean
   onDelete: (id: string) => void
-  onOpen?: (file: EvidenceFile) => void
 }) {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -92,24 +90,23 @@ function EvidenceRow({
 
       <button
         type="button"
-        disabled={disabled}
         onClick={() => setMenuOpen((open) => !open)}
         onBlur={() => window.setTimeout(() => setMenuOpen(false), 120)}
         aria-expanded={menuOpen}
         aria-label={t('cab.nonconformityResponse.evidence.rowActions', { name: file.name })}
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
       >
         <AppIcon icon={MoreIcon} size={18} />
       </button>
 
       {menuOpen && (
         <div className="absolute end-3 top-[calc(100%-6px)] z-10 min-w-[160px] overflow-hidden rounded-[10px] border border-[#ececec] bg-white py-1 shadow-lg">
-          {onOpen && (
+          {file.url && (
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
-                onOpen(file)
+                void downloadRemoteFile(file.url!, file.name)
                 setMenuOpen(false)
               }}
               className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] text-neutral-700 transition-colors hover:bg-[#f9fafc]"
@@ -118,18 +115,20 @@ function EvidenceRow({
               {t('cab.nonconformityResponse.evidence.download')}
             </button>
           )}
-          <button
-            type="button"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              onDelete(file.id)
-              setMenuOpen(false)
-            }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] text-[#dc2626] transition-colors hover:bg-[#fef2f2]"
-          >
-            <AppIcon icon={TrashIcon} size={16} />
-            {t('common.delete')}
-          </button>
+          {!disabled && (
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                onDelete(file.id)
+                setMenuOpen(false)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] text-[#dc2626] transition-colors hover:bg-[#fef2f2]"
+            >
+              <AppIcon icon={TrashIcon} size={16} />
+              {t('common.delete')}
+            </button>
+          )}
         </div>
       )}
     </li>
@@ -147,7 +146,6 @@ export function EvidenceUploadField({
   error,
   onSelectFiles,
   onDeleteFile,
-  onOpenFile,
   className,
 }: EvidenceUploadFieldProps) {
   const { t } = useTranslation()
@@ -260,7 +258,6 @@ export function EvidenceUploadField({
               file={file}
               disabled={disabled}
               onDelete={onDeleteFile}
-              onOpen={onOpenFile}
             />
           ))}
         </ul>

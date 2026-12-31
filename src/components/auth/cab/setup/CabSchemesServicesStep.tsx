@@ -4,6 +4,7 @@ import { Checkbox, FormLabel, TextField } from '@/components/ui'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import {
   SetupChipGroup,
+  SetupFileInput,
   SetupRecordCard,
   SetupSection,
 } from '@/components/auth/cab/setup/CabSetupPrimitives'
@@ -152,18 +153,21 @@ export function CabSchemesServicesStep({ form, onPatchSetup }: CabSetupStepProps
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-                    <TextField
-                      id={`cab-setup-custom-scheme-doc-${scheme.id}`}
-                      label={t('cab.setup.schemes.customSchemeDocument')}
-                      labelExtra={<SetupHelp field="schemes.customSchemeDocument" />}
-                      type="text"
-                      value={scheme.normativeDocument}
-                      placeholder={t('cab.setup.schemes.customSchemeDocumentPlaceholder')}
-                      onChange={(event) =>
-                        updateCustomScheme(scheme.id, { normativeDocument: event.target.value })
-                      }
-                      valueKind="mixed"
-                    />
+                    <div className="space-y-2">
+                      <FormLabel htmlFor={`cab-setup-custom-scheme-doc-${scheme.id}`} labelExtra={<SetupHelp field="schemes.customSchemeDocument" />}>
+                        {t('cab.setup.schemes.customSchemeDocument')}
+                      </FormLabel>
+                      <SetupFileInput
+                        id={`cab-setup-custom-scheme-doc-${scheme.id}`}
+                        // a name typed when this was a text field is not a file to open
+                        fileName={/^(https?:\/)?\//.test(scheme.normativeDocument) ? scheme.normativeDocument : ''}
+                        onFileNameChange={(normativeDocument) => updateCustomScheme(scheme.id, { normativeDocument })}
+                        accept=".pdf,.doc,.docx"
+                        selectLabel={t('cab.setup.schemes.customSchemeDocumentUpload')}
+                        changeLabel={t('common.changeFile')}
+                        removeLabel={t('common.delete')}
+                      />
+                    </div>
                     <TextField
                       id={`cab-setup-custom-scheme-version-${scheme.id}`}
                       label={t('cab.setup.schemes.customSchemeVersion')}

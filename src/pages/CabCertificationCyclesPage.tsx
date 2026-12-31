@@ -85,7 +85,8 @@ export function CabCertificationCyclesPage() {
   const { t, i18n } = useTranslation()
   const tourSteps = useCertificationCyclesTourSteps()
   // /cab/certification/client/:clientId: one client's certificates, with their own search and status filter
-  const routeClient = useParams().clientId ? decodeURIComponent(useParams().clientId as string) : null
+  const { clientId } = useParams()
+  const routeClient = clientId ? decodeURIComponent(clientId) : null
   const navigate = useNavigate()
   const may = useMay()
   const [certSearch, setCertSearch] = useState('')

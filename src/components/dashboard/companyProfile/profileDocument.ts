@@ -287,14 +287,9 @@ export function buildProfileDocumentHtml({ form, branches, t, lang }: BuildOptio
 
 /** Opens the document in a new tab; with `print` the print dialog pops for Save-as-PDF. */
 export function openProfileDocument(html: string, options: { print?: boolean } = {}): void {
-  const finalHtml = options.print
-    ? html.replace(
-        '</body>',
-        '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300))</script></body>'
-      )
-    : html
-  const blob = new Blob([finalHtml], { type: 'text/html' })
-  const url = URL.createObjectURL(blob)
-  window.open(url, '_blank', 'noopener')
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+  // printed from here: the site's security policy allows no script inside the document
+  const tab = window.open(url, '_blank')
+  if (options.print) tab?.addEventListener('load', () => setTimeout(() => tab.print(), 300))
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

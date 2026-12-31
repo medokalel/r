@@ -163,7 +163,7 @@ export function CabDecisionDetailsPage() {
     } finally {
       setLoading(false)
     }
-  }, [decisionId, show])
+  }, [decisionId, show, t])
 
   useEffect(() => {
     void load()
@@ -380,6 +380,8 @@ export function CabDecisionDetailsPage() {
   const translateStage = (s: string) => t(`cab.decisionDetails.stages.${s}`, s)
   const formatSummaryDate = (raw: string | undefined, fallback: string) =>
     raw ? new Date(raw).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' }) : fallback
+  const reasonNames = (reasons: string[]) =>
+    reasons.map((r) => t(`cab.decisionDetails.deferReasons.${r}`, DEFER_REASON_OPTIONS.find((o) => o.value === r)?.label ?? r)).join(' · ')
   const translateActivity = (text: string) => {
     if (text === 'Audit completed') return t('cab.decisionDetails.activities.auditCompleted', text)
     if (text === 'Assigned to decision maker') return t('cab.decisionDetails.activities.assignedMaker', text)
@@ -661,7 +663,7 @@ export function CabDecisionDetailsPage() {
                         <div className="sm:col-span-2">
                           <SummaryField
                             label={t('cab.decisionDetails.deferralReasons', 'Why is it deferred?')}
-                            value={record.deferralReasons.map((r) => t(`cab.decisionDetails.deferReasons.${r}`, DEFER_REASON_OPTIONS.find((o) => o.value === r)?.label ?? r)).join(' · ')}
+                            value={reasonNames(record.deferralReasons)}
                           />
                         </div>
                       )}
@@ -897,6 +899,9 @@ export function CabDecisionDetailsPage() {
                             <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
                             <div className="min-w-0">
                               <p className="text-[13px] text-neutral-800">{translateActivity(a.text)}</p>
+                              {[reasonNames(a.reasons ?? []), a.findingIds?.join(', '), a.rationale].filter(Boolean).map((line, i) => (
+                                <p key={i} className="mt-0.5 whitespace-pre-line text-[12px] text-neutral-600">{line}</p>
+                              ))}
                               <p className="mt-0.5 text-[12px] text-neutral-400">{a.by} · {a.at}</p>
                             </div>
                           </li>

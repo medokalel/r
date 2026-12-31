@@ -151,10 +151,9 @@ export function normalizeClientImportPreview(payload: unknown): CabClientImportP
 
 export function normalizeClientImportConfirm(payload: unknown): CabClientImportConfirmResult {
   const root = asRecord(payload) ?? {}
-  const created = Number(
-    pick(root, ['created', 'createdCount', 'imported', 'successCount', 'registered']) ?? 0,
-  )
-  const failed = Number(pick(root, ['failed', 'failedCount', 'errorCount']) ?? 0)
+  const summary = asRecord(root.summary) ?? {}
+  const created = Number(summary.createdClients ?? 0)
+  const failed = Number(summary.failedClients ?? 0)
   return {
     created,
     failed,

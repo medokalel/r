@@ -1,4 +1,5 @@
 import type { CountryCode } from '@/lib/countries'
+import { placesOf } from '@/lib/places'
 
 export interface GovernorateOption {
   id: string
@@ -17,25 +18,18 @@ function normalizePlaceName(value: string): string {
 }
 
 export async function fetchGovernorateOptions(
-  countryCode: CountryCode
+  countryCode: CountryCode | ''
 ): Promise<GovernorateOption[]> {
-  const { State, City } = await import('country-state-city')
-  const states = State.getStatesOfCountry(countryCode) ?? []
+  const { states, cities } = await placesOf(countryCode)
 
   if (states.length > 0) {
     return states
-      .slice()
+      .map(([isoCode, name]) => ({ id: isoCode, name, isoCode }))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((state) => ({
-        id: state.isoCode,
-        name: state.name,
-        isoCode: state.isoCode,
-      }))
   }
 
-  const cities = City.getCitiesOfCountry(countryCode) ?? []
   if (cities.length > 0) {
-    const uniqueNames = [...new Set(cities.map((c) => c.name))].sort((a, b) => a.localeCompare(b))
+    const uniqueNames = [...new Set(cities.map(([name]) => name))].sort((a, b) => a.localeCompare(b))
     return uniqueNames.map((name) => ({ id: name, name, isoCode: name }))
   }
 
@@ -69,7 +63,7 @@ export function matchGovernorateOption(
 
 /**
  * Matches a city/district/region string (e.g. from IP geolocation or a saved DB city name)
- * to a GovernorateOption, falling back to `country-state-city` city->stateCode lookup
+ * to a GovernorateOption, falling back to the state its country's file gives for the city
  * (so e.g. "Akdeniz" in TR resolves to "Mersin", and "Jeddah" in SA resolves to "Makkah").
  */
 export async function resolveGovernorateOption(
@@ -83,17 +77,15 @@ export async function resolveGovernorateOption(
   const trimmed = rawCity?.trim()
   if (!countryCode || !trimmed || governorates.length === 0) return null
 
-  const { City } = await import('country-state-city')
-  const cities = City.getCitiesOfCountry(countryCode) ?? []
+  const { cities } = await placesOf(countryCode)
   const targetNorm = normalizePlaceName(trimmed)
-  const foundCity =
-    cities.find((c) => c.name.toLowerCase() === trimmed.toLowerCase()) ??
-    cities.find((c) => normalizePlaceName(c.name) === targetNorm)
+  const stateCode = (
+    cities.find(([name]) => name.toLowerCase() === trimmed.toLowerCase()) ??
+    cities.find(([name]) => normalizePlaceName(name) === targetNorm)
+  )?.[1]
 
-  if (foundCity?.stateCode) {
-    const byStateCode = governorates.find(
-      (g) => g.isoCode.toLowerCase() === foundCity.stateCode.toLowerCase(),
-    )
+  if (stateCode) {
+    const byStateCode = governorates.find((g) => g.isoCode.toLowerCase() === stateCode.toLowerCase())
     if (byStateCode) return byStateCode
   }
 
@@ -116,4 +108,9 @@ export async function resolveGovernorateName(
 ): Promise<string | null> {
   const option = await resolveGovernorateOption(countryCode, rawCity, governorates)
   return option?.name ?? null
+}
+
+/** The city lists save a governorate by its code ("C" in Egypt is Cairo); a name stays as it is. */
+export async function savedCityName(country?: string | null, city?: string | null): Promise<string> {
+  return (await placesOf(country ?? '')).states.find(([code]) => code === city)?.[1] ?? city ?? ''
 }

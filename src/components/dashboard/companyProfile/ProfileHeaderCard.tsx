@@ -14,7 +14,7 @@ import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 export function ProfileHeaderCard() {
   const { t } = useTranslation()
   const logoInputRef = useRef<HTMLInputElement>(null)
-  const { form, update, refreshProfile, notify, handleApiError } = useProfileForm()
+  const { form, update, notify, handleApiError } = useProfileForm()
   const [uploadingLogo, setUploadingLogo] = useState(false)
 
   const onLogoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -27,8 +27,9 @@ export function ProfileHeaderCard() {
     }
     setUploadingLogo(true)
     try {
-      await uploadOrganizationLogo(file)
-      await refreshProfile()
+      // only the logo: reading the whole profile again would clear what is typed but not saved
+      const { logoUrl } = await uploadOrganizationLogo(file)
+      update('logoUrl', logoUrl ?? null)
       notify({ type: 'success', message: t('companyProfile.messages.logoUploaded') })
     } catch (error) {
       handleApiError(error)

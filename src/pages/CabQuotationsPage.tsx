@@ -28,7 +28,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { CardFooterLink } from '@/components/ui/CardFooterLink'
 import { SelectField } from '@/components/ui/Select'
-import { listQuotations, type PaymentReceiptStatus, type Quotation, type QuotationStatus } from '@/lib/api/cabQuotationApi'
+import { listAllQuotations, type PaymentReceiptStatus, type Quotation, type QuotationStatus } from '@/lib/api/cabQuotationApi'
 import { cabApplicationQuotationPath, ROUTES } from '@/lib/routes'
 import { downloadExcelCsv } from '@/lib/tableTools'
 import { cn } from '@/lib/utils'
@@ -84,9 +84,9 @@ export function CabQuotationsPage() {
     let cancelled = false
     setLoading(true)
     setFailed(false)
-    listQuotations({ limit: 100 })
-      .then((res) => {
-        if (!cancelled) setItems(res.items)
+    listAllQuotations()
+      .then((all) => {
+        if (!cancelled) setItems(all)
       })
       .catch(() => {
         if (!cancelled) setFailed(true)

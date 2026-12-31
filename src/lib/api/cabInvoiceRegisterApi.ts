@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import { ApiError } from '@/lib/api/client'
 import { getUserErrorMessage } from '@/lib/errorMessages'
 
@@ -59,7 +59,6 @@ export interface CabInvoice extends CabInvoiceItem {
   items: InvoiceLine[]
   totals: { subtotal: number; discountPercent: number; discount: number; taxRate: number; tax: number; total: number }
   poReference: string | null
-  needsVatNumber: boolean
   /** The invoice tells the client where to pay, so the CAB needs an account in its company profile. */
   needsBankAccount: boolean
   /** Where the receipt the client sent with the quotation stands. */
@@ -78,7 +77,7 @@ export interface InvoiceDraft {
 const at = (id: string, step = '') => `/cab/invoices/${encodeURIComponent(id)}${step}`
 const send = (method: string, path: string, body: object) => authorizedRequest<CabInvoice>(path, { method, body: JSON.stringify(body) })
 
-export const getCabInvoices = () => authorizedRequest<CabInvoiceItem[]>('/cab/invoices')
+export const getCabInvoices = () => everyItem<CabInvoiceItem>('/cab/invoices')
 export const getCabInvoice = (id: string) => authorizedRequest<CabInvoice>(at(id))
 export const saveInvoiceDraft = (id: string, draft: InvoiceDraft) => send('PATCH', at(id), draft)
 /** Gives the invoice its number and sends it to the client; it cannot change afterwards. */

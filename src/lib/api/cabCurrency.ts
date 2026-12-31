@@ -1,7 +1,11 @@
+import { onAccountChange } from '@/lib/authStorage'
 import { listPricingConfigs } from './cabQuotationApi'
 
 const TTL_MS = 60_000
 let cached: { at: number; value: string | null } | null = null
+onAccountChange(() => {
+  cached = null
+})
 
 /**
  * The currency the CAB chose in its profile (the default pricing of CAB settings), or null when it has not

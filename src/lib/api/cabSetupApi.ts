@@ -252,8 +252,6 @@ const SCHEMES_BY_ACTIVITY: Record<string, { value: string; label: string }[]> = 
     { value: 'ISO_50001', label: 'ISO 50001 — EnMS' },
     { value: 'ISO_22301', label: 'ISO 22301 — BCMS' },
     { value: 'ISO_13485', label: 'ISO 13485 — Medical devices QMS' },
-    { value: 'ISO_37001', label: 'ISO 37001 — Anti-bribery' },
-    { value: 'ISO_41001', label: 'ISO 41001 — Facility management' },
   ],
   PRODUCT_PROCESS_SERVICE_CERTIFICATION_BODY: [
     { value: 'SASO_QUALITY_MARK', label: 'SASO Quality Mark' },

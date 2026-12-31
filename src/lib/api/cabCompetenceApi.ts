@@ -1,4 +1,5 @@
 import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { accountKey } from '@/lib/authStorage'
 
 export const PERSONNEL_QUALIFICATION_OPTIONS = [
   { value: "Bachelor's Degree", key: 'bachelor' },
@@ -89,7 +90,9 @@ const MOCK_IDS = new Set(['per-1', 'per-2', 'per-3', 'per-4', 'per-5', 'per-6'])
 
 export function getStoredPersonnel(): CompetencePerson[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    // once shared by every account of this browser; the server has it all
+    if (accountKey(STORAGE_KEY) !== STORAGE_KEY) localStorage.removeItem(STORAGE_KEY)
+    const raw = localStorage.getItem(accountKey(STORAGE_KEY))
     if (raw) {
       const parsed = JSON.parse(raw)
       if (Array.isArray(parsed)) {
@@ -121,7 +124,7 @@ const sliceOf = (p: CompetencePerson): CompetenceSlice => ({
 
 /** Evaluation, trainings, audit logs, witnessings and restrictions live in the database; localStorage is only a cache. */
 export function savePersonnelList(list: CompetencePerson[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  localStorage.setItem(accountKey(STORAGE_KEY), JSON.stringify(list))
   for (const person of list) {
     if (!person.id || person.id.startsWith('per-')) continue
     const slice = sliceOf(person)
@@ -148,7 +151,7 @@ export function rememberServerCompetence(
     else list.push({ id: e.id, code: e.employeeCode ?? '', name: e.fullName ?? '', email: e.email ?? '', phone: '', role: 'Auditor', country: '', schemes: [], authorizedScope: '', expiryDate: '', status: 'Pending', statusDot: 'Active', ...record })
     changed = true
   }
-  if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  if (changed) localStorage.setItem(accountKey(STORAGE_KEY), JSON.stringify(list))
 }
 
 export function getPersonById(idOrCode: string): CompetencePerson | undefined {
@@ -167,7 +170,7 @@ export function savePersonEvaluation(idOrCode: string, updated: Partial<Competen
       ...list[idx].evaluation,
       ...(updated.evaluation || {}),
       lastSaved: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-    } as any,
+    } as CompetencePerson['evaluation'],
   }
   list[idx] = merged
   savePersonnelList(list)

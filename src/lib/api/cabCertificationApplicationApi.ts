@@ -1,4 +1,5 @@
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { onAccountChange } from '@/lib/authStorage'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import type { FeasibilityChange } from '@/lib/api/cabApplicationTechnicalFeasibilityApi'
 import { listAllCabAuditClients } from '@/lib/api/clientRegistrationApi'
 import type {
@@ -64,6 +65,7 @@ export function invalidateCabCertificationApplications(): void {
   listInFlight = null
   listCached = null
 }
+onAccountChange(invalidateCabCertificationApplications)
 
 export function listCabCertificationApplications(): Promise<
   CabCertificationApplication[]
@@ -74,16 +76,7 @@ export function listCabCertificationApplications(): Promise<
   if (listInFlight) return listInFlight
 
   listInFlight = (async () => {
-    const raw = await authorizedRequest<
-      CabCertificationApplication[] | { items?: CabCertificationApplication[]; applications?: CabCertificationApplication[] }
-    >('/cab/certification-applications')
-    const rows: CabCertificationApplication[] = Array.isArray(raw)
-      ? raw
-      : Array.isArray(raw?.items)
-        ? raw.items
-        : Array.isArray(raw?.applications)
-          ? raw.applications
-          : []
+    const rows = await everyItem<CabCertificationApplication>('/cab/certification-applications')
 
     const clientsPromise = listAllCabAuditClients().catch(() => [])
 
@@ -208,15 +201,6 @@ export function clientIdOf(
   application: CabCertificationApplication,
 ): string {
   return application.organization?.id ?? application.organizationId ?? ''
-}
-
-export async function startCabClientApplication(
-  clientId: string,
-): Promise<CabCertificationApplication> {
-  const existing = await listCabClientCertificationApplications(clientId)
-  const draft = existing.find((item) => item.status === 'DRAFT')
-  if (draft) return draft
-  return createCabClientCertificationApplication(clientId, {})
 }
 
 export async function resolveCabCertificationApplication(

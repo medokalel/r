@@ -342,6 +342,7 @@ export async function updateNonconformity(
     merged.status === 'closed' ? closeBlockers({ ...merged, status: current.status })
     : merged.status === 'submitted' ? submitBlockers(merged)
     : event?.code === 'revision' && current.status !== 'submitted' ? (['notSubmitted'] as const)
+    : event?.code === 'revision' && !merged.reviewerComments.trim() ? (['revisionComment'] as const)
     : []
   if (blockers.length) throw new NcRuleError([...blockers])
   // The audit client can only send its response; the CAB side can also request a revision or close.

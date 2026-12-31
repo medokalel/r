@@ -40,9 +40,7 @@ export function TeamLimitDialog() {
   const { current, request, limits, usage } = access
   const waiting = request && request.state !== 'REJECTED' ? request : null
   const next = waiting
-    ? waiting.state === 'SCHEDULED'
-      ? t('subscription.scheduled', { plan: format.planName(waiting), date: format.date(waiting.effectiveDate) })
-      : t('subscription.limitWaiting', { plan: format.planName(waiting) })
+    ? t('subscription.limitWaiting', { plan: format.planName(waiting) })
     : current.endDate
       ? t('subscription.limitWhen')
       : t('subscription.changeNow')

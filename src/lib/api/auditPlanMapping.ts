@@ -244,9 +244,15 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
   const placeholder = (value?: string | null) => !value || /^(no branch|n\/a)$/i.test(value.trim())
   const siteName = (placeholder(site?.siteName) ? '' : site?.siteName) || plan.organization?.name || ''
   const siteAddress = (placeholder(site?.siteAddress) ? '' : site?.siteAddress) || plan.organization?.address || plan.organization?.city || ''
+  // The execution passed in here is the saved workspace, which is newer than anything the plan still
+  // carries in executionSharedData, so it wins.
+  const mergedExtras: PlanExtras = {
+    ...(plan.executionSharedData ?? {}),
+    ...extras,
+  }
   const agenda: AgendaActivity[] = (plan.agendaItems ?? []).map((item, index) => {
     const assigned = nameOfMemberRow(item.assignedAuditorId)
-    const all = extras.agendaAuditors?.[index]
+    const all = mergedExtras.agendaAuditors?.[index]
     return {
       id: item.id,
       date: day(item.activityDate),
@@ -258,12 +264,6 @@ export function planFromBackend(plan: BackendPlan, extras: PlanExtras, context: 
     }
   })
   const totalEffortHours = agenda.reduce((total, item) => total + item.durationHours, 0)
-  // The execution passed in here is the saved workspace, which is newer than anything the plan still
-  // carries in executionSharedData, so it wins.
-  const mergedExtras: PlanExtras = {
-    ...(plan.executionSharedData ?? {}),
-    ...extras,
-  }
   const start = day(plan.startDate)
   const end = day(plan.endDate)
   const sent = Boolean(plan.sentToClientAt)

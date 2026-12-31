@@ -120,78 +120,73 @@ export function CabPersonnelRegisterPage() {
 
   useEffect(() => {
     listCabEmployees()
-      .then((res) => {
-        const rawItems = Array.isArray(res) ? res : res?.items || res?.employees || []
-        if (rawItems.length > 0) {
-          const stored = getStoredPersonnel()
-          const mapped: CompetencePerson[] = rawItems.map((emp, index) => {
-            const existing = stored.find((s) => s.id === emp.id)
-            const role = emp.professionalRole
-              ? getProfessionalRoleLabel(emp.professionalRole)
-              : 'Auditor'
-            const resolvedStatusDot: CompetencePerson['statusDot'] =
-              emp.status === 'INACTIVE' ? 'Inactive' : 'Active'
+      .then((rawItems) => {
+        const stored = getStoredPersonnel()
+        const mapped: CompetencePerson[] = rawItems.map((emp, index) => {
+          const existing = stored.find((s) => s.id === emp.id)
+          const role = emp.professionalRole
+            ? getProfessionalRoleLabel(emp.professionalRole)
+            : 'Auditor'
+          const resolvedStatusDot: CompetencePerson['statusDot'] =
+            emp.status === 'INACTIVE' ? 'Inactive' : 'Active'
 
-            const backendStart = emp.employmentStartDate?.split('T')[0]
-            const existingExpiry = existing?.expiryDate?.split('T')[0]
-            const cleanExistingExpiry =
-              existingExpiry && existingExpiry !== '2026-12-31' && existingExpiry !== backendStart
-                ? existingExpiry
-                : ''
-            const backendExpiry = (emp.scopeExpiryDate || emp.expiryDate)?.split('T')[0]
+          const backendStart = emp.employmentStartDate?.split('T')[0]
+          const existingExpiry = existing?.expiryDate?.split('T')[0]
+          const cleanExistingExpiry =
+            existingExpiry && existingExpiry !== '2026-12-31' && existingExpiry !== backendStart
+              ? existingExpiry
+              : ''
+          const backendExpiry = (emp.scopeExpiryDate || emp.expiryDate)?.split('T')[0]
 
-            return {
-              ...existing,
-              id: emp.id,
-              code:
-                emp.employeeCode ||
-                existing?.code ||
-                `EMP-${String(index + 1).padStart(4, '0')}`,
-              name: emp.fullName || emp.user?.fullName || existing?.name || 'Employee',
-              role: role as CompetencePerson['role'],
-              country:
-                emp.scopeCountry ||
-                emp.baseCountry ||
-                existing?.country ||
-                'Saudi Arabia',
-              schemes: emp.schemes?.length ? emp.schemes : existing?.schemes || [],
-              authorizedScope:
-                emp.authorizedSectors?.[0] ||
-                formatIafCodesToSectorNames(emp.iafCodes, existing?.authorizedScope, i18n.language) ||
-                'Quality management systems',
-              expiryDate: backendExpiry || cleanExistingExpiry || '',
-              status:
-                resolvedStatusDot === 'Inactive'
-                  ? 'Suspended'
-                  : emp.status === 'ACTIVE'
-                  ? 'Authorized'
-                  : existing?.status || 'Under review',
-              avatarUrl:
-                resolvePublicAssetUrl(emp.imageUrl) || existing?.avatarUrl || undefined,
-              employmentStartDate: (emp.employmentStartDate || existing?.employmentStartDate)?.split('T')[0] || undefined,
-              employmentEndDate: (emp.employmentEndDate || existing?.employmentEndDate)?.split('T')[0] || undefined,
-              iafCodes: emp.iafCodes || existing?.iafCodes || [],
-              auditLanguages: emp.auditLanguages || existing?.auditLanguages || [],
-              baseCountry: emp.baseCountry || existing?.baseCountry || '',
-              baseCity: emp.baseCity || existing?.baseCity || '',
-              email: emp.email || emp.user?.email || existing?.email || '',
-              phone:
-                formatEmployeePhone(
-                  emp.phone ?? emp.user?.phone,
-                  emp.phoneCountryCode ?? emp.user?.phoneCountryCode
-                ) ||
-                existing?.phone ||
-                '',
-              statusDot: resolvedStatusDot,
-              extraRoles: emp.extraRoles ?? [],
-              signIn: emp.signIn,
-            }
-          })
-          setPersonnel(mapped)
-          savePersonnelList(mapped)
-        } else {
-          setPersonnel(getStoredPersonnel())
-        }
+          return {
+            ...existing,
+            id: emp.id,
+            code:
+              emp.employeeCode ||
+              existing?.code ||
+              `EMP-${String(index + 1).padStart(4, '0')}`,
+            name: emp.fullName || emp.user?.fullName || existing?.name || 'Employee',
+            role: role as CompetencePerson['role'],
+            country:
+              emp.scopeCountry ||
+              emp.baseCountry ||
+              existing?.country ||
+              'Saudi Arabia',
+            schemes: emp.schemes?.length ? emp.schemes : existing?.schemes || [],
+            authorizedScope:
+              emp.authorizedSectors?.[0] ||
+              formatIafCodesToSectorNames(emp.iafCodes, existing?.authorizedScope, i18n.language) ||
+              'Quality management systems',
+            expiryDate: backendExpiry || cleanExistingExpiry || '',
+            status:
+              resolvedStatusDot === 'Inactive'
+                ? 'Suspended'
+                : emp.status === 'ACTIVE'
+                ? 'Authorized'
+                : existing?.status || 'Under review',
+            avatarUrl:
+              resolvePublicAssetUrl(emp.imageUrl) || existing?.avatarUrl || undefined,
+            employmentStartDate: (emp.employmentStartDate || existing?.employmentStartDate)?.split('T')[0] || undefined,
+            employmentEndDate: (emp.employmentEndDate || existing?.employmentEndDate)?.split('T')[0] || undefined,
+            iafCodes: emp.iafCodes || existing?.iafCodes || [],
+            auditLanguages: emp.auditLanguages || existing?.auditLanguages || [],
+            baseCountry: emp.baseCountry || existing?.baseCountry || '',
+            baseCity: emp.baseCity || existing?.baseCity || '',
+            email: emp.email || emp.user?.email || existing?.email || '',
+            phone:
+              formatEmployeePhone(
+                emp.phone ?? emp.user?.phone,
+                emp.phoneCountryCode ?? emp.user?.phoneCountryCode
+              ) ||
+              existing?.phone ||
+              '',
+            statusDot: resolvedStatusDot,
+            extraRoles: emp.extraRoles ?? [],
+            signIn: emp.signIn,
+          }
+        })
+        setPersonnel(mapped)
+        savePersonnelList(mapped)
       })
       .catch(() => {
         setPersonnel(getStoredPersonnel())

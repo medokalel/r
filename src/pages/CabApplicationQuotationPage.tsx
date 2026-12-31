@@ -44,7 +44,7 @@ const COMPLEXITY_OPTIONS: Record<string, string[]> = {
 
 interface ChargeRow { id: string; name: string; cost: string }
 
-/** Normalize all 10 workbook standard codes present on the application. */
+/** Normalize the calculator's standard codes present on the application. */
 function standardCodesOf(application: CabApplicationQuotation['application']): string[] {
   const text = (application.certificates ?? []).map((c) => `${c.certificateName ?? ''} ${c.certificateCode ?? ''}`).join(' ')
   const found = new Set<string>()
@@ -284,7 +284,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
               <FsmsDurationForm
                 branches={application.branches}
                 certificates={application.certificates}
-                hasOtherStandards={standards.length > 1}
+                hasIso22000={standards.includes('ISO_22000')}
                 isFssc={hasFssc}
                 onChange={setFsmsState}
               />
@@ -294,6 +294,7 @@ function QuotationEditor({ applicationId }: { applicationId: string }) {
               branches={application.branches}
               certificates={application.certificates}
               complexities={complexities}
+              fsmsInputs={fsmsState.payload}
               onChange={setWorkbookState}
             />
             <p className="text-[13px] text-neutral-500">{t('cab.quotationFlow.autoDaysHint')}</p>

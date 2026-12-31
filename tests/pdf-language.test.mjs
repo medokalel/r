@@ -12,7 +12,7 @@ function load() {
   const source = readFileSync(new URL('lib/pdfLanguage.ts', SRC), 'utf8')
   runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, {
     exports, setTimeout, Promise, Set,
-    require: () => ({ __esModule: true, default: { getFixedT: (lang) => (key) => `${lang}:${key}` } }),
+    require: () => ({ __esModule: true, loadBothLanguages: async () => {}, default: { getFixedT: (lang) => (key) => `${lang}:${key}` } }),
   })
   return exports
 }

@@ -62,6 +62,7 @@ export function CabDecisionQueuePage() {
 
   useEffect(() => {
     load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the filters count when Search is pressed
   }, [])
 
   const doExport = async (format: 'pdf' | 'xlsx') => {

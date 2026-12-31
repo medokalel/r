@@ -61,7 +61,6 @@ export function CabDashboardPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     Promise.all([
       getCabDashboardStats(),
       getApplicationsByStage(),

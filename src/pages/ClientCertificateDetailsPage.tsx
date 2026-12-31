@@ -1,3 +1,5 @@
+import { getAnnualValidityDate } from '@/components/dashboard/cab/certificate/certificateTemplates'
+import { todayIso } from '@/lib/api/nonconformityRegister'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
@@ -191,6 +193,11 @@ export function ClientCertificateDetailsPage() {
                 <DetailRow label={t('clientCertificates.issueDate')}>
                   <bdi>{formatDate(item.issuedAt)}</bdi>
                 </DetailRow>
+                {preview && (
+                  <DetailRow label={t('clientCertificates.validityDate')}>
+                    <bdi>{formatDate(todayIso(getAnnualValidityDate(preview.initialCertificationDate, preview.validUntil)))}</bdi>
+                  </DetailRow>
+                )}
                 <DetailRow label={t('clientCertificates.expiryDate')}>
                   <bdi>{formatDate(item.validUntil)}</bdi>
                 </DetailRow>

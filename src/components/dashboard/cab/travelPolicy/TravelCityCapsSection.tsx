@@ -5,6 +5,7 @@ import { AddCircleIcon, AppIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { TextField } from '@/components/ui/TextField'
+import { fetchAllTravelCityOptions } from '@/lib/travelCities'
 import {
   createCityRow,
   removeRow,
@@ -55,10 +56,6 @@ export function TravelCityCapsSection({ rows, cityOptions, getError, onChange }:
           {rows.map((row) => {
             const update = (patch: Partial<TravelCityRow>) => onChange(updateRow(rows, row.id, patch))
             const cityError = getError(rowErrorKey('cities', row.id, 'cityKey'))
-            // Keep the saved city selectable even if the city list no longer includes it.
-            const options = cityOptions.some((option) => option.value === row.cityKey)
-              ? cityOptions
-              : [{ value: row.cityKey, label: row.cityKey }, ...cityOptions]
             return (
               <div
                 key={row.id}
@@ -70,7 +67,8 @@ export function TravelCityCapsSection({ rows, cityOptions, getError, onChange }:
                     label={t('cab.travelPolicy.city')}
                     value={row.cityKey}
                     onChange={(cityKey) => update({ cityKey })}
-                    options={options}
+                    options={cityOptions}
+                    moreOptions={fetchAllTravelCityOptions}
                     searchPlaceholder={t('common.search')}
                   />
                   {cityError && (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import type { DashboardTask, DashboardTaskStatus } from '@/lib/api/dashboardApi'
@@ -41,10 +41,6 @@ export function DashboardTasksTable({
   const totalPages = Math.max(1, Math.ceil(tasks.length / pageSize))
   const safePage = Math.min(page, totalPages)
   const paginatedTasks = tasks.slice((safePage - 1) * pageSize, safePage * pageSize)
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
 
   return (
     <div className="flex flex-1 flex-col rounded-[16px] border border-[#ececec] bg-white py-5">

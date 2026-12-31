@@ -43,6 +43,7 @@ export function IafCodeSelect({
       readOnly={readOnly}
       className={className}
       searchable
+      selectAll
       searchPlaceholder={searchPlaceholder ?? t('common.searchIafCode')}
     />
   )

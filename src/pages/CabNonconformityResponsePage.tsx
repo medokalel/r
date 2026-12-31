@@ -226,6 +226,8 @@ export function CabNonconformityResponsePage() {
 
   const mayHandle = useMay()('closeNonconformity')
   const readOnly = status === 'closed' || !mayHandle
+  // Once the client has written them, or they were sent, the answers are verified here, not changed.
+  const responseLocked = readOnly || status === 'submitted' || Boolean(response?.clientResponded)
   const busy = pendingAction !== null
 
   const fieldError = (value: string) =>
@@ -538,7 +540,7 @@ export function CabNonconformityResponsePage() {
                           label={t('cab.nonconformityResponse.fields.correction')}
                           required
                           value={draft.correction}
-                          disabled={readOnly || busy}
+                          disabled={responseLocked || busy}
                           error={fieldError(draft.correction)}
                           placeholder={t('cab.nonconformityResponse.placeholders.correction')}
                           onChange={(value) => patch({ correction: value })}
@@ -549,7 +551,7 @@ export function CabNonconformityResponsePage() {
                           label={t('cab.nonconformityResponse.fields.rootCause')}
                           required
                           value={draft.rootCause}
-                          disabled={readOnly || busy}
+                          disabled={responseLocked || busy}
                           error={fieldError(draft.rootCause)}
                           placeholder={t('cab.nonconformityResponse.placeholders.rootCause')}
                           onChange={(value) => patch({ rootCause: value })}
@@ -560,7 +562,7 @@ export function CabNonconformityResponsePage() {
                           label={t('cab.nonconformityResponse.fields.correctiveAction')}
                           required
                           value={draft.correctiveAction}
-                          disabled={readOnly || busy}
+                          disabled={responseLocked || busy}
                           error={fieldError(draft.correctiveAction)}
                           placeholder={t('cab.nonconformityResponse.placeholders.correctiveAction')}
                           onChange={(value) => patch({ correctiveAction: value })}
@@ -572,8 +574,8 @@ export function CabNonconformityResponsePage() {
                           files={evidence}
                           accept={EVIDENCE_ACCEPT}
                           maxSizeBytes={Number.MAX_SAFE_INTEGER}
-                          hint={t('cab.nonconformities.workflow.evidenceHint', { defaultValue: 'PDF, DOCX, JPG, PNG (max 700 KB each, kept in this browser)' })}
-                          disabled={readOnly || busy}
+                          hint={t('cab.nonconformities.workflow.evidenceHint', { defaultValue: 'PDF, DOCX, JPG, PNG (max 700 KB each)' })}
+                          disabled={responseLocked || busy}
                           error={
                             showErrors && evidence.length === 0
                               ? t('cab.nonconformityResponse.errors.evidenceRequired')
@@ -581,7 +583,6 @@ export function CabNonconformityResponsePage() {
                           }
                           onSelectFiles={handleAddEvidence}
                           onDeleteFile={handleDeleteEvidence}
-                          onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
                         />
                       </section>
                     </CabTourStep>
@@ -615,7 +616,7 @@ export function CabNonconformityResponsePage() {
                               label={t('cab.nonconformityResponse.fields.responsiblePerson')}
                               required
                               value={draft.responsiblePerson}
-                              disabled={readOnly || busy}
+                              disabled={responseLocked || busy}
                               options={response.responsibleOptions}
                               placeholder={t('cab.nonconformityResponse.placeholders.responsiblePerson')}
                               onChange={(value) => patch({ responsiblePerson: value })}
@@ -625,7 +626,7 @@ export function CabNonconformityResponsePage() {
                               <FormLabel required>{t('cab.nonconformityResponse.fields.targetDate')}</FormLabel>
                               <DatePicker
                                 value={parseDate(draft.targetDate)}
-                                disabled={readOnly || busy}
+                                disabled={responseLocked || busy}
                                 onChange={(date) => patch({ targetDate: toIso(date) })}
                                 placeholder={t('cab.nonconformityResponse.placeholders.date')}
                               />
@@ -754,11 +755,10 @@ export function CabNonconformityResponsePage() {
                       files={evidence}
                       accept={EVIDENCE_ACCEPT}
                       maxSizeBytes={Number.MAX_SAFE_INTEGER}
-                      hint={t('cab.nonconformities.workflow.evidenceHint', { defaultValue: 'PDF, DOCX, JPG, PNG (max 700 KB each, kept in this browser)' })}
-                      disabled={readOnly || busy}
+                      hint={t('cab.nonconformities.workflow.evidenceHint', { defaultValue: 'PDF, DOCX, JPG, PNG (max 700 KB each)' })}
+                      disabled={responseLocked || busy}
                       onSelectFiles={handleAddEvidence}
                       onDeleteFile={handleDeleteEvidence}
-                      onOpenFile={(file) => file.url && window.open(file.url, '_blank', 'noopener')}
                     />
                   </section>
                 )}
@@ -843,7 +843,7 @@ export function CabNonconformityResponsePage() {
                           />
                         </svg>
                       }
-                      disabled={readOnly || busy}
+                      disabled={responseLocked || busy}
                       onClick={handleSaveDraft}
                       className="h-11 w-full text-[14px]"
                     >
@@ -865,7 +865,7 @@ export function CabNonconformityResponsePage() {
                           />
                         </svg>
                       }
-                      disabled={readOnly || busy}
+                      disabled={responseLocked || busy}
                       onClick={handleSubmit}
                       className="h-11 w-full text-[14px]"
                     >

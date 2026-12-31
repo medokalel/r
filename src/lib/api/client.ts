@@ -46,12 +46,14 @@ function validationLines(body: unknown): string[] | undefined {
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T // there is nothing to read
   let body: ApiResponse<T> | null = null
 
   try {
     body = (await response.json()) as ApiResponse<T>
   } catch {
-    // Non-JSON response
+    // An error page of the proxy keeps its status; an answer that says "fine" and cannot be read is not fine.
+    if (response.ok) throw new ApiError('The server sent an answer that could not be read', 502)
   }
 
   if (!response.ok) {

@@ -19,14 +19,12 @@ import { savePendingRegistration } from '@/lib/pendingRegistrationStorage'
 import { useAutoVerifyOtp } from '@/hooks/useAutoVerifyOtp'
 
 interface AccountRegisterFlowProps {
-  onBackToRegistrationType?: () => void
   onSubmittedChange?: (submitted: boolean) => void
 }
 
 const emptyOtp = () => Array.from({ length: 6 }, () => '')
 
 export function AccountRegisterFlow({
-  onBackToRegistrationType,
   onSubmittedChange,
 }: AccountRegisterFlowProps) {
   const { t, i18n } = useTranslation()
@@ -197,12 +195,12 @@ export function AccountRegisterFlow({
       )}
       <AuthStepActions
         className="mt-8"
-        onBack={step === 1 ? onBackToRegistrationType : handleBackToBasics}
+        onBack={handleBackToBasics}
         onNext={handleNext}
         nextLabel={nextLabel}
         nextDisabled={nextDisabled}
         showNext={step === 1}
-        showBack={step === 2 || Boolean(onBackToRegistrationType)}
+        showBack={step === 2}
       />
     </>
   )

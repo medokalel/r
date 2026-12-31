@@ -57,6 +57,8 @@ test('activities run at the same time only while each has its own auditor', () =
   assert.equal(reason(slot('x', '09:00', '11:00', 'Sara'), [a, slot('c', '10:00', '11:00', 'Omar')], 2), null)
   // three members: three at once
   assert.equal(reason(slot('x', '09:00', '10:00', 'Ali'), [a, b], 3), null)
+  // anyone who is on both activities counts, not only the first name
+  assert.equal(reason({ ...a, id: 'x', auditors: ['Ali', 'Omar'] }, [a], 3), 'auditor')
   // an activity being edited does not clash with itself, and one without an auditor still needs somebody
   assert.equal(reason(a, [a], 1), null)
   assert.equal(reason(slot('x', '09:00', '10:00'), [slot('c', '09:00', '10:00')], 1), 'team')

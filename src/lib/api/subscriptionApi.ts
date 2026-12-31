@@ -83,9 +83,9 @@ interface PaymentInfo {
 }
 
 export interface PlanRequestInfo extends SubscriptionInfo, PaymentInfo {
-  state: 'PENDING' | 'REJECTED' | 'SCHEDULED'
-  /** null = as soon as it is approved */
-  effectiveDate: string | null
+  state: 'PENDING' | 'REJECTED'
+  /** Set when it renews the running plan: its new period is counted from this date. */
+  renewsFrom: string | null
   paymentId: string | null
   submittedAt: string | null
   rejectionReason: string | null
@@ -185,7 +185,7 @@ const json = (method: string, body?: unknown): RequestInit => ({ method, body: b
 
 export const getCabAccess = () => authorizedRequest<CabAccess>('/cab/access').then(learnAccess)
 export const getOffer = () => authorizedRequest<Offer>('/cab/subscriptions/plans').then(learnCatalogue)
-export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection & { startsOn: string | null }>('/cab/subscriptions/quote', json('POST', choice))
+export const getQuote = (choice: PlanChoice) => authorizedRequest<Selection & { renewsFrom: string | null }>('/cab/subscriptions/quote', json('POST', choice))
 /** `total` is the total on the screen: the server refuses the request when it is not the real one. */
 export const requestPlan = (choice: PlanChoice, total: string, receipt: File, details: BankTransferDetails) => {
   const body = new FormData()

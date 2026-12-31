@@ -1,4 +1,4 @@
-import { authorizedRequest } from '@/lib/api/authorizedClient'
+import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import { rememberServerCompetence } from '@/lib/api/cabCompetenceApi'
 
 /** POST /cab-employees — creates a CAB employee (User + CabEmployeeProfile atomically). */
@@ -160,33 +160,10 @@ export function createCabEmployee(
   })
 }
 
-export interface ListCabEmployeesResponse {
-  employees?: CabEmployee[]
-  items?: CabEmployee[]
-  total?: number
-  page?: number
-  limit?: number
-  totalPages?: number
-}
-
-export function listCabEmployees(params?: {
-  page?: number
-  limit?: number
-  status?: string
-  professionalRole?: string
-}): Promise<ListCabEmployeesResponse | CabEmployee[]> {
-  const query = new URLSearchParams()
-  if (params?.page) query.set('page', String(params.page))
-  if (params?.limit) query.set('limit', String(params.limit))
-  if (params?.status) query.set('status', params.status)
-  if (params?.professionalRole) query.set('professionalRole', params.professionalRole)
-  const qs = query.toString() ? `?${query.toString()}` : ''
-  return authorizedRequest<ListCabEmployeesResponse | CabEmployee[]>(
-    `${CAB_EMPLOYEES_PATH}${qs}`,
-  ).then((res) => {
-    rememberServerCompetence(Array.isArray(res) ? res : res?.employees ?? res?.items ?? [])
-    return res
-  })
+export async function listCabEmployees(): Promise<CabEmployee[]> {
+  const employees = await everyItem<CabEmployee>(CAB_EMPLOYEES_PATH)
+  rememberServerCompetence(employees)
+  return employees
 }
 
 /** Emails the person a link to choose a password; again when they have not used the first one. */

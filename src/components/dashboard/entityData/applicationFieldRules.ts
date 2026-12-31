@@ -49,7 +49,7 @@ export const asksDesign = (form: Pick<ApplicationFormValues, 'selectedStandards'
 
 export const FIELD_RULES: Record<FieldSection, FieldRule[]> = {
   legalIdentity: [
-    { field: 'selectedStandards', required: always },
+    { field: 'selectedStandards', required: (form) => !form.otherStandardSelected },
     { field: 'otherStandard', required: (form) => form.otherStandardSelected },
     { field: 'organizationName', required: always },
     { field: 'headOfficeAddress', required: always },
