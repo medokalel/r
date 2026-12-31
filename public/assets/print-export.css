@@ -1,0 +1,343 @@
+/* public/assets/print-export.css — Unified iCASCO stylesheet for:
+   1. Template "Table" (A4 Landscape — used by exportPdf across all 24 table/register screens)
+   2. Template "Document" (A4 Portrait — used by receipts, quotations, application copies, cycle views) */
+
+@import url('/assets/fonts.css');
+
+@page {
+  size: A4 landscape;
+  margin: 14mm 14mm 18mm;
+}
+
+@page portrait-doc {
+  size: A4 portrait;
+  margin: 14mm 14mm 18mm;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+html[lang='ar'] body {
+  font-family: 'ICASCO Arabic', Montserrat, sans-serif;
+}
+
+body {
+  font-family: Montserrat, 'ICASCO Arabic', sans-serif;
+  color: #1b2433;
+  font-size: 10pt;
+  line-height: 1.5;
+  margin: 0;
+  background: #ffffff;
+}
+
+body.doc-portrait {
+  page: portrait-doc;
+}
+
+/* ── Shared Header ── */
+header.export-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #ececec;
+  padding-bottom: 10px;
+}
+
+header.export-header h1 {
+  margin: 0;
+  font-size: 17pt;
+  font-weight: 700;
+  color: #1236a3;
+  line-height: 1.25;
+}
+
+header.export-header p {
+  margin: 3px 0 0;
+  color: #5b6472;
+  font-size: 9.5pt;
+}
+
+header.export-header img {
+  height: 48px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+/* ── Template 1: Table Metadata Cards & Table ── */
+.meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.meta div {
+  background: #f5f7fb;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 9.5pt;
+  font-weight: 500;
+  color: #1b2433;
+  word-break: break-word;
+}
+
+.meta b {
+  display: block;
+  color: #5b6472;
+  font-size: 8.5pt;
+  font-weight: 400;
+  margin-bottom: 2px;
+}
+
+table.export-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+table.export-table thead {
+  display: table-header-group;
+}
+
+table.export-table tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+table.export-table th {
+  background: #1236a3;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 9.5pt;
+  text-align: start;
+  padding: 9px 11px;
+}
+
+table.export-table td {
+  padding: 8px 11px;
+  border-top: 1px solid #ececec;
+  text-align: start;
+  font-size: 9.5pt;
+  vertical-align: middle;
+  word-break: break-word;
+}
+
+table.export-table tbody tr:nth-child(even) td {
+  background: #fafbfd;
+}
+
+table.export-table .n {
+  width: 38px;
+  text-align: center;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 8.5pt;
+  font-weight: 600;
+  background: #eef2ff;
+  color: #1236a3;
+  white-space: nowrap;
+}
+
+/* ── Template 2: Unified Document (Receipt, Quotation, Application Copy, Cycle) ── */
+.doc-brand-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ececec;
+  margin-bottom: 14px;
+}
+
+.doc-brand-header img {
+  height: 48px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.doc-brand-info {
+  text-align: end;
+}
+
+.doc-brand-info .cab-name {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #1b2433;
+  margin: 0;
+}
+
+.doc-brand-info .cab-sub {
+  font-size: 8.5pt;
+  color: #5b6472;
+  margin: 2px 0 0;
+}
+
+.doc-hero {
+  background: #1236a3;
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
+
+.doc-hero .eyebrow {
+  font-size: 8.5pt;
+  opacity: 0.85;
+  margin: 0 0 4px;
+  letter-spacing: 0.02em;
+}
+
+.doc-hero h1 {
+  margin: 0;
+  font-size: 16pt;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.doc-hero .hero-meta {
+  margin: 6px 0 0;
+  font-size: 9pt;
+  opacity: 0.92;
+}
+
+.doc-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.doc-meta-card {
+  background: #f5f7fb;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+
+.doc-meta-card b {
+  display: block;
+  font-size: 8pt;
+  font-weight: 400;
+  color: #5b6472;
+  margin-bottom: 2px;
+}
+
+.doc-meta-card span {
+  display: block;
+  font-size: 9.5pt;
+  font-weight: 600;
+  color: #1b2433;
+  word-break: break-word;
+}
+
+.doc-section {
+  margin-top: 16px;
+  page-break-inside: avoid;
+}
+
+.doc-section h2 {
+  margin: 0 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #ececec;
+  font-size: 11.5pt;
+  font-weight: 700;
+  color: #1236a3;
+}
+
+.doc-section p {
+  margin: 4px 0;
+  font-size: 9.5pt;
+  color: #1b2433;
+}
+
+.doc-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.doc-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.doc-kpi {
+  background: #f5f7fb;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+
+.doc-kpi strong {
+  display: block;
+  font-size: 13pt;
+  color: #1236a3;
+}
+
+.doc-kpi span {
+  font-size: 8.5pt;
+  color: #5b6472;
+}
+
+.doc-totals {
+  margin-top: 10px;
+  margin-inline-start: auto;
+  width: 300px;
+  border: 1px solid #ececec;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.doc-totals-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 12px;
+  font-size: 9.5pt;
+  background: #fafbfd;
+  border-top: 1px solid #ececec;
+}
+
+.doc-totals-row:first-child {
+  border-top: 0;
+}
+
+.doc-totals-row.grand {
+  background: #1236a3;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 10.5pt;
+}
+
+/* ── Shared Footer & App Chrome Hiding ── */
+footer.export-footer {
+  margin-top: 18px;
+  padding-top: 6px;
+  border-top: 1px solid #ececec;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #8a919c;
+  font-size: 8.5pt;
+}
+
+.no-print,
+nav,
+aside,
+button {
+  display: none !important;
+}

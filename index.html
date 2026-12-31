@@ -2,26 +2,11 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('icasco-lang') || navigator.language || 'en';
-          var isAr = saved.toLowerCase().indexOf('ar') === 0;
-          document.documentElement.lang = isAr ? 'ar' : 'en';
-          document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/language.js"></script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ICASCO</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

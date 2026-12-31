@@ -1,0 +1,183 @@
+/* Shared @font-face declarations for unified iCASCO PDF exports and print documents.
+   Uses the exact font files shipped by the platform under /fonts/. */
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/montserrat/montserrat-light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/montserrat/montserrat-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/montserrat/montserrat-medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/montserrat/montserrat-semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/montserrat/montserrat-bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GE SS Two';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GE SS Two';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Medium.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GE SS Two';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GE SS Two';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Bold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GE SS Two';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Composite ICASCO Arabic: Arabic glyphs from GE SS Two, Western digits & Latin tokens from Montserrat */
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF,
+    U+200C-200F, U+061F, U+061B, U+0640, U+0670, U+06D4;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/montserrat/montserrat-light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+003A,
+    U+002B, U+002D, U+002F, U+0025, U+0028, U+0029;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Medium.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF,
+    U+200C-200F, U+061F, U+061B, U+0640, U+0670, U+06D4;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/montserrat/montserrat-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+003A,
+    U+002B, U+002D, U+002F, U+0025, U+0028, U+0029;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF,
+    U+200C-200F, U+061F, U+061B, U+0640, U+0670, U+06D4;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/montserrat/montserrat-medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+003A,
+    U+002B, U+002D, U+002F, U+0025, U+0028, U+0029;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Bold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF,
+    U+200C-200F, U+061F, U+061B, U+0640, U+0670, U+06D4;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/montserrat/montserrat-semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+003A,
+    U+002B, U+002D, U+002F, U+0025, U+0028, U+0029;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/ge-ss-two/ArbFONTS-GE_SS_Two_Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF,
+    U+200C-200F, U+061F, U+061B, U+0640, U+0670, U+06D4;
+}
+
+@font-face {
+  font-family: 'ICASCO Arabic';
+  src: url('/fonts/montserrat/montserrat-bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+003A,
+    U+002B, U+002D, U+002F, U+0025, U+0028, U+0029;
+}
