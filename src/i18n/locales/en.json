@@ -434,6 +434,8 @@
     }
   },
   "common": {
+    "seeMore": "See more",
+    "seeLess": "See less",
     "comingSoon": "Coming soon",
     "searchIafCode": "Search IAF code",
     "allCount": "All {{count}}",
@@ -4065,6 +4067,10 @@
       "commentPlaceholder": "Review comments (required when returning the report)",
       "approve": "Approve",
       "return": "Return with comments",
+      "approveTitle": "Approve this report?",
+      "approveText": "The report can then be issued to the client.",
+      "approveWithComment": "You wrote a comment. If the audit team must change something, close this and choose \"Return with comments\". If you approve, the report can be issued to the client as it is.",
+      "takeBackHint": "If the approval was a mistake, write what has to change and return the report. This works until it is issued to the client.",
       "commentRequired": "Add a comment before returning the report.",
       "returnedBy": "Returned by {{name}}:",
       "approvedHint": "Approved by {{name}}. The report can now be issued to the client.",
@@ -4509,6 +4515,7 @@
       "country": "Country"
     },
     "manageCycle": {
+      "onlyCertificationManager": "You can view this page. Only the Certification Manager can request or make changes here.",
       "title": "Manage certification cycle",
       "subtitle": "Track and manage the full certification lifecycle, including surveillance, scope changes, site updates and transfers.",
       "createApplication": "Create application",
@@ -4577,6 +4584,7 @@
         "cycleRange": "Cycle range"
       },
       "actions": {
+        "requestSiteChange": "Request site change",
         "scheduleSurveillance": "Schedule surveillance",
         "requestScopeChange": "Request scope change",
         "transferCertificate": "Transfer certificate",
@@ -4637,11 +4645,20 @@
         "created": "Created"
       },
       "scope": {
+        "requestTitle": "Scope change request",
+        "proposed": "Proposed scope",
+        "logTitle": "Request a scope change",
+        "submit": "Submit request",
         "certificate": "Certificate scope",
         "confirmed": "Scope confirmed in the decision",
         "standards": "Standards"
       },
       "sites": {
+        "requestTitle": "Site change request",
+        "changeType": "Type of change",
+        "logTitle": "Request a site change",
+        "noRequests": "No site change requests",
+        "types": { "ADD_SITE": "Add a site", "REMOVE_SITE": "Remove a site", "CHANGE_SITE": "Change a site" },
         "name": "Site",
         "address": "Address",
         "employees": "Employees (in scope)",
@@ -5172,6 +5189,8 @@
         "agreementSent": "The agreement is with the client. After the client signs, co-sign it. Then you can go on with the audit plan.",
         "agreementSigned": "The client signed the agreement. Co-sign it, then you can go on with the audit plan.",
         "agreementEnded": "No audit can be planned or started for this application.",
+        "auditOrder": "Audits go in order: Stage 1, then Stage 2, then Surveillance 1, then Surveillance 2. Each one opens when the report of the one before it is issued to the client.",
+        "dueNow": "Due now: {{stage}}.",
         "openAgreement": "Open agreement {{number}}",
         "openAgreements": "Open agreements"
       },
@@ -12298,6 +12317,7 @@
     "title": "Sign the certification agreement",
     "intro": "You are signing {{reference}}. Your signature applies to the text in both languages.",
     "fingerprint": "Document fingerprint (SHA-256): {{value}}",
+    "chooseSigner": "Choose who signs",
     "fullName": "Full name",
     "jobTitle": "Job title",
     "signature": "Signature",

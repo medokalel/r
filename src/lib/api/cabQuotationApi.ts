@@ -1,3 +1,4 @@
+import type { CabLetterhead } from '@/lib/export/exportBranding'
 import type { Approval } from '@/lib/api/memberApi'
 import { authorizedRequest, everyItem } from '@/lib/api/authorizedClient'
 import type { FsmsDurationPayload, FsmsDurationResult } from '@/lib/api/fsmsDurationApi'
@@ -74,6 +75,8 @@ export interface Quotation {
   version?: number
   status: QuotationStatus
   cabName: string | null
+  /** The letterhead of the offer; only on a single quotation, not in a list. */
+  cab?: CabLetterhead & { logoUrl?: string | null }
   standardCodesUsed: string[]
   standardBreakdown?: Array<{ standardCode: string; dailyRate: string; initialAuditDays: string; initialAuditFee: string; totalAuditDays: string; totalAuditFee: string }>
   employeeCountUsed: number

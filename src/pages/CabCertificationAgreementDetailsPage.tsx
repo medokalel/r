@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { askPdfLanguage } from '@/lib/pdfLanguage'
 import { ApprovalPanel } from '@/components/dashboard/cab/ApprovalPanel'
+import { roleNames } from '@/lib/subscription/access'
 import { useMay } from '@/lib/subscription/store'
 import { FileUploadField } from '@/components/auth/FileUploadField'
 import { CabHeader } from '@/components/dashboard/cab/CabHeader'
@@ -28,6 +29,8 @@ import {
 import { CabLayout } from '@/components/layout/CabLayout'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { getCabProfile } from '@/lib/api/cabApi'
+import { listCabEmployees } from '@/lib/api/cabEmployeesApi'
 import { downloadAgreementPdf } from '@/lib/api/agreementPdfGenerator'
 import {
   countersignCertificationAgreement,
@@ -78,6 +81,8 @@ const formatDisplayDate = (iso?: string) =>
     ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : ''
 
+const CAB_SIGNER_TITLE = 'Certification Body Director'
+
 export function CabCertificationAgreementDetailsPage() {
   const { agreementId } = useParams<{ agreementId: string }>()
   // Keyed by id so the page state resets when navigating between versions of an agreement.
@@ -105,6 +110,26 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
     if (pdf) await downloadAgreementPdf(agreement, pdf.lang).catch((error) => toast.error(getUserErrorMessage(error, t)))
   }
   const [countersigning, setCountersigning] = useState(false)
+  const [signers, setSigners] = useState<{ name: string; title: string }[]>([])
+  // Who may be named as the signer: the main account and everyone active in Competence.
+  useEffect(() => {
+    if (!countersigning) return
+    let active = true
+    void Promise.all([
+      getCabProfile().then((profile) => profile.mainAccountName?.trim() ?? '').catch(() => ''),
+      listCabEmployees().catch(() => []),
+    ]).then(([main, employees]) => {
+      if (!active) return
+      const people = employees
+        .filter((person) => person.status === 'ACTIVE')
+        .map((person) => ({ name: (person.fullName || person.user.fullName || '').trim(), title: person.professionalRole ? roleNames(t, [person.professionalRole]) : CAB_SIGNER_TITLE }))
+      const byName = new Map([{ name: main, title: CAB_SIGNER_TITLE }, ...people].filter((person) => person.name).reverse().map((person) => [person.name, person]))
+      setSigners([...byName.values()].reverse())
+    })
+    return () => {
+      active = false
+    }
+  }, [countersigning, t])
   const [isTerminating, setIsTerminating] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [terminationReason, setTerminationReason] = useState('')
@@ -487,7 +512,8 @@ function AgreementDetails({ agreementId }: { agreementId?: string }) {
         reference={agreement.reference}
         fingerprint={agreement.fingerprint}
         defaultName=""
-        defaultTitle="Certification Body Director"
+        defaultTitle={CAB_SIGNER_TITLE}
+        signers={signers}
         requestCode={() => requestCabSigningCode(agreement.id)}
         onSign={handleCountersign}
       />

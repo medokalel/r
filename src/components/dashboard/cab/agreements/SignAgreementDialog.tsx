@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
+import { SelectField } from '@/components/ui/Select'
 import { ApiError } from '@/lib/api/client'
 import type { SignaturePayload, SigningCodeInfo } from '@/lib/api/cabCertificationAgreementsApi'
 import { getUserErrorMessage } from '@/lib/errorMessages'
@@ -24,6 +25,8 @@ interface SignAgreementDialogProps {
   fingerprint: string
   defaultName: string
   defaultTitle: string
+  /** The people who may be named as the signer, with the job title each one brings. Without them the name is typed. */
+  signers?: { name: string; title: string }[]
   requestCode: () => Promise<SigningCodeInfo>
   /** Signs with the collected details; throws on failure (the dialog shows the message). */
   onSign: (payload: SignaturePayload) => Promise<void>
@@ -53,6 +56,7 @@ function SignForm({
   fingerprint,
   defaultName,
   defaultTitle,
+  signers = [],
   requestCode,
   onSign,
 }: Omit<SignAgreementDialogProps, 'open'>) {
@@ -205,10 +209,31 @@ function SignForm({
       </p>
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="space-y-1.5">
-          <span className="block text-[13px] font-semibold text-neutral-800">{t('signAgreement.fullName', 'Full name')} *</span>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-        </label>
+        {signers.length > 0 ? (
+          <div className="space-y-1.5">
+            <label htmlFor="agreement-signer" className="block text-[13px] font-semibold text-neutral-800">{t('signAgreement.fullName', 'Full name')} *</label>
+            <SelectField
+              id="agreement-signer"
+              value={name}
+              placeholder={t('signAgreement.chooseSigner')}
+              options={signers.map((signer) => ({ value: signer.name, label: `${signer.name} — ${signer.title}`, textValue: signer.name }))}
+              onChange={(next) => {
+                setName(next)
+                setTitle(signers.find((signer) => signer.name === next)?.title ?? '')
+                if (mode === 'type') {
+                  setTypedText(next)
+                  setCaptured(null)
+                }
+              }}
+              className="h-11 rounded-[10px] text-[14px]"
+            />
+          </div>
+        ) : (
+          <label className="space-y-1.5">
+            <span className="block text-[13px] font-semibold text-neutral-800">{t('signAgreement.fullName', 'Full name')} *</span>
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+          </label>
+        )}
         <label className="space-y-1.5">
           <span className="block text-[13px] font-semibold text-neutral-800">{t('signAgreement.jobTitle', 'Job title')} *</span>
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={fieldClass} />

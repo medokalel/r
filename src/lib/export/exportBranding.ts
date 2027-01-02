@@ -29,7 +29,17 @@ let cachedOrg: OrganizationProfileData | null = null
 let inflightCab: Promise<CabProfile | null> | null = null
 let inflightOrg: Promise<OrganizationProfileData | null> | null = null
 
-function defaultIcascoLogoUrl(): string {
+export type CabLetterhead = Partial<Pick<CabProfile, 'mainOfficeAddress' | 'city' | 'accreditationBody' | 'registrationNumber'>>
+
+/** The line under the CAB's name: address, accreditation and registration number. */
+export const cabSubtitleOf = (cab: CabLetterhead | null | undefined, lang: 'ar' | 'en'): string =>
+  [
+    cab?.mainOfficeAddress || cab?.city || '',
+    cab?.accreditationBody ? `${lang === 'ar' ? 'اعتماد' : 'Accreditation'}: ${cab.accreditationBody}` : '',
+    cab?.registrationNumber ? `${lang === 'ar' ? 'سجل' : 'Reg.'}: ${cab.registrationNumber}` : '',
+  ].filter(Boolean).join(' · ')
+
+export function defaultIcascoLogoUrl(): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   return `${origin}/icasco-logo.png`
 }
@@ -193,12 +203,6 @@ export async function resolveExportBranding(overrides?: {
     resolvePublicAssetUrl(cachedOrg?.profile?.logoUrl) ||
     defaultIcascoLogoUrl()
 
-  const subtitleParts = [
-    cachedCab?.mainOfficeAddress || cachedCab?.city || '',
-    cachedCab?.accreditationBody ? `${lang === 'ar' ? 'اعتماد' : 'Accreditation'}: ${cachedCab.accreditationBody}` : '',
-    cachedCab?.registrationNumber ? `${lang === 'ar' ? 'سجل' : 'Reg.'}: ${cachedCab.registrationNumber}` : '',
-  ].filter(Boolean)
-
   return {
     lang,
     portal: isClient ? 'client' : 'cab',
@@ -207,6 +211,6 @@ export async function resolveExportBranding(overrides?: {
     exportedBy,
     logoUrl: resolvedCabLogo,
     cabName: rawCabName,
-    cabSubtitle: overrides?.cabSubtitle ?? subtitleParts.join(' · '),
+    cabSubtitle: overrides?.cabSubtitle ?? cabSubtitleOf(cachedCab, lang),
   }
 }

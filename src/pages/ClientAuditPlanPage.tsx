@@ -1,3 +1,4 @@
+import { LinkedText } from '@/components/ui/LinkedText'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
@@ -238,6 +239,9 @@ export function ClientAuditPlanPage() {
                       : t('clientAudits.plan.remoteNo')
                   }
                 />
+                {plan.remoteActivities.notes ? (
+                  <Fact label={t('cab.buildAuditPlan.remote.notes')} value={<LinkedText text={plan.remoteActivities.notes} />} />
+                ) : null}
               </dl>
             </section>
 

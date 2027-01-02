@@ -1,5 +1,6 @@
 import type { EntityDataSubSection, EntityDataViewTab } from '@/components/dashboard/EntityDataNav'
 import type { StandardKey } from '@/components/dashboard/entityData/fieldTypes'
+import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { ApplicationPhaseStep } from '@/components/dashboard/entityData/ApplicationPhaseStep'
 import { ConsultingReadinessStep } from '@/components/dashboard/entityData/ConsultingReadinessStep'
 import { EntityDataDocumentsStep } from '@/components/dashboard/entityData/EntityDataDocumentsStep'
@@ -66,9 +67,15 @@ export function EntityDataForm({
   phase,
   forCab,
 }: EntityDataFormProps) {
+  // a sent application can be read, not changed: the browser switches every control inside off
+  const locked = useApplicationForm().readOnly
   switch (viewTab) {
     case 'documents':
-      return <EntityDataDocumentsStep />
+      return (
+        <fieldset disabled={locked} className="locked-fields min-w-0">
+          <EntityDataDocumentsStep />
+        </fieldset>
+      )
     case 'feedback':
       return <EntityDataFeedbackStep />
     case 'progress':
@@ -83,11 +90,13 @@ export function EntityDataForm({
     case 'entityData':
     default:
       return (
-        <EntityDataSectionsStep
-          section={section}
-          selectedStandards={selectedStandards}
-          onSelectedStandardsChange={onSelectedStandardsChange}
-        />
+        <fieldset disabled={locked} className="locked-fields min-w-0">
+          <EntityDataSectionsStep
+            section={section}
+            selectedStandards={selectedStandards}
+            onSelectedStandardsChange={onSelectedStandardsChange}
+          />
+        </fieldset>
       )
   }
 }

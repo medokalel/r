@@ -397,6 +397,10 @@ export const changeCertificateSuspension = (certificateId: string, action: 'susp
   post(`/cab/certificates/${encodeURIComponent(certificateId)}/${action}`, { reason })
 export const createCertificateScopeChange = (certificateId: string, body: { title: string; proposedScope?: string; details?: string }) =>
   post(`/cab/certificates/${encodeURIComponent(certificateId)}/scope-changes`, body)
+export const createCertificateSiteChange = (
+  certificateId: string,
+  body: { title: string; changeType: 'ADD_SITE' | 'REMOVE_SITE' | 'CHANGE_SITE'; siteName?: string; siteAddress?: string; details?: string }
+) => post(`/cab/certificates/${encodeURIComponent(certificateId)}/site-changes`, body)
 export const createCertificateTransfer = (
   certificateId: string,
   body: { title: string; direction: 'TRANSFER_IN' | 'TRANSFER_OUT'; otherCertificationBody?: string; details?: string }

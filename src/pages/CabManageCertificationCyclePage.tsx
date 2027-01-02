@@ -66,11 +66,11 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]
 
-const LIFECYCLE_ACTIONS = ['scheduleSurveillance', 'requestScopeChange', 'transferCertificate', 'suspendCertificate'] as const
+const LIFECYCLE_ACTIONS = ['scheduleSurveillance', 'requestScopeChange', 'requestSiteChange', 'transferCertificate', 'suspendCertificate'] as const
 /** Menu actions that just open the tab holding their form. */
-const ACTION_TAB: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], TabId>> = { requestScopeChange: 'scope', transferCertificate: 'transfer', suspendCertificate: 'suspension' }
+const ACTION_TAB: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], TabId>> = { requestScopeChange: 'scope', requestSiteChange: 'sites', transferCertificate: 'transfer', suspendCertificate: 'suspension' }
 
-const ACTION_NEEDS: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], string>> = { requestScopeChange: 'CERTIFICATES_CHANGES', transferCertificate: 'CERTIFICATES_TRANSFERS' }
+const ACTION_NEEDS: Partial<Record<(typeof LIFECYCLE_ACTIONS)[number], string>> = { requestScopeChange: 'CERTIFICATES_CHANGES', requestSiteChange: 'CERTIFICATES_CHANGES', transferCertificate: 'CERTIFICATES_TRANSFERS' }
 
 const RECORD_GROUP_ICONS: Record<string, AppIconComponent> = {
   scopeChanges: SortIcon,

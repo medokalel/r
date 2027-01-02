@@ -10,6 +10,8 @@ export interface AgreementGate {
   /** Number of the agreement, for example `AGR-0001`; null when there is none. */
   number: string | null
   version: number | null
+  /** The audit that is due now (for example `STAGE_1`); the later ones wait until its report is issued. */
+  dueAudit: string | null
 }
 
 /** The gate of one application, read again when someone signs; null until it is known. */

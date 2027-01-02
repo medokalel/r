@@ -245,6 +245,17 @@
   }
 }
 
+/* An application that was sent: every field grey, nothing inside it clickable */
+fieldset.locked-fields:disabled {
+  & :is(input, textarea, select, button):disabled {
+    background-color: #efefef;
+    color: #7c7c7c;
+    cursor: not-allowed;
+  }
+  & button:disabled [role='button'] { display: none; }
+  & canvas { pointer-events: none; opacity: 0.6; }
+}
+
 @layer utilities {
   @media (min-width: 1280px) {
     .sectors-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

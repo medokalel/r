@@ -275,7 +275,10 @@ export function submitForReview(
   }
 }
 
-/** The assigned technical reviewer approves or returns the report. Returning needs a comment. */
+/**
+ * The assigned technical reviewer approves or returns the report. Returning needs a comment, and also takes back
+ * an approval while the report is not issued yet.
+ */
 export function decideReview(
   plan: Pick<AuditPlan, 'leadAuditor' | 'auditTeam'>,
   state: StageReportState,
@@ -283,7 +286,7 @@ export function decideReview(
   comment: string,
   now: string,
 ): StageReportResult {
-  if (state.status !== 'inReview') return { ok: false, blockers: [], error: 'wrongState' }
+  if (state.status !== 'inReview' && !(decision === 'return' && state.status === 'approved')) return { ok: false, blockers: [], error: 'wrongState' }
   if (!isReviewerEligible(state.reviewer, plan)) return { ok: false, blockers: [], error: 'reviewerNotAllowed' }
   const text = comment.trim()
   if (decision === 'return' && !text) return { ok: false, blockers: [], error: 'commentRequired' }

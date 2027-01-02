@@ -3,7 +3,7 @@ import { sameOriginUploadUrl } from '@/lib/downloadRemoteFile'
 import { useTranslation } from 'react-i18next'
 import { AppIcon, DownloadIcon, EyeIcon, TrashIcon } from '@/components/icons'
 import { DocumentIcon, type DocumentIconKey } from '@/components/icons/documentIcons'
-import { DocumentUploadField } from '@/components/dashboard/DocumentUploadField'
+import { DocumentUploadField, ViewButton } from '@/components/dashboard/DocumentUploadField'
 import { DocumentsSectionHeader } from '@/components/dashboard/entityData/DocumentsSectionHeader'
 import { useApplicationForm } from '@/components/dashboard/entityData/ApplicationFormContext'
 import { uploadedDocumentFile } from '@/components/dashboard/entityData/uploadedDocumentFile'
@@ -184,14 +184,13 @@ export function EntityDataDocumentsStep() {
               {t('accreditation.entityData.documents.uploaded')}
             </span>
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
+              <ViewButton
                 onClick={() => doc.fileUrl && window.open(doc.fileUrl, '_blank', 'noopener')}
                 className="flex size-[42px] items-center justify-center rounded-[var(--radius-sm)] border border-[#ececec] bg-white hover:bg-neutral-50"
                 aria-label={t('accreditation.form.view')}
               >
                 <AppIcon icon={EyeIcon} size={20} />
-              </button>
+              </ViewButton>
               <a
                 href={doc.fileUrl ? sameOriginUploadUrl(doc.fileUrl) : undefined}
                 download={doc.originalName || doc.fileName}

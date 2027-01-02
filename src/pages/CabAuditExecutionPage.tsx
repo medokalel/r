@@ -1,3 +1,4 @@
+import { LinkedText } from '@/components/ui/LinkedText'
 import { Textarea } from '@/components/ui'
 import { isoToday } from '@/lib/timeZone'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -468,6 +469,14 @@ export function CabAuditExecutionPage() {
                   : t('execution.plan.no', 'No')}
               </span>
             </div>
+            {plan.remoteActivities?.notes && (
+              <div>
+                <span className="block text-[12px] text-neutral-400">{t('cab.buildAuditPlan.remote.notes')}</span>
+                <span className="mt-0.5 block font-semibold text-neutral-900">
+                  <LinkedText text={plan.remoteActivities.notes} />
+                </span>
+              </div>
+            )}
           </div>
 
           {execution.started && execution.earlyStartReason && (

@@ -75,6 +75,9 @@ test('full lifecycle: submit, return needs comment, resubmit bumps version, appr
 
   assert.equal(sr.issueReport(resubmitted.next, NOW, snap()).error, 'wrongState')
   const approved = sr.decideReview(plan, resubmitted.next, 'approve', '', NOW)
+  assert.equal(sr.decideReview(plan, approved.next, 'return', 'Approved by mistake', NOW).next.status, 'returned', 'taken back before it is issued')
+  assert.equal(sr.decideReview(plan, approved.next, 'approve', '', NOW).error, 'wrongState')
+  assert.equal(sr.decideReview(plan, { ...approved.next, status: 'issued' }, 'return', 'Too late', NOW).error, 'wrongState')
   assert.equal(approved.next.status, 'approved')
   const issued = sr.issueReport(approved.next, NOW, snap())
   assert.equal(issued.next.status, 'issued')

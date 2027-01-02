@@ -4,7 +4,6 @@ import { getCabProfile } from './cabApi'
 import { getCabCertificationApplication } from './cabCertificationApplicationApi'
 import { listAllQuotations, type Quotation } from './cabQuotationApi'
 import {
-  fetchAuditPlans,
   type AuditPlanningClient,
   type AuditStageType,
   type ClientApplicationOption,
@@ -12,7 +11,7 @@ import {
 
 /**
  * The clients a CAB can plan an audit for: those with an accepted quotation. Each client offers the
- * stages of its quotation (the next one due first), taken from the application's sites, standards
+ * stages of its quotation in order, taken from the application's sites, standards
  * and the quotation's audit days, plus a special audit.
  */
 
@@ -27,10 +26,7 @@ const STAGES: [string, AuditStageType][] = [
 const shortCode = (id: string): string => id.replace(/-/g, '').slice(0, 8).toUpperCase()
 
 export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]> {
-  const [quotations, plans] = await Promise.all([
-    listAllQuotations('ACCEPTED'),
-    fetchAuditPlans(),
-  ])
+  const quotations = await listAllQuotations('ACCEPTED')
   const newest = new Map<string, Quotation>()
   for (const quotation of quotations) if (!newest.has(quotation.applicationId)) newest.set(quotation.applicationId, quotation)
   const applications = (await Promise.all([...newest.keys()].map((id) => getCabCertificationApplication(id).catch(() => null)))).filter(
@@ -59,8 +55,7 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
     const scope = application.declarationInfo?.certificateScopeEn || application.declarationInfo?.certificateScopeAr || ''
     const present = STAGES.filter(([code]) => quotation.events.some((event) => event.auditEventType === code))
     const stages = present.length ? present : STAGES.slice(0, 1)
-    const planned = new Set(plans.filter((plan) => plan.applicationNumber === number).map((plan) => plan.stage))
-    const ordered = [...stages.filter(([, label]) => !planned.has(label)), ...stages.filter(([, label]) => planned.has(label))]
+    const due = STAGES.findIndex(([code]) => code === application.auditAgreement?.dueAudit)
 
     let client = clients.get(organizationId)
     if (!client) {
@@ -78,12 +73,14 @@ export async function listAuditPlanningClients(): Promise<AuditPlanningClient[]>
     }
 
     const days = (label: string, total: number) => `${number} · ${label} — ${standardName || number}${total ? ` (${total} day${total === 1 ? '' : 's'})` : ''}`
-    const options: ClientApplicationOption[] = ordered.map(([code, stage], index): ClientApplicationOption => {
+    const options: ClientApplicationOption[] = stages.map(([code, stage], index): ClientApplicationOption => {
       const total = quotation.stageDays?.[code] ?? 0
       return {
         id: `${application.id}:${code}`,
         applicationId: application.id,
         paid: quotation.paymentReceipt?.status === 'APPROVED',
+        due: STAGES[due]?.[0] === code,
+        waits: due >= 0 && STAGES.findIndex(([other]) => other === code) > due,
         branchId: branch?.id ?? null,
         type: index === 0 && code === 'STAGE_1' ? 'application' : 'cycle',
         label: days(stage, total),

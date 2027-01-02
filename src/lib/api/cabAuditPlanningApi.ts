@@ -299,6 +299,10 @@ export interface ClientApplicationOption {
   applicationId: string | null
   /** The accountant confirmed the payment of its quotation; the audit is planned after that. */
   paid: boolean
+  /** The next audit of the application. */
+  due?: boolean
+  /** An audit before it is not finished, so it cannot be planned yet. */
+  waits?: boolean
   /** The application branch that is the audit site. */
   branchId: string | null
   type: 'application' | 'cycle' | 'special'

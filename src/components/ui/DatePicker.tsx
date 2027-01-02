@@ -46,7 +46,8 @@ function isSameDay(a: Date, b: Date) {
 }
 
 interface DatePickerProps {
-  value?: Date | null
+  /** The saved date. Always given: an empty one must show as empty, never as the date picked before. */
+  value: Date | null | undefined
   onChange?: (date: Date) => void
   placeholder?: string
   className?: string
@@ -54,7 +55,7 @@ interface DatePickerProps {
   maxDate?: Date
 }
 
-export function DatePicker({ value, onChange, placeholder, className, disabled, maxDate }: DatePickerProps) {
+export function DatePicker({ value: selected, onChange, placeholder, className, disabled, maxDate }: DatePickerProps) {
   const { i18n } = useTranslation()
   const isRTL = i18n.dir() === 'rtl'
   const displayPlaceholder = placeholder ?? (isRTL ? 'يوم/شهر/سنة' : 'DD/MM/YYYY')
@@ -63,13 +64,10 @@ export function DatePicker({ value, onChange, placeholder, className, disabled, 
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
   const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null)
-  const [viewYear, setViewYear] = useState((value ?? today).getFullYear())
-  const [viewMonth, setViewMonth] = useState((value ?? today).getMonth())
-  const [internalSelected, setInternalSelected] = useState<Date | null>(value ?? null)
+  const [viewYear, setViewYear] = useState((selected ?? today).getFullYear())
+  const [viewMonth, setViewMonth] = useState((selected ?? today).getMonth())
   const ref = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
-
-  const selected = value === undefined ? internalSelected : value
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -109,7 +107,6 @@ export function DatePicker({ value, onChange, placeholder, className, disabled, 
   }
 
   function handleDayClick(date: Date) {
-    setInternalSelected(date)
     onChange?.(date)
     setOpen(false)
   }

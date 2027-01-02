@@ -597,6 +597,18 @@ export function useApplicationState(): ApplicationState {
       uploadDocument,
       removeDocument,
       uploadCommercialRegister,
+      // a sent application is only read; the same rule as on the CAB's page
+      ...(status !== 'DRAFT' && {
+        update: () => undefined,
+        updateBranch: () => undefined,
+        addBranch: () => -1,
+        removeBranch: () => undefined,
+        saveOrgBranch: () => undefined,
+        setSpecAnswer: () => undefined,
+        uploadDocument: async () => undefined,
+        removeDocument: async () => undefined,
+        uploadCommercialRegister: async () => undefined,
+      }),
       orgBranches,
       applicationId,
       status,

@@ -203,9 +203,9 @@ export async function getCabInviteLink(): Promise<{ invite: CabInviteLink | null
 const sameOriginUploads = (text: string) =>
   window.location.protocol === 'https:' ? text.replace(/https?:\/\/[^"/]+\/uploads\//g, '/uploads/') : text
 
-export async function getCabProfile(): Promise<{ cab: CabProfile }> {
-  const data = await authorizedRequest<{ cab: CabProfile }>('/cab-profile')
-  return JSON.parse(sameOriginUploads(JSON.stringify(data))) as { cab: CabProfile }
+export async function getCabProfile(): Promise<{ cab: CabProfile; mainAccountName?: string | null }> {
+  const data = await authorizedRequest<{ cab: CabProfile; mainAccountName?: string | null }>('/cab-profile')
+  return JSON.parse(sameOriginUploads(JSON.stringify(data))) as typeof data
 }
 
 /** The one certification body name shown on every application screen: trading name, else legal name. */

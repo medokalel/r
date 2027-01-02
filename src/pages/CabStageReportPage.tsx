@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -114,6 +115,9 @@ export function CabStageReportPage() {
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const [reviewComment, setReviewComment] = useState('')
+  const [approving, setApproving] = useState(false)
+  /** A step is being sent; a second click must not send it again. */
+  const [busy, setBusy] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [findingRecords, setFindingRecords] = useState<FindingRecord[]>([])
   /** The plan as last read from the server, to tell what was changed here since. */
@@ -358,6 +362,16 @@ export function CabStageReportPage() {
     }
   }
 
+  const once = async (step: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await step()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleSubmit = async () => {
     const result = submitForReview(plan, execution, { ...state, reviewer }, new Date().toISOString(), draftFindings)
     if (!result.ok || !result.next) {
@@ -429,6 +443,23 @@ export function CabStageReportPage() {
     }
     toast.success(t('stageReport.toast.issued') as string)
   }
+
+  const commentBox = (
+    <textarea
+      dir="auto"
+      data-testid="review-comment"
+      rows={3}
+      value={reviewComment}
+      onChange={(e) => setReviewComment(e.target.value)}
+      placeholder={t('stageReport.review.commentPlaceholder') as string}
+      className={TEXTAREA}
+    />
+  )
+  const returnButton = (
+    <button type="button" data-testid="return-report" disabled={busy} onClick={() => void once(() => handleDecision('return'))} className="h-10 flex-1 rounded-[8px] border border-[#fecaca] bg-white px-3 text-[13px] font-semibold text-[#dc2626] hover:bg-[#fef2f2] disabled:opacity-50">
+      {t('stageReport.review.return')}
+    </button>
+  )
 
   const blockerText = (b: { code: string; count?: number }) =>
     t(`stageReport.blockers.${b.code}`, { count: b.count ?? 0 }) as string
@@ -709,8 +740,8 @@ export function CabStageReportPage() {
                   <button
                     type="button"
                     data-testid="submit-review"
-                    disabled={blockers.length > 0}
-                    onClick={() => void handleSubmit()}
+                    disabled={busy || blockers.length > 0}
+                    onClick={() => void once(handleSubmit)}
                     className="h-10 w-full rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t('stageReport.review.submit')}
@@ -722,22 +753,12 @@ export function CabStageReportPage() {
                     {canActAsAssignedReviewer ? (
                       <>
                         <p className="text-[12px] text-neutral-600">{t('stageReport.review.reviewer')}: <span className="font-semibold text-neutral-900">{state.reviewer}</span></p>
-                        <textarea
-                          dir="auto"
-                          data-testid="review-comment"
-                          rows={3}
-                          value={reviewComment}
-                          onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder={t('stageReport.review.commentPlaceholder') as string}
-                          className={TEXTAREA}
-                        />
+                        {commentBox}
                         <div className="flex gap-2">
-                          <button type="button" data-testid="approve-report" onClick={() => void handleDecision('approve')} className="h-10 flex-1 rounded-[8px] bg-[#16a34a] px-3 text-[13px] font-semibold text-white hover:bg-[#15803d]">
+                          <button type="button" data-testid="approve-report" onClick={() => setApproving(true)} className="h-10 flex-1 rounded-[8px] bg-[#16a34a] px-3 text-[13px] font-semibold text-white hover:bg-[#15803d]">
                             {t('stageReport.review.approve')}
                           </button>
-                          <button type="button" data-testid="return-report" onClick={() => void handleDecision('return')} className="h-10 flex-1 rounded-[8px] border border-[#fecaca] bg-white px-3 text-[13px] font-semibold text-[#dc2626] hover:bg-[#fef2f2]">
-                            {t('stageReport.review.return')}
-                          </button>
+                          {returnButton}
                         </div>
                       </>
                     ) : (
@@ -755,10 +776,17 @@ export function CabStageReportPage() {
                 {status === 'approved' && (
                   <div className="space-y-2" data-testid="issue-panel">
                     <p className="text-[12px] text-neutral-600">{t('stageReport.review.approvedHint', { name: state.reviewer })}</p>
-                    <button type="button" data-testid="issue-report" disabled={!may('issueReport')} onClick={() => void handleIssue()} className="h-10 w-full rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" data-testid="issue-report" disabled={busy || !may('issueReport')} onClick={() => void once(handleIssue)} className="h-10 w-full rounded-[8px] bg-[#1236a3] px-5 text-[13px] font-semibold text-white hover:bg-[#0e2a80] disabled:cursor-not-allowed disabled:opacity-50">
                       {t('stageReport.review.issue')}
                     </button>
                     <p className="text-[11px] text-neutral-400">{t('stageReport.review.issueNote')}</p>
+                    {canActAsAssignedReviewer && (
+                      <div className="space-y-2 border-t border-[#ececec] pt-3">
+                        <p className="text-[12px] text-neutral-600">{t('stageReport.review.takeBackHint')}</p>
+                        {commentBox}
+                        <div className="flex">{returnButton}</div>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
@@ -783,6 +811,19 @@ export function CabStageReportPage() {
           </div>
         )}
       </main>
+      <ConfirmDialog
+        open={approving}
+        title={t('stageReport.review.approveTitle')}
+        description={t(reviewComment.trim() ? 'stageReport.review.approveWithComment' : 'stageReport.review.approveText')}
+        confirmLabel={t('stageReport.review.approve')}
+        onConfirm={async () => {
+          await once(() => handleDecision('approve'))
+          setApproving(false)
+        }}
+        onClose={() => setApproving(false)}
+      >
+        {reviewComment.trim() && <p dir="auto" className="whitespace-pre-line rounded-[8px] bg-[#f9fafc] p-3 text-[13px] text-neutral-800">{reviewComment}</p>}
+      </ConfirmDialog>
     </CabLayout>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectDropdownIcon } from '@/components/ui/SelectDropdownIcon'
 import { RequiredMark } from '@/components/ui/FormField'
@@ -42,6 +42,24 @@ interface DocumentUploadFieldProps {
   onDeleteFile?: (id: string) => void
   /** When provided, files get download/preview actions */
   onOpenFile?: (file: UploadedDocumentFile) => void
+}
+
+/** A button that keeps working inside a locked form: showing and downloading a file change nothing. */
+export function ViewButton({ onClick, disabled, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> & { onClick: () => void; disabled?: boolean }) {
+  return (
+    <div
+      {...rest}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled}
+      onClick={() => !disabled && onClick()}
+      onKeyDown={(e) => {
+        if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        onClick()
+      }}
+    />
+  )
 }
 
 async function triggerFileDownload(file: UploadedDocumentFile, fallbackTitle?: string) {
@@ -155,21 +173,24 @@ function FileRow({
                 },
               ]
             : []),
-        ].map(({ icon, label, hover, onClick }) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            onClick={onClick}
-            disabled={disabled}
-            className={cn(
-              'flex size-9 items-center justify-center rounded-[8px] border border-[#ececec] bg-white text-neutral-600 transition-colors disabled:opacity-50',
-              hover
-            )}
-          >
-            <AppIcon icon={icon} size={16} />
-          </button>
-        ))}
+        ].map(({ icon, label, hover, onClick }) => {
+          const Control = label === 'delete' ? 'button' : ViewButton
+          return (
+            <Control
+              key={label}
+              {...(label === 'delete' && { type: 'button' as const })}
+              aria-label={label}
+              onClick={onClick}
+              disabled={disabled}
+              className={cn(
+                'flex size-9 items-center justify-center rounded-[8px] border border-[#ececec] bg-white text-neutral-600 transition-colors disabled:opacity-50 aria-disabled:opacity-50',
+                hover
+              )}
+            >
+              <AppIcon icon={icon} size={16} />
+            </Control>
+          )
+        })}
       </div>
     </div>
   )
@@ -275,15 +296,14 @@ export function DocumentUploadField({
             </Button>
           )}
           {uploaded && (
-            <button
-              type="button"
+            <ViewButton
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
               aria-label={expanded ? t('documentUpload.hideFiles') : t('documentUpload.showFiles')}
               className="flex size-9 shrink-0 items-center justify-center text-[#26a65b] transition-opacity hover:opacity-70"
             >
               <SelectDropdownIcon className={cn('transition-transform', expanded && 'rotate-180')} />
-            </button>
+            </ViewButton>
           )}
         </div>
 

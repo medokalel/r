@@ -1,3 +1,4 @@
+import { SeeMoreText } from '@/components/ui/SeeMoreText'
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { TFunction } from 'i18next'
@@ -939,7 +940,7 @@ export function CabPersonnelRegisterPage() {
 
                         {/* Scope Column */}
                         <td className="max-w-[260px] px-4 py-4 text-center text-[14px] text-neutral-600">
-                          {formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, i18n.language) || '—'}
+                          <SeeMoreText text={formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, i18n.language) || '—'} />
                         </td>
 
                         {/* Start Date Column */}
@@ -1140,10 +1141,10 @@ export function CabPersonnelRegisterPage() {
                           <span className="text-neutral-500">—</span>
                         )}
                       </div>
-                      <p className="line-clamp-2 text-[12px] text-neutral-600">
+                      <div className="text-[12px] text-neutral-600">
                         <span className="font-medium text-neutral-700">{t('cab.competence.columns.scope', 'Scope')}: </span>
-                        {formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, i18n.language) || '—'}
-                      </p>
+                        <SeeMoreText text={formatIafCodesToSectorNames(p.iafCodes, p.authorizedScope, i18n.language) || '—'} />
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2 text-[13px]">

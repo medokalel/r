@@ -1,6 +1,8 @@
 import type { Quotation } from '@/lib/api/cabQuotationApi'
 import { formatQuotationDate, formatQuotationMoney } from '@/lib/clientQuotationFormat'
 import { exportUnifiedDocumentPdf, type DocumentTotalRow } from '@/lib/export/exportDocument'
+import { cabSubtitleOf, defaultIcascoLogoUrl } from '@/lib/export/exportBranding'
+import { resolvePublicAssetUrl } from '@/lib/publicAssetUrl'
 import { askPdfLanguage } from '@/lib/pdfLanguage'
 
 export interface ExportQuotationOptions {
@@ -183,6 +185,11 @@ export async function exportQuotationPdf(opts: ExportQuotationOptions): Promise<
     title: `${isAr ? 'عرض السعر' : 'Quotation'} ${ref}`,
     heroMeta: `v${version} · ${statusText} · ${fmtDate(opts.issuedOn ?? quotation.createdAt)}`,
     cabName,
+    // a client prints the offer of the CAB, so it carries the CAB's logo and address, never the client's own
+    ...(isClientView && {
+      logoUrl: resolvePublicAssetUrl(quotation.cab?.logoUrl) || defaultIcascoLogoUrl(),
+      cabSubtitle: cabSubtitleOf(quotation.cab, lang),
+    }),
     metadata: [
       { label: isAr ? 'عميل التدقيق' : 'Audit Client', value: clientName },
       { label: isAr ? 'رقم الطلب' : 'Application No.', value: appNo },

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   changeCertificateSuspension,
   createCertificateScopeChange,
+  createCertificateSiteChange,
   createCertificateTransfer,
   extendCertificateValidity,
   getCertificationCycleExtras,
@@ -25,6 +26,8 @@ const human = (code: string | null) =>
   code ? i18n.t(`cab.manageCycle.values.${code}`, { defaultValue: code.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) }) : '—'
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+
+const siteChangeLabel = (type: string) => i18n.t(`cab.manageCycle.sites.types.${type}`, { defaultValue: human(type) })
 
 const TONES = {
   green: 'bg-[#eafaf1] text-[#16a34a]',
@@ -104,6 +107,8 @@ function ActionForm({ title, submitLabel, onSubmit, children }: { title: string;
   )
 }
 
+const EMPTY_FORM = { reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '', proposed: '', siteChange: 'ADD_SITE', siteName: '', siteAddress: '' }
+
 /** The tabs of the manage-cycle page. One request per cycle, shared by all tabs. */
 export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab: CycleDetailTab; onTab?: (tab: CycleDetailTab) => void }) {
   const may = useMay()
@@ -111,10 +116,10 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
   const { t } = useTranslation()
   const [state, setState] = useState<{ id: string; data: CertificationCycleExtras | null; failed: boolean } | null>(null)
   const [reloads, setReloads] = useState(0)
-  const [form, setForm] = useState({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '', proposed: '' })
+  const [form, setForm] = useState(EMPTY_FORM)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const done = () => {
-    setForm({ reason: '', title: '', direction: 'TRANSFER_IN', body: '', details: '', proposed: '' })
+    setForm(EMPTY_FORM)
     setState(null)
     setReloads((n) => n + 1)
   }
@@ -133,6 +138,13 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
   if (!state.data) return <p role="alert" className="text-[14px] text-error-500">{t('errors.generic', 'Something went wrong.')}</p>
   const d = state.data
   const none = t('cab.manageCycle.noRecords', 'No records')
+  const open = !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+  /** Says why the forms are missing instead of leaving the tab empty. */
+  const whoMay = open && !may('CERTIFICATES') ? (
+    <p role="note" className="rounded-[12px] bg-[#f3f6fd] px-5 py-4 text-[14px] text-neutral-700">
+      {t('cab.manageCycle.onlyCertificationManager', 'You can view this page. Only the Certification Manager can request or make changes here.')}
+    </p>
+  ) : null
 
   switch (tab) {
     case 'certificateDetails': {
@@ -162,6 +174,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
                 </div>
               ))}
             </dl>
+            {whoMay && <div className="mt-6">{whoMay}</div>}
             {!d.manual && may('CERTIFICATES') && (
               <div className="mt-6 flex flex-wrap gap-3">
                 {live && <button type="button" className={btn} onClick={() => setAct('reissue')}>{t('cab.manageCycle.details.reissue', 'Reissue certificate')}</button>}
@@ -250,14 +263,47 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
     }
     case 'sites':
       return (
-        <Table
-          empty={none}
-          head={[t('cab.manageCycle.sites.name', 'Site'), t('cab.manageCycle.sites.address', 'Address'), t('cab.manageCycle.sites.employees', 'Employees (in scope)'), t('cab.manageCycle.sites.activities', 'Activities')]}
-          rows={d.sites.map((s) => [s.name, s.address, `${s.employees} (${s.employeesInScope})`, s.activities])}
-        />
+        <div className="space-y-4">
+          <Table
+            empty={none}
+            head={[t('cab.manageCycle.sites.name', 'Site'), t('cab.manageCycle.sites.address', 'Address'), t('cab.manageCycle.sites.employees', 'Employees (in scope)'), t('cab.manageCycle.sites.activities', 'Activities')]}
+            rows={d.sites.map((s) => [s.name, s.address, `${s.employees} (${s.employeesInScope})`, s.activities])}
+          />
+          <Table
+            empty={t('cab.manageCycle.sites.noRequests', 'No site change requests')}
+            head={[t('cab.manageCycle.sites.requestTitle', 'Site change request'), t('cab.manageCycle.sites.changeType', 'Type of change'), t('cab.manageCycle.sites.name', 'Site'), t('cab.manageCycle.transfer.status', 'Status'), t('cab.manageCycle.transfer.by', 'Logged by')]}
+            rows={d.siteChanges.map((r) => [r.title, siteChangeLabel(r.changeType), r.siteName, human(r.status), `${r.by} · ${date(r.at)}`])}
+          />
+          {whoMay}
+          {open && may('CERTIFICATES_CHANGES') ? (
+            <ActionForm
+              title={t('cab.manageCycle.sites.logTitle', 'Request a site change')}
+              submitLabel={t('cab.manageCycle.scope.submit', 'Submit request')}
+              onSubmit={() => createCertificateSiteChange(cycleId, { title: form.title, changeType: form.siteChange as 'ADD_SITE' | 'REMOVE_SITE' | 'CHANGE_SITE', siteName: form.siteName, siteAddress: form.siteAddress, details: form.details }).then(done)}
+            >
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.sites.requestTitle', 'Site change request')}
+                <input required maxLength={300} value={form.title} onChange={set('title')} className={field} />
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.sites.changeType', 'Type of change')}
+                <select value={form.siteChange} onChange={set('siteChange')} className={field}>
+                  {['ADD_SITE', 'REMOVE_SITE', 'CHANGE_SITE'].map((type) => <option key={type} value={type}>{siteChangeLabel(type)}</option>)}
+                </select>
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.sites.name', 'Site')}
+                <input required maxLength={300} value={form.siteName} onChange={set('siteName')} className={field} />
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.sites.address', 'Address')}
+                <input maxLength={500} value={form.siteAddress} onChange={set('siteAddress')} className={field} />
+              </label>
+              <label className="block text-[13px] font-medium text-neutral-700">{t('cab.manageCycle.transfer.details', 'Details')}
+                <textarea rows={3} maxLength={5000} value={form.details} onChange={set('details')} className={field} />
+              </label>
+            </ActionForm>
+          ) : null}
+        </div>
       )
     case 'scope': {
-      const canRequest = may('CERTIFICATES_CHANGES') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canRequest = open && may('CERTIFICATES_CHANGES')
       return (
         <div className="space-y-4">
           <Facts
@@ -271,6 +317,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
             head={[t('cab.manageCycle.scope.requestTitle', 'Scope change request'), t('cab.manageCycle.scope.proposed', 'Proposed scope'), t('cab.manageCycle.transfer.status', 'Status'), t('cab.manageCycle.transfer.by', 'Logged by')]}
             rows={d.scopeChanges.map((r) => [r.title, r.proposedScope, human(r.status), `${r.by} · ${date(r.at)}`])}
           />
+          {whoMay}
           {canRequest ? (
             <ActionForm
               title={t('cab.manageCycle.scope.logTitle', 'Request a scope change')}
@@ -305,7 +352,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
         />
       )
     case 'transfer': {
-      const canLog = may('CERTIFICATES_TRANSFERS') && !d.manual && ['ISSUED', 'SUSPENDED'].includes(d.certificate.status)
+      const canLog = open && may('CERTIFICATES_TRANSFERS')
       return (
         <div className="space-y-4">
           <Table
@@ -313,6 +360,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
             head={[t('cab.manageCycle.transfer.title', 'Request'), t('cab.manageCycle.transfer.direction', 'Direction'), t('cab.manageCycle.transfer.body', 'Other certification body'), t('cab.manageCycle.transfer.status', 'Status'), t('cab.manageCycle.transfer.by', 'Logged by')]}
             rows={d.transfers.map((r) => [r.title, human(r.direction), r.otherCertificationBody, human(r.status), `${r.by} · ${date(r.at)}`])}
           />
+          {whoMay}
           {canLog ? (
             <ActionForm
               title={t('cab.manageCycle.transfer.logTitle', 'Log a transfer request')}
@@ -350,6 +398,7 @@ export function CycleDetailTabs({ cycleId, tab, onTab }: { cycleId: string; tab:
             head={[t('cab.manageCycle.suspension.event', 'Event'), t('cab.manageCycle.suspension.reason', 'Reason'), t('cab.manageCycle.suspension.by', 'By'), t('cab.manageCycle.suspension.date', 'Date')]}
             rows={d.lifecycle.map((e) => [human(e.type), e.reason, e.by, date(e.at)])}
           />
+          {whoMay}
           {action ? (
             <ActionForm
               title={action === 'suspend' ? t('cab.manageCycle.suspension.suspendTitle', 'Suspend this certificate') : t('cab.manageCycle.suspension.reinstateTitle', 'Reinstate this certificate')}

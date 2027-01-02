@@ -111,7 +111,8 @@ export function CabNewAuditPlanPage() {
         )
       : undefined
 
-  const dueStageOption = selectedClient?.options.find((o) => o.type !== 'special') || null
+  const ownOptions = selectedClient?.options.filter((o) => o.type !== 'special' && (!selectedOption || o.applicationId === selectedOption.applicationId))
+  const dueStageOption = ownOptions?.find((o) => o.due) || ownOptions?.[0] || null
   const toggleSpecialMode = () => {
     if (!selectedClient) return
     if (isSpecialAudit) {
@@ -261,6 +262,12 @@ export function CabNewAuditPlanPage() {
             <h2 className="text-[15px] font-bold text-neutral-900">
               {t('cab.auditPlanning.create.sourceTitle', 'Where this audit comes from')}
             </h2>
+            <p role="note" className="rounded-[8px] border border-[#d6e0fb] bg-[#f3f6fd] px-4 py-3 text-[13px] text-neutral-700">
+              {t('cab.auditPlanning.gate.auditOrder')}
+              {dueStageOption?.due && (
+                <strong className="font-semibold text-primary"> {t('cab.auditPlanning.gate.dueNow', { stage: auditStageLabel(t, dueStageOption.stage) })}</strong>
+              )}
+            </p>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
@@ -279,7 +286,7 @@ export function CabNewAuditPlanPage() {
                   onChange={(code) => {
                     setSelectedClientCode(code)
                     const client = clients?.find((c) => c.code === code)
-                    setSelectedOptionId(client?.options[0]?.id || '')
+                    setSelectedOptionId((client?.options.find((o) => o.due) ?? client?.options[0])?.id || '')
                   }}
                   options={(clients ?? []).map((c) => ({
                     value: c.code,
@@ -301,6 +308,7 @@ export function CabNewAuditPlanPage() {
                   options={(selectedClient?.options || []).map((opt) => ({
                     value: opt.id,
                     label: optionLabel(opt),
+                    disabled: opt.waits,
                   }))}
                   searchPlaceholder={t('common.search')}
                 />

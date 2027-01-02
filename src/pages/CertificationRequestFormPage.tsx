@@ -163,7 +163,7 @@ export function CertificationRequestFormPage() {
 
   const handleNext = useCallback(async () => {
     // A step is only left once it is complete, and nothing incomplete is sent: say what is missing and where.
-    if (activeViewTab === 'entityData' || activeViewTab === 'documents') {
+    if (!contextValue.readOnly && (activeViewTab === 'entityData' || activeViewTab === 'documents')) {
       const missing = listMissingAnswers(form, t, activeViewTab === 'documents' ? undefined : [activeSubSection])
       if (missing.length > 0) {
         showMissingAnswers(missing, t, (section) => {
@@ -206,6 +206,7 @@ export function CertificationRequestFormPage() {
     activeIndex,
     activeSubSection,
     activeViewTab,
+    contextValue.readOnly,
     form,
     handleSubSectionChange,
     handleViewTabChange,
@@ -232,9 +233,9 @@ export function CertificationRequestFormPage() {
     isStatusView ||
     (activeViewTab === 'entityData' && activeIndex === 0)
 
-  const footerSaveDraftDisabled = busy || loading || isStatusView
+  const footerSaveDraftDisabled = busy || loading || isStatusView || contextValue.readOnly
 
-  const footerNextDisabled = busy || loading || isStatusView
+  const footerNextDisabled = busy || loading || isStatusView || (contextValue.readOnly && activeViewTab === 'documents')
 
   const footerNextLabel =
     busy && activeAction === 'next'

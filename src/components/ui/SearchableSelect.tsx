@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 interface SearchableSelectOption {
   value: string
   label: string
+  disabled?: boolean
 }
 
 interface SearchableSelectProps {
@@ -162,10 +163,11 @@ export function SearchableSelect({
                 <button
                   type="button"
                   key={option.value}
+                  disabled={option.disabled}
                   onClick={() => selectOption(option)}
                   className={cn(
                     fieldTextClassName,
-                    'flex w-full cursor-pointer select-none items-center rounded-[var(--radius-xs)] px-3 py-2 text-start font-light text-neutral-900 outline-none hover:bg-neutral-50',
+                    'flex w-full cursor-pointer select-none items-center rounded-[var(--radius-xs)] px-3 py-2 text-start font-light text-neutral-900 outline-none hover:bg-neutral-50 disabled:cursor-not-allowed disabled:text-neutral-400 disabled:hover:bg-transparent',
                     option.value === value && 'bg-primary-subtle'
                   )}
                 >
